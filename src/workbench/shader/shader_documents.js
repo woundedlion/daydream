@@ -506,7 +506,8 @@ export function createShaderDocumentController({
    */
   const importChainSnapshot = async (chainText) => {
     try {
-      const snapshot = JSON.parse(chainText);
+      const decoded = JSON.parse(chainText);
+      const snapshot = state.compiler.migrateLegacyShaderSnapshot?.(decoded) ?? decoded;
       const imported = documentFromChainSnapshot(snapshot, state.operatorCatalog);
       const previous = getChainSnapshot(getEngine());
       if (!await loadSource(imported))

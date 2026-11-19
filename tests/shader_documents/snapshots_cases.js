@@ -73,6 +73,38 @@ for (const route of ['link', 'query']) {
   });
 }
 
+test('Tiling snapshots restore the former Tile Value selection as Faces', async () => {
+  const catalog = JSON.parse(ENGINE_CATALOG);
+  const document = scratchChainDocument(catalog, [
+    {label: 'sample', operator: 'sample.spherical-tiling.v1'}, SCRATCH.descriptor.chain.at(-1),
+  ]);
+  const preset = document.preset_bank.presets[0];
+  preset.values['sample.output'] = 'faces';
+  const engine = new FakeChainEngine();
+  engine.catalog = catalog;
+  engine.setEffect('shader-chain');
+  const compiled = compileShaderDocument(document, {catalog});
+  assert.equal(compiled.status, 'VALID');
+  assert.equal(applyChainDocument({engine, module: MODULE, compiled, presetId: preset.preset_id,
+    syncEffectGui() {}, invalidate() {}}), null);
+  const snapshot = callWorkbenchBinding(engine, 'getSnapshot', []);
+  snapshot.parameters.find(({name}) => name === 'sample.output').value = 2;
+
+  preset.values['sample.output'] = 'tile-value';
+  const output = document.descriptor.parameters.find(({id}) => id === 'sample.output');
+  output.default = 'borders';
+  output.domain.values = ['borders', 'face-type', 'tile-value'];
+  const hash = await encodeShaderStateHash({document, preset: preset.preset_id,
+    bypassed: [], paused: false, chainSnapshot: snapshot});
+  const search = `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`;
+  for (const route of [{hash}, {search}]) {
+    const harness = await editorWorkbench({source: null, ...route, engineCatalog: ENGINE_CATALOG});
+    assert.equal(harness.controller.preservesOriginalLink(), false,
+      harness.elements.get('shader-document-status').textContent);
+    assert.equal((await exportedValues(harness))['sample.output'], 'faces');
+  }
+});
+
 test('a refused chain snapshot rolls the engine back and keeps the link', async () => {
   const engine = new FakeChainEngine();
   engine.setEffect('shader-chain');
