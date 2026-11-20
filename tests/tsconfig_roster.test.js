@@ -4,7 +4,9 @@ import { relativeImports, reachableModules } from './helpers/module_graph.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { sep } from 'node:path';
+import { scratchDir, writeFileAt } from './helpers/fixture_repo.js';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -71,22 +73,32 @@ function reachableFrom(roster) {
 /**
  * Every in-scope source carrying a `// @ts-check` pragma.
  * @param {string} dir - Repo-relative directory, '' for the root.
+ * @param {URL} [root] - Root directory URL.
  * @returns {string[]} Repo-relative module paths.
  */
-function pragmaFilesUnder(dir) {
+function pragmaFilesUnder(dir, root = ROOT) {
   const found = [];
-  for (const entry of readdirSync(new URL(dir, ROOT), { withFileTypes: true })) {
+  for (const entry of readdirSync(new URL(dir, root), { withFileTypes: true })) {
     const path = `${dir}${entry.name}`;
     if (entry.isDirectory()) {
-      if (dir !== '' || !SKIP_DIRS.has(entry.name)) found.push(...pragmaFilesUnder(`${path}/`));
+      if (dir === '' && (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.hs-tmp-'))) continue;
+      found.push(...pragmaFilesUnder(`${path}/`, root));
     } else if (/\.m?js$/.test(entry.name) && !NOT_CHECKED.has(path)) {
-      if (/^\s*\/\/\s*@ts-check\s*$/m.test(readFileSync(new URL(path, ROOT), 'utf8'))) {
+      if (/^\s*\/\/\s*@ts-check\s*$/m.test(readFileSync(new URL(path, root), 'utf8'))) {
         found.push(path);
       }
     }
   }
   return found;
 }
+
+test('pragma discovery excludes installer recovery copies', (t) => {
+  const root = scratchDir(t, 'roster-recovery-');
+  const module = 'generated/engine_contract.mjs';
+  writeFileAt(root, module, '// @ts-check\n');
+  writeFileAt(root, `.hs-tmp-recovery/${module}`, '// @ts-check\n');
+  assert.deepEqual(pragmaFilesUnder('', pathToFileURL(root + sep)), [module]);
+});
 
 test('every module the typecheck roster reaches is itself on the roster', () => {
   const roster = readTsconfig().files;

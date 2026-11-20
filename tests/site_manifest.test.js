@@ -88,13 +88,17 @@ const referencesOf = (path, src = read(path)) => {
     // attributes name nothing in the repo.
     if (spec === '' || /^[a-z][a-z0-9+.-]*:/i.test(spec) || spec.startsWith('//')) continue;
     const target = posix.normalize(posix.join(base, spec));
-    if (target.startsWith('..')) escaping.push(`${path} -> ${spec}`);
+    if (spec.startsWith('/') || target.startsWith('..')) escaping.push(`${path} -> ${spec}`);
     else targets.push(target);
   }
   return { targets, escaping };
 };
 
 test('asset references include both HTML quote styles and CSS import forms', () => {
+  assert.deepEqual(referencesOf('index.html', `
+    <a href="/tools/mobius.html"></a><a href="tools/mobius.html"></a>`), {
+    targets: ['tools/mobius.html'], escaping: ['index.html -> /tools/mobius.html'],
+  });
   assert.deepEqual(referencesOf('tools/example.html', `
     <script src = '../src/example.js'></script><link href="theme.css">
     <style>@import '../styles/fonts.css';</style>`), {

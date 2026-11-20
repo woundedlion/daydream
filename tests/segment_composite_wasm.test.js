@@ -124,7 +124,7 @@ function assertSameFrame(actual, expected, label = '') {
 }
 
 /**
- * Asserts a readback is a whole canvas carrying more than one value.
+ * Asserts a readback is a whole canvas containing at least two colors.
  * @param {Uint16Array} pixels - The readback.
  * @param {number} width - Canvas width in pixels.
  * @param {number} height - Canvas height in pixels.
@@ -132,8 +132,15 @@ function assertSameFrame(actual, expected, label = '') {
  */
 function assertImage(pixels, width, height, message) {
   assert.equal(pixels.length, width * height * 3);
-  assert.ok(new Set(pixels).size > 1, message);
+  assert.ok(pixels.some((channel, i) => channel !== pixels[i % 3]), message);
 }
+
+test('the image check distinguishes colors across pixels', () => {
+  const pixels = new Uint16Array([42, 0, 0, 42, 0, 0]);
+  assert.throws(() => assertImage(pixels, 2, 1, 'uniform canvas'), /uniform canvas/);
+  pixels[5] = 1;
+  assertImage(pixels, 2, 1, 'one pixel differs');
+});
 
 /**
  * Asserts each worker's readback outside its band differs from the unclipped
