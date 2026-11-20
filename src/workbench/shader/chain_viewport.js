@@ -33,6 +33,7 @@ export function createChainViewport(el) {
   /** @param {HTMLElement} viewport @param {() => void} closePalette */
   function wireViewport(viewport, closePalette) {
     viewport.addEventListener('wheel', (event) => {
+      if (event.ctrlKey) return;
       if ((/** @type {Element|null} */ (event.target))?.closest?.('.chain-palette')) return;
       const delta = event.deltaY;
       if (delta === 0) return;

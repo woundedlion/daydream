@@ -84,7 +84,15 @@ test('scrolling the strip closes its open operator palette', async () => {
   bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
   assert.ok(paletteOf(h));
 
-  viewport.dispatch('wheel', { deltaY: 120 });
+  viewport.scrollTop = 30;
+  const zoom = viewport.dispatch('wheel', { ctrlKey: true, deltaY: 120 });
+  assert.equal(zoom.defaultPrevented, false);
+  assert.equal(viewport.scrollTop, 30);
+  assert.ok(paletteOf(h));
+
+  const scroll = viewport.dispatch('wheel', { deltaY: 120 });
+  assert.equal(scroll.defaultPrevented, true);
+  assert.equal(viewport.scrollTop, 150);
   assert.equal(paletteOf(h), null);
 });
 
