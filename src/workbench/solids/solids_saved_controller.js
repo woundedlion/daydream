@@ -112,7 +112,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     actions.showGateMsg(result.message, { persist: result.persist });
   }
 
-  /** Captures the current preview as a square PNG. @returns {string} Data URL. */
+  /** Captures the current preview as a square PNG. @returns {string} Data URL, or empty if the canvas context is unavailable. */
   function captureSavedThumbnail() {
     const renderer = /** @type {import('three').WebGLRenderer} */ (page.scene.renderer);
     renderer.render(/** @type {import('three').Scene} */ (page.scene.scene),
@@ -121,7 +121,8 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     const canvas = env.document.createElement('canvas');
     canvas.width = env.SAVED_THUMB_SIZE;
     canvas.height = env.SAVED_THUMB_SIZE;
-    const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+    const context = canvas.getContext('2d');
+    if (!context) return '';
     const scale = Math.min(canvas.width / source.width, canvas.height / source.height);
     const width = source.width * scale;
     const height = source.height * scale;

@@ -1,6 +1,6 @@
 import {movedOps} from '../src/workbench/solids/solid_op_order.js';
 import { buildSavedCard } from '../src/workbench/solids/solid_saved_cards.js';
-import { mergeSavedSolids, persistSavedSolids } from '../src/workbench/solids/solid_saved_store.js';
+import { loadSavedSolids, mergeSavedSolids, persistSavedSolids } from '../src/workbench/solids/solid_saved_store.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChainValidator, MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
@@ -1117,6 +1117,29 @@ test('saving flags engine registry name clashes', () => {
   assert.equal(marker.classList.contains('saved-clash-btn'), true);
   marker.dispatch('click');
   assert.equal(messages.at(-1), list.children[0].title);
+});
+
+test('saving persists the recipe when the thumbnail context is unavailable', () => {
+  const {context} = saveSolidRig();
+  delete context.captureSavedSolidThumbnail;
+  delete context.captureSavedThumbnail;
+  delete context.persistSavedSolids;
+  const values = new Map();
+  context.savedStore = {storage: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }};
+  context.savedStorage = {rejected: [], backupNotice: ''};
+  context.renderer = {render() {}, domElement: {width: 64, height: 64}};
+  context.document.createElement = tag => tag === 'canvas' ? {getContext: () => null} : fakeElement(tag);
+
+  saved(context).saveSolid();
+  const {entries, rejected} = loadSavedSolids(context.savedStore.storage);
+  assert.deepEqual(rejected, []);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].base, context.state.base);
+  assert.deepEqual(entries[0].ops, context.state.ops);
+  assert.equal(entries[0].thumb, '');
 });
 
 test('saving clears an earlier saved-list refusal', () => {
