@@ -64,7 +64,7 @@ const removeInstances = (candidate, labels) => {
 };
 
 /** @param {*} candidate @param {ParameterDeclaration} parameter */
-const addParameter = (candidate, parameter) => {
+export const addParameter = (candidate, parameter) => {
   candidate.descriptor.parameters.push(parameter);
   candidate.descriptor.serialization.fields.push(parameter.id);
   // A staggered group names a parameter's shared interpolation group where

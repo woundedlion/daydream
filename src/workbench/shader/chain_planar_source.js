@@ -6,7 +6,7 @@
 
 import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
-import {refusal} from './chain_document_edits.js';
+import {addParameter, refusal} from './chain_document_edits.js';
 
 export {PLANAR_SOURCE, sourceFamily};
 export const LEGACY_PLANAR_SOURCES = Object.freeze({
@@ -206,13 +206,7 @@ export function changePlanarSource(candidate, label, presetId, kind, operators) 
     for (const field of fields) {
       const id = prefix + field.id;
       if (!candidate.descriptor.parameters.some((/** @type {ParameterDeclaration} */ parameter) => parameter.id === id)) {
-        const declaration = declarationFromCatalogField(label, field, PLANAR_SOURCE);
-        candidate.descriptor.parameters.push(declaration);
-        candidate.descriptor.serialization.fields.push(id);
-        for (const policy of candidate.descriptor.path_policies) {
-          if (policy.kind === 'STAGGERED_ORDERED') policy.groups.push(declaration.interpolation.group ?? id);
-        }
-        for (const preset of bank.presets) preset.values[id] = declaration.default;
+        addParameter(candidate, declarationFromCatalogField(label, field, PLANAR_SOURCE));
       }
     }
   }
