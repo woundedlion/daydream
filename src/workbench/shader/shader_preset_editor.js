@@ -94,8 +94,8 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     requestFrame,
   });
 
-  /** @param {Edge} _edge @param {*} from @param {*} to */
-  function latticeAllowsEdge(_edge, from, to) {
+  /** @param {Edge} edge @param {*} from @param {*} to */
+  function latticeAllowsEdge(edge, from, to) {
     const check = getModule()?.ShaderChainBindings?.admitsPlanarSourceTransition;
     if (typeof check !== 'function') return true;
     const binding = getModule().ShaderChainBindings;

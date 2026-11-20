@@ -86,7 +86,7 @@ export function createPresetBankEdits({document, commit}) {
     addPreset: duplicatePreset,
     duplicatePreset,
     /** @param {string} id @param {string} displayName */
-    renamePreset: (id, displayName) => edit(id, (_bank, preset) => { preset.display_name = displayName; }),
+    renamePreset: (id, displayName) => edit(id, (bank, preset) => { preset.display_name = displayName; }),
     /** @param {string} id */
     deletePreset(id) {
       if (document().preset_bank.presets.length === 1)
