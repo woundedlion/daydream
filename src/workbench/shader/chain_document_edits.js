@@ -107,7 +107,7 @@ function addInstance(context, candidate, entry) {
 }
 
 /**
- * The one structural mutation: replaces a contiguous span of the chain with
+ * Replaces a contiguous span of the chain with
  * a catalog sequence, reconciles the whole document (backfill added
  * instances and strip removed ones) and
  * commits only if the result passes the v2 validator. An entry whose label

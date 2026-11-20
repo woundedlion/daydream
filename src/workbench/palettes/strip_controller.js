@@ -84,7 +84,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
 
   /**
    * Handles pointer movement during a drag.
-   * Cancels selection if the pointer moves above or below the canvas.
+   * Hides the selection above or below the canvas. Releasing there discards it.
    * @param {PointerEvent} event
    */
   function handleDragMove(event) {

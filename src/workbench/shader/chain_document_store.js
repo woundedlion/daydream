@@ -126,10 +126,8 @@ export function scratchChainDocument(catalog, chain = DEFAULT_SCRATCH_CHAIN) {
 
 /**
  * Creates the chain editor's document state machine: a validated chain
- * document, a selection, a session bypass set and an undo history. Every
- * mutation (`replaceSpan`, the one structural chain edit, plus `relabel` and
- * `setPresetValues`) builds a whole candidate document and commits it
- * atomically through one step that refuses anything the v2 validator rejects.
+ * document, a selection, a session bypass set and an undo history. Each
+ * document edit commits its candidate atomically after v2 validation.
  * @param {Object} options - Store dependencies.
  * @param {*} options.document - A compiled (post-expansion, valid) v2 document.
  * @param {*} options.catalog - The operator catalog the document validates against.
@@ -334,8 +332,8 @@ export async function createChainDocumentStore({
     },
 
     /**
-     * @returns {*} A copy of the current document without its bypassed
-     *   instances or the modulation stages every preset disables.
+     * @returns {*} A copy with bypassed instances and modulation stages disabled in
+     *   every preset removed, and single-kind planar sources simplified to their legacy operator.
      * @throws {Error} If the reduced document fails validation.
      */
     exportDocument: () => {

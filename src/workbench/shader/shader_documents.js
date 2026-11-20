@@ -393,9 +393,10 @@ export function createShaderDocumentController({
     : structuredClone((/** @type {ActiveDocument} */ (state.active)).compiled.document);
 
   /**
-   * The current document without its disabled stages.
-   * @returns {*} An isolated copy.
-   * @throws {Error} If the document without those stages fails validation.
+   * The current document with editor export reductions applied when a store is active.
+   * @returns {*} An isolated copy with editor bypasses and fully disabled modulation stages
+   *   removed and single-kind planar sources simplified to their legacy operator in editor exports.
+   * @throws {Error} If the editor export fails validation.
    */
   const exportableDocument = () => state.chainUi
     ? state.chainUi.store.exportDocument()

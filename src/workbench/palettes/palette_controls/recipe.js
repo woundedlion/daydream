@@ -35,11 +35,11 @@ function directedSweepTurns(recipe) {
 }
 
 /**
+ * Returns anchor offsets in turns. Base-shifted hues can round a half-turn
+ * step to either side of the SHORTEST tie.
  * @param {import('../palette_recipe_model.js').DeepReadonly<PaletteRecipe>} recipe - A V4 palette recipe.
- * @returns {number[]} The harmony's anchor offsets, in turns.
+ * @returns {number[]} Harmony anchor offsets.
  */
-// Offsets, not absolute hues: differencing base-shifted hues rounds a
-// half-turn step to either side of the SHORTEST tie.
 function harmonyRelationships(recipe) {
   const { spreadTurns: spread, harmony, direction } = recipe.hue;
   const orientation = direction === PaletteV4.direction.CLOCKWISE ? -1 : 1;
