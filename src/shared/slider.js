@@ -74,12 +74,19 @@ export function createSlider(containerId, cfg, onInput) {
 
   const sliderId = `${id}_slider`;
   const valueSpanId = `${id}_value`;
-  const scaledMin = Math.round(min * scale);
-  const scaledMax = Math.round(max * scale);
+  const minUnits = min * scale;
+  const maxUnits = max * scale;
+  const scaledMin = Math.round(minUnits);
+  const scaledMax = Math.round(maxUnits);
+  if (!Number.isFinite(minUnits) || !Number.isFinite(maxUnits)
+    || Math.abs(minUnits - scaledMin) > 1e-6 || Math.abs(maxUnits - scaledMax) > 1e-6
+    || scaledMin >= scaledMax) {
+    throw new Error(`createSlider(${id}): min and max must map to distinct whole scaled units`);
+  }
 
   /**
    * Puts a display value onto the scaled grid the input actually accepts:
-   * `scaledMin + k*sliderStep`, within the rounded scaled bounds.
+   * `scaledMin + k*sliderStep`, within the scaled bounds.
    * @param {number} display - The value in display space.
    * @returns {number} The value in scaled units, on the grid and in range.
    */
