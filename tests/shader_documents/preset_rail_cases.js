@@ -77,6 +77,47 @@ test('the preset rail copies the preceding preset and edits it independently', a
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 });
 
+test('keyboard reordering keeps the moved preset focused and consumes arrows at the boundary', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const first = selected(rail).dataset.preset;
+  click(rail, 'Add preset');
+
+  const initial = tiles(rail)[0].children[0];
+  initial.focus();
+  assert.equal(initial.dispatch('keydown', {key: 'ArrowRight', altKey: true}).defaultPrevented, true);
+  assert.equal(tiles(rail)[1].dataset.preset, first);
+  const moved = tiles(rail)[1].children[0];
+  assert.ok(globalThis.document.activeElement === moved);
+  assert.equal(moved.dispatch('keydown', {key: 'ArrowLeft', altKey: true}).defaultPrevented, true);
+  assert.equal(tiles(rail)[0].dataset.preset, first);
+  const returned = tiles(rail)[0].children[0];
+  assert.ok(globalThis.document.activeElement === returned);
+  assert.equal(returned.dispatch('keydown', {key: 'ArrowLeft', altKey: true}).defaultPrevented, true);
+  assert.ok(globalThis.document.activeElement === returned);
+});
+
+test('rail edits reopen the focused menu and fall back when a move button becomes disabled', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const first = tiles(rail)[0].dataset.preset;
+  const rename = byLabel(tiles(rail)[0], 'input', 'Preset name');
+  rename.parentElement.open = true;
+  rename.value = 'Renamed';
+  rename.focus();
+  rename.dispatch('change');
+  const replacement = byLabel(tiles(rail)[0], 'input', 'Preset name');
+  assert.ok(globalThis.document.activeElement === replacement);
+  assert.equal(replacement.parentElement.open, true);
+
+  const move = byLabel(tiles(rail)[0], 'button', 'Move right');
+  move.focus();
+  move.dispatch('click');
+  assert.equal(tiles(rail)[1].dataset.preset, first);
+  assert.ok(globalThis.document.activeElement === tiles(rail)[1].children[0]);
+});
+
 test('the rail writes live preview frames and editing a slider snaps to its active preset', async () => {
   const document = JSON.parse(CHAIN_STUDY);
   const [from, to] = document.preset_bank.choreography.generated_order;
@@ -140,6 +181,7 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   assert.equal(progress(), '75%');
 
   stageEditor(harness, 'camera')('camera.wander', 0.625);
+  assert.ok(byLabel(rail, 'input', 'Transition frame') === scrubber);
   assert.equal(progress(), '0%');
   assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
   const {document: edited, preset} = await linkState(harness);

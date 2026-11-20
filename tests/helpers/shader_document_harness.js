@@ -405,7 +405,7 @@ async function editorWorkbench({
   let current = engine;
   const elements = workbenchMounts();
   elements.set('chain-strip', fakeElement('section'));
-  if (withPresetRail) elements.set('shader-preset-rail', fakeElement('section'));
+  if (withPresetRail) elements.set('shader-preset-rail', fakeElement('section', {connected: true}));
   const doc = installDocument({
     body: fakeElement('body'),
     activeElement: null,
