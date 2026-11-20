@@ -73,12 +73,13 @@ test('pre-commit checks the staged tree', { skip: SKIP }, async (t) => {
 
   await t.test('eslint reads the index', () => {
     writeFileSync(join(root, 'app.js'), 'GOOD\n');
-    git('add', 'app.js');
+    writeFileSync(join(root, 'eslint.config.mjs'), '// strict\n');
+    git('add', 'app.js', 'eslint.config.mjs');
     git('commit', '-q', '-m', 'source');
     const bin = join(root, 'node_modules', '.bin');
     mkdirSync(bin, { recursive: true });
     const eslint = join(bin, 'eslint');
-    writeFileSync(eslint, '#!/bin/sh\nif grep -q BAD; then echo staged-eslint-failed >&2; exit 1; fi\nexit 0\n');
+    writeFileSync(eslint, '#!/bin/sh\nif grep -q strict eslint.config.mjs && grep -q BAD "$2"; then echo staged-eslint-failed >&2; exit 1; fi\nexit 0\n');
     chmodSync(eslint, 0o755);
 
     writeFileSync(join(root, 'app.js'), 'BAD\n');
@@ -92,6 +93,18 @@ test('pre-commit checks the staged tree', { skip: SKIP }, async (t) => {
     const accepted = runHook();
     assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
     assert.doesNotMatch(accepted.stdout + accepted.stderr, /staged-eslint-failed/);
+
+    git('add', 'app.js');
+    writeFileSync(join(root, 'eslint.config.mjs'), '// relaxed\n');
+    const strict = runHook();
+    assert.notEqual(strict.status, 0);
+    assert.match(strict.stdout + strict.stderr, /staged-eslint-failed/);
+
+    git('add', 'eslint.config.mjs');
+    writeFileSync(join(root, 'eslint.config.mjs'), '// strict\n');
+    const relaxed = runHook();
+    assert.equal(relaxed.status, 0, relaxed.stdout + relaxed.stderr);
+    git('add', 'eslint.config.mjs');
   });
 
   await t.test('staged JavaScript deletion does not invoke eslint', () => {

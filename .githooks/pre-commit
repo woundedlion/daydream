@@ -17,22 +17,20 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 JAVASCRIPT_FILES="$(printf '%s\n' "$PRESENT" | grep -E '\.(js|mjs)$' || true)"
-if [ -n "$JAVASCRIPT_FILES" ]; then
-  if [ ! -x node_modules/.bin/eslint ]; then
-    echo "[pre-commit] node_modules is missing; run npm ci."
-    exit 1
-  fi
-  while IFS= read -r file; do
-    git show ":$file" \
-      | node_modules/.bin/eslint --stdin --stdin-filename "$file"
-  done <<EOF
-$JAVASCRIPT_FILES
-EOF
+if [ -n "$JAVASCRIPT_FILES" ] && [ ! -x node_modules/.bin/eslint ]; then
+  echo "[pre-commit] node_modules is missing; run npm ci."
+  exit 1
 fi
 
 SNAPSHOT_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/daydream-pre-commit.XXXXXX")"
 SNAPSHOT="$SNAPSHOT_ROOT/repo"
-trap 'rm -rf "$SNAPSHOT_ROOT"' EXIT
+cleanup() {
+  if [ -n "$JAVASCRIPT_FILES" ]; then
+    node -e 'const fs = require("node:fs"); const p = process.argv[1]; if (fs.lstatSync(p, {throwIfNoEntry: false})?.isSymbolicLink()) fs.unlinkSync(p);' "$SNAPSHOT_ROOT/node_modules" || return 1
+  fi
+  rm -rf "$SNAPSHOT_ROOT"
+}
+trap cleanup EXIT
 trap 'exit 130' INT TERM
 mkdir "$SNAPSHOT"
 git checkout-index --all --force --prefix="$SNAPSHOT/"
@@ -42,6 +40,18 @@ STANDALONE_INDEX="$SNAPSHOT_ROOT/index"
 cp "$INDEX_PATH" "$STANDALONE_INDEX"
 # a split index names a shared index in the source git dir
 GIT_INDEX_FILE="$STANDALONE_INDEX" git -c core.splitIndex=false update-index --no-split-index
+
+if [ -n "$JAVASCRIPT_FILES" ]; then
+  node -e 'require("node:fs").symlinkSync(require("node:path").resolve("node_modules"), process.argv[1], process.platform === "win32" ? "junction" : "dir")' "$SNAPSHOT_ROOT/node_modules"
+  (
+    cd "$SNAPSHOT"
+    while IFS= read -r file; do
+      ../node_modules/.bin/eslint -- "$file"
+    done <<EOF
+$JAVASCRIPT_FILES
+EOF
+  )
+fi
 
 (
   for name in $LOCAL_GIT_ENV; do unset "$name"; done
