@@ -465,7 +465,8 @@ export function createShaderDocumentController({
     state, linkWriter, doc, stripMount, presetSelect, documentActions: [exportButton, clearButton],
     status, importCompiler, flushDeepLink, getEngine, getModule, selectEffect,
     teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
-    applyPreset, buildChainUi, clearPreview: presetEditor.reset, showError, setAnimationsPaused, showAnimationState,
+    applyPreset, buildChainUi, clearPreview: presetEditor.reset, renderPresetRail: presetEditor.render,
+    showError, setAnimationsPaused, showAnimationState,
     syncEffectGui, invalidate, currentDocument,
     selectLoadedSource: (effect, filename, kind) => selectLoadedSource(effect, filename, kind),
   });

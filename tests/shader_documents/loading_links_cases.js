@@ -88,9 +88,10 @@ test('a refused shader link leaves the source select on the scratch chain', asyn
 // The chain program is written last, so a refusal between the adoption and the
 // program leaves the engine on the document that was already loaded; the
 // toolbar has to keep naming that one.
-test('a link whose bypass the store refuses leaves the toolbar on the loaded document', async () => {
-  const harness = await editorWorkbench();
+test('a link whose bypass the store refuses keeps the toolbar and preset rail', async () => {
+  const harness = await editorWorkbench({ withPresetRail: true });
   const chips = stripChips(harness);
+  const rail = harness.elements.get('shader-preset-rail');
   const digest = harness.elements.get('shader-document-digest').dataset.digest;
   const presets = harness.elements.get('shader-preset-select').options.map((o) => o.value);
   const programs = harness.engine.chainCalls.length;
@@ -109,6 +110,7 @@ test('a link whose bypass the store refuses leaves the toolbar on the loaded doc
   assert.deepEqual(
     harness.elements.get('shader-preset-select').options.map((o) => o.value), presets,
     'the preset list must still be the loaded document, not the refused one');
+  assert.deepEqual(rail.querySelectorAll('[data-preset]').map((tile) => tile.dataset.preset), presets);
   assert.equal(await harness.controller.exportShader(), true);
   assert.equal(JSON.parse(harness.copied.at(-1)).preset_bank.presets.length, presets.length,
     'Export must still copy the document the engine is rendering');

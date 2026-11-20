@@ -35,14 +35,14 @@ export function diagnosticText(compiled) {
  * selectEffect: (effect: string) => boolean, teardownChainUi: () => void,
  * setParamFilter: (filter: {external: true}|null) => void,
  * populatePresets: (compiled: CompiledDocument) => void, showDigest: () => void, syncParity: () => boolean,
- * clearPreview: () => void, applyPreset: (id: string) => boolean, buildChainUi: (document: *, container: HTMLElement) => Promise<*>,
+ * clearPreview: () => void, renderPresetRail: () => void, applyPreset: (id: string) => boolean, buildChainUi: (document: *, container: HTMLElement) => Promise<*>,
  * showError: (message: string) => void, setAnimationsPaused: (paused: boolean) => void,
  * showAnimationState: () => void, syncEffectGui: () => void, invalidate: () => void,
  * currentDocument: () => *, selectLoadedSource: (effect: string|null, filename: string, kind: string) => void}} dependencies */
 export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, presetSelect,
   documentActions, status, importCompiler, flushDeepLink, getEngine, getModule,
   selectEffect, teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
-  applyPreset, buildChainUi, clearPreview, showError, setAnimationsPaused, showAnimationState,
+  applyPreset, buildChainUi, clearPreview, renderPresetRail, showError, setAnimationsPaused, showAnimationState,
   syncEffectGui, invalidate, currentDocument, selectLoadedSource}) {
   /**
    * @param {string|*} source - Document JSON, or the document itself.
@@ -133,6 +133,8 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
         applyPreset(previous.presetId ?? presetSelect.value);
         if (previousSnapshot) restoreChainSnapshot(getEngine(), getModule(), previousSnapshot);
         showError(refusal ?? '');
+      } else if (previous) {
+        renderPresetRail();
       }
       return false;
     };
