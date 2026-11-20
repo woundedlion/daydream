@@ -88,18 +88,42 @@ test('a key with no element target still reaches the simulation', () => {
 });
 
 test('chain chip selection and roaming do not drive global playback', () => {
-  let paused = false;
-  const handler = createGlobalKeydownHandler({ dispatch: () => { paused = !paused; } });
+  const h = makeKeydownHandler();
   const strip = fakeElement('div');
   strip.className = 'chain-strip-region';
   const chip = fakeElement('div');
   chip.className = 'chain-chip';
   strip.appendChild(chip);
 
-  for (const key of [' ', 'ArrowLeft', 'ArrowRight']) {
-    handler({ key, target: chip });
-    assert.equal(paused, false);
+  for (const key of [' ', 'ArrowLeft', 'ArrowRight']) h.handler({ key, target: chip });
+  assert.deepEqual(h.keys, []);
+});
+
+test('focused links and their children retain Space and arrow keys', () => {
+  const h = makeKeydownHandler();
+  const link = fakeElement('a');
+  link.setAttribute('href', '/tools/');
+  const label = fakeElement('span');
+  link.appendChild(label);
+  for (const target of [link, label]) {
+    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) h.handler({ key, target });
   }
+  assert.deepEqual(h.keys, []);
+});
+
+test('form controls retain Space and arrow keys', () => {
+  for (const tag of ['textarea', 'select', 'button']) {
+    const h = makeKeydownHandler();
+    const control = fakeElement(tag);
+    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) h.handler({ key, target: control });
+    assert.deepEqual(h.keys, [], tag);
+  }
+});
+
+test('an anchor without href does not own the key', () => {
+  const h = makeKeydownHandler();
+  h.handler({ key: ' ', target: fakeElement('a') });
+  assert.deepEqual(h.keys, [' ']);
 });
 
 // The Test All ticker walks the resolution's effect list on a timer with its own
@@ -219,31 +243,4 @@ test('stopping cancels the interval, and starting arms exactly one', () => {
 
   h.ticker.start();
   assert.equal(h.timer.handle, 2, 'a stopped ticker starts again');
-});
-
-test('focused links and their children retain Space and arrow keys', () => {
-  const h = makeKeydownHandler();
-  const link = fakeElement('a');
-  link.setAttribute('href', '/tools/');
-  const label = fakeElement('span');
-  link.appendChild(label);
-  for (const target of [link, label]) {
-    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) h.handler({ key, target });
-  }
-  assert.deepEqual(h.keys, []);
-});
-
-test('form controls retain Space and arrow keys', () => {
-  for (const tag of ['textarea', 'select', 'button']) {
-    const h = makeKeydownHandler();
-    const control = fakeElement(tag);
-    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) h.handler({ key, target: control });
-    assert.deepEqual(h.keys, [], tag);
-  }
-});
-
-test('an anchor without href does not own the key', () => {
-  const h = makeKeydownHandler();
-  h.handler({ key: ' ', target: fakeElement('a') });
-  assert.deepEqual(h.keys, [' ']);
 });

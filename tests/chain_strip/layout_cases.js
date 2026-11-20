@@ -228,8 +228,8 @@ test('a card reset restores only the active preset and is one undoable action', 
 
 test('a card reset leaves baked parameters unchanged', async () => {
   const h = await makeStrip({ parameterLive: (id) => id === 'camera.wander' });
-  assert.equal(h.store.setPresetValue(BASE.document.preset_bank.presets[0].preset_id,
-    'camera.wander', 0.5).ok, true);
+  assert.equal(h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id,
+    {'camera.wander': 0.5, 'camera.spin-speed': 0.01}).ok, true);
   h.strip.render();
   const before = h.store.document().preset_bank.presets[0].values;
   const initial = h.store.parameterDeclarations().find((parameter) => parameter.id === 'camera.wander').default;

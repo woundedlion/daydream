@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync, mkdirSync, readFileSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,7 +87,7 @@ function posixPath(path) {
  * Create the committed snapshot checked by the push hook.
  * @param {import('node:test').TestContext} t - Case owning the fixture.
  * @param {{marker?: boolean, suiteFailure?: boolean, stalePage?: string}} [options] - Snapshot contents.
- * @returns {{root: string, env: NodeJS.ProcessEnv, sha: string}} Fixture state.
+ * @returns {{root: string, env: NodeJS.ProcessEnv, git: (...args: string[]) => string, sha: string}} Fixture state.
  */
 function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } = {}) {
   const root = scratchDir(t, 'pre-push-hook-');
@@ -118,7 +118,7 @@ function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } 
   git('add', '.githooks/pre-push', 'scripts', '.gitignore', 'tests', 'package.json', 'package-lock.json',
     'vendor-importmap.js', 'index.html', 'tools/shader.html', 'tools/tailwind.css', ...(marker ? ['marker'] : []));
   git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
-  return { root, env, sha: git('rev-parse', 'HEAD').trim() };
+  return { root, env, git, sha: git('rev-parse', 'HEAD').trim() };
 }
 
 test('pre-push runs the source checks successfully',
@@ -218,6 +218,31 @@ for (const failure of ['none', 'lint', 'suite']) {
   });
 
 }
+
+test('pre-push validates the pushed commit when it differs from HEAD', { skip: SKIP }, (t) => {
+  const { root, env, git, sha } = snapshotFixture(t, { marker: true });
+  const marker = join(root, 'marker');
+  writeFileSync(marker, 'head-only\n');
+  git('add', 'marker');
+  git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'advance HEAD');
+  writeFileSync(marker, 'working-tree-only\n');
+  writeTool(root, 'node', `exec '${process.execPath.replace(/\\/g, '/')}' "$@"`);
+  writeTool(root, 'npm', '[ "$(cat marker)" = committed ] || exit 23\n' + SNAPSHOT_NPM_STEPS);
+
+  const result = runSnapshotHook(root, env, `refs/heads/feature ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
+});
+
+test('pre-push skips validation for branch deletions', { skip: SKIP }, (t) => {
+  const { root, env, sha } = snapshotFixture(t);
+  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  for (const tool of ['node', 'npm']) writeTool(root, tool, `touch '${calls}'\nexit 1`);
+
+  const result = runSnapshotHook(root, env, `(delete) ${'0'.repeat(40)} refs/heads/feature ${sha}\n`);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(existsSync(calls), false);
+});
 
 for (const page of ['index.html', 'tools/shader.html']) {
   test(`pre-push refuses a committed stale import map in ${page}`, { skip: SKIP }, (t) => {

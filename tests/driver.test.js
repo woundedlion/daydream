@@ -1819,8 +1819,8 @@ test('keyboard orbit leaves browser chords and unowned keys untouched', () => {
 });
 
 test('orbit bounds keep cap tops strictly inside both clipping planes at every dot size', () => {
-  const ctx = {controls: {update() { updates++; }}, DOT_SIZE: 2};
   let updates = 0;
+  const ctx = {controls: {update() { updates++; }}};
   for (const size of [0.25, 2, 5]) {
     ctx.DOT_SIZE = size;
     Daydream.prototype.updateOrbitLimits.call(ctx);
