@@ -384,8 +384,6 @@ function updatePaletteCodeOutput() {
 function loadNamedPalette(entry) {
   (/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).setAll(proceduralPaletteParams(entry));
   paletteViewport.reset();
-  stripController?.syncResetZoom();
-  stripController?.updateView();
   updatePalette();
 }
 
