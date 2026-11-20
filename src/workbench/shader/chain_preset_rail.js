@@ -256,7 +256,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         const refusal = issues.find((issue) => issue.from === edge.from && issue.to === edge.to);
         if (refusal) {
           summary.title = refusal.message;
-          if (refusal.code === 'INCOMPATIBLE_SOURCE_LATTICE') summary.textContent += ' ? Incompatible lattice';
+          if (refusal.code === 'INCOMPATIBLE_SOURCE_LATTICE') summary.textContent += ' ⚠ Incompatible lattice';
         }
         /** @param {Partial<Edge>} settings */
         const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
