@@ -607,6 +607,35 @@ test('field integer dropdowns and mode gates follow the real engine catalog', ()
   } finally { bindings.delete(); }
 });
 
+test('harmonic potential writes enforce degree and order atomically on both engines', () => {
+  for (const target of [engine, new FakeChainEngine()]) {
+    target.setEffect('ShaderChain');
+    assert.equal(chainCall(target, 'setShaderChain', [
+      {instance: 'field', operator: 'sphere.displace.potential.v1'},
+      ...DEFAULT_CHAIN.slice(1),
+    ]).code, 'APPLIED');
+    const values = () => target.getParameterDefinitions()
+      .map(({name, value, requestedValue, acceptedValue}) => ({name, value, requestedValue, acceptedValue}));
+    const write = (field, value) => ({name: 'field.term-1-' + field, value});
+    const set = (field, value) => target.setParameter(write(field, value).name, value).value;
+    const batch = (...writes) => chainCall(target, 'setShaderChainParameters', writes).value;
+    const {APPLIED, INADMISSIBLE} = M.ParamSetResult;
+    assert.equal(set('l', 2), APPLIED.value);
+    target.setAnimationsPaused(false);
+    const before = values();
+    assert.equal(set('m', 3), INADMISSIBLE.value);
+    assert.equal(batch(write('m', 3), write('l', 1)), INADMISSIBLE.value);
+    assert.deepEqual(values(), before);
+    assert.equal(target.getAnimationsPaused(), false);
+    assert.equal(batch(write('m', 3), write('l', 3)), APPLIED.value);
+    assert.equal(set('l', 2), INADMISSIBLE.value);
+    assert.equal(set('type', 2), APPLIED.value);
+    assert.equal(set('l', 2), APPLIED.value);
+    assert.equal(set('type', 0), INADMISSIBLE.value);
+    assert.equal(batch(write('type', 0), write('m', 2)), APPLIED.value);
+  }
+});
+
 test('chain preset batches restore Mobius generators and refuse nonfinite edits transactionally', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)));
   assert.equal(engine.setEffect('ShaderChain'), M.EffectSetResult.INSTALLED);

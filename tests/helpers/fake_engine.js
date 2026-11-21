@@ -107,6 +107,21 @@ function validModulationRecipe(recipe, definitions, instance) {
  * and an injectable refusal.
  */
 export class FakeChainEngine {
+  #validPotentialTerms(definitions, name = '', value = 0) {
+    const read = (field) => name === field ? value
+      : definitions.find((definition) => definition.name === field)?.requestedValue;
+    for (const {instance, operator} of this.program) {
+      if (operator !== 'sphere.displace.potential.v1') continue;
+      for (const {name: field} of definitions) {
+        if (!field.startsWith(instance + '.term-') || !field.endsWith('-type') || read(field) !== 0)
+          continue;
+        const term = field.slice(0, -4);
+        if (read(term + 'm') > read(term + 'l')) return false;
+      }
+    }
+    return true;
+  }
+
   constructor(catalog = JSON.parse(CHAIN_CATALOG_TEXT)) {
     this.catalog = catalog;
     this.bindings = {
@@ -377,6 +392,8 @@ export class FakeChainEngine {
           }
           if (remaining.size) return ChainSnapshotRestoreResult.INVALID_VALUE;
         }
+        if (candidate.#setShaderChainParameters(snapshot.parameters) !== ParamSetResult.APPLIED)
+          return ChainSnapshotRestoreResult.INVALID_VALUE;
         const outcome = this.#setShaderChain(snapshot.chain);
         this.chainCalls.pop();
         if (outcome.code !== 'APPLIED') return ChainSnapshotRestoreResult.INVALID_CHAIN;
@@ -431,6 +448,8 @@ export class FakeChainEngine {
       return ParamSetResult.NON_FINITE;
     const accepted = Math.fround(Math.max(definition.min, Math.min(definition.max,
       definition.options ? Math.round(value) : value)));
+    if (validate && !this.#validPotentialTerms(this.definitions, name, accepted))
+      return ParamSetResult.INADMISSIBLE;
     const [instance, field] = name.split('.');
     const recipe = this.modulation?.find((entry) => entry.instance === instance)?.recipe;
     const path = MODULATION_PATHS[field];
@@ -477,7 +496,7 @@ export class FakeChainEngine {
     candidate.runtime = structuredClone(this.runtime);
     candidate.paused = this.paused;
     for (const { name, value } of writes) candidate.#writeParameter(name, value, false);
-    if (candidate.modulation.some(({instance, recipe}) =>
+    if (!this.#validPotentialTerms(candidate.definitions) || candidate.modulation.some(({instance, recipe}) =>
       !validModulationRecipe(recipe, candidate.definitions, instance)))
       return ParamSetResult.INADMISSIBLE;
     this.definitions = candidate.definitions;

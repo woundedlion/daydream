@@ -475,6 +475,8 @@ const CONTRAST_SURFACES = {
   },
   'shader.css': {
     '.chain-strip-region': ['.chain-strip-region', '.layout-container'],
+    '.chain-band-title': ['.chain-band::before', '.chain-strip-region', '.layout-container'],
+    '.chain-band-add': ['.chain-band::before', '.chain-strip-region', '.layout-container'],
     '.chain-strip-actions button': ['.chain-strip-region', '.layout-container'],
     '.chain-strip-note': ['.chain-strip-region', '.layout-container'],
     '.shader-toolbar': ['.shader-toolbar', '.layout-container'],
@@ -586,8 +588,6 @@ const CONTRAST_EXEMPT = {
       'inactive control, which SC 1.4.3 exempts from the contrast floor',
     '.chain-strip-actions button:disabled':
       'inactive control, which SC 1.4.3 exempts from the contrast floor',
-    '.chain-band-title': 'band tint is 10% carrier over the live canvas',
-    '.chain-band-add': 'band tint is 10% carrier over the live canvas',
     '.chain-chip-bypass:disabled, .chain-chip-reset:disabled':
       'inactive controls, which SC 1.4.3 exempts from the contrast floor',
     '.chain-chip-bypass:disabled[aria-pressed="true"]':
@@ -842,6 +842,17 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
         if (exempt[selector]) continue;
         assert.ok(surfaces[selector],
           `${page}: ${name} colours ${selector} against no listed surface and no exemption`);
+        if (name === 'shader.css' && surfaces[selector][0] === '.chain-band::before') {
+          for (const carrier of ['sphere', 'plane', 'field', 'color']) {
+            const rule = '[data-carrier="' + carrier + '"]';
+            const scoped = cascade + ' :root {' + ruleBody(cascade, rule) + '}';
+            const ratio = contrast(scoped, selector, surfaces[selector]);
+            assert.ok(ratio >= AA_CONTRAST,
+              name + ' ' + selector + ' on ' + carrier + ' measures ' + ratio.toFixed(2) + ':1');
+            measured += 1;
+          }
+          continue;
+        }
         const ratio = contrast(cascade, selector, surfaces[selector]);
         measured += 1;
         assert.ok(ratio >= AA_CONTRAST, `${name} ${selector} on ${surfaces[selector]} measures `
