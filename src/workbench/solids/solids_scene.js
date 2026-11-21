@@ -222,7 +222,7 @@ export function createSolidsScene(page, actions, dependencies = {}) {
           tempV.copy(/** @type {THREE.Vector3} */ (/** @type {unknown} */ (v)));
           tempV.project(camera);
 
-          if (tempV.z > 1) {
+          if (tempV.z < -1 || tempV.z > 1) {
             el.style.display = 'none';
           } else {
             el.style.display = 'block';

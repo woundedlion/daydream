@@ -82,13 +82,14 @@ test('vertex labels cull hidden vertices and reproject only for changed camera o
   const back = fakeElement('span');
   const distant = fakeElement('span');
   const missing = fakeElement('span');
-  [front, back, distant, missing].forEach((label, index) => {
+  const near = fakeElement('span');
+  [front, back, distant, near, missing].forEach((label, index) => {
     label.dataset.index = index;
     labels.appendChild(label);
   });
   page.scene.labelsContainer = labels;
   page.mesh.currentMesh = {vertices: [new THREE.Vector3(0.2, 0.1, 1),
-    new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 0.1)], faces: []};
+    new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 0.1), new THREE.Vector3(0, 0, 2.95)], faces: []};
   page.view.showIndices = true;
   let projections = 0;
   page.scene.renderer = {getSize(size) { projections++; return size.set(400, 200); }};
@@ -101,6 +102,7 @@ test('vertex labels cull hidden vertices and reproject only for changed camera o
   assert.ok(parseFloat(front.style.top) < 100);
   assert.equal(back.style.display, 'none');
   assert.equal(distant.style.display, 'none');
+  assert.equal(near.style.display, 'none');
   assert.equal(missing.style.display, '');
   actions.updateLabels();
   assert.equal(projections, 1);
