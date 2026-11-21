@@ -191,7 +191,12 @@ export function createRecordingControls({
           : `Recording failed to start: ${detail}`);
         showRecording(false);
       };
-      recorder.onSaveFallback = (err) => {
+      recorder.onSaveFallback = (err, previousFile) => {
+        if (previousFile) {
+          const active = recordingShown ? startNotice + ' ' : '';
+          showNotice(`${active}Previous recording (${previousFile}): ${recorderReason(err)}`);
+          return;
+        }
         saveFallbackNotice = recorderReason(err);
         showNotice(saveFallbackNotice);
       };

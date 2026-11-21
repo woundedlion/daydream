@@ -172,7 +172,7 @@ export class VideoRecorder {
     this.onStarted = null;
     /** @type {((err: Error, filename: string) => void)|null} Save failure for a completed session. */
     this.onSaveError = null;
-    /** @type {((err: Error) => void)|null} Streaming save switched to Downloads. */
+    /** @type {((err: Error, previousFile?: string) => void)|null} Streaming save switched to Downloads. */
     this.onSaveFallback = null;
     // Host hook fired when an explicit format falls back to the browser's
     // default container. Receives the actual file extension.
@@ -713,7 +713,7 @@ export class VideoRecorder {
           if (this.stopLive(session.recorder)) {
             notifyHost(() => this.reportFailure('the Save dialog was cancelled, so nothing was saved.'));
           }
-        } else {
+        } else if (this.mediaRecorder === session.recorder) {
           notifyHost(() => this.onSaveFallback?.(
             new Error('Streaming save unavailable; saving to Downloads instead.', { cause: err })));
         }
@@ -747,10 +747,12 @@ export class VideoRecorder {
         try {
           session.writable = await session.handle.createWritable();
         } catch (err) {
+          const previousFile = session.handle.name ?? session.filename;
           session.handle = null;
           session.hold(data);
           notifyHost(() => this.onSaveFallback?.(
-            new Error('The selected file could not be opened; saving to Downloads instead.', { cause: err })));
+            new Error('The selected file could not be opened; saving to Downloads instead.', { cause: err }),
+            this.mediaRecorder === session.recorder ? undefined : previousFile));
           return;
         }
       }

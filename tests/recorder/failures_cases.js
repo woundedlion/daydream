@@ -368,3 +368,33 @@ test('recording chunks arrive on a positive timeslice', (t) => {
   rec.stop();
   rec.mediaRecorder.onstop();
 });
+
+for (const stage of ['picker', 'opening']) test(`a late ${stage} rejection identifies only the stopped session`, async (t) => {
+  t.after(installRecorderEnv());
+  let rejectOld;
+  const pending = new Promise((_, reject) => { rejectOld = reject; });
+  globalThis.showSaveFilePicker = () => stage === 'picker' ? pending
+    : Promise.resolve({name: 'first.mov', createWritable: () => pending});
+  const rec = new VideoRecorder(recordableCanvas());
+  const notices = [];
+  const downloads = [];
+  rec.onSaveFallback = (_, previousFile) => notices.push(previousFile);
+  rec.download = (_, chunks, name) => downloads.push([name, chunks.length]);
+  rec.start('first');
+  const first = rec.mediaRecorder;
+  if (stage === 'opening') {
+    await drainSink();
+    first.ondataavailable({data: new Blob(['first'])});
+    await drainSink();
+  }
+  rec.stop();
+  if (stage === 'opening') first.onstop();
+  globalThis.showSaveFilePicker = async () => ({name: 'second.webm'});
+  rec.start('second');
+  rejectOld(new Error('file unavailable'));
+  await drainSink();
+  assert.deepEqual(notices, stage === 'opening' ? ['first.mov'] : []);
+  assert.deepEqual(downloads, stage === 'opening' ? [['first', 1]] : []);
+  assert.equal(rec.isRecording, true);
+  rec.stop();
+});
