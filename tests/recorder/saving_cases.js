@@ -162,12 +162,6 @@ test('a failing sink finalizer still releases the live capture', (t) => {
   assert.equal(rec.isRecording, false);
 });
 
-/**
- * The blob type and the file extension are both derived from the container the
- * browser actually chose, so they can never disagree; an unknown or empty type
- * falls back to WebM, including a subtype that names an Object.prototype
- * member.
- */
 test('the buffered save maps each container to its extension and blob type', (t) => {
   const save = installSavePath();
   t.after(save.restore);
