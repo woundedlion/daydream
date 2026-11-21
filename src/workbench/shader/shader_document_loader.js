@@ -49,8 +49,9 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
    * @param {*} [precompiled] - The catalog's already-compiled document, when the
    *   source is a catalog entry rather than an imported study.
    * @param {*|null} [session] - Deep-linked preset, bypass, and pause state.
+   * @param {() => boolean} [allowAdoption] - Whether to replace the editor.
    */
-  const loadSourceNow = async (source, precompiled = null, session = null) => {
+  const loadSourceNow = async (source, precompiled = null, session = null, allowAdoption = () => true) => {
     await flushDeepLink();
     linkWriter.invalidate();
     state.compiler ??= await importCompiler();
@@ -81,6 +82,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       showError(`The shader link names no document preset "${presetId}".`);
       return false;
     }
+    if (!allowAdoption()) return false;
     // Every load previews through the interpreter; a digest match arms the parity toggle.
     const previousSnapshot = getChainSnapshot(getEngine());
     const official = [...state.sourceCatalog.values()].find((candidate) =>
@@ -198,9 +200,9 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
   let loadQueue = Promise.resolve();
 
   /** @type {typeof loadSourceNow} */
-  const loadSource = (source, precompiled, session) => {
+  const loadSource = (source, precompiled, session, allowAdoption) => {
     const queued = loadQueue.then(() =>
-      loadSourceNow(source, precompiled, session));
+      loadSourceNow(source, precompiled, session, allowAdoption));
     loadQueue = queued.then(() => undefined, () => undefined);
     return queued;
   };

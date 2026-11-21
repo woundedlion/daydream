@@ -127,6 +127,7 @@ export function createShaderDocumentController({
 
   const state = createDocumentControllerState();
   let selectedSource = '';
+  let sourceRequest = 0;
   /** @type {Set<string>} The catalog's topology fields, once it has loaded. */
   let bakedFields = new Set();
 
@@ -619,13 +620,17 @@ export function createShaderDocumentController({
     await flushDeepLink();
   };
 
-  const allowSourceChange = () => {
+  const sourceChangeDocument = () => {
     state.chainUi?.strip.flushParameterEdit();
-    return !state.active || JSON.stringify(currentDocument()) === state.active.documentBaseline
-      || win.confirm('Discard unexported shader edits?');
+    return state.active ? JSON.stringify(currentDocument()) : null;
   };
 
+  const allowSourceChange = (document = sourceChangeDocument()) =>
+    !state.active || document === state.active.documentBaseline
+    || win.confirm('Discard unexported shader edits?');
+
   const onClearAll = async () => {
+    ++sourceRequest;
     if (!state.active || !allowSourceChange()) return;
     try {
       if (!await loadScratch()) return;
@@ -638,6 +643,7 @@ export function createShaderDocumentController({
   };
 
   const onSourceChange = async () => {
+    ++sourceRequest;
     if (!allowSourceChange()) {
       sourceSelect.value = selectedSource;
       return;
@@ -682,21 +688,32 @@ export function createShaderDocumentController({
   };
   const onOpen = () => fileInput.click();
   const onFileChange = async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const request = ++sourceRequest;
+    fileInput.value = '';
     try {
-      const file = fileInput.files?.[0];
-      if (!file) return;
       state.compiler ??= await importCompiler();
+      if (request !== sourceRequest) return;
       if (file.size > state.compiler.DEFAULT_LIMITS.bytes) {
         showError('The document byte limit was exceeded.');
         return;
       }
-      if (!allowSourceChange()) return;
-      if (!await loadSource(await file.text())) return;
-      await adoptLoadedSource(null, file.name, 'Imported');
+      const active = state.active;
+      const approvedDocument = sourceChangeDocument();
+      if (!allowSourceChange(approvedDocument)) return;
+      const source = await file.text();
+      if (request !== sourceRequest) return;
+      if (!await loadSource(source, null, null, () => {
+        if (request !== sourceRequest) return false;
+        const current = sourceChangeDocument();
+        return (active === state.active && current === approvedDocument)
+          || allowSourceChange(current);
+      })) return;
+      if (request === sourceRequest) await adoptLoadedSource(null, file.name, 'Imported');
     } catch (error) {
+      if (request !== sourceRequest) return;
       showError(`Could not open shader document: ${errorDetail(error)}`);
-    } finally {
-      fileInput.value = '';
     }
   };
   const onAnimationToggle = () => {
@@ -757,6 +774,7 @@ export function createShaderDocumentController({
 
   const onHashChange = async () => {
     if (!(win.location?.hash ?? '').startsWith('#shader=')) return;
+    ++sourceRequest;
     try {
       const linked = await decodeShaderStateHash(win.location.hash);
       if (!linked) return;
@@ -783,6 +801,7 @@ export function createShaderDocumentController({
   digestButton?.addEventListener('click', onDigest);
 
   const dispose = () => {
+    ++sourceRequest;
     state.chainUi?.strip.flushParameterEdit();
     const finalLinkWrite = linkWriter.dispose();
     win.removeEventListener?.('hashchange', onHashChange);

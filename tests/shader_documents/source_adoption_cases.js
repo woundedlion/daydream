@@ -1,4 +1,4 @@
-import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, sampleFrequencySlider, stageEditor, exportedValues } from "../helpers/shader_document_harness.js";
+import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, exportedValues } from "../helpers/shader_document_harness.js";
 import { DEFAULT_LIMITS } from "../../generated/shader/shader_workbench.mjs";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -42,6 +42,40 @@ test('a rejected file read is announced and the same file can be picked again', 
   input.value = 'broken.shader.json';
   await onChange(input)();
   assert.equal(input.value, '');
+});
+
+test('file import asks again before discarding edits made while reading', async () => {
+  const harness = await editorWorkbench();
+  const input = harness.elements.get('shader-document-file');
+  const {promise, resolve} = Promise.withResolvers();
+  input.files = [{name: 'imported.shader.json', size: 100, text: () => promise}];
+  let confirmations = 0;
+  harness.win.confirm = () => { confirmations += 1; return confirmations === 1; };
+  clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
+  const pending = onChange(input)();
+  assert.equal(confirmations, 1);
+  const slider = sampleFrequencySlider(harness);
+  slider.value = '8';
+  slider.dispatch('input');
+  resolve(CHAIN_STUDY);
+  await pending;
+  assert.equal(confirmations, 2);
+  assert.equal(sampleFrequencySlider(harness).value, '8');
+});
+
+test('a later source selection supersedes a pending file read', async () => {
+  const harness = await editorWorkbench();
+  const input = harness.elements.get('shader-document-file');
+  const source = harness.elements.get('shader-document-select');
+  const {promise, resolve} = Promise.withResolvers();
+  input.files = [{name: 'imported.shader.json', size: 100, text: () => promise}];
+  const pending = onChange(input)();
+  source.value = '';
+  await onChange(source)();
+  resolve(CHAIN_STUDY);
+  await pending;
+  assert.equal(source.value, '');
+  assert.equal(stripChip(harness, 'lens'), undefined);
 });
 
 test('Clear All restores the default source, preset, and preview state', async () => {
