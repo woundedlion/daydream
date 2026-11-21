@@ -171,9 +171,12 @@ export const snapToRationalRatio = (activeC, passiveC, maxTerm = MAX_RATIONAL_TE
  * @returns {number} The nearest closing domain, or 0 when m2 is not positive.
  */
 export const closingDomain = (m2, domain) => {
-  if (!(m2 > 0)) return 0;
-  const cycles = Math.max(1, Math.round((m2 * domain) / TWO_PI));
-  return (TWO_PI * cycles) / m2;
+  const frequency = Math.fround(m2);
+  if (!(frequency > 0)) return 0;
+  const period = Math.fround(TWO_PI);
+  const turns = Math.fround(Math.fround(frequency * Math.fround(domain)) / period);
+  const cycles = Math.max(1, Math.round(turns));
+  return Math.fround(Math.fround(period * cycles) / frequency);
 };
 
 /**

@@ -309,11 +309,11 @@ test('lissajous export preserves a snapped domain near a two-pi multiple', () =>
  * returns the curve to its t=0 start.
  */
 test('closingDomain mirrors the engine snap and lands back on the start point', () => {
-  assert.equal(closingDomain(1, 2 * TWO_PI), 2 * TWO_PI);
+  assert.equal(closingDomain(1, 2 * TWO_PI), Math.fround(2 * TWO_PI));
   // 1.06 · 5.909 / 2π rounds to one cycle (the Comets table's first row).
-  assert.ok(Math.abs(closingDomain(1.06, 5.909) - TWO_PI / 1.06) < 1e-12);
+  assert.equal(closingDomain(1.06, 5.909), Math.fround(Math.fround(TWO_PI) / Math.fround(1.06)));
   // Under half a cycle floors to 1 rather than freezing the traversal at 0.
-  assert.equal(closingDomain(1, 1), TWO_PI);
+  assert.equal(closingDomain(1, 1), Math.fround(TWO_PI));
   assert.equal(closingDomain(0, 3), 0);
   assert.equal(closingDomain(-2, 3), 0);
 
@@ -322,10 +322,16 @@ test('closingDomain mirrors the engine snap and lands back on the start point', 
   const t0 = 0.37;
   const start = lissajous(1.06, 1.06, 0, t0);
   const end = lissajous(1.06, 1.06, 0, t0 + closed);
-  assert.ok(distance(start, end) < 1e-12);
+  assert.ok(distance(start, end) < 1e-6);
 });
 
-/** Verifies the snap is idempotent, so re-exporting a closed domain stays put. */
+test('half-turn settings follow the exported float values', () => {
+  const twoPi = Math.fround(TWO_PI);
+  assert.equal(closingDomain(1, 3.5 * TWO_PI), Math.fround(3 * twoPi));
+  assert.equal(closingDomain(1, 3.5 * TWO_PI + 2e-6), Math.fround(4 * twoPi));
+  assert.match(domainClosureWarning(1, 3.5 * TWO_PI), /18\.850 \(2π·3\/C₂\)/);
+});
+
 test('closingDomain is idempotent', () => {
   for (const [m2, domain] of [[1.06, 5.909], [4.01, 3.132], [62.16, 0.404], [8.75, 2.872]]) {
     const once = closingDomain(m2, domain);

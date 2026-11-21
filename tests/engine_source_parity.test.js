@@ -517,13 +517,15 @@ test('engine struct reader ignores semicolons inside member comments', () => {
 test('closingDomain follows the pinned Comets traversal', { skip: engineSkip }, () => {
   const match = /static float closing_domain\([^)]*\)\s*\{([\s\S]*?)\n {2}\}/.exec(header('effects/Comets.h'));
   assert.ok(match);
-  const body = match[1].replace(/HS_CHECK\([\s\S]*?\);/, '')
-    .replace(/\bfloat\b/g, 'let').replace(/std::round/g, 'Math.round')
-    .replace(/math::PI_F/g, 'Math.PI').replace(/(\d)f\b/g, '$1');
-  const engineClosingDomain = Function('config', body);
+  const body = match[1].replace(/HS_CHECK\([\s\S]*?\);/, '').replace(/\s+/g, '');
+  assert.equal(body, 'floatclosing_cycles=std::round(config.m2*config.domain/(2*math::PI_F));'
+    + 'if(closing_cycles<1.0f)closing_cycles=1.0f;return2*math::PI_F*closing_cycles/config.m2;');
+  const f32 = Math.fround;
+  const twoPi = 2 * f32(Math.PI);
   for (const [m2, domain] of [[1, 4 * Math.PI], [1.06, 5.909], [1, 1],
-    [4.01, 3.132], [62.16, 0.404], [8.75, 2.872]]) {
-    assert.equal(closingDomain(m2, domain), engineClosingDomain({ m2, domain }));
+    [4.01, 3.132], [62.16, 0.404], [8.75, 2.872], [1, 7 * Math.PI], [1, 5 * Math.PI]]) {
+    const cycles = Math.max(1, Math.round(f32(f32(f32(m2) * f32(domain)) / twoPi)));
+    assert.equal(closingDomain(m2, domain), f32(f32(twoPi * cycles) / f32(m2)));
   }
 });
 
