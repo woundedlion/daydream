@@ -157,9 +157,9 @@ test('the buffered save maps each container to its extension and blob type', (t)
     ['video/webm;codecs=vp9', 'clip_20260102_030405.webm', 'video/webm'],
     ['video/x-matroska;codecs=avc1', 'clip_20260102_030405.mkv', 'video/x-matroska'],
     ['video/ogg', 'clip_20260102_030405.ogv', 'video/ogg'],
-    ['', 'clip_20260102_030405.webm', 'video/webm'],
-    ['video/quicktime', 'clip_20260102_030405.webm', 'video/webm'],
-    ['video/constructor', 'clip_20260102_030405.webm', 'video/webm'],
+    ['', 'clip_20260102_030405.video', 'application/octet-stream'],
+    ['Video/QuickTime ;codecs=hvc1', 'clip_20260102_030405.mov', 'video/quicktime'],
+    ['video/constructor', 'clip_20260102_030405.video', 'video/constructor'],
   ];
   const rec = new VideoRecorder(recordableCanvas());
   for (const [mimeType, filename, blobType] of cases) {

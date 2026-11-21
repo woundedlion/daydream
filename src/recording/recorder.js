@@ -36,12 +36,14 @@ export const MEMORY_BUFFER_LIMIT_BYTES = 512_000_000;
 // extension back to the canonical MIME type. Maps, so a subtype like
 // `constructor` finds nothing.
 const CONTAINER_EXTENSIONS = new Map([
-  ['mp4', 'mp4'], ['webm', 'webm'], ['x-matroska', 'mkv'], ['ogg', 'ogv'],
+  ['video/mp4', 'mp4'], ['video/webm', 'webm'], ['video/x-matroska', 'mkv'],
+  ['video/ogg', 'ogv'], ['video/quicktime', 'mov'],
 ]);
-const EXTENSION_MIME_TYPES = new Map([
-  ['mp4', 'video/mp4'], ['webm', 'video/webm'], ['mkv', 'video/x-matroska'],
-  ['ogv', 'video/ogg'],
-]);
+
+/** @param {MediaRecorder|null} recorder */
+function containerType(recorder) {
+  return recorder?.mimeType.split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+}
 
 /** @param {() => void} callback - Host notification to deliver. */
 function notifyHost(callback) {
@@ -704,7 +706,7 @@ export class VideoRecorder {
     session.opened = globalThis.showSaveFilePicker({
       suggestedName: session.filename,
       ...(session.recorder.mimeType ? { types: [{ description: 'Video',
-        accept: { [this.mimeForExt(session.ext)]: [`.${session.ext}`] } }] } : {}),
+        accept: { [containerType(recorder)]: [`.${session.ext}`] } }] } : {}),
     })
       .then((h) => { session.handle = h; })
       .catch((err) => {
@@ -819,22 +821,10 @@ export class VideoRecorder {
    * @param {MediaRecorder|null} [recorder] - Recorder whose mimeType is
    *   inspected; defaults to the active recorder, which is null when idle.
    * @returns {string} The container extension (e.g. 'mp4', 'webm', 'mkv'),
-   *   falling back to 'webm' for an empty/unknown type.
+   *   falling back to 'video' for an empty or unknown type.
    */
   extension(recorder = this.mediaRecorder) {
-    const mime = recorder?.mimeType ?? '';
-    const subtype = mime.split(';')[0].split('/')[1] ?? '';
-    return CONTAINER_EXTENSIONS.get(subtype) ?? 'webm';
-  }
-
-  /**
-   * Canonical container MIME type for a file extension, used for both the blob
-   * type and the save picker's accept filter.
-   * @param {string} ext - File extension without dot.
-   * @returns {string} The matching MIME type, defaulting to 'video/webm'.
-   */
-  mimeForExt(ext) {
-    return EXTENSION_MIME_TYPES.get(ext) ?? 'video/webm';
+    return CONTAINER_EXTENSIONS.get(containerType(recorder)) ?? 'video';
   }
 
   /**
@@ -866,7 +856,7 @@ export class VideoRecorder {
    */
   download(recorder, chunks, effectName) {
     const ext = this.extension(recorder);
-    const blob = new Blob(chunks, { type: this.mimeForExt(ext) });
+    const blob = new Blob(chunks, { type: containerType(recorder) });
     downloadBlob(this.doc, blob, this.timestampedName(effectName, ext));
   }
 
