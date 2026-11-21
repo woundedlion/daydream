@@ -289,7 +289,10 @@ test('the boundary setter re-composites and invalidates a paused held generation
   const uploads = driver.dotMesh.instanceColor.version;
   const invalidations = driver.invalidations;
 
+  let displayed;
+  driver.resetPovNow = () => { displayed = driver.pixels.slice(); };
   c.showBoundaries = true;
+  assert.deepEqual(displayed, driver.pixels);
 
   assert.ok(isCyan(0, 0) && isCyan(2, 0),
     'the held generation gains its boundaries without a simulation tick');
@@ -304,6 +307,7 @@ test('the boundary setter re-composites and invalidates a paused held generation
 
   c.showBoundaries = false;
 
+  assert.deepEqual(displayed, driver.pixels);
   assert.equal(driver.pixels[idx(0, 0, 4)], 111, 'disabling restores the held left band');
   assert.equal(driver.pixels[idx(2, 0, 4)], 222, 'disabling restores the held right band');
   assert.equal(driver.invalidations, invalidations + 2, 'each visible change requests one repaint');
