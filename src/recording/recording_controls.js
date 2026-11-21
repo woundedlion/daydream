@@ -178,6 +178,11 @@ export function createRecordingControls({
         showNotice(`${startNotice} ${recSettings.recFormat} is unsupported in this`
           + ` browser; recording as ${label}.${filenameNote}`);
       };
+      recorder.onStopped = () => {
+        if (getRecorder() !== recorder || !recordingShown) return;
+        if (!sessionError && !sessionEmpty && !stopRequested) showNotice('Recording stopped.');
+        showRecording(false);
+      };
       recorder.onEmptySession = () => {
         sessionEmpty = true;
         if (!sessionError) showNotice('Recording stopped: no frames were captured, so nothing was saved.');

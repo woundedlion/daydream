@@ -171,6 +171,8 @@ export class VideoRecorder {
     /** @type {(() => void)|null} */
     this.onEmptySession = null;
     /** @type {(() => void)|null} */
+    this.onStopped = null;
+    /** @type {(() => void)|null} */
     this.onStarted = null;
     /** @type {((err: Error, filename: string) => void)|null} Save failure for a completed session. */
     this.onSaveError = null;
@@ -379,7 +381,10 @@ export class VideoRecorder {
       } finally {
         stream.getTracks().forEach(t => t.stop());
         // Only clean up if a rapid stop→start hasn't already replaced this session.
-        if (this.mediaRecorder === recorder) this.cleanup();
+        if (this.mediaRecorder === recorder) {
+          this.cleanup();
+          this.onStopped?.();
+        }
       }
     };
 

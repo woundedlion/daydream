@@ -127,6 +127,26 @@ for (const mode of ['buffered', 'streaming']) {
   });
 }
 
+test('only the current encoder notifies when it finishes', (t) => {
+  t.after(installRecorderEnv());
+  const rec = new VideoRecorder(recordableCanvas());
+  rec.openSink = () => ({write() {}, finish() {}});
+  let stops = 0;
+  rec.onStopped = () => { stops += 1; };
+  rec.start('previous');
+  const previous = rec.mediaRecorder;
+  rec.stop();
+  rec.start('current');
+  const current = rec.mediaRecorder;
+  previous.onstop();
+  assert.equal(stops, 0);
+  assert.equal(rec.mediaRecorder, current);
+  current.onstop();
+  current.onstop();
+  assert.equal(stops, 1);
+  assert.equal(rec.mediaRecorder, null);
+});
+
 test('a failing sink finalizer still releases the live capture', (t) => {
   t.after(installRecorderEnv());
   const rec = new VideoRecorder(recordableCanvas());

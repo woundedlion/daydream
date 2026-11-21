@@ -142,6 +142,17 @@ test('recording ticks refresh the whole-second duration overlay', async () => {
 
 });
 
+test('an unsolicited recorder stop clears the recording presentation', () => {
+  const rig = recordingRig();
+  const recorder = rig.attach(fakeRecorder());
+  rig.button.object.record();
+  recorder.isRecording = false;
+  recorder.onStopped();
+  assert.equal(rig.notices.at(-1), 'Recording stopped.');
+  assert.equal(rig.canvasEl.classList.contains('recording'), false);
+  assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
+});
+
 test('stopping a session clears its recording presentation', async () => {
   const {rig} = await fallbackRecordingRig();
   const invalidationsBeforeStop = rig.driver.invalidations;
