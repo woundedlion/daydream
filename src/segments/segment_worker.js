@@ -8,6 +8,7 @@
  * compiled module shared via `init`.
  */
 
+import {drawPresentedFrame} from '../renderer/presentation_clock.js';
 import { enumConstantName, replayParameterWrites } from '../effects/param_sync.js';
 import { restoreChainSnapshot as restoreBindingSnapshot } from '../engine/workbench_bindings.js';
 import createHolosphereModule from "../../generated/holosphere_wasm.js";
@@ -465,7 +466,7 @@ function createSegmentWorkerSession() {
 
     // elapsed: JS wall time (ms) incl. embind overhead.
     const t0 = performance.now();
-    engine.drawFrame();
+    drawPresentedFrame(engine, msg.interval);
     const elapsed = performance.now() - t0;
 
     replyFrame(msg, elapsed);

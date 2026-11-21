@@ -5,6 +5,7 @@
 
 /** The per-frame adapter between the driver's render loop and the engine or worker pool. */
 
+import {drawPresentedFrame} from '../renderer/presentation_clock.js';
 import { repointDisplayAliases } from '../engine/display_aliases.js';
 
 /** @typedef {import('../engine/display_aliases.js').DisplayDriver} DisplayDriver */
@@ -36,7 +37,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
  *
  * @param {Object} deps - Injected app collaborators.
  * @param {RenderHost} deps.host - The EngineHost owning the main engine and its view.
- * @param {DisplayDriver} deps.driver - The Daydream driver.
+ * @param {DisplayDriver & {presentation?: import('../renderer/presentation_clock.js').PresentationClock}} deps.driver - The Daydream driver.
  * @param {RenderSegments} deps.segments - The SegmentController.
  * @param {(advanced: boolean) => void} deps.syncEffectGui - Mirrors engine params
  *   into the panel, told whether the simulation stepped this frame.
@@ -78,7 +79,7 @@ export function createRenderAdapter({
         // A still-spawning pool paints nothing; render here and report the spawn.
         if (segments.active) segments.updateStats();
         beforeFrame?.();
-        host.engine.drawFrame();
+        drawPresentedFrame(host.engine, driver.presentation?.interval);
         host.refresh();
         const view = host.view();
         if (view !== null) aliasGuard.heal(view);

@@ -1,6 +1,7 @@
 // Daydream.advanceFrameClock advances at most one frame per call. The ordinary
 // clock clamps the backlog and consumes one interval; POV fidelity drops overdue
 // whole intervals and keeps the sweep phase.
+import {PresentationClock} from '../src/renderer/presentation_clock.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Daydream } from '../src/renderer/driver.js';
@@ -17,6 +18,7 @@ function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = fal
       getDelta: () => { ctx.getDeltaCalls++; return delta; },
     },
     paused,
+    presentation: new PresentationClock(),
     povFidelity,
     timeAccumulator,
     frameInterval: FRAME_INTERVAL,
@@ -79,4 +81,42 @@ test('POV fidelity retains partial intervals while running and paused', () => {
   ctx.paused = true;
   assert.equal(advance(ctx), false);
   assert.equal(ctx.timeAccumulator, FRAME_INTERVAL * 0.25);
+});
+
+test('a skipped sweep retains its presentation time and paused steps use simulation time', () => {
+  const ctx = fixture({delta: 1});
+  assert.equal(advance(ctx), true);
+  ctx.presentation.present(ctx.frameInterval, false);
+  assert.equal(ctx.presentation.interval.t1, 1_000_000);
+  const last = ctx.presentation.interval;
+  ctx.paused = true;
+  assert.equal(advance(ctx), false);
+  assert.equal(ctx.presentation.interval, last);
+  ctx.presentation.present(ctx.frameInterval, true);
+  assert.deepEqual(ctx.presentation.interval,
+    {t0: 1_000_000, t1: Math.round(1_000_000 * (1 + FRAME_INTERVAL))});
+  ctx.presentation.reset();
+  assert.deepEqual(ctx.presentation.interval, {t0: 0, t1: 0});
+});
+
+test('captured frames keep the simulation cadence across a wall-clock stall', () => {
+  const ctx = fixture({delta: 4});
+  ctx.recorder = {isRecording: true};
+  for (let frame = 1; frame <= Daydream.FPS; frame++) {
+    assert.equal(advance(ctx), true);
+    ctx.presentation.present(ctx.frameInterval, true);
+    assert.equal(ctx.presentation.interval.t1, Math.round(frame * 1_000_000 / Daydream.FPS));
+  }
+});
+
+test('an effect starts after the old timer backlog and partial sweep', () => {
+  const ctx = fixture({delta: 1, timeAccumulator: 0.75});
+  let resets = 0;
+  ctx.clock.reset = () => { resets++; };
+  ctx.presentation.accumulate(1);
+  ctx.presentation.present(ctx.frameInterval, false);
+  Daydream.prototype.resetPresentationTime.call(ctx);
+  assert.equal(resets, 1);
+  assert.equal(ctx.timeAccumulator, 0);
+  assert.deepEqual(ctx.presentation.interval, {t0: 0, t1: 0});
 });

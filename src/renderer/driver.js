@@ -3,6 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {PresentationClock} from './presentation_clock.js';
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
@@ -211,6 +212,7 @@ export class Daydream {
     // Captures owed by advanced ticks whose repaint a detached view held.
     this.heldCaptures = 0;
 
+    this.presentation = new PresentationClock();
     this.clock = new THREE.Timer();
     this.clock.connect(this.doc);
     this.frameInterval = 1 / Daydream.FPS; // seconds per simulation frame
@@ -448,6 +450,7 @@ export class Daydream {
     // Drain getDelta each frame but don't accrue while paused, so unpause neither
     // stalls on an emptied accumulator nor replays the paused span as backlog.
     if (this.paused) return false;
+    if (!this.recorder?.isRecording) this.presentation.accumulate(delta);
     this.timeAccumulator += delta;
     if (this.povFidelity) {
       if (this.timeAccumulator < this.frameInterval) return false;
@@ -472,6 +475,7 @@ export class Daydream {
     if (!advanced) return false;
 
     if (this.stepFrames !== 0) this.stepFrames--;
+    this.presentation.present(this.frameInterval, this.paused || !!this.recorder?.isRecording);
 
     // A WASM-detached Uint16Array is still truthy but fill() on it throws; the
     // next drawFrame heals the view.
@@ -493,6 +497,13 @@ export class Daydream {
       instanceColor.needsUpdate = true;
 
     return true;
+  }
+
+  /** Start the installed effect's presentation epoch at the current timer reading. */
+  resetPresentationTime() {
+    this.clock.reset();
+    this.timeAccumulator = 0;
+    this.presentation.reset();
   }
 
   /** Replace POV history with the current displayed pixels. */

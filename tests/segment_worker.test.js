@@ -487,6 +487,17 @@ test('duplicate init is refused before creating another module', async () => {
   assert.equal(firstEngine.curH, 4);
 });
 
+test('worker applies the supplied sweep boundaries before drawing', async () => {
+  await dispatch({type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'});
+  engineInstance.setPresentationInterval = (t0, t1) => {
+    engineInstance.calls.push(['interval', t0, t1]);
+    return true;
+  };
+  await dispatch({type: 'render', interval: {t0: 62_499, t1: 79_166}});
+  const drawn = engineInstance.calls.findIndex(([name]) => name === 'drawFrame');
+  assert.deepEqual(engineInstance.calls[drawn - 1], ['interval', 62_499, 79_166]);
+});
+
 test('render extracts only this segment quadrant from the canvas buffer', async () => {
   await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
   posted.length = 0;
@@ -1370,8 +1381,8 @@ function typedefShapes(source) {
 // The typedefs are erased at runtime; this pin ties their shapes to
 // PROTOCOL_VERSION, which makes a reshaped message fault.
 const PROTOCOL_SHAPE_PIN = {
-  version: 14,
-  sha256: '4db13e98c75ed6863d370e5ca6e5f60d7e91ad541caeff0bd62be8e2563b0572',
+  version: 15,
+  sha256: 'ab9e799ff17828fe3ee44f9143cf4521e5cfe98909ce0e6b60f7a05c64133536',
 };
 
 test('protocol typedef scanning includes single-line aliases', () => {

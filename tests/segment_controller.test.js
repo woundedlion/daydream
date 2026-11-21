@@ -180,7 +180,10 @@ test('destroy() and a fault leave active alone', () => {
 test('frame at the current generation is stored and settles the frame', async () => {
   const c = makeController();
   c.create(2);
+  c.driver.presentation = {interval: {t0: 750_000, t1: 766_667}};
   const done = c.renderParallel();
+  for (const worker of c.workers)
+    assert.deepEqual(worker.posted.at(-1).interval, {t0: 750_000, t1: 766_667});
   assert.equal(c.frameState.pending, 2);
 
   deliverFrame(c, 0, { x0: 0, x1: 2, y0: 0, y1: 2 });

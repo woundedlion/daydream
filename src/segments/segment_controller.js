@@ -153,7 +153,7 @@ export class SegmentController {
    * @param {Object} deps - Host-injected dependencies.
    * @param {Object<string, {w:number, h:number}>} deps.resolutionPresets - Resolution table mapping a preset name to its pixel dimensions.
    * @param {{get: (key: string) => any}} deps.appState - Read-only view of the host's pub/sub state; reads the 'resolution' and 'effect' keys.
-   * @param {{paused?: boolean, resetPovNow?: () => void, W: number, H: number, pixels: Uint16Array|null, dotMesh: {instanceColor: {array: Uint16Array|null, needsUpdate: boolean}}|null, invalidate: () => void}} deps.driver - Renderer instance owning the live pixel grid (W/H), the display buffer, and the dot mesh carrying the second display alias.
+   * @param {{paused?: boolean, resetPovNow?: () => void, presentation?: import('../renderer/presentation_clock.js').PresentationClock, W: number, H: number, pixels: Uint16Array|null, dotMesh: {instanceColor: {array: Uint16Array|null, needsUpdate: boolean}}|null, invalidate: () => void}} deps.driver - Renderer instance owning the live pixel grid (W/H), the display buffer, and the dot mesh carrying the second display alias.
    * @param {() => (import('../../generated/holosphere_wasm.js').HolosphereEngine|null)} deps.getWasmEngine - Returns the current main-thread HolosphereEngine, or null when none is bound.
    * @param {() => unknown} deps.refreshPixelView - Re-fetches the (possibly detached) WASM pixel view, reporting `true` when it fetched a fresh one.
    * @param {() => (Uint16Array|null)} deps.getMemoryView - Returns the current Uint16Array view of the display buffer.
@@ -1028,6 +1028,8 @@ export class SegmentController {
         return;
       }
 
+      const interval = this.driver.presentation?.interval;
+      const timing = interval ? {interval} : {};
       // Transfer only retired scratch buffers; live results remain attached.
       for (let s = 0; s < this.workers.length; s++) {
         const retired = this.#scratch[s];
@@ -1036,9 +1038,9 @@ export class SegmentController {
           ? retired.pixels : null;
         try {
           if (recycle) {
-            this.post(this.workers[s], { type: 'render', recycle }, [recycle.buffer]);
+            this.post(this.workers[s], { type: 'render', ...timing, recycle }, [recycle.buffer]);
           } else {
-            this.post(this.workers[s], { type: 'render' });
+            this.post(this.workers[s], { type: 'render', ...timing });
           }
         } catch (error) {
           // Un-posted workers never reply and no watchdog is armed yet; the

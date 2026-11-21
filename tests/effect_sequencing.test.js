@@ -452,6 +452,7 @@ function makeApp({
     setResolution: (w, h) => log.push(`segments.setResolution ${w}x${h}`),
   };
 
+  let epochResets = 0;
   const pipeline = createApplyPipeline({
     appState,
     getEngine: () => (noEngine ? null : engine),
@@ -487,6 +488,7 @@ function makeApp({
       invalidate: () => log.push('driver.invalidate'),
       stepOnce: () => log.push('driver.stepOnce'),
       resetPovOnNextFrame: () => log.push('driver.resetPovOnNextFrame'),
+      resetPresentationTime: () => { epochResets++; },
     },
     sidebar: {
       setActive: (name) => log.push(`sidebar.setActive ${name}`),
@@ -503,7 +505,7 @@ function makeApp({
     moduleDead: () => moduleDead,
   });
 
-  return { pipeline, log, errors, warnings, state };
+  return { pipeline, log, errors, warnings, state, get epochResets() { return epochResets; } };
 }
 
 /**
@@ -524,6 +526,7 @@ test('applying an effect points the engine at it and rebuilds the panel', () => 
 
   assert.equal(app.pipeline.applyEffect(), ApplyResult.APPLIED);
 
+  assert.equal(app.epochResets, 1);
   assert.deepEqual([...app.log].sort(), [
     'clearEffectParamUrl',
     'driver.resetPovOnNextFrame',

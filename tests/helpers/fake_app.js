@@ -1,5 +1,6 @@
 // Builds daydream.js's composition root against injected seams (document, page
 // target, navigator, driver, GUI factory, module loader).
+import {PresentationClock} from '../../src/renderer/presentation_clock.js';
 import { afterEach } from 'node:test';
 import {parse} from 'espree';
 import { fakeElement, installDocument, stashGlobals } from './fake_dom.js';
@@ -31,6 +32,8 @@ export function fakeDriver() {
   return {
     canvas: fakeElement('canvas'),
     frameInterval: 1 / Daydream.FPS,
+    presentation: new PresentationClock(),
+    resetPresentationTime() { this.presentation.reset(); },
     labelAxes: false,
     cullBackSphere: false,
     showPip: false,

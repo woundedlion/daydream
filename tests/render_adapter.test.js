@@ -165,3 +165,15 @@ test('render adapters tolerate a missing pixel view', () => {
   assert.equal(h.driver.dotMesh.instanceColor.version, 0);
   assert.deepEqual(h.errors, []);
 });
+
+test('main engine receives effect-time boundaries before each draw, including a paused repaint', () => {
+  const {host, driver, adapter, calls} = makeAdapter();
+  driver.presentation = {interval: {t0: 62_499, t1: 75_000}};
+  host.engine.setPresentationInterval = (a, b) => { calls.push([a, b]); return true; };
+  adapter.drawFrame();
+  adapter.drawFrame();
+  assert.deepEqual(calls, [
+    [62_499, 75_000], 'engine.drawFrame', 'host.refresh',
+    [62_499, 75_000], 'engine.drawFrame', 'host.refresh',
+  ]);
+});

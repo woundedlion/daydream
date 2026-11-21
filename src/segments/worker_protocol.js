@@ -16,7 +16,7 @@
  * bumps PROTOCOL_VERSION.
  * @type {number}
  */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 // Sentinel segIds for pool-wide faults with no single worker to blame:
 // FAULT_POOL for pool-creation faults, FAULT_RENDER for render-path faults.
@@ -103,7 +103,7 @@ export const FAULT_RENDER = -2;
 /** Request one frame; the worker replies with a FrameMsg. `recycle` transfers
  * the retired generation's segment buffer for the worker to refill; the worker
  * allocates when it is absent or sized for a different rect.
- * @typedef {{ type: 'render', recycle?: Uint16Array }} RenderMsg */
+ * @typedef {{ type: 'render', interval?: {t0: number, t1: number}, recycle?: Uint16Array }} RenderMsg */
 
 /**
  * Every message the controller sends to a worker.

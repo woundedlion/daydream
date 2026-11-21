@@ -1,4 +1,5 @@
 // Renderer lifecycle, frame capture, playback, controls and GPU state.
+import {PresentationClock} from '../src/renderer/presentation_clock.js';
 import { detachedView } from './helpers/fake_buffer.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -579,6 +580,8 @@ test('dispose clears the stats view', () => {
  */
 function stepCtx(colors) {
   return {
+    presentation: new PresentationClock(),
+    frameInterval: 1 / Daydream.FPS,
     // stepSimulation times the draw off the injected window, not a global.
     win: { performance },
     paused: false,
@@ -669,6 +672,7 @@ test('a queued single step advances one frame and spends itself', () => {
  */
 function renderCtx(colors, log) {
   return {
+    presentation: new PresentationClock(),
     win: { performance },
     contextLost: false,
     paused: true,

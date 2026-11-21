@@ -37,6 +37,7 @@
     "src/app/daydream.js",
     "src/app/view_display_controls.js",
     "src/renderer/driver.js",
+    "src/renderer/presentation_clock.js",
     "src/renderer/geometry.js",
     "src/ui/gui.js",
     "src/app/bootstrap.js",

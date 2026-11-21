@@ -95,6 +95,7 @@ export class ModuleWarmer {
       });
       settled = Promise.allSettled([
         workerJs,
+        drain('../renderer/presentation_clock.js'),
         glueJs,
         layoutJs,
         geometryJs,
