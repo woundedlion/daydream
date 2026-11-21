@@ -241,3 +241,20 @@ test('sparse preset banks retain missing edges across independent edits', async 
   assert.equal(store.setPresetEdge(first, second, {}).ok, true);
   assert.deepEqual(edges(store), [[first, second, 480, 'EASE_IN_OUT_SIN']]);
 });
+
+test('show honors missing-edge policy after dwell', () => {
+  for (const policy of ['REJECT', 'SNAP']) {
+    const bank = {edges: [], choreography: {generated_order: ['a', 'b'], dwell: {a: 1, b: 1}},
+      absent_edge_fallback: {automatic: policy}};
+    let current = 'a';
+    const notices = [];
+    const transport = createPresetTransport({bank: () => bank, preset: () => current,
+      snap(id) { current = id; return true; }, update() {}, requestFrame() {},
+      announce(message) { notices.push(message); }});
+    transport.show();
+    transport.tick();
+    assert.equal(current, policy === 'SNAP' ? 'b' : 'a');
+    assert.equal(transport.inProgress(), policy === 'SNAP');
+    if (policy === 'REJECT') assert.match(notices[0], /from a to b was refused/);
+  }
+});

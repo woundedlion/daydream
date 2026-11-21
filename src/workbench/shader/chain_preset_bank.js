@@ -8,7 +8,7 @@ import {refusal} from './chain_document_edits.js';
 
 /** @typedef {{preset_id: string, display_name?: string, values: Record<string, *>}} Preset */
 /** @typedef {{from: string, to: string, duration: number, easing: string, path_policy: string}} Edge */
-/** @typedef {{presets: Preset[], edges: Edge[], choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
+/** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 export const DEFAULT_PRESET_DWELL = 600;

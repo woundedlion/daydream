@@ -31,7 +31,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   let liveEnums = null;
 
   const transport = createPresetTransport({
-    bank: () => store()?.presetBankView() ?? null, preset, snap, adopt,
+    bank: () => store()?.presetBankView() ?? null, preset, snap, adopt, announce,
     start(edge) {
       if (state.active?.compiledSide !== true) return true;
       const order = store()?.presetBankView().choreography.generated_order;

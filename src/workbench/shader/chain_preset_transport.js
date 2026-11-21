@@ -14,9 +14,9 @@ import {DEFAULT_PRESET_DWELL, neighbouringPresets} from './chain_preset_bank.js'
  * @param {{bank: () => Bank|null, preset: () => string|null, snap: (id: string) => boolean,
  * adopt: (id: string) => void, start: (edge: Edge) => boolean,
  * evaluate: (edge: Edge, frame: number, seek: boolean) => boolean,
- * update: (preview: Preview|null) => void, requestFrame: () => void}} deps
+ * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string) => void}} deps
  */
-export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame}) {
+export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame, announce}) {
   /** @type {Preview|null} */
   let active = null;
   /** @type {Edge|null} */
@@ -90,6 +90,11 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       } else if (current && id !== null) {
         const order = current.choreography.generated_order;
         const next = order[(order.indexOf(id) + 1) % order.length];
+        if (next !== id && current.absent_edge_fallback.automatic === 'REJECT') {
+          clear();
+          announce(`Automatic transition from ${id} to ${next} was refused because the edge is missing.`);
+          return;
+        }
         if (next !== id && !snap(next)) {
           clear();
           return;
