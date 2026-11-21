@@ -20,14 +20,17 @@ export function createShaderDocumentPersistence({state, flushDeepLink,
     exporting = true;
     try {
       void flushDeepLink();
-      const documentBaseline = JSON.stringify(currentDocument());
-      const source = state.compiler.exportShaderDocumentJson(exportableDocument());
+      const document = currentDocument();
+      const exported = exportableDocument();
+      const coversAllStages = exported.descriptor.chain.length === document.descriptor.chain.length;
+      const documentBaseline = JSON.stringify(document);
+      const source = state.compiler.exportShaderDocumentJson(exported);
       if (!await copyText(source)) {
         if (state.active === active) showError('The shader document could not be copied to the clipboard.');
         return false;
       }
       if (state.active === active) {
-        active.documentBaseline = documentBaseline;
+        if (coversAllStages) active.documentBaseline = documentBaseline;
         showStatus('Copied the shader document to the clipboard.');
       }
       return true;

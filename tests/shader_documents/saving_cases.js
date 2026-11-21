@@ -60,6 +60,24 @@ test('Export omits a modulation stage only when every preset disables it', async
   expectStageAbsent(JSON.parse(disabledHarness.copied.at(-1)), 'modulation');
 });
 
+test('Export still prompts before discarding an edited stage omitted from the clipboard', async () => {
+  const harness = await editorWorkbench();
+  clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
+  const added = stripChip(harness, 'warp');
+  assert.ok(added);
+  added.querySelector('.chain-chip-bypass').dispatch('click');
+  assert.equal(await harness.controller.exportShader(), true);
+  expectStageAbsent(JSON.parse(harness.copied.at(-1)), 'warp');
+
+  let confirmations = 0;
+  harness.win.confirm = () => { confirmations += 1; return false; };
+  const source = harness.elements.get('shader-document-select');
+  source.value = '';
+  await onChange(source)();
+  assert.equal(confirmations, 1);
+  assert.ok(stripChip(harness, 'warp'));
+});
+
 test('clipboard failure leaves shader edits unexported', async () => {
   const harness = await editorWorkbench({ copyText: async () => false });
   clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
