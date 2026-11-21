@@ -43,10 +43,15 @@ export const DEGENERATE_DETERMINANT_EPS = 1e-3;
 
 /**
  * @param {Parameters<typeof mobiusDeterminant>[0]} coefficients
- * @returns {boolean} Whether the determinant magnitude is below DEGENERATE_DETERMINANT_EPS.
+ * @returns {boolean} Whether the scale-normalized determinant magnitude is below DEGENERATE_DETERMINANT_EPS.
  */
 export function isDegenerate(coefficients) {
-  const { re, im } = mobiusDeterminant(coefficients);
+  const { A, B, C, D } = coefficients;
+  const scale = Math.max(...[A, B, C, D].map(z => Math.hypot(z.re, z.im)));
+  if (scale === 0) return true;
+  /** @param {{re: number, im: number}} z */
+  const normalize = z => ({re: z.re / scale, im: z.im / scale});
+  const { re, im } = mobiusDeterminant({A: normalize(A), B: normalize(B), C: normalize(C), D: normalize(D)});
   return Math.hypot(re, im) < DEGENERATE_DETERMINANT_EPS;
 }
 

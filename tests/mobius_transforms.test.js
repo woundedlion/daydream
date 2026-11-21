@@ -501,3 +501,11 @@ test('degenerate warning uses a strict determinant magnitude threshold', () => {
     assert.equal(isDegenerate({ ...coefficients, D: { re: 0, im: magnitude } }), expected);
   }
 });
+
+test('homogeneous rescaling preserves the degeneracy warning', () => {
+  const zero = {re: 0, im: 0};
+  for (const scale of [0, 0.03, 1, 1e200, 1e-200]) {
+    const diagonal = {re: 0, im: scale};
+    assert.equal(isDegenerate({A: diagonal, B: zero, C: zero, D: diagonal}), scale === 0);
+  }
+});
