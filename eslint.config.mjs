@@ -7,7 +7,7 @@ export default [
   {
     ignores: [
       'generated/holosphere_wasm.js', 'generated/engine_contract.mjs', 'generated/segment_geometry.js', 'generated/shader/*.mjs', 'vendor/**', 'three.js/**', 'engine/**',
-      '.worktrees/**', 'engine-bundle/**', '.hs-tmp-*/**', '.claude/**', 'prompts/**',
+      '_site/**', '.worktrees/**', 'engine-bundle/**', '.hs-tmp-*/**', '.claude/**', 'prompts/**',
     ],
   },
   js.configs.recommended,

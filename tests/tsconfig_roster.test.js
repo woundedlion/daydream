@@ -22,7 +22,7 @@ const NOT_CHECKED = new Set([
 // (.claude, prompts), and tests/, which tsconfig.json puts out of scope.
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.worktrees', 'vendor', 'three.js', 'tests', 'engine', 'engine-bundle',
-  '.claude', 'prompts',
+  '_site', '.claude', 'prompts',
 ]);
 
 /**
@@ -97,6 +97,8 @@ test('pragma discovery excludes installer recovery copies', (t) => {
   const module = 'generated/engine_contract.mjs';
   writeFileAt(root, module, '// @ts-check\n');
   writeFileAt(root, `.hs-tmp-recovery/${module}`, '// @ts-check\n');
+  writeFileAt(root, '_site/src/segments/segment_worker.js', '// @ts-check\n');
+  writeFileAt(root, '_site/generated/holosphere_wasm.js', '// @ts-check\n');
   assert.deepEqual(pragmaFilesUnder('', pathToFileURL(root + sep)), [module]);
 });
 
