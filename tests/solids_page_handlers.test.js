@@ -660,12 +660,16 @@ test('a refused topology tick repaints the restored chain', async () => {
 test('typed operation parameters snap and clamp before scheduling the render', () => {
   const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}]};
   let schedules = 0;
-  const update = ops({state, opsRevision: 1, OP_DEFS,
+  const context = {state, currentMesh: {}, currentMeshIsCurrent: true, opsRevision: 1, OP_DEFS,
     authoredParamRange, snapToStep, parameterEdits: new Map(),
     document: {getElementById: () => ({children: []})},
     opTopologyKey: () => 'same', scheduleUpdate: () => { schedules += 1; },
-  }).updateOpParam;
+  };
+  const update = ops(context).updateOpParam;
   update(0, 't', '1000', 1);
+  let notice;
+  saved({...context, showGateMsg: message => { notice = message; }}).saveSolid();
+  assert.match(notice, /no successful preview/);
   assert.equal(state.ops[0].params.t, OP_DEFS.truncate.params.t.max);
   assert.equal(schedules, 1);
   update(0, 't', '0.334', 1);
