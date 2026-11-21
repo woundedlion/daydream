@@ -71,8 +71,9 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     }
     if (active?.playing && active.frame >= active.edge.duration) {
       const {to} = active.edge;
-      adopt(to);
+      selected = null;
       active = null;
+      adopt(to);
       if (showing) {
         setDwell(to);
         update(null);

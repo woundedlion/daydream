@@ -118,6 +118,35 @@ test('rail edits reopen the focused menu and fall back when a move button become
   assert.ok(globalThis.document.activeElement === tiles(rail)[1].children[0]);
 });
 
+test('scrubbing during a show dwell previews the next edge', async () => {
+  const {createPresetTransport} = await import('../../src/workbench/shader/chain_preset_transport.js');
+  const edges = [
+    {from: 'a', to: 'b', duration: 2},
+    {from: 'b', to: 'c', duration: 5},
+  ];
+  let current = 'a';
+  let evaluated;
+  const transport = createPresetTransport({
+    bank: () => ({edges, choreography: {generated_order: ['a', 'b', 'c'], dwell: {a: 1, b: 8}}}),
+    preset: () => current,
+    snap: () => true,
+    adopt: (id) => { current = id; },
+    start: () => true,
+    evaluate: (edge, frame, seek) => { evaluated = {edge, frame, seek}; return true; },
+    update() {},
+    requestFrame() {},
+    announce: assert.fail,
+  });
+  transport.show();
+  for (let frame = 0; frame < 3; frame++) transport.tick();
+  assert.equal(current, 'b');
+  assert.equal(transport.view().active, null);
+  assert.deepEqual(transport.view().selected, edges[1]);
+  transport.seek(4);
+  transport.tick();
+  assert.deepEqual(evaluated, {edge: edges[1], frame: 4, seek: true});
+});
+
 test('the rail writes live preview frames and editing a slider snaps to its active preset', async () => {
   const document = JSON.parse(CHAIN_STUDY);
   const [from, to] = document.preset_bank.choreography.generated_order;
