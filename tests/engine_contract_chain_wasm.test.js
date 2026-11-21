@@ -777,3 +777,26 @@ for (const [name, edit, expected] of [
   test(`real/fake recipe differential: ${name}`, () => snapshotDifferential(
     (s) => edit(s.modulation[0].recipe), expected, {recipeOnly: true}));
 }
+
+test('chain carrier and inherited snapshot refusals retain the active program', () => {
+  for (const target of [engine, new FakeChainEngine()]) {
+    target.setEffect('ShaderChain');
+    const before = chainCall(target, 'getSnapshot');
+    const generation = target.getParamGeneration();
+    for (const [chain, code, index] of [
+      [DEFAULT_CHAIN.slice(2), 'ENTRY_FAMILY', 0],
+      [DEFAULT_CHAIN.slice(0, -1), 'EXIT_FAMILY', 2],
+      [DEFAULT_CHAIN.filter((_, index) => index !== 1), 'CARRIER_MISMATCH', 1],
+    ]) {
+      const refusal = chainCall(target, 'setShaderChain', chain);
+      assert.equal(refusal.code, code);
+      assert.equal(refusal.entryIndex, index);
+      assert.equal(target.getParamGeneration(), generation);
+      assert.deepEqual(chainCall(target, 'getSnapshot'), before);
+    }
+    const invalid = structuredClone(before);
+    invalid.runtime[0].kind = 'toString';
+    assert.equal(chainCall(target, 'restoreSnapshot', invalid).value, ChainSnapshotRestoreResult.INVALID_VALUE.value);
+    assert.deepEqual(chainCall(target, 'getSnapshot'), before);
+  }
+});

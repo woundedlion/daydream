@@ -184,6 +184,11 @@ export class FakeChainEngine {
         });
       }
     }
+    const chain = entries.map(entry => operators.get(entry.operator));
+    if (chain[0].input !== 'sphere') return refusal('ENTRY_FAMILY', 0);
+    if (chain.at(-1).output !== 'color') return refusal('EXIT_FAMILY', chain.length - 1);
+    for (let index = 1; index < chain.length; index++)
+      if (chain[index].input !== chain[index - 1].output) return refusal('CARRIER_MISMATCH', index);
     this.program = structuredClone(entries);
     this.definitions = definitions;
     this.runtime = entries.flatMap(({ instance, operator }) => {
@@ -304,8 +309,9 @@ export class FakeChainEngine {
               || !Number.isFinite(entry.state.projectedNoise?.phase)
               || !signed32(entry.state.projectedNoise?.noiseSeed);
           }
+          if (!Object.hasOwn(runtimeFields, entry.kind)) return true;
           const fields = runtimeFields[entry.kind];
-          return !fields || fields.some((key) => !Number.isFinite(entry.state[key]))
+          return fields.some((key) => !Number.isFinite(entry.state[key]))
             || (entry.kind === 'noise-clock-v1' && !signed32(entry.state.noiseSeed))
             || (entry.kind === 'modulation-clock-v1' && (
               !unsigned(entry.state.source) || entry.state.source > 4
