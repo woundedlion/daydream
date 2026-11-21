@@ -275,7 +275,7 @@ export class URLSync {
 
     const params = new URLSearchParams(win.location.search);
     /** @type {Record<string, *>} */
-    const patch = {};
+    const patch = Object.create(null);
     for (const key of trackedKeys) {
       // null only for an absent key; a present one with no value reads as ''.
       const raw = params.get(key);

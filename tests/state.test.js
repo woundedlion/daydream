@@ -1179,3 +1179,13 @@ test('a burst of resets costs a single URL write', () => {
     mock.timers.reset();
   }
 });
+
+test('URLSync hydrates and round-trips an explicitly tracked __proto__ key', () => {
+  const {calls} = installRecordingWindow({search: '?__proto__=from-url', pathname: '/sim'});
+  const state = new AppState({['__proto__']: 'default'});
+  const sync = new URLSync(state, ['__proto__']);
+  assert.equal(state.get('__proto__'), 'from-url');
+  state.set('__proto__', 'changed');
+  sync.flush();
+  assert.equal(new URLSearchParams(calls.at(-1).split('?')[1]).get('__proto__'), 'changed');
+});
