@@ -23,8 +23,8 @@ export function neighbouringPresets(order) {
 /** @param {{from: string, to: string}} edge */
 const edgeKey = ({from, to}) => from + '>' + to;
 
-/** @param {*} candidate @param {Bank} previous */
-export function reconcilePresetEdges(candidate, previous) {
+/** @param {*} candidate @param {Bank} previous @param {{from: string, to: string}} [requested] */
+export function reconcilePresetEdges(candidate, previous, requested) {
   /** @type {Bank} */
   const bank = candidate.preset_bank;
   const pairs = neighbouringPresets(bank.choreography.generated_order);
@@ -34,7 +34,8 @@ export function reconcilePresetEdges(candidate, previous) {
   bank.edges = bank.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to)
     && (!formerlyAdjacent.has(edgeKey(edge)) || adjacent.has(edgeKey(edge))));
   const existing = new Set(bank.edges.map(edgeKey));
-  const missing = pairs.filter((edge) => !existing.has(edgeKey(edge)));
+  const missing = pairs.filter((edge) => !existing.has(edgeKey(edge))
+    && (!formerlyAdjacent.has(edgeKey(edge)) || (edge.from === requested?.from && edge.to === requested?.to)));
   if (missing.length === 0) return;
 
   const policies = candidate.descriptor.path_policies;
@@ -113,7 +114,7 @@ export function createPresetBankEdits({document, commit}) {
     setPresetEdge(from, to, settings) {
       const previous = document();
       const candidate = structuredClone(previous);
-      reconcilePresetEdges(candidate, previous.preset_bank);
+      reconcilePresetEdges(candidate, previous.preset_bank, {from, to});
       /** @type {Bank} */
       const bank = candidate.preset_bank;
       const edge = bank.edges.find((edge) => edge.from === from && edge.to === to);

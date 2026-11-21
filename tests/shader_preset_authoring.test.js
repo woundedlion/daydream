@@ -227,3 +227,17 @@ test('Show waits for authored dwell and loops the neighbour rail', () => {
   assert.equal(preset, 'a');
   assert.equal(transport.view().showing, true);
 });
+
+test('sparse preset banks retain missing edges across independent edits', async () => {
+  const initial = await open();
+  const second = initial.addPreset(first).presetId;
+  const document = initial.document();
+  document.preset_bank.absent_edge_fallback.automatic = 'SNAP';
+  document.preset_bank.edges = [];
+  const store = await open(document);
+  assert.equal(store.renamePreset(second, 'Renamed').ok, true);
+  assert.equal(store.setPresetDwell(first, 30).ok, true);
+  assert.deepEqual(edges(store), []);
+  assert.equal(store.setPresetEdge(first, second, {}).ok, true);
+  assert.deepEqual(edges(store), [[first, second, 480, 'EASE_IN_OUT_SIN']]);
+});
