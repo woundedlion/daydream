@@ -2,9 +2,7 @@
 # Staged-only checks that predict the fast, deterministic CI gates.
 set -eu
 
-CHANGED="$(git diff --cached --name-only --diff-filter=ACMRD)"
-PRESENT="$(git diff --cached --name-only --diff-filter=ACMR)"
-[ -n "$CHANGED" ] || exit 0
+git diff --cached --quiet && exit 0
 
 if ! git diff --cached --check; then
   echo "[pre-commit] staged whitespace errors must be fixed."
@@ -16,8 +14,9 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-JAVASCRIPT_FILES="$(printf '%s\n' "$PRESENT" | grep -E '\.(js|mjs)$' || true)"
-if [ -n "$JAVASCRIPT_FILES" ] && [ ! -x node_modules/.bin/eslint ]; then
+HAS_JS=
+git diff --cached --quiet --diff-filter=ACMR -- '*.js' '*.mjs' || HAS_JS=1
+if [ -n "$HAS_JS" ] && [ ! -x node_modules/.bin/eslint ]; then
   echo "[pre-commit] node_modules is missing; run npm ci."
   exit 1
 fi
@@ -25,7 +24,7 @@ fi
 SNAPSHOT_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/daydream-pre-commit.XXXXXX")"
 SNAPSHOT="$SNAPSHOT_ROOT/repo"
 cleanup() {
-  if [ -n "$JAVASCRIPT_FILES" ]; then
+  if [ -n "$HAS_JS" ]; then
     node -e 'const fs = require("node:fs"); const p = process.argv[1]; if (fs.lstatSync(p, {throwIfNoEntry: false})?.isSymbolicLink()) fs.unlinkSync(p);' "$SNAPSHOT_ROOT/node_modules" || return 1
   fi
   rm -rf "$SNAPSHOT_ROOT"
@@ -41,15 +40,12 @@ cp "$INDEX_PATH" "$STANDALONE_INDEX"
 # a split index names a shared index in the source git dir
 GIT_INDEX_FILE="$STANDALONE_INDEX" git -c core.splitIndex=false update-index --no-split-index
 
-if [ -n "$JAVASCRIPT_FILES" ]; then
+if [ -n "$HAS_JS" ]; then
+  git diff --cached --name-only -z --diff-filter=ACMR -- '*.js' '*.mjs' > "$SNAPSHOT_ROOT/javascript"
   node -e 'require("node:fs").symlinkSync(require("node:path").resolve("node_modules"), process.argv[1], process.platform === "win32" ? "junction" : "dir")' "$SNAPSHOT_ROOT/node_modules"
   (
     cd "$SNAPSHOT"
-    while IFS= read -r file; do
-      ../node_modules/.bin/eslint -- "$file"
-    done <<EOF
-$JAVASCRIPT_FILES
-EOF
+    xargs -0 -n 1 ../node_modules/.bin/eslint -- < "$SNAPSHOT_ROOT/javascript"
   )
 fi
 

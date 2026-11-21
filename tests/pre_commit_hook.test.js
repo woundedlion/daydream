@@ -105,6 +105,12 @@ test('pre-commit checks the staged tree', { skip: SKIP }, async (t) => {
     const relaxed = runHook();
     assert.equal(relaxed.status, 0, relaxed.stdout + relaxed.stderr);
     git('add', 'eslint.config.mjs');
+    writeFileSync(join(root, 'café.js'), 'BAD\n');
+    git('add', 'café.js');
+    const unicode = runHook();
+    assert.notEqual(unicode.status, 0);
+    assert.match(unicode.stdout + unicode.stderr, /staged-eslint-failed/);
+    git('rm', '-f', 'café.js');
   });
 
   await t.test('staged JavaScript deletion does not invoke eslint', () => {
