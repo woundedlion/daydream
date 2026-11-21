@@ -761,10 +761,7 @@ export const SPHERE_FIT_COVERAGE = 0.85;
  * @returns {number} Clamped camera distance from the sphere center.
  */
 export const fitDistance = (aspect, minDistance, maxDistance) => {
-  const diameter = Daydream.SPHERE_RADIUS * 2;
-  const fovRad = THREE.MathUtils.degToRad(Daydream.CAMERA_FOV / 2);
-  const distForHeight = diameter / (2 * Math.tan(fovRad) * SPHERE_FIT_COVERAGE);
-  const distForWidth = distForHeight / aspect;
-  return THREE.MathUtils.clamp(
-    Math.max(distForHeight, distForWidth), minDistance, maxDistance);
+  const halfFov = THREE.MathUtils.degToRad(Daydream.CAMERA_FOV / 2);
+  const tangent = Math.tan(halfFov) * SPHERE_FIT_COVERAGE * Math.min(1, aspect);
+  return THREE.MathUtils.clamp(Daydream.SPHERE_RADIUS * Math.hypot(1, 1 / tangent), minDistance, maxDistance);
 };

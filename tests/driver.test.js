@@ -48,20 +48,16 @@ test('dotDetailFor is monotonically non-increasing', () => {
 // Half-angle the sphere must subtend for the fit to be correct.
 const halfFovRad = THREE.MathUtils.degToRad(Daydream.CAMERA_FOV / 2);
 
-test('fitDistance frames the sphere at the fit coverage of the view height when wide', () => {
-  const d = fitDistance(16 / 9, 0, Infinity);
-  const visibleHeight = 2 * Math.tan(halfFovRad) * d;
-  assert.ok(Math.abs(Daydream.SPHERE_RADIUS * 2 / visibleHeight - SPHERE_FIT_COVERAGE) < 1e-12);
+for (const aspect of [16 / 9, 0.5]) test(`fitDistance frames the sphere silhouette at aspect ${aspect}`, () => {
+  const distance = fitDistance(aspect, 0, Infinity);
+  const angularRadius = Math.asin(Daydream.SPHERE_RADIUS / distance);
+  const coverage = Math.tan(angularRadius) / Math.tan(halfFovRad) / Math.min(1, aspect);
+  assert.ok(Math.abs(coverage - SPHERE_FIT_COVERAGE) < 1e-12);
 });
 
 test('fitDistance is height-driven for any aspect >= 1', () => {
   const square = fitDistance(1, 0, Infinity);
   assert.ok(Math.abs(fitDistance(3, 0, Infinity) - square) < 1e-12);
-});
-
-test('fitDistance backs off by 1/aspect on a portrait viewport', () => {
-  const square = fitDistance(1, 0, Infinity);
-  assert.ok(Math.abs(fitDistance(0.5, 0, Infinity) - square * 2) < 1e-9);
 });
 
 test('fitDistance clamps into the orbit-control range', () => {
@@ -154,8 +150,7 @@ const orbitRadius = (ctx) => ctx.camera.position.distanceTo(ctx.controls.target)
  * @returns {number} Vertical coverage, 0..1.
  */
 function verticalCoverage(ctx) {
-  const visibleHeight = 2 * Math.tan(halfFovRad) * orbitRadius(ctx);
-  return Daydream.SPHERE_RADIUS * 2 / visibleHeight;
+  return Math.tan(Math.asin(Daydream.SPHERE_RADIUS / orbitRadius(ctx))) / Math.tan(halfFovRad);
 }
 
 test('setCanvasSize leaves everything alone on a 0-sized container', () => {
