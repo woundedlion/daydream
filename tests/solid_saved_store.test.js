@@ -28,7 +28,8 @@ test('blocked browser storage resolves once to an isolated session store', (t) =
 
 test('available browser storage remains the saved-solid storage port', () => {
   const storage = {getItem: () => null, setItem() {}};
-  assert.deepEqual(resolveSavedSolidsStorage(() => storage), {storage, notice: ''});
+  const locks = {request() {}};
+  assert.deepEqual(resolveSavedSolidsStorage(() => storage, locks), {storage, locks, notice: ''});
 });
 
 test('a rejected entry stays pending until a backup lands', () => {

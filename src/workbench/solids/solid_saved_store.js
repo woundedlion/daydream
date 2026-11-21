@@ -44,18 +44,27 @@ export const REJECTED_SOLIDS_KEY = 'daydream.savedSolids.rejected.v1';
 
 /**
  * @param {() => Pick<Storage, 'getItem'|'setItem'>} [readStorage] - Resolves browser storage.
- * @returns {{storage: Pick<Storage, 'getItem'|'setItem'>, notice: string}} Persistent or session storage.
+ * @param {Pick<LockManager, 'request'>|undefined} [locks] - Origin-wide lock manager.
+ * @returns {{storage: Pick<Storage, 'getItem'|'setItem'>, locks: Pick<LockManager, 'request'>|undefined, notice: string}} Saved-card storage and its lock.
  */
-export function resolveSavedSolidsStorage(readStorage = () => localStorage) {
+export function resolveSavedSolidsStorage(readStorage = () => localStorage, locks = globalThis.navigator?.locks) {
+  const values = new Map();
+  let notice = 'Changes apply to this session only: browser storage is unavailable.';
   try {
-    return {storage: readStorage(), notice: ''};
+    const storage = readStorage();
+    if (locks) return {storage, locks, notice: ''};
+    for (const key of [SAVED_SOLIDS_KEY, REJECTED_SOLIDS_KEY]) {
+      const value = storage.getItem(key);
+      if (value !== null) values.set(key, value);
+    }
+    notice = 'Changes apply to this session only: browser storage locking is unavailable.';
   } catch {
-    const values = new Map();
-    return {storage: {
-      getItem: key => values.get(key) ?? null,
-      setItem: (key, value) => { values.set(key, value); },
-    }, notice: 'Changes apply to this session only: browser storage is unavailable.'};
+    // Storage access can be denied before the first read.
   }
+  return {storage: {
+    getItem: (/** @type {string} */ key) => values.get(key) ?? null,
+    setItem: (/** @type {string} */ key, /** @type {string} */ value) => { values.set(key, value); },
+  }, locks: undefined, notice};
 }
 
 /**
@@ -99,9 +108,10 @@ export function loadSavedSolids(storage) {
  * @param {Pick<Storage, "getItem"|"setItem">} storage - Destination and backup store.
  * @param {any[]} savedSolids - Cards to persist.
  * @param {{notice: string, backupNotice?: string, rejected: any[]}} savedStorage - Rejected data and recovery status.
+ * @param {() => void} [onWriteFailure] - Retains session-only changes after a refused primary write.
  * @returns {string} Notice to display after saving.
  */
-export function persistSavedSolids(storage, savedSolids, savedStorage) {
+export function persistSavedSolids(storage, savedSolids, savedStorage, onWriteFailure) {
   let backupNotice = savedStorage.backupNotice;
   try {
     if (savedStorage.rejected.length) {
@@ -132,6 +142,7 @@ export function persistSavedSolids(storage, savedSolids, savedStorage) {
     storage.setItem(SAVED_SOLIDS_KEY, JSON.stringify([...savedSolids, ...savedStorage.rejected]));
     return [savedStorage.notice, backupNotice].filter(Boolean).join(' ');
   } catch (error) {
+    onWriteFailure?.();
     console.warn('Could not persist saved solids:', error);
     return [savedStorage.notice, backupNotice,
       'Changes apply to this session only: browser storage refused the write.'].filter(Boolean).join(' ');

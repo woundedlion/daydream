@@ -76,20 +76,52 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
 
   /** Reloads saved cards after a storage update. @param {StorageEvent} event @returns {void} */
   function reloadSavedSolids(event) {
-    if (event.key !== env.SAVED_SOLIDS_KEY && event.key !== null) return;
-    const loaded = env.loadSavedSolids(page.doc.savedStore.storage);
+    if (page.doc.savedStore.notice || (event.key !== env.SAVED_SOLIDS_KEY && event.key !== null)) return;
+    refreshSavedSolids(env.loadSavedSolids(page.doc.savedStore.storage));
+    actions.renderSavedList();
+  }
+
+  /** @param {ReturnType<typeof loadSavedSolids>} loaded */
+  function refreshSavedSolids(loaded) {
     page.doc.savedSolids.splice(0, page.doc.savedSolids.length, ...loaded.entries);
     page.doc.savedStorage.rejected.splice(0, page.doc.savedStorage.rejected.length, ...loaded.rejected);
     page.doc.savedStorage.notice = loaded.notice;
     page.doc.savedStorage.backupNotice = loaded.backupNotice;
     if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
       [page.doc.savedStore.notice, loaded.notice, loaded.backupNotice].filter(Boolean).join(' ');
-    actions.renderSavedList();
+  }
+
+  /** @param {() => void} mutate @param {boolean} [requireSameList] */
+  function changeSavedSolids(mutate, requireSameList = false) {
+    const store = page.doc.savedStore;
+    if (!store.locks) return mutate();
+    const expected = requireSameList ? JSON.stringify(page.doc.savedSolids) : null;
+    return store.locks.request(env.SAVED_SOLIDS_KEY, () => {
+      if (!store.locks) return mutate();
+      const raw = store.storage.getItem(env.SAVED_SOLIDS_KEY);
+      const loaded = env.loadSavedSolids({getItem: () => raw});
+      refreshSavedSolids(loaded);
+      if (expected !== null && expected !== JSON.stringify(loaded.entries)) {
+        actions.renderSavedList();
+        actions.showGateMsg('The saved list changed in another tab. Review it and retry the deletion.');
+        return;
+      }
+      mutate();
+    }).catch(error => actions.showGateMsg(`Could not update saved solids: ${error.message}`));
   }
 
   /** Persists cards and refreshes the storage notice. @returns {void} */
   function persistSavedSolids() {
-    const notice = env.persistSavedStore(page.doc.savedStore.storage, page.doc.savedSolids, page.doc.savedStorage);
+    const notice = env.persistSavedStore(page.doc.savedStore.storage, page.doc.savedSolids, page.doc.savedStorage, () => {
+      if (!page.doc.savedStore.locks) return;
+      const values = new Map();
+      page.doc.savedStore.storage = {
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => { values.set(key, value); },
+      };
+      page.doc.savedStore.locks = undefined;
+      page.doc.savedStore.notice = 'Changes apply to this session only: browser storage refused the write.';
+    });
     const status = env.document.getElementById('savedStorageStatus');
     if (status) status.textContent = [page.doc.savedStore.notice, notice].filter(Boolean).join(' ');
   }
@@ -102,13 +134,16 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     env.downloadBlob(env.document, blob, 'daydream-solids.json');
   }
 
-  /** Merges an exported saved-card list. @param {string} text @returns {void} */
+  /** Merges an exported saved-card list. @param {string} text @returns {void|Promise<void>} */
   function importSavedSolids(text) {
+    return changeSavedSolids(() => mergeImport(text));
+  }
+
+  /** @param {string} text */
+  function mergeImport(text) {
     const result = env.mergeSavedSolids(text, page.doc.savedSolids);
-    if (result.added > 0) {
-      actions.persistSavedSolids();
-      actions.renderSavedList();
-    }
+    if (result.added > 0) actions.persistSavedSolids();
+    actions.renderSavedList();
     actions.showGateMsg(result.message, { persist: result.persist });
   }
 
@@ -131,7 +166,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     return canvas.toDataURL('image/png');
   }
 
-  /** Saves the current successful preview and its recipe. @returns {void} */
+  /** Saves the current successful preview and its recipe. @returns {void|Promise<void>} */
   function saveSolid() {
     if (!page.mesh.currentMesh || !page.mesh.currentMeshIsCurrent) {
       actions.showGateMsg("rejected: the current chain has no successful preview to save");
@@ -187,6 +222,16 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       vCount, fCount, iCount
     };
 
+    return changeSavedSolids(() => appendSavedSolid(item));
+  }
+
+  /** @param {SavedSolid} item */
+  function appendSavedSolid(item) {
+    if (page.doc.savedSolids.length >= env.SAVED_SOLIDS_MAX) {
+      actions.renderSavedList();
+      actions.showGateMsg('The saved list is full. Export it, then delete a card to make room.');
+      return;
+    }
     actions.showGateMsg('');
     const funcName = actions.savedFuncName(item);
     if (funcName && page.registry.registrySolidNames.has(env.registryDisplayName(item, funcName))) {
@@ -240,8 +285,13 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     });
   }
 
-  /** Deletes a saved card and restores keyboard focus. @param {number} index @returns {void} */
+  /** Deletes a saved card and restores keyboard focus. @param {number} index @returns {void|Promise<void>} */
   function deleteSolid(index) {
+    return changeSavedSolids(() => removeSavedSolid(index), true);
+  }
+
+  /** @param {number} index */
+  function removeSavedSolid(index) {
     const position = page.doc.savedSolids.length - index - 1;
     page.doc.savedSolids.splice(index, 1);
     actions.persistSavedSolids();
@@ -370,13 +420,15 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     actions.renderBaseSolid();
   }
 
-  /** Clears saved cards after confirmation. @returns {void} */
+  /** Clears saved cards after confirmation. @returns {void|Promise<void>} */
   function clearSavedSolids() {
     if (page.doc.savedSolids.length === 0 || !env.window.confirm(
       `Delete ${page.doc.savedSolids.length} saved solid${page.doc.savedSolids.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
-    page.doc.savedSolids.length = 0;
-    actions.persistSavedSolids();
-    actions.renderSavedList();
+    return changeSavedSolids(() => {
+      page.doc.savedSolids.length = 0;
+      actions.persistSavedSolids();
+      actions.renderSavedList();
+    }, true);
   }
   return { wireSavedSolidControls, reloadSavedSolids, persistSavedSolids, exportSavedSolids, importSavedSolids, captureSavedThumbnail, saveSolid, savedFuncName, renderSavedList, deleteSolid, copyCode, showCopyFailure, restoreSolid, applyRestore, clearSavedSolids };
 }

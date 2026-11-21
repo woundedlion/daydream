@@ -52,7 +52,10 @@ const scene = context => factoryHandlers(createSolidsScene, context);
 const ops = context => factoryHandlers(createSolidsOpsController, context);
 const rowDrag = context => factoryHandlers(createSolidsRowDrag, context);
 const gate = context => factoryHandlers(createSolidsOpGateView, context);
-const saved = context => factoryHandlers(createSolidsSavedController, context);
+const saved = context => {
+  context.savedStore ??= {notice: '', locks: undefined};
+  return factoryHandlers(createSolidsSavedController, context);
+};
 const bases = context => factoryHandlers(createSolidsBasePicker, context);
 
 test('the operations controller wires its clear button and add grid', () => {
@@ -904,7 +907,7 @@ test('saved-solid imports name invalid entries and the first refusal reason', ()
   for (const [entries, reason] of [[ [null, {}], /not a saved-solid object/ ],
     [ [{base: 'cube', ops: [{op: 'truncate', params: {t: 50}}]}], /out-of-range/ ]]) {
     const messages = [];
-    saved({ savedSolids: [], mergeSavedSolids,
+    saved({ savedSolids: [], mergeSavedSolids, renderSavedList() {},
       showGateMsg: (message) => messages.push(message),
     }).importSavedSolids(JSON.stringify(entries));
     assert.match(messages[0], /invalid entr(y|ies)/);
@@ -1201,3 +1204,25 @@ for (const accepted of [false, true]) {
     assert.equal(restores, Number(accepted));
   });
 }
+
+test('concurrent saved-list appends survive and a stale deletion requires retry', async () => {
+  const values = new Map();
+  const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
+  let tail = Promise.resolve();
+  const locks = {request(key, fn) { assert.equal(key, 'daydream.savedSolids.v1'); return tail = tail.then(fn); }};
+  function tab() {
+    const messages = [];
+    const context = {savedStore: {storage, locks, notice: ''}, savedStorage: loadSavedSolids(storage),
+      savedSolids: [], renderSavedList() {}, document: {getElementById: () => null},
+      showGateMsg: message => messages.push(message)};
+    return {controller: saved(context), messages};
+  }
+  const a = tab(), b = tab();
+  const entry = title => JSON.stringify([{title, base: 'cube', ops: [{op: 'dual', params: {}}]}]);
+  await Promise.all([a.controller.importSavedSolids(entry('A')), b.controller.importSavedSolids(entry('B'))]);
+  const stored = () => loadSavedSolids(storage).entries.map(item => item.title);
+  assert.deepEqual(stored(), ['A', 'B']);
+  await a.controller.deleteSolid(0);
+  assert.deepEqual(stored(), ['A', 'B']);
+  assert.match(a.messages.at(-1), /retry the deletion/);
+});
