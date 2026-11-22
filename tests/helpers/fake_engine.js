@@ -347,6 +347,9 @@ export class FakeChainEngine {
               || !unsigned(cycle.nextSequence) || cycle.nextSequence < 2
               || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean'
               || cycle.frame >= (cycle.fadeActive ? PALETTE_FADE_FRAMES : 1)
+              || cycle.frame !== palette.cycles[0].frame
+              || cycle.nextSequence !== palette.cycles[0].nextSequence
+              || cycle.fadeActive !== palette.cycles[0].fadeActive
               || palette.hues[index] !== (((cycle.nextSequence - 1) * PALETTE_HUE_STEP) >>> 0))))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (snapshot.chain.length === 0) return ChainSnapshotRestoreResult.INVALID_LENGTH;

@@ -484,7 +484,8 @@ test('palette snapshot restores reject inconsistent fade state', () => {
     assert.equal(chainCall(target, 'restoreSnapshot', advanced).value, ChainSnapshotRestoreResult.APPLIED.value);
     assert.deepEqual(chainCall(target, 'getSnapshot').paletteBank, advanced.paletteBank);
   }
-  advanced.paletteBank.cycles[0].frame = PALETTE_FADE_FRAMES - 1;
+  for (const cycle of advanced.paletteBank.cycles) cycle.frame = PALETTE_FADE_FRAMES - 1;
+  advanced.paletteBank.cycles[0].displayDirty = !advanced.paletteBank.cycles[0].displayDirty;
   for (const target of [engine, fake]) {
     assert.equal(chainCall(target, 'restoreSnapshot', advanced).value, ChainSnapshotRestoreResult.APPLIED.value);
     assert.deepEqual(chainCall(target, 'getSnapshot').paletteBank, advanced.paletteBank);
@@ -494,6 +495,11 @@ test('palette snapshot restores reject inconsistent fade state', () => {
     (snapshot) => { snapshot.paletteBank.chroma = 1.1; },
     (snapshot) => { snapshot.paletteBank.cycles[0].nextSequence = 1; },
     (snapshot) => { snapshot.paletteBank.hues[0] += 1; },
+    (snapshot) => { snapshot.paletteBank.cycles[0].frame -= 1; },
+    (snapshot) => {
+      snapshot.paletteBank.cycles[0].nextSequence += 1;
+      snapshot.paletteBank.hues[0] += PALETTE_HUE_STEP;
+    },
     (snapshot) => { snapshot.paletteBank.cycles[0].frame = PALETTE_FADE_FRAMES; },
     (snapshot) => { snapshot.paletteBank.cycles[0].fadeActive = false; },
   ]) {
