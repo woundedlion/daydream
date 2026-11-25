@@ -140,7 +140,7 @@ test('a load that throws synchronously rejects and cancels the deadline', async 
   await assert.rejects(rejected, /bad import/,
     'a sync throw escapes past the failure UI instead of reporting through it');
   assert.equal(timers.armed(), false,
-    'the armed deadline would fire a second, unrelated fatal 90 s later');
+    'the armed deadline would fire a second, unrelated fatal at the deadline');
   assert.equal(timers.cleared.length, 1);
 });
 

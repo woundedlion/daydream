@@ -18,8 +18,8 @@ import {
 import { fakeElement, installRecordingWindow, installWindow, restoreWindowAfterEach } from './helpers/fake_dom.js';
 import { captureConsole } from './helpers/fake_console.js';
 
-// Roots created by a test; destroy() cancels the 200ms URL-write debounce so no
-// timer survives the teardown that drops the window stub.
+// Roots created by a test; destroy() cancels the URL_FLUSH_DEBOUNCE_MS URL-write
+// debounce so no timer survives the teardown that drops the window stub.
 const liveRoots = [];
 afterEach(() => {
   while (liveRoots.length) liveRoots.pop().destroy();
