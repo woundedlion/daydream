@@ -820,7 +820,7 @@ body:has(.shader-preset-rail:not(:empty)) #shader-preset-select {
 }
 
 .shader-preset-tile:has([aria-pressed="true"]) {
-  border-color: var(--accent, #56bce9);
+  border-color: var(--accent);
 }
 
 .shader-preset-rail button,
@@ -863,7 +863,7 @@ body:has(.shader-preset-rail:not(:empty)) #shader-preset-select {
 
 .chain-enum-preview {
   grid-column: 1 / -1;
-  background: linear-gradient(to right, rgb(86 188 233 / 0.25) var(--enum-mix, 0%), transparent 0);
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 25%, transparent) var(--enum-mix, 0%), transparent 0);
   padding: 0.125rem 0.25rem;
 }
 
@@ -882,5 +882,5 @@ body:has(.shader-preset-rail:not(:empty)) #shader-preset-select {
 }
 
 .chain-source-kind--active {
-  border-color: var(--accent, #56bce9);
+  border-color: var(--accent);
 }
