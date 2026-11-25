@@ -181,8 +181,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     track.setAttribute('aria-label', 'Preset order');
 
     for (const [index, id] of order.entries()) {
-      const preset = bank.presets.find((candidate) => candidate.preset_id === id);
-      const name = preset?.display_name ?? id;
+      const presetRecord = bank.presets.find((candidate) => candidate.preset_id === id);
+      const name = presetRecord?.display_name ?? id;
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
@@ -208,8 +208,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         event.preventDefault();
         if (order[index + offset] !== undefined) edit(current.movePreset(id, index + offset));
       });
-      const source = doc.createElement('span');
-      source.textContent = sourceName(id);
+      const sourceLabel = doc.createElement('span');
+      sourceLabel.textContent = sourceName(id);
       const actions = doc.createElement('details');
       const label = doc.createElement('summary');
       label.textContent = 'Edit';
@@ -230,7 +230,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const later = button('Move right', () => edit(current.movePreset(id, index + 1)));
       later.disabled = index === order.length - 1;
       actions.append(label, rename, duplicate, earlier, later, remove);
-      tile.append(select, source, actions);
+      tile.append(select, sourceLabel, actions);
       track.appendChild(tile);
 
       const pair = edges.find((edge) => edge.from === id);
@@ -244,8 +244,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       summary.dataset.railFocus = 'edge';
       const toSource = sourceName(pair.to);
       summary.textContent = (edge ? (edge.duration / FPS).toFixed(2).replace(/\.?0+$/, '') + ' s' : 'Add edge')
-        + (source.textContent && toSource && source.textContent !== toSource
-          ? ' · morph ' + source.textContent + ' → ' + toSource : ' →');
+        + (sourceLabel.textContent && toSource && sourceLabel.textContent !== toSource
+          ? ' · morph ' + sourceLabel.textContent + ' → ' + toSource : ' →');
       details.open = openEdge === id;
       details.addEventListener('toggle', () => {
         if (details.open) openEdge = id;
