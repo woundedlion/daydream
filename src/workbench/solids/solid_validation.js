@@ -276,6 +276,22 @@ export function requireMeshResult(result, what, { Mod, meshOps, onError, onFatal
   return null;
 }
 
+/**
+ * Frees a mesh wrapper and flushes the tooling arenas.
+ * @param {WasmModule} mod - The WASM module instance that owns the mesh.
+ * @param {MeshWrapper|null} mesh - The mesh to free; null skips the free.
+ * @param {(e: any) => void} [onError] - Receives a throw from either step; ignored by default.
+ * @returns {void}
+ */
+export function releaseMesh(mod, mesh, onError = () => { }) {
+  try {
+    if (mesh) mesh.delete();
+    mod.MeshOps.clearToolingMemory();
+  } catch (e) {
+    onError(e);
+  }
+}
+
 // Op params become C++ literals, so reject anything that would emit NaN/Inf or a
 // malformed token.
 /**
@@ -436,12 +452,12 @@ export function createChainValidator(createModule) {
         const message = failure.reason === 'OK' && e
           ? `${what} failed: ${e.message || e}`
           : failure.message;
-        try { if (replay.mesh) replay.mesh.delete(); Ops.clearToolingMemory(); } catch { /* best effort */ }
+        releaseMesh(Mod, replay.mesh);
         return { ok: false, message };
       };
       // A saturated argument: the engine drew a clamped value, not the chain's.
       const saturated = () => {
-        try { if (replay.mesh) replay.mesh.delete(); Ops.clearToolingMemory(); } catch { /* best effort */ }
+        releaseMesh(Mod, replay.mesh);
         return {
           ok: false,
           message: `${what} failed: an argument sat outside its op domain and the `
@@ -533,7 +549,7 @@ export function createOpGate(validator, retries = 3) {
           replayMeshOps(replay, ops);
         } catch (e) {
           if (!engineHalted(e, M)) {
-            try { replay.mesh.delete(); M.MeshOps.clearToolingMemory(); } catch { /* best effort */ }
+            releaseMesh(M, replay.mesh);
           }
           throw e;
         }
@@ -583,8 +599,7 @@ export function createOpGate(validator, retries = 3) {
           port2.postMessage(null);
         });
         if (started !== generation) {
-          try { mesh.delete(); Mod.MeshOps.clearToolingMemory(); }
-          catch (e) { validator.noteDeath(e); }
+          releaseMesh(Mod, mesh, validator.noteDeath);
           return { bad, complete: false };
         }
         /** @type {{op: string, params: Object<string, number>}} */
@@ -607,8 +622,7 @@ export function createOpGate(validator, retries = 3) {
           bad.add(op);
         }
       }
-      try { mesh.delete(); Mod.MeshOps.clearToolingMemory(); }
-      catch (e) { validator.noteDeath(e); }
+      releaseMesh(Mod, mesh, validator.noteDeath);
       return { bad, complete: true };
     });
   }

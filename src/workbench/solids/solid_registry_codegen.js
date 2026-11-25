@@ -10,7 +10,7 @@
  */
 
 import {
-  applyOp, meshOpFailure, replayMeshOps, requireParams, unsweepableReason,
+  applyOp, meshOpFailure, releaseMesh, replayMeshOps, requireParams, unsweepableReason,
 } from './solid_validation.js';
 import {
   chainOpName, CATALAN_BASES, DEFINED_SEED_CONSTANTS, OP_DEFS, KNOWN_OPS,
@@ -126,7 +126,7 @@ export async function validateRegistryFaces(validator, item, baseRecipe = null) 
       throw error;
     } finally {
       if (!halted) {
-        try { replay.mesh?.delete(); mod.MeshOps.clearToolingMemory(); } catch { /* cleanup failure */ }
+        releaseMesh(mod, replay.mesh);
       }
     }
   });
