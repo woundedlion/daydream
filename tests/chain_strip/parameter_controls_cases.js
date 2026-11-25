@@ -239,7 +239,7 @@ test('log-positive sliders map octaves and preserve value readouts across edits 
   assert.equal(Number(slider.value), -2);
   assert.deepEqual(h.edits.at(-1), ['affine.scale-x', 0.25]);
   readout.dispatch('keydown', {key: 'ArrowUp'});
-  assert.ok(Math.abs(Number(readout.value) / 0.25 - 4096 ** (1 / 1000)) < 1e-7);
+  assert.ok(Math.abs(Number(readout.value) / 0.25 - (domain.maximum / domain.minimum) ** (1 / 1000)) < 1e-7);
   ranges = [{name: 'affine.scale-x', min: 0.25, max: 4}];
   h.strip.syncParameterRows();
   assert.deepEqual([Number(slider.min), Number(slider.max)], [-2, 2]);
@@ -491,14 +491,14 @@ test('enum admission metadata updates allowed choices at float32 integer boundar
     parameterRanges: () => [{name: 'lens.symmetry', min: minimum, max: maximum}]});
   const select = controlIn(rowFor(h, 'lens', 'lens.symmetry'));
   assert.deepEqual(select.options.map((option) => option.disabled),
-    [true, true, false, false, false, false, true, true, true]);
+    select.options.map((_, index) => index < 2 || index > 5));
   assert.equal(select.value, 'octahedral');
   minimum = 1;
   maximum = 8;
   h.strip.syncParameterRows();
   assert.equal(controlIn(rowFor(h, 'lens', 'lens.symmetry')), select);
   assert.deepEqual(select.options.map((option) => option.disabled),
-    [true, false, false, false, false, false, false, false, false]);
+    select.options.map((_, index) => index < 1 || index > 8));
   assert.deepEqual(h.edits, []);
 });
 

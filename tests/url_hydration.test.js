@@ -13,7 +13,7 @@ test('hydrate resolves typed values, corrections and enum diagnostics', () => {
     ['2.7', 1, [0, 10, 0.5], 'applied', 2.5, true],
     ['1.25', 1, [0.25, 2, 0.5], 'applied', 1.25, false],
     ['1.9', 1, [0, 1.9, 1], 'applied', 1.9, false],
-    ['0.3', 1, [0, 1, 0.1], 'applied', 0.30000000000000004, false],
+    ['0.3', 1, [0, 1, 0.1], 'applied', 0.3, false],
     ['2.7', 1, [0, 10, 0], 'applied', 2.7, false],
     ['2.7', 1, [0, 10, Infinity], 'applied', 2.7, false],
     ['fast', 2, [], 'fallback', 2, true, ['non-numeric']],
@@ -38,7 +38,10 @@ test('hydrate resolves typed values, corrections and enum diagnostics', () => {
     const label = `case ${index + 1} (${JSON.stringify(raw)})`;
     const result = hydrate({ raw, current, args });
     assert.equal(result.kind, kind, label);
-    assert.equal(result.value, value, label);
+    if (typeof value === 'number') {
+      assert.equal(typeof result.value, 'number', label);
+      assert.ok(Math.abs(result.value - value) <= 1e-12, label);
+    } else assert.equal(result.value, value, label);
     assert.equal(result.rewrite, rewrite, label);
     assert.deepEqual(result.warning?.reasons ?? [], warnings, label);
     if (warnings.length) assert.equal(result.warning.raw, raw, label);

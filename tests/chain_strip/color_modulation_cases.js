@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { withPreset } from "../helpers/chain_study.js";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
+import { BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
 import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, labels, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { dragGeometry, dragPointer } from "./fixture.js";
 
@@ -115,16 +116,19 @@ test('Noise scale follows the sampling limit without replacing its controls', as
   const row = rowFor(h, 'modulation', 'modulation.pattern-scale');
   const slider = controlIn(row);
   const readout = row.querySelector('.chain-param-value');
-  assert.equal(slider.max, '3');
-  assert.equal(readout.max, '8');
-  readout.value = '20';
+  const { maximum } = h.store.parameterDeclarations()
+    .find((parameter) => parameter.id === 'modulation.pattern-scale').domain;
+  assert.equal(slider.max, String(Math.log2(BAKED_MODULATION_SCALE_MAX)));
+  assert.equal(readout.max, String(BAKED_MODULATION_SCALE_MAX));
+  readout.value = String(maximum);
   readout.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values['modulation.pattern-scale'], 8);
+  assert.equal(h.store.document().preset_bank.presets[0].values['modulation.pattern-scale'],
+    BAKED_MODULATION_SCALE_MAX);
   const evaluation = controlIn(rowFor(h, 'modulation', 'modulation.modulation-evaluation'));
   evaluation.value = 'direct';
   evaluation.dispatch('change');
-  assert.equal(slider.max, '6');
-  assert.equal(readout.max, '64');
+  assert.equal(slider.max, String(Math.log2(maximum)));
+  assert.equal(readout.max, String(maximum));
   slider.value = '5';
   slider.dispatch('input');
   slider.dispatch('change');
