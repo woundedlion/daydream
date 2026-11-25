@@ -25,6 +25,18 @@ import {
 export const BAKED_PARAMETER_REASON = 'This parameter is baked into the compiled build';
 
 /**
+ * Shows an enum transition as `from → to` with its mix fill, hidden when the ends match.
+ * @param {HTMLElement} output - The `.chain-enum-preview` readout.
+ * @param {EnumPreview|undefined} preview - The transition, or undefined when none.
+ * @returns {void}
+ */
+function paintEnumPreview(output, preview) {
+  output.hidden = !preview || preview.from === preview.to;
+  output.textContent = preview ? titleCase(preview.from) + ' → ' + titleCase(preview.to) : '';
+  output.style.setProperty('--enum-mix', typeof preview?.mix === 'number' ? String(preview.mix * 100) + '%' : '0%');
+}
+
+/**
  * Owns inline parameter rows and their pending edits across strip renders.
  * @param {{el: import('./chain_row_controls.js').ElementFactory, container: HTMLElement,
  *   store: import('./chain_document_store.js').ChainStore,
@@ -159,13 +171,8 @@ export function createChainParamRows({
         control.disabled = !live;
         control.setAttribute('aria-readonly', String(previewPlaying));
       }
-      const preview = enumPreview?.[id];
       const readout = /** @type {HTMLElement|null} */ (row.querySelector('.chain-enum-preview'));
-      if (readout) {
-        readout.hidden = !preview || preview.from === preview.to;
-        readout.textContent = preview ? titleCase(preview.from) + ' → ' + titleCase(preview.to) : '';
-        readout.style.setProperty('--enum-mix', typeof preview?.mix === 'number' ? String(preview.mix * 100) + '%' : '0%');
-      }
+      if (readout) paintEnumPreview(readout, enumPreview?.[id]);
       if (!row.hidden && !live) {
         row.dataset.deactivated = 'true';
         if (shown !== null) { shown.textContent = BAKED_PARAMETER_REASON; continue; }
@@ -506,12 +513,7 @@ export function createChainParamRows({
       syncParameterValues(updates);
       for (const output of /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.chain-enum-preview'))) {
         const id = output.dataset.parameter;
-        if (id === undefined) continue;
-        const transition = preview?.[id];
-        output.hidden = !transition || transition.from === transition.to;
-        output.textContent = transition ? titleCase(transition.from) + ' → ' + titleCase(transition.to) : '';
-        if (typeof transition?.mix === 'number')
-          output.style.setProperty('--enum-mix', String(transition.mix * 100) + '%');
+        if (id !== undefined) paintEnumPreview(output, preview?.[id]);
       }
     },
 
