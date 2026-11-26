@@ -110,7 +110,7 @@ export async function probePanel(tab) {
     const widget = controller?.querySelector('input');
     const name = controller?.querySelector('.lil-name')?.textContent?.trim();
     if (!widget || !name) throw new Error('the panel has no named number input');
-    widget.focus();
+    widget.focus({ preventScroll: true });
     return { name, widget: widget.localName, focused: document.activeElement === widget };
   });
   check(focusedControl.focused && focusedControl.widget === 'input',
