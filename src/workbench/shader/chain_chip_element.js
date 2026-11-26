@@ -397,5 +397,5 @@ export function createChipElements({
     return add;
   };
 
-  return {buildChip, chipKeydown, bandAddButton};
+  return {buildChip, bandAddButton};
 }

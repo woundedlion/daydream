@@ -55,5 +55,5 @@ export function createChainViewport(el) {
       scrollPipeline(viewport, event.key === 'ArrowUp' ? -1 : 1);
     });
   }
-  return {scrollPipeline, scrollButton, wireViewport};
+  return {scrollButton, wireViewport};
 }
