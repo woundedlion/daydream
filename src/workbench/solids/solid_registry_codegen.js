@@ -148,7 +148,8 @@ export function upperSnake(name) {
  * `deg * D2R`), SNUB a (t, twist) pair, RELAX a live iteration count.
  * @param {import('./solid_op_params.js').ChainOp} o - The op, as a bare name or an {op, params} object.
  * @returns {string} The OpStep initializer.
- * @throws {Error} When the op is unknown or a parameterized op arrives without params.
+ * @throws {Error} When the op is unknown, a parameterized op arrives without params, a
+ *   hankin angle is not positive, or a relax iteration count is below 1.
  */
 export function opStepCpp(o) {
   const opName = chainOpName(o);
@@ -204,7 +205,8 @@ function exactFloatLiteral(where, value) {
  * raw t, relax iteration count.
  * @param {{op: string, param: number, twist: number}} step - The authored step.
  * @returns {string} The OpStep initializer.
- * @throws {Error} When the op is unknown, or the step is a bake-backed relax.
+ * @throws {Error} When the op is unknown, a hankin angle is not positive, the step is a
+ *   bake-backed relax, or a param has no exact float literal.
  */
 function recipeStepCpp(step) {
   const opName = step.op;
@@ -368,7 +370,7 @@ export function registryDisplayName(item, funcName) {
  * @param {import('./solid_codegen.js').SolidSpec} item - The solid spec (see generateFuncAndRecipe).
  * @param {?{seed: string, ops: Array<{op: string, param: number, twist: number}>}} [baseRecipe] - The base's authored chain from MeshOps.getRecipe(); null when the base is itself a simple_registry seed.
  * @returns {string} The C++ paste.
- * @throws {Error} When the spec or base chain is invalid, the seed is not a simple_registry solid, a base chain step cannot be re-emitted, the flattened chain exceeds MAX_RECIPE_STEPS or MAX_BUILD_STEPS, or the mesh exceeds MAX_BUILD_FACES.
+ * @throws {Error} When the spec or base chain is invalid, the seed is not a simple_registry solid, a base chain step cannot be re-emitted, the flattened chain exceeds MAX_BUILD_STEPS, or the mesh exceeds MAX_BUILD_FACES.
  */
 export function generateRegistryCpp(item, baseRecipe = null) {
   const { funcName } = generateFuncAndRecipe(item);
