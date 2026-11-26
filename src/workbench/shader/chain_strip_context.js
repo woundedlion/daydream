@@ -21,7 +21,8 @@
  * @property {(message: string) => void} announce
  * @property {() => boolean} bypassAvailable
  * @property {(id: string) => boolean} parameterLive
- * @property {() => string|null} presetId
+ * @property {() => string} activePresetId - The preset the inline controls read and
+ *   write: the requested one when the bank holds it, else the first in the generated order.
  * @property {(label: string|null, control?: string|null, action?: string|null) => true} commit
  * @property {ReturnType<typeof import('./chain_param_rows.js').createChainParamRows>} parameterRows
  */

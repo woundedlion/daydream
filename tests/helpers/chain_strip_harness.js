@@ -26,7 +26,7 @@ restoreDocumentAfterEach();
  *   writeThrough?: boolean, parameterLive?: (parameterId: string) => boolean,
  *   acceptParameter?: () => boolean, parameterRanges?: () => Object[], source?: Object,
  *   catalog?: Object}} [seams] - The preset the inline controls read,
- *   omitted the strip falls back to the document's first; whether a bypass
+ *   omitted the strip falls back to the first in the generated order; whether a bypass
  *   reaches what is rendering; and whether inline edits reach the store as the
  *   page writes them; whether a parameter is live in the active build; whether
  *   the page accepts an inline edit (false models a refused write); the
@@ -65,7 +65,7 @@ async function makeStrip({
       if (!acceptParameter()) return false;
       edits.push([parameterId, value]);
       if (!writeThrough) return;
-      const target = presetId ?? store.document().preset_bank.presets[0].preset_id;
+      const target = presetId ?? store.presetBankView().choreography.generated_order[0];
       assert.equal(store.setPresetValue(target, parameterId, value).ok, true);
     },
     onCommitParameter: () => commits.push(edits.length),

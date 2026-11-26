@@ -56,7 +56,7 @@ export function createChipElements({
   context, el, presentation, parameterRows, paletteController, wireChipDrag,
   select, focusChip, report, commit, moveChip, removeChip, toggleStage, resetParameters,
 }) {
-  const {store, view, bypassAvailable, parameterLive, presetId} = context;
+  const {store, view, bypassAvailable, parameterLive, activePresetId} = context;
   const {pinnedLabels} = view;
   const {opOf, appendGap, choiceEntries, choiceKey, socketChoices, sharesBand} = presentation;
   const {open: openPalette, close: closePalette} = paletteController;
@@ -178,7 +178,7 @@ export function createChipElements({
       const planarEnabled = op.input === 'plane' && op.output === 'field'
         && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
         && sourceField?.topology === true;
-      const active = presetId() ?? store.presetBankView().choreography.generated_order[0];
+      const active = activePresetId();
       const currentKind = planarEnabled
         ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
       if (planarEnabled && sourceField.topology === true) {

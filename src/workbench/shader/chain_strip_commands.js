@@ -16,7 +16,7 @@ import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
  * @param {import('./chain_strip_context.js').StripContext} context
  */
 export function createStripCommands(context) {
-  const {store, view, announce, bypassAvailable, parameterLive, presetId, commit} = context;
+  const {store, view, announce, bypassAvailable, parameterLive, activePresetId, commit} = context;
   /**
    * Surfaces a store refusal in the shared live region.
    * @param {EditResult} result - The refused edit.
@@ -106,7 +106,7 @@ export function createStripCommands(context) {
       .map((parameter) => [parameter.id, parameter.default]));
     if (Object.keys(defaults).length === 0
         || Object.entries(defaults).every(([id, value]) => view.values[id] === value)) return;
-    const targetPreset = presetId() ?? store.document().preset_bank.presets[0]?.preset_id;
+    const targetPreset = activePresetId();
     if (!targetPreset) return;
     store.endValueRun();
     const result = store.setPresetValues(targetPreset, defaults);

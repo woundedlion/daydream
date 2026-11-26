@@ -573,3 +573,15 @@ test('the inline controls read the named preset', async () => {
   assert.equal(Number(rowFor(h, 'colorize', 'colorize.mapping-frequency').querySelector('.chain-param-value')
     .value), 2, 'the second preset’s value, not the first’s');
 });
+
+test('without a named preset the inline controls read the first in the generated order', async () => {
+  const source = withPreset(structuredClone(BASE.document), 'alt',
+    { 'colorize.mapping-frequency': 2 });
+  const h = await makeStrip({ source });
+  assert.equal(h.store.movePreset('alt', 0).ok, true);
+  h.strip.render();
+  chipByLabel(h, 'colorize').dispatch('click');
+
+  assert.equal(Number(rowFor(h, 'colorize', 'colorize.mapping-frequency').querySelector('.chain-param-value')
+    .value), 2);
+});

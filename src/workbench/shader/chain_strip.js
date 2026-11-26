@@ -56,7 +56,8 @@ import {createStripHistory} from './chain_strip_history.js';
  *   (structural replacement, rename, parameter reset), undo/redo and session
  *   bypass toggle.
  * @param {() => string|null} [options.presetId] - The preset the inline stage
- *   controls read and write; null falls back to the document's first.
+ *   controls read and write; null or an unknown id falls back to the first in
+ *   the generated order.
  * @param {(parameterId: string, value: number|string) => boolean|void} [options.onEditParameter] -
  *   Takes every inline control edit as the document value the store stores: a
  *   number for a binary32 field, the option id for an enum8 one.
@@ -130,9 +131,16 @@ export function createChainStrip({
     return true;
   };
 
+  /** @returns {string} The preset the inline controls read and write. */
+  const activePresetId = () => {
+    const id = presetId();
+    return id !== null && store.presetValuesView(id) !== null
+      ? id : store.presetBankView().choreography.generated_order[0];
+  };
+
   /** @type {import('./chain_strip_context.js').StripContext} */
   const context = {
-    store, view: viewState, announce, bypassAvailable, parameterLive, presetId, commit,
+    store, view: viewState, announce, bypassAvailable, parameterLive, activePresetId, commit,
     get parameterRows() { return parameterRows; },
   };
   const {report, moveChip, removeChip, toggleStage, undo, redo, resetParameters}
@@ -198,14 +206,10 @@ export function createChainStrip({
     drags.length = 0;
     const layout = bandLayout();
 
-    const snapshot = store.document();
     viewState.declarations = store.parameterDeclarations();
-    const presets = snapshot.preset_bank.presets;
-    const preset = presets.find(
-      (/** @type {*} */ candidate) => candidate.preset_id === presetId()) ?? presets[0];
     viewState.values = Object.fromEntries(viewState.declarations.map((parameter) =>
       [parameter.id, parameter.default]));
-    Object.assign(viewState.values, preset?.values);
+    Object.assign(viewState.values, store.presetValuesView(activePresetId()));
     parameterRows.reset(viewState.declarations, viewState.values);
 
     const chain = store.chain();
