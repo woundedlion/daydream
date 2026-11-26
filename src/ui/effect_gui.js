@@ -631,7 +631,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
   return {
     /**
      * The live effect record, or null when no effect GUI is built.
-     * @returns {Object|null} The active effect record.
+     * @returns {EffectRecord|null} The active effect record.
      */
     active() { return activeEffect; },
 
