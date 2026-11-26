@@ -167,10 +167,8 @@ export function createChainParamRows({
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');
       const live = parameterLive(id);
-      for (const control of /** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (row.querySelectorAll('input, select'))) {
+      for (const control of /** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (row.querySelectorAll('input, select')))
         control.disabled = !live;
-        control.setAttribute('aria-readonly', String(previewPlaying));
-      }
       const readout = /** @type {HTMLElement|null} */ (row.querySelector('.chain-enum-preview'));
       if (readout) paintEnumPreview(readout, enumPreview?.[id]);
       if (!row.hidden && !live) {

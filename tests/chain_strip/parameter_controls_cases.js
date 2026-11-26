@@ -171,6 +171,20 @@ test('a slider edit calls back with the parameter and its value', async () => {
     'the strip is not rebuilt under the pointer');
 });
 
+test('a row control stays editable and never announces read-only while a preview plays', async () => {
+  const h = await makeStrip();
+  chipByLabel(h, 'sample').dispatch('click');
+  h.strip.showTransitionValues({}, null, true);
+  const slider = controlIn(rowFor(h, 'sample', 'sample.pattern-freq'));
+  assert.equal(slider.disabled, false);
+  assert.equal(slider.getAttribute('aria-readonly'), null);
+
+  slider.value = '5.5';
+  slider.dispatch('input');
+  runFrame();
+  assert.deepEqual(h.edits, [['sample.pattern-freq', 5.5]]);
+});
+
 test('live ranges bound sliders and typed values and expand without replacing controls', async () => {
   let maximum = 6;
   const h = await makeStrip({
