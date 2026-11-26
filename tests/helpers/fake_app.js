@@ -221,7 +221,11 @@ export function startApp({
   // Every id the app asks the document for, in order.
   const queried = [];
   const doc = installDocument({
-    getElementById: (id) => { queried.push(id); return elements.get(id) ?? null; },
+    getElementById: (id) => {
+      queried.push(id);
+      const element = elements.get(id);
+      return element?.isConnected ? element : null;
+    },
     createElement: (tag) => fakeElement(tag),
     addEventListener: docTarget.addEventListener.bind(docTarget),
     removeEventListener: docTarget.removeEventListener.bind(docTarget),

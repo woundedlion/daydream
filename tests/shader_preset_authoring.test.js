@@ -79,41 +79,7 @@ test('active preset writes coalesce and a rejected batch leaves the bank intact'
   assert.deepEqual(store.document(), before);
 });
 
-function planarCatalog() {
-  if (catalog.operators.some((operator) => operator.id === 'sample.planar.v1')) return catalog;
-  const kinds = {
-    'sample.grid.v4': ['grid'],
-    'sample.spiral.v3': ['spiral'],
-    'sample.tessellation.v3': ['tessellation-square-cells', 'tessellation-hexagonal-edges'],
-    'sample.projected-noise.v2': ['projected-noise-simplex', 'projected-noise-ridged3'],
-  };
-  const familyOf = (id) => id.split('.')[1];
-  const sourceFields = ['edge-width', 'coverage-mode', 'weight-mode'];
-  const grid = catalog.operators.find((operator) => operator.id === 'sample.grid.v4');
-  const params = [
-    {id: 'source', topology: true, blend: true, values: Object.values(kinds).flat(), default: 'grid'},
-    ...grid.params.filter((field) => sourceFields.includes(field.id)),
-  ];
-  for (const [id, sources] of Object.entries(kinds)) {
-    const family = familyOf(id);
-    const operator = catalog.operators.find((operator) => operator.id === id);
-    for (const field of operator.params) {
-      if ([...sourceFields, 'kind', 'fill', 'basis'].includes(field.id)) continue;
-      let gate;
-      if (field.gated_by?.field === 'fill') {
-        gate = {field: 'source',
-          values: sources.filter((kind) => field.gated_by.values.some((fill) => kind.endsWith('-' + fill)))};
-      } else if (field.gated_by) {
-        gate = {...field.gated_by, field: family + '-' + field.gated_by.field};
-      }
-      params.push({...field, id: family + '-' + field.id, sources, gated_by: gate});
-    }
-  }
-  return {...catalog, operators: [...catalog.operators, {...grid, id: 'sample.planar.v1', name: 'Planar Source', params}]};
-}
-
 test('a planar upgrade preserves independent values and a simplify restores the legacy digests', async () => {
-  const catalog = planarCatalog();
   const store = await createChainDocumentStore({document: fixture(), catalog});
   const second = store.addPreset(first).presetId;
   assert.equal(store.setPresetValue(first, 'paint.pattern-freq', 2).ok, true);
@@ -154,7 +120,6 @@ for (const [operator, selected, values] of [
   ['sample.projected-noise.v2', 'projected-noise-ridged3', {'paint.basis': 'ridged3'}],
 ]) {
   test(`simplifying ${selected} restores the declaration defaults and preset values`, async () => {
-    const catalog = planarCatalog();
     const chain = sourceChain.map((entry) => entry.label === 'paint' ? {...entry, operator} : entry);
     const store = await createChainDocumentStore({document: scratchChainDocument(catalog, chain), catalog});
     assert.equal(store.setPresetValues(first, values).ok, true);

@@ -31,7 +31,7 @@ test('a dismiss button that mounts after startup still clears the notice', () =>
     'the dismiss click is delegated to the document, not bound to one element');
 
   // Markup injected after construction: a different element under the same id.
-  const dismiss = fakeElement('button');
+  const dismiss = fakeElement('button', {connected: true});
   elements.set('apply-notice-dismiss', dismiss);
   const body = elements.get('apply-notice-body');
   body.hidden = false;

@@ -75,9 +75,8 @@ test('a workbench init that trapped the module releases the app', async () => {
   assert.equal(app.teardown.disposed(), true);
   assert.equal(noticeText(app), '', 'a dead module is not reported as a workbench failure');
   assert.match(messages.join('\n'), /Startup stopped: the rendering engine trapped/);
-  const overlay = app.elements.get('loading-overlay');
-  assert.equal(overlay.classList.contains('error'), true);
-  assert.ok(overlay.children.some((child) => child.textContent === MODULE_TRAP_NOTICE));
+  assert.ok(fatalBanner()?.querySelector('.fatal-error-message').textContent
+    .includes(MODULE_TRAP_NOTICE));
 });
 
 test('a resolved workbench init releases pending URL writes', async () => {

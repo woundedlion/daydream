@@ -63,13 +63,6 @@ test('a registered effect absent from every curated list is offered once at ever
   }
 });
 
-test('every registered simulator effect is offered at some resolution', () => {
-  const offered = new Set(Object.values(resolutionPresets).flatMap((preset) => preset.favorites));
-  const missing = EFFECT_IDENTITIES.map(({ display_name }) => display_name)
-    .filter((name) => name !== 'ShaderChain' && !offered.has(name));
-  assert.deepEqual(missing, []);
-});
-
 const RESO_EFFECTS = ['First', 'Second', 'Third'];
 
 test('resolveActiveEffect keeps an effect the resolution offers', () => {

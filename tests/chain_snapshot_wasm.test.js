@@ -47,7 +47,7 @@ test('every catalog document preset applies to its compiled engine', () => {
   assert.ok(applied > 0);
 });
 
-test('GridWarp ships one preset and its chain preview can morph edited sources', () => {
+test('GridWarp installs its authored presets and its chain preview morphs an edited planar source', () => {
   const source = readFileSync(new URL('../generated/shader/patterns/grid_warp.shader.json', import.meta.url), 'utf8');
   const compiled = compileShaderDocument(source, {catalog});
   assert.equal(compiled.status, 'VALID');
@@ -82,10 +82,8 @@ test('GridWarp ships one preset and its chain preview can morph edited sources',
   assert.equal(engine.setEffect('grid-warp'), module.EffectSetResult.INSTALLED);
   assert.equal(engine.getPresetBankDigestForEffect('grid-warp'), compiled.preset_bank_digest);
   assert.equal(engine.getPresetBankDigest(), compiled.preset_bank_digest);
-  assert.deepEqual(authored.presets.map(({preset_id}) => preset_id), ['grid-warp']);
-  assert.deepEqual(authored.edges, []);
-  assert.deepEqual(engine.getPresetIds(), ['grid-warp']);
-  assert.equal(engine.startPresetTransition(0, 1), false);
+  assert.deepEqual(engine.getPresetIds(), authored.presets.map(({preset_id}) => preset_id));
+  assert.equal(engine.startPresetTransition(0, authored.presets.length), false);
   engine.drawFrame();
   assert.ok(engine.getPixels().some((channel) => channel !== 0));
 

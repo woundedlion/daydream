@@ -1228,7 +1228,7 @@ test('concurrent saved-list appends survive and a stale deletion requires retry'
   const values = new Map();
   const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
   let tail = Promise.resolve();
-  const locks = {request(key, fn) { assert.equal(key, 'daydream.savedSolids.v1'); return tail = tail.then(fn); }};
+  const locks = {request(key, fn) { assert.equal(key, SAVED_SOLIDS_KEY); return tail = tail.then(fn); }};
   function tab() {
     const messages = [];
     const context = {savedStore: {storage, locks, notice: ''}, savedStorage: loadSavedSolids(storage),

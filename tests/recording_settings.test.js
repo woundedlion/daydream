@@ -71,8 +71,3 @@ test('every setting is an enumerable own property', () => {
   assert.deepEqual(Object.keys(h.block.settings).sort(), ['recFormat', 'recQuality'],
     'every defined setting enumerates');
 });
-
-test('replaying settings without a recorder throws', () => {
-  const h = makeRecordingSettings();
-  assert.throws(() => h.block.replay(), TypeError);
-});

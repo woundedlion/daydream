@@ -9,8 +9,8 @@ import { Daydream } from '../src/renderer/driver.js';
 const FRAME_INTERVAL = 1 / Daydream.FPS;
 const MAX_BACKLOG = Daydream.MAX_FRAME_BACKLOG_SECONDS;
 
-/** Minimal `this` for advanceFrameClock: a drain-counting timer plus the fields
- *  it reads. */
+/** Minimal `this` for advanceFrameClock and stepSimulation: a drain-counting
+ *  timer plus the fields they read. */
 function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = false }) {
   const ctx = {
     clock: {
@@ -22,12 +22,18 @@ function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = fal
     povFidelity,
     timeAccumulator,
     frameInterval: FRAME_INTERVAL,
+    win: {performance},
+    stepFrames: 0,
+    pixels: null,
+    dotMesh: null,
+    updateStats() {},
     updateCalls: 0,
     getDeltaCalls: 0,
   };
   return ctx;
 }
 const advance = (ctx) => Daydream.prototype.advanceFrameClock.call(ctx);
+const step = (ctx) => Daydream.prototype.stepSimulation.call(ctx, {drawFrame() {}});
 
 test('paused clock neither advances nor accrues backlog, and keeps its partial interval', () => {
   const ctx = fixture({ delta: 1, paused: true, timeAccumulator: FRAME_INTERVAL / 2 });
@@ -86,13 +92,14 @@ test('POV fidelity retains partial intervals while running and paused', () => {
 test('a skipped sweep retains its presentation time and paused steps use simulation time', () => {
   const ctx = fixture({delta: 1});
   assert.equal(advance(ctx), true);
-  ctx.presentation.present(ctx.frameInterval, false);
+  step(ctx);
   assert.equal(ctx.presentation.interval.t1, 1_000_000);
   const last = ctx.presentation.interval;
   ctx.paused = true;
   assert.equal(advance(ctx), false);
   assert.equal(ctx.presentation.interval, last);
-  ctx.presentation.present(ctx.frameInterval, true);
+  ctx.stepFrames = 1;
+  step(ctx);
   assert.deepEqual(ctx.presentation.interval,
     {t0: 1_000_000, t1: Math.round(1_000_000 * (1 + FRAME_INTERVAL))});
   ctx.presentation.reset();
@@ -104,7 +111,7 @@ test('captured frames keep the simulation cadence across a wall-clock stall', ()
   ctx.recorder = {isRecording: true};
   for (let frame = 1; frame <= Daydream.FPS; frame++) {
     assert.equal(advance(ctx), true);
-    ctx.presentation.present(ctx.frameInterval, true);
+    step(ctx);
     assert.equal(ctx.presentation.interval.t1, Math.round(frame * 1_000_000 / Daydream.FPS));
   }
 });
