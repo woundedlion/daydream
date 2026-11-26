@@ -548,6 +548,7 @@ test('a refused locked write moves the saved store to session storage in place',
   assert.equal(context.savedStore, savedStore);
   assert.equal(savedStore.locks, undefined);
   assert.match(savedStore.notice, /browser storage refused the write/);
+  assert.equal(status.textContent.match(/browser storage refused the write/g)?.length, 1);
   context.savedSolids = [{ base: 'cube', ops: [] }];
   persist();
   assert.equal(savedStore.storage.getItem(SAVED_SOLIDS_KEY), JSON.stringify(context.savedSolids));

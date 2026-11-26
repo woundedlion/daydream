@@ -112,13 +112,16 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
 
   /** Persists cards and refreshes the storage notice. @returns {void} */
   function persistSavedSolids() {
+    let refused = false;
     const notice = env.persistSavedStore(page.doc.savedStore.storage, page.doc.savedSolids, page.doc.savedStorage, () => {
       if (!page.doc.savedStore.locks) return;
+      refused = true;
       Object.assign(page.doc.savedStore,
         sessionSavedSolidsStore('Changes apply to this session only: browser storage refused the write.'));
     });
     const status = env.document.getElementById('savedStorageStatus');
-    if (status) status.textContent = [page.doc.savedStore.notice, notice].filter(Boolean).join(' ');
+    // a refused write's notice already carries the store's new session notice
+    if (status) status.textContent = refused ? notice : [page.doc.savedStore.notice, notice].filter(Boolean).join(' ');
   }
 
   /** Downloads the saved-card list as JSON. @returns {void} */
