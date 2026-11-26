@@ -851,8 +851,8 @@
     width: auto;
     --spacing: 4px;
     --padding: 4px;
-    /* lil-gui ships the height cap only on .autoPlace. */
-    max-height: 100vh;
+    /* lil-gui ships the height cap only on .autoPlace; 44px clears .license-link. */
+    max-height: calc(100vh - 44px);
   }
 
   /* Grid layout: labels auto-size to widest, controls fill the rest */
