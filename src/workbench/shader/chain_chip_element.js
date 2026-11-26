@@ -223,7 +223,7 @@ export function createChipElements({
         const result = store.replaceSpan(choice.start, choice.deleteCount,
           choiceEntries(choice));
         if (!result.ok) {
-          event.target.value = entry.operator;
+          event.target.value = planarEnabled ? 'planar:' + currentKind : entry.operator;
           report(result);
           return;
         }
