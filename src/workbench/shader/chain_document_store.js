@@ -9,7 +9,7 @@ import { LABEL_PATTERN, declarationFromCatalogField as parameterFromField }
 import {createChainHistory} from './chain_document_history.js';
 import {createChainLegality} from './chain_document_legality.js';
 import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_planar_source.js';
-import {createPresetBankEdits, reconcilePresetEdges} from './chain_preset_bank.js';
+import {createPresetBankEdits, DEFAULT_PRESET_DWELL, reconcilePresetEdges} from './chain_preset_bank.js';
 import {createChainDocumentEdits, refusal} from './chain_document_edits.js';
 import { supportedSnapshotSchema } from './shader_deeplink.js';
 import { MODULATION_OPERATOR, PALETTE_OPERATOR } from './chain_presentation.js';
@@ -118,7 +118,7 @@ export function scratchChainDocument(catalog, chain = DEFAULT_SCRATCH_CHAIN) {
       },
       choreography: {
         generated_order: [SCRATCH_PRESET_ID],
-        dwell: { [SCRATCH_PRESET_ID]: 600 },
+        dwell: { [SCRATCH_PRESET_ID]: DEFAULT_PRESET_DWELL },
       },
     },
   };
