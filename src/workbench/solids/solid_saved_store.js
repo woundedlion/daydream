@@ -43,6 +43,19 @@ export const SAVED_SOLIDS_KEY = 'daydream.savedSolids.v1';
 export const REJECTED_SOLIDS_KEY = 'daydream.savedSolids.rejected.v1';
 
 /**
+ * Map-backed saved-card storage that lasts only for this session.
+ * @param {string} notice - Why changes apply to this session only.
+ * @param {Map<string, string>} [values] - Initial stored values by key.
+ * @returns {{storage: Pick<Storage, 'getItem'|'setItem'>, locks: undefined, notice: string}} Session storage with no lock.
+ */
+export function sessionSavedSolidsStore(notice, values = new Map()) {
+  return {storage: {
+    getItem: (/** @type {string} */ key) => values.get(key) ?? null,
+    setItem: (/** @type {string} */ key, /** @type {string} */ value) => { values.set(key, value); },
+  }, locks: undefined, notice};
+}
+
+/**
  * @param {() => Pick<Storage, 'getItem'|'setItem'>} [readStorage] - Resolves browser storage.
  * @param {Pick<LockManager, 'request'>|undefined} [locks] - Origin-wide lock manager.
  * @returns {{storage: Pick<Storage, 'getItem'|'setItem'>, locks: Pick<LockManager, 'request'>|undefined, notice: string}} Saved-card storage and its lock.
@@ -61,10 +74,7 @@ export function resolveSavedSolidsStorage(readStorage = () => localStorage, lock
   } catch {
     // Storage access can be denied before the first read.
   }
-  return {storage: {
-    getItem: (/** @type {string} */ key) => values.get(key) ?? null,
-    setItem: (/** @type {string} */ key, /** @type {string} */ value) => { values.set(key, value); },
-  }, locks: undefined, notice};
+  return sessionSavedSolidsStore(notice, values);
 }
 
 /**

@@ -1,6 +1,6 @@
 import {movedOps} from '../src/workbench/solids/solid_op_order.js';
 import { buildSavedCard } from '../src/workbench/solids/solid_saved_cards.js';
-import { loadSavedSolids, mergeSavedSolids, persistSavedSolids } from '../src/workbench/solids/solid_saved_store.js';
+import { loadSavedSolids, mergeSavedSolids, persistSavedSolids, SAVED_SOLIDS_KEY } from '../src/workbench/solids/solid_saved_store.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChainValidator, MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
@@ -536,6 +536,21 @@ test('persistence failure is reported and clears after a later successful write'
   failing = false;
   persist();
   assert.equal(status.textContent, '');
+});
+
+test('a refused locked write moves the saved store to session storage in place', () => {
+  const status = { textContent: '' };
+  const savedStore = {storage: { setItem() { throw new Error('quota'); } }, locks: { request() {} }, notice: ''};
+  const context = { savedSolids: [], savedStorage: { rejected: [], notice: '' },
+    persistSavedStore: persistSavedSolids, document: { getElementById: () => status }, savedStore };
+  const persist = saved(context).persistSavedSolids;
+  persist();
+  assert.equal(context.savedStore, savedStore);
+  assert.equal(savedStore.locks, undefined);
+  assert.match(savedStore.notice, /browser storage refused the write/);
+  context.savedSolids = [{ base: 'cube', ops: [] }];
+  persist();
+  assert.equal(savedStore.storage.getItem(SAVED_SOLIDS_KEY), JSON.stringify(context.savedSolids));
 });
 
 test('canvas tap cancels interrupted gestures and detaches on teardown', () => {

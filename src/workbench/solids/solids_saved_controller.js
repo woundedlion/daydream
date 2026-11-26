@@ -9,7 +9,7 @@ import { CATALAN_BASES } from './solid_op_params.js';
 import { formatSolidName, generateFuncAndRecipe, generateRecipeCpp } from './solid_codegen.js';
 import {
   SAVED_SOLIDS_KEY, SAVED_SOLIDS_MAX, captureSavedSolidThumbnail, queueSavedSolidRestore,
-  loadSavedSolids, persistSavedSolids as persistSavedStore, mergeSavedSolids,
+  loadSavedSolids, persistSavedSolids as persistSavedStore, mergeSavedSolids, sessionSavedSolidsStore,
 } from './solid_saved_store.js';
 import { registryDisplayName, generateRegistryCpp, validateRegistryFaces } from './solid_registry_codegen.js';
 import { meshCounts } from './solid_render.js';
@@ -114,13 +114,8 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
   function persistSavedSolids() {
     const notice = env.persistSavedStore(page.doc.savedStore.storage, page.doc.savedSolids, page.doc.savedStorage, () => {
       if (!page.doc.savedStore.locks) return;
-      const values = new Map();
-      page.doc.savedStore.storage = {
-        getItem: key => values.get(key) ?? null,
-        setItem: (key, value) => { values.set(key, value); },
-      };
-      page.doc.savedStore.locks = undefined;
-      page.doc.savedStore.notice = 'Changes apply to this session only: browser storage refused the write.';
+      Object.assign(page.doc.savedStore,
+        sessionSavedSolidsStore('Changes apply to this session only: browser storage refused the write.'));
     });
     const status = env.document.getElementById('savedStorageStatus');
     if (status) status.textContent = [page.doc.savedStore.notice, notice].filter(Boolean).join(' ');
