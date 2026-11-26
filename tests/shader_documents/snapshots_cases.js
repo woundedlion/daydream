@@ -1,4 +1,4 @@
-import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, exportedValues, affineLatticeStudy } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, exportedValues, affineLatticeStudy, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -259,14 +259,9 @@ test('compiled lattice edits keep the authored fallback period and reapply', asy
 test('an affine fallback period stays editable beside a lattice source', async () => {
   const harness = await editorWorkbench(affineLatticeStudy());
   assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
-  const batches = [];
-  const apply = harness.engine.bindings.setShaderChainParameters;
-  harness.engine.bindings.setShaderChainParameters = (writes) => {
-    batches.push(writes);
-    return apply(writes);
-  };
+  const batches = recordParameterBatches(harness.engine);
   stageEditor(harness, 'sample')('sample.cell-scale', 2.7);
-  assert.ok(batches.flat().every(({ name }) => name !== 'warp.lattice-period'));
+  assert.ok(batches.flatMap(({writes}) => writes).every(({ name }) => name !== 'warp.lattice-period'));
   assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
   stageEditor(harness, 'warp')('warp.lattice-period', 0.75);
   assert.equal((await exportedValues(harness))['warp.lattice-period'], 0.75);

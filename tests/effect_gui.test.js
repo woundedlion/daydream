@@ -18,8 +18,8 @@ import {
   chainParams,
 } from './helpers/effect_gui_harness.js';
 
-const KALEIDOSCOPE_MELT_STAGE_ORDER = ['Camera', 'Surface Noise', 'Projection Frame', 'Projection', 'Function', 'Colorize'];
-const KALEIDOSCOPE_SMOOTH_STAGE_ORDER = ['Camera', 'Projection Frame', 'Projection', 'Planar Warp 2', 'Function', 'Colorize'];
+const KALEIDOSCOPE_MELT_STAGES = ['Camera', 'Surface Noise', 'Projection Frame', 'Projection', 'Function', 'Colorize'];
+const KALEIDOSCOPE_SMOOTH_STAGES = ['Camera', 'Projection Frame', 'Projection', 'Planar Warp 2', 'Function', 'Colorize'];
 
 restoreDocumentAfterEach();
 
@@ -157,7 +157,7 @@ test('KaleidoscopeMelt controls use the fixed pipeline modes as folders', () => 
   h.panel.build();
 
   assert.deepEqual([...new Set(assignments.values())].sort(),
-    [...KALEIDOSCOPE_MELT_STAGE_ORDER].sort());
+    [...KALEIDOSCOPE_MELT_STAGES].sort());
   assert.deepEqual(h.gui().folders.map((folder) => folder.name),
     ['Camera', 'Curl', 'Spin + Wander', 'Equirectangular',
       'Tessellation', 'Generated Analogous']);
@@ -215,7 +215,7 @@ test('KaleidoscopeSmooth controls use the fixed pipeline modes as folders', () =
   h.panel.build();
 
   assert.deepEqual([...new Set(assignments.values())].sort(),
-    [...KALEIDOSCOPE_SMOOTH_STAGE_ORDER].sort());
+    [...KALEIDOSCOPE_SMOOTH_STAGES].sort());
   assert.deepEqual(h.gui().folders.map((folder) => folder.name),
     ['Camera', 'Spin + Wander', 'Stereographic', 'Mirror + Affine', 'Grid',
       'Generated Analogous']);

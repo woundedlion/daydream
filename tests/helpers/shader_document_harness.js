@@ -545,6 +545,23 @@ const exportedValues = async (harness) => {
   return JSON.parse(harness.copied.at(-1)).preset_bank.presets[0].values;
 };
 
+/**
+ * Wraps the engine's chain-parameter binding so each batch it receives is
+ * recorded and still forwarded.
+ * @param {Object} engine - An engine whose bindings carry setShaderChainParameters.
+ * @returns {Array<{writes: Array<{name: string, value: number}>, result: *}>} The live record.
+ */
+const recordParameterBatches = (engine) => {
+  const batches = [];
+  const apply = engine.bindings.setShaderChainParameters;
+  engine.bindings.setShaderChainParameters = (writes) => {
+    const result = apply(writes);
+    batches.push({writes, result});
+    return result;
+  };
+  return batches;
+};
+
 const affineLatticeStudy = () => {
   const catalog = JSON.parse(ENGINE_CATALOG);
   const document = scratchChainDocument(catalog, [
@@ -568,7 +585,8 @@ export {
   withoutEmbeddedModulation, CHAIN_STUDY,
   KALEIDOSCOPE_STAINED_GLASS, EMPTY_PATTERN_CATALOG, STUDY_PATTERN_CATALOG, compiledBuildEngine,
   editorWorkbench, clickPlaneBandEntry, stripChips, displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, exportedValues, affineLatticeStudy, applyFixed,
+  expectStageAbsent, stageEditor, exportedValues, recordParameterBatches, affineLatticeStudy,
+  applyFixed,
 };
 
 export function singlePatternCatalog(effectId, file, name) {

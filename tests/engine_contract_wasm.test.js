@@ -10,7 +10,8 @@ import { EFFECT_IDENTITIES } from '../generated/engine_contract.mjs';
 import createHolosphereModule from '../generated/holosphere_wasm.js';
 
 import { LOWERING, validateRegistryFaces } from '../src/workbench/solids/solid_registry_codegen.js';
-import { MAX_DISPLAY_CAP_PERCENT } from '../src/renderer/display_caps.js';
+import { createDisplayCapsBinding, MAX_DISPLAY_CAP_PERCENT } from '../src/renderer/display_caps.js';
+import { pixelToSpherical } from '../src/renderer/geometry.js';
 import { callWorkbenchBinding } from '../src/engine/workbench_bindings.js';
 import { applyOp, createChainValidator, meshOpFailure } from '../src/workbench/solids/solid_validation.js';
 import { KNOWN_OPS, OP_DEFS, CATALAN_BASES, SIMPLE_SEEDS, DEFINED_SEED_CONSTANTS } from '../src/workbench/solids/solid_op_params.js';
@@ -1202,9 +1203,7 @@ test('the glue honours instantiateWasm, and shared-module instances stay isolate
   }
 });
 
-test('simulator consumes the active WASM display geometry', async () => {
-  const { pixelToSpherical } = await import('../src/renderer/geometry.js');
-  const { createDisplayCapsBinding } = await import('../src/renderer/display_caps.js');
+test('simulator consumes the active WASM display geometry', () => {
   const dims = { W: 288, H: 144, DISPLAY_NORTH_PHI: 0, DISPLAY_SOUTH_PHI: Math.PI };
   const caps = createDisplayCapsBinding({ getEngine: () => engine,
     onChange: geometry => Object.assign(dims, geometry) });

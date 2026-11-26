@@ -105,6 +105,8 @@ test('pre-commit checks the staged tree', { skip: SKIP }, async (t) => {
     const relaxed = runHook();
     assert.equal(relaxed.status, 0, relaxed.stdout + relaxed.stderr);
     git('add', 'eslint.config.mjs');
+    writeFileSync(join(root, 'app.js'), 'GOOD\n');
+    git('add', 'app.js');
     writeFileSync(join(root, 'café.js'), 'BAD\n');
     git('add', 'café.js');
     const unicode = runHook();

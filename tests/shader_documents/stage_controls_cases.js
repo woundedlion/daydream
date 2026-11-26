@@ -1,4 +1,4 @@
-import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, displayedParameter, stageEditor, exportedValues } from "../helpers/shader_document_harness.js";
+import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, displayedParameter, stageEditor, exportedValues, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
@@ -85,19 +85,14 @@ test('a card reset applies defaults to the preview, export and link with one und
 test('Grid Space switches modulation source and sampling atomically with one undo', async () => {
   const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
   const original = await exportedValues(harness);
-  const batches = [];
-  const apply = harness.engine.bindings.setShaderChainParameters;
-  harness.engine.bindings.setShaderChainParameters = (writes) => {
-    batches.push(writes);
-    return apply(writes);
-  };
+  const batches = recordParameterBatches(harness.engine);
   harness.engine.setParameter = () => ParamSetResult.INADMISSIBLE;
   const edit = stageEditor(harness, 'modulation');
   const chip = stripChip(harness, 'modulation');
   edit('modulation.modulation-source', 'sphere-interference');
   assert.ok(stripChip(harness, 'modulation') === chip,
     'the active Color stage stays mounted');
-  assert.deepEqual(batches, [[
+  assert.deepEqual(batches.map(({writes}) => writes), [[
     { name: 'modulation.modulation-source',
       value: optionIndex(MODULATION_OPERATOR, 'modulation-source', 'sphere-interference') },
     { name: 'modulation.modulation-evaluation',
@@ -138,14 +133,9 @@ test('lightness lift preserves the noise recipe and clamps only strength in one 
   edit('modulation.pattern-noise-basis', 'fbm3');
   edit('modulation.pattern-contrast', 2);
   const original = await exportedValues(harness);
-  const batches = [];
-  const apply = harness.engine.bindings.setShaderChainParameters;
-  harness.engine.bindings.setShaderChainParameters = (writes) => {
-    batches.push(writes);
-    return apply(writes);
-  };
+  const batches = recordParameterBatches(harness.engine);
   edit('modulation.modulation-mechanic', 'positive-lightness-lift');
-  assert.deepEqual(batches, [[
+  assert.deepEqual(batches.map(({writes}) => writes), [[
     { name: 'modulation.modulation-mechanic',
       value: optionIndex(MODULATION_OPERATOR, 'modulation-mechanic', 'positive-lightness-lift') },
     { name: 'modulation.modulation-amount', value: UNIT_MODULATION_AMOUNT_MAX },
@@ -167,13 +157,7 @@ test('configured-single resets its coupled noise fields in one admitted batch an
   edit('modulation.pattern-noise-basis', 'fbm3');
   edit('modulation.pattern-contrast', 2);
   const original = await exportedValues(harness);
-  const batches = [];
-  const apply = harness.engine.bindings.setShaderChainParameters;
-  harness.engine.bindings.setShaderChainParameters = (writes) => {
-    const result = apply(writes);
-    batches.push({writes, result});
-    return result;
-  };
+  const batches = recordParameterBatches(harness.engine);
   edit('modulation.pattern-noise-variant', 'configured-single');
   assert.deepEqual(batches, [{writes: [
     {name: 'modulation.pattern-noise-variant',

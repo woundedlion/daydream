@@ -319,19 +319,24 @@ test('a retained snapshot handle safely rejects engine deletion', async () => {
   bindings.delete();
 });
 
-test('engine deletion from a snapshot accessor traps and marks the module unusable', async () => {
-  const isolated = await createModule({print: () => {}, printErr: () => {}});
-  const temporary = new isolated.HolosphereEngine();
-  temporary.setEffect('ShaderChain');
-  const bindings = temporary.getShaderChainBindings();
-  const snapshot = bindings.getSnapshot();
-  const parameters = snapshot.parameters;
-  Object.defineProperty(snapshot, 'parameters', {
-    enumerable: true, get() { temporary.delete(); return parameters; },
+for (const [name, release] of [
+  ['engine', ({temporary}) => temporary.delete()],
+  ['chain handle', ({bindings}) => bindings.delete()],
+]) {
+  test(`${name} deletion from a snapshot accessor traps and marks the module unusable`, async () => {
+    const isolated = await createModule({print: () => {}, printErr: () => {}});
+    const temporary = new isolated.HolosphereEngine();
+    temporary.setEffect('ShaderChain');
+    const bindings = temporary.getShaderChainBindings();
+    const snapshot = bindings.getSnapshot();
+    const parameters = snapshot.parameters;
+    Object.defineProperty(snapshot, 'parameters', {
+      enumerable: true, get() { release({temporary, bindings}); return parameters; },
+    });
+    assert.throws(() => bindings.restoreSnapshot(snapshot), WebAssembly.RuntimeError);
+    assert.equal(isolated.HS_MODULE_DEAD, true);
   });
-  assert.throws(() => bindings.restoreSnapshot(snapshot), WebAssembly.RuntimeError);
-  assert.equal(isolated.HS_MODULE_DEAD, true);
-});
+}
 
 test('a payload getter cannot restore into the effect it replaced', () => {
   engine.setEffect('ShaderChain');
@@ -355,20 +360,6 @@ test('a throwing snapshot accessor leaves the current program usable', () => {
   assert.equal(restore(payload), module.ChainSnapshotRestoreResult.INVALID_VALUE);
   assert.deepEqual(capture(), previous);
   assert.equal(restore(previous), module.ChainSnapshotRestoreResult.APPLIED);
-});
-
-test('chain handle deletion from a snapshot accessor traps and marks the module unusable', async () => {
-  const isolated = await createModule({print: () => {}, printErr: () => {}});
-  const temporary = new isolated.HolosphereEngine();
-  temporary.setEffect('ShaderChain');
-  const bindings = temporary.getShaderChainBindings();
-  const snapshot = bindings.getSnapshot();
-  const parameters = snapshot.parameters;
-  Object.defineProperty(snapshot, 'parameters', {
-    enumerable: true, get() { bindings.delete(); return parameters; },
-  });
-  assert.throws(() => bindings.restoreSnapshot(snapshot), WebAssembly.RuntimeError);
-  assert.equal(isolated.HS_MODULE_DEAD, true);
 });
 
 test('a snapshot accessor may rebuild geometry without trapping internal handles', () => {

@@ -653,6 +653,25 @@ function authoritativeHarness() {
   return h;
 }
 
+function caughtUpHarness() {
+  const h = authoritativeHarness();
+  h.gui().ctrl('Projection').setValue(0);
+  h.state.segmentValues = null;
+  h.panel.sync();
+
+  h.state.segmentValues = [4, 0, 0.2];
+  h.panel.sync();
+  return h;
+}
+
+function presetAdvancedHarness() {
+  const h = caughtUpHarness();
+  h.state.presetIndex = 2;
+  h.state.segmentValues = [4, 0, 0.55];
+  h.panel.sync();
+  return h;
+}
+
 test('requested selectors survive a missing segmented frame', () => {
   const h = authoritativeHarness();
   h.gui().ctrl('Projection').setValue(0);
@@ -668,13 +687,7 @@ test('requested selectors survive a missing segmented frame', () => {
 });
 
 test('rendered numeric values wait for an active drag to finish', () => {
-  const h = authoritativeHarness();
-  h.gui().ctrl('Projection').setValue(0);
-  h.state.segmentValues = null;
-  h.panel.sync();
-
-  h.state.segmentValues = [4, 0, 0.2];
-  h.panel.sync();
+  const h = caughtUpHarness();
 
   h.gui().ctrl('Speed').dragging = true;
   h.state.segmentValues = [4, 0, 0.4];
@@ -687,34 +700,14 @@ test('rendered numeric values wait for an active drag to finish', () => {
 });
 
 test('preset advances retain the displayed segmented values', () => {
-  const h = authoritativeHarness();
-  h.gui().ctrl('Projection').setValue(0);
-  h.state.segmentValues = null;
-  h.panel.sync();
-
-  h.state.segmentValues = [4, 0, 0.2];
-  h.panel.sync();
-
-  h.state.presetIndex = 2;
-  h.state.segmentValues = [4, 0, 0.55];
-  h.panel.sync();
+  const h = presetAdvancedHarness();
   assert.equal(h.gui().ctrl('Function').getValue(), 4);
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.55);
 
 });
 
 test('segmented catch-up replaces the previous displayed values', () => {
-  const h = authoritativeHarness();
-  h.gui().ctrl('Projection').setValue(0);
-  h.state.segmentValues = null;
-  h.panel.sync();
-
-  h.state.segmentValues = [4, 0, 0.2];
-  h.panel.sync();
-
-  h.state.presetIndex = 2;
-  h.state.segmentValues = [4, 0, 0.55];
-  h.panel.sync();
+  const h = presetAdvancedHarness();
 
   h.state.segmentValues = [6, 0, 0.9];
   h.panel.sync();
