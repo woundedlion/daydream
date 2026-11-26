@@ -1,8 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHAIN_STUDY, displayedParameter, editorWorkbench, stageEditor} from '../helpers/shader_document_harness.js';
+import {CHAIN_STUDY, displayedParameter, editorWorkbench, linkState, stageEditor} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
-import {decodeShaderStateHash} from '../../src/workbench/shader/shader_deeplink.js';
 
 const byLabel = (root, tag, label) =>
   root.querySelectorAll(tag).find((element) => element.getAttribute('aria-label') === label);
@@ -15,11 +14,6 @@ const numericInput = (element, value) => {
   element.checkValidity = () => Number.isInteger(value) && value >= 1;
   element.dispatch('change');
 };
-
-async function linkState(harness) {
-  await harness.controller.flushDeepLink();
-  return structuredClone(await decodeShaderStateHash(harness.win.location.hash));
-}
 
 test('the preset rail copies the preceding preset and edits it independently', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});

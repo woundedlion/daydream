@@ -10,6 +10,7 @@ import { scratchChainDocument } from '../../src/workbench/shader/chain_document_
 import { chainStudyDocument, withPreset } from './chain_study.js';
 import * as queries from './chain_strip_queries.js';
 
+import {decodeShaderStateHash} from '../../src/workbench/shader/shader_deeplink.js';
 import {applyFixedShaderDocument, createShaderDocumentController} from '../../src/workbench/shader/shader_documents.js';
 import {FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult} from './fake_engine.js';
 import {
@@ -540,6 +541,16 @@ function stageEditor(harness, label) {
   };
 }
 
+/**
+ * Flushes the pending deep link and decodes the location hash.
+ * @param {Object} harness - A workbench harness.
+ * @returns {Promise<Object>} A plain-object copy of the decoded link state.
+ */
+const linkState = async (harness) => {
+  await harness.controller.flushDeepLink();
+  return structuredClone(await decodeShaderStateHash(harness.win.location.hash));
+};
+
 const exportedValues = async (harness) => {
   assert.equal(await harness.controller.exportShader(), true);
   return JSON.parse(harness.copied.at(-1)).preset_bank.presets[0].values;
@@ -585,7 +596,7 @@ export {
   withoutEmbeddedModulation, CHAIN_STUDY,
   KALEIDOSCOPE_STAINED_GLASS, EMPTY_PATTERN_CATALOG, STUDY_PATTERN_CATALOG, compiledBuildEngine,
   editorWorkbench, clickPlaneBandEntry, stripChips, displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, exportedValues, recordParameterBatches, affineLatticeStudy,
+  expectStageAbsent, stageEditor, exportedValues, linkState, recordParameterBatches, affineLatticeStudy,
   applyFixed,
 };
 

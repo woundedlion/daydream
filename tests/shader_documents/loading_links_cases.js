@@ -1,4 +1,4 @@
-import { paramRow, SCRATCH, workbench, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider } from "../helpers/shader_document_harness.js";
+import { paramRow, SCRATCH, workbench, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
 import { withPreset } from "../helpers/chain_study.js";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -218,8 +218,7 @@ test('a disabled modulation link restores a stage that its toggle can enable', a
   assert.equal(chip.classList.contains('chain-chip--bypassed'), true);
   assert.equal(chip.querySelector('.chain-modulation-enabled').getAttribute('aria-pressed'), 'true');
   chip.querySelector('.chain-modulation-enabled').dispatch('click');
-  await harness.controller.flushDeepLink();
-  const restored = await decodeShaderStateHash(harness.win.location.hash);
+  const restored = await linkState(harness);
   assert.equal(restored.document.preset_bank.presets[0].values['modulation.modulation-enabled'], 'enabled');
   assert.deepEqual(restored.bypassed, []);
   const enabled = stripChip(harness, 'modulation');
@@ -254,9 +253,7 @@ test('shader edits keep the full state hash current', async () => {
   value.value = '3.5';
   value.dispatch('change');
   harness.elements.get('shader-animation-toggle').dispatch('click');
-  await harness.controller.flushDeepLink();
-
-  const state = await decodeShaderStateHash(harness.win.location.hash);
+  const state = await linkState(harness);
   assert.equal(state.document.descriptor.chain.length, SCRATCH.descriptor.chain.length + 1);
   assert.equal(state.preset, 'catalog-defaults');
   assert.deepEqual(state.bypassed, ['rotate']);
@@ -302,10 +299,8 @@ test('continuous shader edits debounce link writes and keep the latest state', a
     mock.timers.tick(SHADER_LINK_DEBOUNCE_MS);
     assert.ok(harness.pausedReads() > reads, 'the debounce timer started the write');
     mock.timers.reset();
-    await harness.controller.flushDeepLink();
-
+    const state = await linkState(harness);
     assert.equal(harness.urls.length, 1);
-    const state = await decodeShaderStateHash(harness.win.location.hash);
     assert.equal(state.document.preset_bank.presets[0]
       .values['sample.pattern-freq'], 5);
   } finally {
@@ -388,10 +383,8 @@ test('ending a slider drag flushes its final link without waiting', async () => 
     const reads = harness.pausedReads();
     slider.dispatch('change');
     assert.ok(harness.pausedReads() > reads, 'ending the drag started the write');
-    await harness.controller.flushDeepLink();
-
+    const state = await linkState(harness);
     assert.equal(harness.urls.length, 1);
-    const state = await decodeShaderStateHash(harness.win.location.hash);
     assert.equal(state.document.preset_bank.presets[0]
       .values['sample.pattern-freq'], 6.25);
   } finally {
@@ -411,10 +404,8 @@ test('Export flushes the last slider input before its animation frame', async ()
     assert.equal(await harness.controller.exportShader(), true);
     assert.equal(JSON.parse(harness.copied.at(-1)).preset_bank.presets[0]
       .values['sample.pattern-freq'], 7.5);
-    await harness.controller.flushDeepLink();
-
+    const state = await linkState(harness);
     assert.equal(harness.urls.length, 1);
-    const state = await decodeShaderStateHash(harness.win.location.hash);
     assert.equal(state.document.preset_bank.presets[0]
       .values['sample.pattern-freq'], 7.5);
   } finally {

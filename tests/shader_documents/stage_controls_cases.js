@@ -1,7 +1,6 @@
-import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, displayedParameter, stageEditor, exportedValues, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, displayedParameter, stageEditor, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
 import { STUDY_CHAIN, optionIndex } from "./fixture.js";
@@ -74,8 +73,7 @@ test('a card reset applies defaults to the preview, export and link with one und
   assert.equal(harness.animationsPaused(), true);
   assert.ok(harness.engine.writes.slice(mark).some(([name, value]) =>
     name === 'sample.pattern-freq' && value === original['sample.pattern-freq']));
-  await harness.controller.flushDeepLink();
-  const linked = await decodeShaderStateHash(harness.win.location.hash);
+  const linked = await linkState(harness);
   assert.deepEqual(Object.fromEntries(Object.entries(linked.document.preset_bank.presets[0].values)
     .map(([id, value]) => [id, typeof value === 'number' ? Math.fround(value) : value])), after);
   harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
@@ -102,8 +100,7 @@ test('Grid Space switches modulation source and sampling atomically with one und
   assert.equal(values['modulation.modulation-source'], 'sphere-interference');
   assert.equal(values['modulation.modulation-evaluation'], 'direct');
   assert.equal(paramControl(harness, 'modulation', 'modulation.modulation-evaluation').value, 'direct');
-  await harness.controller.flushDeepLink();
-  const linked = await decodeShaderStateHash(harness.win.location.hash);
+  const linked = await linkState(harness);
   assert.equal(linked.document.preset_bank.presets[0].values['modulation.modulation-source'],
     'sphere-interference');
   harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
@@ -278,8 +275,7 @@ test('a native refusal preserves saved values, links and coalesced undo history'
   assert.match(harness.elements.get('shader-document-status').textContent, /INADMISSIBLE/);
   assert.equal((await exportedValues(harness))['sample.pattern-freq'], 6);
   assert.equal(Number(displayedParameter(harness, 'sample', 'sample.pattern-freq')), 6);
-  await harness.controller.flushDeepLink();
-  const shared = await decodeShaderStateHash(harness.win.location.hash);
+  const shared = await linkState(harness);
   assert.equal(shared.document.preset_bank.presets[0].values['sample.pattern-freq'], 6);
   harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
   assert.equal((await exportedValues(harness))['sample.pattern-freq'], before);
