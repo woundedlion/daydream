@@ -79,7 +79,7 @@ test('pre-commit checks the staged tree', { skip: SKIP }, async (t) => {
     const bin = join(root, 'node_modules', '.bin');
     mkdirSync(bin, { recursive: true });
     const eslint = join(bin, 'eslint');
-    writeFileSync(eslint, '#!/bin/sh\nif grep -q strict eslint.config.mjs && grep -q BAD "$2"; then echo staged-eslint-failed >&2; exit 1; fi\nexit 0\n');
+    writeFileSync(eslint, '#!/bin/sh\nshift\ngrep -q strict eslint.config.mjs || exit 0\nfor file in "$@"; do\n  if grep -q BAD "$file"; then echo staged-eslint-failed >&2; exit 1; fi\ndone\nexit 0\n');
     chmodSync(eslint, 0o755);
 
     writeFileSync(join(root, 'app.js'), 'BAD\n');
