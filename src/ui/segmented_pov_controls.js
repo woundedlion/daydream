@@ -129,7 +129,7 @@ export function createSegmentedPovControls({
   });
   const layoutChanged = () => {
     const max = segmentMax();
-    segCountCtrl.max(max).name(segmentLabel(max));
+    segCountCtrl.max(max).name(segmentLabel(max)).updateDisplay();
     if (segCount > max) segCountCtrl.setValue(max);
   };
   layout?.addEventListener?.('change', layoutChanged);

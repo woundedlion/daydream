@@ -153,7 +153,9 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   assert.equal(count.args[1], DESKTOP_CAP);
   assert.equal(count.label, 'Segments (6 = sim only)');
   query.matches = true;
+  let painted = count.displayUpdates;
   changed();
+  assert.ok(count.displayUpdates > painted);
   assert.equal(count.args[1], MOBILE_CAP);
   assert.equal(count.label, `Segments (max ${MOBILE_CAP} here)`);
   assert.equal(count.object.segments, MOBILE_CAP);
@@ -161,7 +163,9 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   await spawn.respawn();
   assert.deepEqual(created, [MOBILE_CAP]);
   query.matches = false;
+  painted = count.displayUpdates;
   changed();
+  assert.ok(count.displayUpdates > painted);
   assert.equal(count.args[1], DESKTOP_CAP);
   assert.equal(count.label, 'Segments (6 = sim only)');
   spawn.dispose();
