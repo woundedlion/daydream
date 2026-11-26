@@ -1120,7 +1120,7 @@ test('PaletteOps compiles a palette recipe', () => {
   }
 });
 
-// Pinned against embind's own prototypes.
+// The declared payload shapes against the values MeshOps returns.
 test('MeshOps returns the authored structured payloads', () => {
   const registry = M.MeshOps.getRegistry();
   assertDeclaredShape('SolidRegistryEntry', registry[0]);
