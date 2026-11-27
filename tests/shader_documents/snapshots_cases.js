@@ -8,6 +8,7 @@ import { callWorkbenchBinding } from "../../src/engine/workbench_bindings.js";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION, decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
+import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
 
 test('a chain snapshot restores its program and accepted parameters into the editor', async () => {
   const engine = new FakeChainEngine();
@@ -379,8 +380,7 @@ for (const failure of ['editor', 'runtime']) {
   });
 }
 
-for (const operator of ['sphere.lens.mobius.v2', 'sphere.displace.symmetric.v1',
-  'colorize.generated-palette.v3', 'modulate.field.v1', 'modulate.hue-shift.v1']) {
+for (const operator of RETIRED_OPERATORS) {
   test(`opening retired operator ${operator} preserves the current document`, async () => {
     const harness = await editorWorkbench();
     const before = callWorkbenchBinding(harness.engine, 'getSnapshot', [], null);

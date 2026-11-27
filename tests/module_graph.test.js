@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { staticSpecifiers, relativeImports, reachableModules } from './helpers/module_graph.js';
 
 test('static specifiers include long import clauses and retain source order', () => {
@@ -29,4 +31,15 @@ test('reachability visits shared cycles once and respects caller exclusions', ()
   }, (file) => file !== 'd');
   assert.deepEqual([...reached], ['a', 'b', 'c']);
   assert.deepEqual(visited, ['a', 'b', 'c']);
+});
+
+test('every tests/**/*_cases.js module is imported by a test file', () => {
+  const repo = fileURLToPath(new URL('..', import.meta.url));
+  const files = readdirSync(new URL('.', import.meta.url), { recursive: true })
+    .map((file) => 'tests/' + String(file).replaceAll('\\', '/'));
+  const cases = files.filter((file) => file.endsWith('_cases.js'));
+  const imported = new Set(files.filter((file) => /\.(?:test|spec)\.m?js$/.test(file))
+    .flatMap((file) => relativeImports(readFileSync(repo + file, 'utf8'), file)));
+  assert.ok(cases.length > 0);
+  assert.deepEqual(cases.filter((file) => !imported.has(file)), []);
 });

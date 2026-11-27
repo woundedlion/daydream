@@ -194,6 +194,20 @@ for (const step of ['lint', 'typecheck', 'importmap', 'generate:tailwind']) {
   });
 }
 
+test('pre-push refuses import-map generation that writes no pages', { skip: SKIP }, (t) => {
+  const root = withInstalledModules(t);
+  const run = runWithTools(root, {
+    node: 'echo unexpected-unit-suite >&2; exit 0',
+    npm: 'exit 0',
+    git: 'exit 0',
+    mktemp: 'if [ "$1" = -d ]; then echo ./pages.empty; else echo ./generated.probe; fi',
+    rm: 'exit 0',
+  });
+  assert.notEqual(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.match(run.stderr, /produced no index\.html/);
+  assert.doesNotMatch(run.stderr, /unexpected-unit-suite/);
+});
+
 for (const failure of ['none', 'lint', 'suite']) {
   test(`pre-push checks the committed snapshot and propagates ${failure} failures`, { skip: SKIP }, (t) => {
     const { root, env, sha } = snapshotFixture(t, { marker: true, suiteFailure: failure === 'suite' });
