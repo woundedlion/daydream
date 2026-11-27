@@ -33,6 +33,15 @@ export const refusal = (code, path, message) => ({
 });
 
 /**
+ * The group a STAGGERED_ORDERED path policy names for a parameter: its shared
+ * interpolation group where it declares one, and its id otherwise. A shared
+ * group need not carry an instance's label prefix.
+ * @param {{id: string, interpolation?: {group?: string}}} parameter - A parameter declaration.
+ * @returns {string} The group name.
+ */
+export const staggerGroupOf = (parameter) => parameter.interpolation?.group ?? parameter.id;
+
+/**
  * Strips the removed instances from parameters, serialization fields,
  * staggered path-policy groups and every preset.
  * @param {*} candidate - Document being reconciled.
@@ -47,12 +56,7 @@ const removeInstances = (candidate, labels) => {
     (/** @type {{id: string}} */ parameter) => !owned(parameter.id));
   descriptor.serialization.fields = descriptor.serialization.fields.filter(
     (/** @type {string} */ id) => !owned(id));
-  // A staggered group names a parameter's shared interpolation group where it
-  // declares one and its id otherwise, so an instance prefix does not name
-  // every group its removal strands.
-  const groups = new Set(descriptor.parameters.map(
-    (/** @type {{id: string, interpolation?: {group?: string}}} */ parameter) =>
-      parameter.interpolation?.group ?? parameter.id));
+  const groups = new Set(descriptor.parameters.map(staggerGroupOf));
   for (const policy of descriptor.path_policies) {
     if (policy.kind === 'STAGGERED_ORDERED')
       policy.groups = policy.groups.filter((/** @type {string} */ group) => groups.has(group));
@@ -67,9 +71,7 @@ const removeInstances = (candidate, labels) => {
 export const addParameter = (candidate, parameter) => {
   candidate.descriptor.parameters.push(parameter);
   candidate.descriptor.serialization.fields.push(parameter.id);
-  // A staggered group names a parameter's shared interpolation group where
-  // it declares one and its id otherwise; sharers contribute one group.
-  const group = parameter.interpolation.group ?? parameter.id;
+  const group = staggerGroupOf(parameter);
   for (const policy of candidate.descriptor.path_policies) {
     if (policy.kind === 'STAGGERED_ORDERED' && !policy.groups.includes(group))
       policy.groups.push(group);

@@ -6,7 +6,7 @@
 
 import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
-import {addParameter, refusal} from './chain_document_edits.js';
+import {addParameter, refusal, staggerGroupOf} from './chain_document_edits.js';
 
 export {PLANAR_SOURCE, sourceFamily};
 export const LEGACY_PLANAR_SOURCES = Object.freeze({
@@ -73,7 +73,7 @@ function rewriteDeclarations(candidate, label, rename, appended) {
   const groupNames = new Map();
   const authored = [];
   for (const parameter of /** @type {ParameterDeclaration[]} */ (descriptor.parameters)) {
-    const oldGroup = parameter.interpolation.group ?? parameter.id;
+    const oldGroup = staggerGroupOf(parameter);
     const id = rewrite(parameter.id);
     if (id === null) {
       if (!groupNames.has(oldGroup)) groupNames.set(oldGroup, null);
@@ -82,7 +82,7 @@ function rewriteDeclarations(candidate, label, rename, appended) {
     const group = parameter.interpolation.group;
     parameter.id = id;
     if (typeof group === 'string') parameter.interpolation.group = rewrite(group) ?? group;
-    groupNames.set(oldGroup, parameter.interpolation.group ?? id);
+    groupNames.set(oldGroup, staggerGroupOf(parameter));
     authored.push(parameter);
   }
   descriptor.parameters = [...authored, ...appended];
@@ -95,7 +95,7 @@ function rewriteDeclarations(candidate, label, rename, appended) {
     policy.groups = [...new Set([
       ...policy.groups.map((/** @type {string} */ group) =>
         groupNames.has(group) ? groupNames.get(group) : group).filter(Boolean),
-      ...appended.map((parameter) => parameter.interpolation.group ?? parameter.id),
+      ...appended.map(staggerGroupOf),
     ])];
   }
   for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
