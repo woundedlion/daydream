@@ -17,6 +17,14 @@ import {
   MOBIUS_GRID_SCALE_R, isDegenerate,
 } from './mobius_transforms.js';
 
+/** @typedef {{re: number, im: number}} Complex */
+/** @typedef {{A: Complex, B: Complex, C: Complex, D: Complex}} Coefficients */
+/**
+ * @typedef {{id: string, name: string, desc: string, animate: boolean,
+ *   setup?: () => Coefficients, update?: (t: number) => Coefficients}} Preset
+ */
+
+/** @returns {Coefficients} The identity transform's coefficients. */
 function identityCoefficients() {
   return {A: {re: 1, im: 0}, B: {re: 0, im: 0}, C: {re: 0, im: 0}, D: {re: 1, im: 0}};
 }
@@ -26,15 +34,20 @@ const config = {
   MAX_EXTENT: 2.0,
 };
 
+/** @type {Record<string, () => void>} */
 const uiUpdaters = {};
 let isAnimating = false;
+/** @type {Preset|null} */
 let activePreset = null;
 let animationTime = 0;
 // Timestamp (ms) of the previous animated frame; 0 means "seed on next
 // frame". animationTime advances by real elapsed time.
 let lastAnimTime = 0;
 
-let scene, sphereMesh;
+/** @type {THREE.Scene} */
+let scene;
+/** @type {THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>|undefined} */
+let sphereMesh;
 
 const vertexShader = `
     varying vec3 vPosition;
@@ -102,7 +115,9 @@ const updateMobiusUniforms = () => {
   u.u_d.value.re = config.D.re; u.u_d.value.im = config.D.im;
 };
 
+/** @type {string|null} */
 let lastCode = null;
+/** @type {HTMLElement|null} */
 let codeOutput = null;
 let lastCodeTime = -Infinity;
 const updateCodeSnippet = () => {
@@ -130,6 +145,7 @@ const updateDegenerateWarning = () => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+/** @param {Partial<Coefficients>} newVals */
 const applyConfig = (newVals) => {
   if (newVals.A) { config.A.re = newVals.A.re; config.A.im = newVals.A.im; }
   if (newVals.B) { config.B.re = newVals.B.re; config.B.im = newVals.B.im; }
@@ -139,6 +155,7 @@ const applyConfig = (newVals) => {
   updateMobiusUniforms();
 };
 
+/** @type {Preset[]} */
 const presets = [
   {
     id: 'identity',
@@ -208,19 +225,20 @@ const stopAnimation = () => {
   });
   // Clear the mobile dropdown back to its placeholder: <select> fires
   // 'change' only on a value change, so the stopped preset must be deselected.
-  const presetSelect = document.getElementById('presetSelect');
+  const presetSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('presetSelect'));
   if (presetSelect) presetSelect.value = '';
 };
 
+/** @param {Preset} preset */
 const startPreset = (preset) => {
   stopAnimation();
   activePreset = preset;
-  document.querySelectorAll('.preset-btn').forEach(b => {
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.preset-btn')).forEach(b => {
     const selected = b.dataset.id === preset.id;
     b.classList.toggle('active', selected);
     b.setAttribute('aria-pressed', selected ? 'true' : 'false');
   });
-  const presetSelect = document.getElementById('presetSelect');
+  const presetSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('presetSelect'));
   if (presetSelect) presetSelect.value = preset.id;
 
   if (preset.animate) {
@@ -232,6 +250,12 @@ const startPreset = (preset) => {
   }
 };
 
+/**
+ * @param {string} id - Coefficient name.
+ * @param {number} maxExtent - Largest magnitude of either part.
+ * @returns {{planeElement: HTMLDivElement, reElement: HTMLSpanElement, imElement: HTMLSpanElement,
+ *   labelElement: HTMLDivElement, dotElement: HTMLDivElement}|null} The pad's elements, or null without its container.
+ */
 function createComplexPlaneElements(id, maxExtent) {
   const container = document.getElementById(`${id}_control_container`);
   if (!container) return null;
@@ -242,6 +266,7 @@ function createComplexPlaneElements(id, maxExtent) {
   const reId = `${id}_re_axis`;
   const imId = `${id}_im_axis`;
 
+  /** @param {string} className @param {string} [elementId] */
   const makeDiv = (className, elementId) => {
     const el = document.createElement('div');
     el.className = className;
@@ -252,6 +277,7 @@ function createComplexPlaneElements(id, maxExtent) {
   // The pad is exposed as a group of two per-axis sliders: each off-screen
   // handle takes the arrow keys for its own part and carries the value in
   // aria-valuenow/aria-valuetext.
+  /** @param {string} axisId @param {string} axisLabel @param {string} keyshortcuts @param {boolean} vertical */
   const makeAxis = (axisId, axisLabel, keyshortcuts, vertical) => {
     return createSliderProxy({ id: axisId, label: axisLabel,
       min: -maxExtent, max: maxExtent, keys: keyshortcuts,
@@ -279,9 +305,20 @@ function createComplexPlaneElements(id, maxExtent) {
   return {planeElement, reElement, imElement, labelElement, dotElement};
 }
 
+/**
+ * @param {Complex} paramObj - Coefficient the pad shows.
+ * @param {number} maxExtent - Largest magnitude of either part.
+ * @param {{reElement: HTMLElement, imElement: HTMLElement, labelElement: HTMLElement, dotElement: HTMLElement}} elements
+ * @returns {() => void} Repaints the pad from the coefficient.
+ */
 function createComplexPlanePainter(paramObj, maxExtent,
   {reElement, imElement, labelElement, dotElement}) {
-  let lastLabel = null, lastLeft = null, lastTop = null;
+  /** @type {string|null} */
+  let lastLabel = null;
+  /** @type {string|null} */
+  let lastLeft = null;
+  /** @type {string|null} */
+  let lastTop = null;
   const updateUI = () => {
     const re = paramObj.re;
     const im = paramObj.im;
@@ -314,6 +351,13 @@ function createComplexPlanePainter(paramObj, maxExtent,
   return updateUI;
 }
 
+/**
+ * @param {string} id - Coefficient name.
+ * @param {Complex} paramObj - Coefficient the pad edits.
+ * @param {number} maxExtent - Largest magnitude of either part.
+ * @param {() => void} onChange - Called after each edit.
+ * @returns {(() => void)|undefined} Removes the pad's listeners, or undefined without its container.
+ */
 const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
   const elements = createComplexPlaneElements(id, maxExtent);
   if (!elements) return;
@@ -324,8 +368,10 @@ const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
 
   uiUpdaters[id] = updateUI;
 
+  /** @param {number} value @param {number} [threshold] */
   const clampSnap = (value, threshold = undefined) =>
     snapCoefficientComponent(Math.max(-maxExtent, Math.min(maxExtent, value)), threshold);
+  /** @param {number} re @param {number} im */
   const commit = (re, im) => {
     if (activePreset) stopAnimation();
     paramObj.re = re;
@@ -334,6 +380,7 @@ const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
     onChange();
   };
 
+  /** @param {number} clientX @param {number} clientY */
   const handleInput = (clientX, clientY) => {
     // The dot rides .complex-plane-inner, which spans the pad's padding box,
     // not the border box getBoundingClientRect() reports.
@@ -369,7 +416,8 @@ const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
   // part, decreasing on Left/Down and increasing on Right/Up (Shift for a
   // coarser step); Home and End move its part to the minimum and maximum, and
   // 0 recenters both parts to the origin.
-  const onAxisKeyDown = (axis) => (e) => {
+  /** @param {'re'|'im'} axis */
+  const onAxisKeyDown = (axis) => (/** @type {KeyboardEvent} */ e) => {
     const current = axis === 're' ? paramObj.re : paramObj.im;
     const value = axisKeyValue(e.key, current, e.shiftKey, maxExtent);
     if (value === null) return;
@@ -445,8 +493,8 @@ const initThree = () => {
 };
 
 const init = () => {
-  const presetList = document.getElementById('presetList');
-  const presetSelect = document.getElementById('presetSelect');
+  const presetList = /** @type {HTMLElement} */ (document.getElementById('presetList'));
+  const presetSelect = /** @type {HTMLSelectElement} */ (document.getElementById('presetSelect'));
   presets.forEach(preset => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -483,7 +531,7 @@ const init = () => {
     createComplexPlaneControl('D', config.D, config.MAX_EXTENT, onParamChange),
   ];
 
-  document.getElementById('resetBtn').addEventListener('click', () => {
+  /** @type {HTMLElement} */ (document.getElementById('resetBtn')).addEventListener('click', () => {
     stopAnimation();
     applyConfig(identityCoefficients());
   });

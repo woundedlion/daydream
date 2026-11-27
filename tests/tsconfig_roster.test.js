@@ -151,11 +151,6 @@ test('every not-checked module has a declaration file on the roster', () => {
   }
 });
 
-const TOOL_PAGE_EXEMPTIONS = {
-  'src/workbench/lissajous/lissajous_page.js': 'Imports Three.js and builds a dynamic DOM controller without declared element types.',
-  'src/workbench/mobius/mobius_page.js': 'Imports Three.js and builds a dynamic DOM controller without declared element types.',
-};
-
 test('the typecheck roster stays inside its stated scope', () => {
   const { files, fileSources } = readTsconfig();
   for (const file of files) {
@@ -199,7 +194,7 @@ test('every source module is typechecked or has a written exemption', () => {
   };
   collect('src/');
   collect('scripts/');
-  const exemptions = { ...SOURCE_EXEMPTIONS, ...TOOL_PAGE_EXEMPTIONS };
+  const exemptions = SOURCE_EXEMPTIONS;
   for (const [file, reason] of Object.entries(exemptions)) assert.ok(reason.trim(), file);
   assert.deepEqual(modules.filter((file) => !roster.includes(file)).sort(),
     Object.keys(exemptions).sort(),

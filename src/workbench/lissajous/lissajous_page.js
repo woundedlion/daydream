@@ -18,7 +18,10 @@ import {
   domainClosureWarning,
 } from './lissajous_math.js';
 
+/** @typedef {'C1'|'C2'|'A'|'Duration'|'Samples'} SliderId */
+/** @typedef {{min: number, max: number, step: number, default: number, scale: number, label: string}} SliderConfig */
 
+/** @type {Record<SliderId, SliderConfig>} */
 const config = {
   C1: { min: 1, max: 100, step: 0.01, default: 12, scale: 100, label: "C₁" },
   C2: { min: 1, max: 100, step: 0.01, default: 5, scale: 100, label: "C₂" },
@@ -28,6 +31,7 @@ const config = {
   Samples: { min: 200, max: 10000, step: 1, default: 4000, scale: 1, label: "Samples" }
 };
 
+/** @type {Record<SliderId, number> & {isRationalLocked: boolean}} */
 const state = {
   C1: config.C1.default,
   C2: config.C2.default,
@@ -37,7 +41,10 @@ const state = {
   isRationalLocked: false
 };
 
-let scene, line;
+/** @type {THREE.Scene|undefined} */
+let scene;
+/** @type {THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>|undefined} */
+let line;
 
 // One material serves every rebuild.
 const lineMaterial = new THREE.LineBasicMaterial({
@@ -71,14 +78,15 @@ const regenerateCurve = () => {
     line.geometry.dispose();
   }
 
+  /** @type {THREE.Vector3[]} */
   const points = [];
   const segments = state.Samples;
   const domain = state.Duration;
 
   for (let i = 0; i <= segments; i++) {
     const t = (i / segments) * domain;
-    const point = lissajous(state.C1, state.C2, state.A, t);
-    points.push(point);
+    const {x, y, z} = lissajous(state.C1, state.C2, state.A, t);
+    points.push(new THREE.Vector3(x, y, z));
   }
 
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
@@ -95,7 +103,7 @@ const scheduleUpdate = createFrameScheduler(() => {
 
 /**
  * Snaps the active frequency (C1 or C2) to maintain a simple rational ratio with the passive frequency.
- * @param {string} activeId 'C1' or 'C2'.
+ * @param {'C1'|'C2'} activeId - The frequency being moved.
  * @param {number} rawNewValue The raw slider value from the input event.
  * @param {number} [direction=0] - Keyboard movement direction.
  */
@@ -148,9 +156,9 @@ const updateCodeSnippet = () => {
 };
 
 
-// Slider handles by config id.
-const sliderHandles = {};
+const sliderHandles = /** @type {Record<SliderId, ReturnType<typeof createSlider>>} */ ({});
 
+/** @param {SliderId} id @param {SliderConfig} params */
 const mountSlider = (id, params) => {
   // Samples is a whole count; other readouts show 3 decimals, finer than the
   // step grid.
@@ -179,9 +187,12 @@ const mountSlider = (id, params) => {
   });
   if (id === 'C1' || id === 'C2') {
     const slider = sliderHandles[id].slider;
+    /** @param {KeyboardEvent} event */
     const onKeyDown = (event) => {
       if (!state.isRationalLocked) return;
-      const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+      /** @type {Record<string, number>} */
+      const directions = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+      const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
       snapFrequencies(id, state[id] * scale, direction);
@@ -192,16 +203,17 @@ const mountSlider = (id, params) => {
 };
 
 const init = () => {
-  Object.keys(config).forEach(id => {
+  /** @type {SliderId[]} */ (Object.keys(config)).forEach(id => {
     mountSlider(id, config[id]);
   });
 
   const rationalLockCheckbox = document.getElementById('rational_lock');
   if (rationalLockCheckbox) {
+    /** @param {Event} e */
     const onRationalLockChange = (e) => {
       const durationContainer = document.getElementById('Duration_container');
       if (!durationContainer) return;
-      state.isRationalLocked = e.target.checked;
+      state.isRationalLocked = /** @type {HTMLInputElement} */ (e.target).checked;
 
       // snapFrequencies computes the domain while the lock holds.
       sliderHandles.Duration.slider.disabled = state.isRationalLocked;

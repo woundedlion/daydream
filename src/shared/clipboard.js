@@ -23,7 +23,7 @@ export { copyToClipboard };
  *
  * @param {string|Promise<string>} text - Text to copy, optionally pending validation.
  * @param {Object} [opts] - Feedback options.
- * @param {FeedbackElement|undefined} [opts.element] - Element whose label flips on copy.
+ * @param {FeedbackElement|null|undefined} [opts.element] - Element whose label flips on copy.
  * @param {string} [opts.copiedText='Copied!'] - Label shown on success.
  * @param {string} [opts.failedText='Copy failed'] - Label shown on failure.
  * @param {string} [opts.revertText] - Label to restore (default: current text).
@@ -95,10 +95,10 @@ export const COPY_FEEDBACK = {
  * shared COPY_FEEDBACK prompt.
  *
  * @param {Object} opts
- * @param {HTMLElement} opts.source - Element whose textContent is copied.
- * @param {HTMLElement} [opts.button] - Button that triggers the copy.
- * @param {FeedbackElement} [opts.prompt] - Element whose label flashes on copy.
- * @param {HTMLElement} [opts.block] - Element (e.g. the <pre>) that also copies on click.
+ * @param {HTMLElement|null} opts.source - Element whose textContent is copied; null wires nothing.
+ * @param {HTMLElement|null} [opts.button] - Button that triggers the copy.
+ * @param {FeedbackElement|null} [opts.prompt] - Element whose label flashes on copy.
+ * @param {HTMLElement|null} [opts.block] - Element (e.g. the <pre>) that also copies on click.
  * @returns {() => void} Removes the copy listeners.
  */
 export function wireCopyBlock({ source, button, prompt, block }) {
