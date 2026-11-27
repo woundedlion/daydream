@@ -691,8 +691,8 @@ export class VideoRecorder {
 
   /** @param {MediaRecorder} recorder @param {string} effectName @param {Blob[]} chunks @param {number} bitrateMbps */
   openStreamingSession(recorder, effectName, chunks, bitrateMbps) {
-    // The picker needs the user gesture; a browser-default type may still be unknown.
-    const ext = recorder.mimeType ? this.extension(recorder) : 'video';
+    // The picker needs the user gesture.
+    const ext = this.extension(recorder);
     const filename = this.timestampedName(effectName, ext);
     /** @param {string} message @param {unknown} cause */
     const saveFailure = (message, cause) => {
