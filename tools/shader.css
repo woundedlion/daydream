@@ -750,6 +750,42 @@ select.chain-param-control {
 }
 
 @media only screen and (width <= 900px) {
+  #layout-container {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  #layout-container .main-area {
+    flex: 1 0 auto;
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+
+  #layout-container .chain-strip-region {
+    flex: 0 0 50dvh;
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  #canvas-container {
+    flex: 1 0 auto;
+    min-height: min(100vw, 50dvh);
+  }
+
+  #gui-container {
+    position: static;
+    width: 100%;
+    max-width: none;
+  }
+
+  #gui-container,
+  #gui-container > .lil-gui {
+    max-height: none;
+  }
+
   .chain-chip-params {
     grid-template-columns: minmax(0, 1fr) 3rem;
   }

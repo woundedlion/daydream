@@ -10,6 +10,7 @@ import { decodeShaderStateHash } from '../src/workbench/shader/shader_deeplink.j
 const PAGE = 'tools/shader.html';
 const VIEWPORT = { width: 1674, height: 543 };
 const SHORT_POINTER_VIEWPORT = { ...VIEWPORT, height: 350 };
+const NARROW_VIEWPORTS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }];
 // Shorter than the anchored palette, so its vertical clamp has to engage.
 const SHORT_HEIGHT = 170;
 const TIMEOUT_MS = 90_000;
@@ -1234,13 +1235,63 @@ export async function probeSphericalSources(tab) {
   return failures;
 }
 
+/**
+ * A page loaded at a phone or tablet width stacks the strip, preview and
+ * controls in a scrolling page.
+ * @param {import('puppeteer-core').Page} tab
+ * @returns {Promise<string[]>} The failed checks.
+ */
+export async function probeNarrowLayout(tab) {
+  const { failures, check } = checks();
+  const viewport = tab.viewport();
+  await tab.evaluate(async () => {
+    for (let title; (title = document.querySelector('#gui-container .lil-gui.lil-closed > .lil-title'));) {
+      const children = title.parentElement?.querySelector(':scope > .lil-children');
+      const opened = new Promise((resolve) => {
+        children?.addEventListener('transitionend', resolve, { once: true });
+        // An empty folder has no height to animate and never ends a transition.
+        setTimeout(resolve, 1000);
+      });
+      /** @type {HTMLElement} */ (title).click();
+      await opened;
+    }
+  });
+  const size = `${viewport?.width}x${viewport?.height}`;
+  const canvas = await boxOf(tab, '#canvas');
+  const strip = await boxOf(tab, '#chain-strip');
+  const panels = await tab.$$eval('#gui-container > .lil-gui', (nodes) => nodes.map((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  check(canvas.width > 0 && canvas.height > 0 && !overlaps(canvas, strip),
+    `at ${size} the preview ${JSON.stringify(canvas)} clears the chain strip ${JSON.stringify(strip)}`);
+  check(panels.length > 0 && panels.every((panel) => !overlaps(panel, canvas)),
+    `at ${size} no expanded control panel covers the preview ${JSON.stringify(canvas)}`);
+  const page = await tab.evaluate(() => ({
+    scrollHeight: document.scrollingElement?.scrollHeight ?? 0, innerHeight: window.innerHeight,
+  }));
+  check(page.scrollHeight > page.innerHeight,
+    `at ${size} the page scrolls (${page.scrollHeight} > ${page.innerHeight})`);
+  await tab.$eval('#canvas', (node) => node.scrollIntoView({ block: 'center' }));
+  const shown = await tab.$eval('#canvas', (node) => {
+    const { top, bottom } = node.getBoundingClientRect();
+    return top >= 0 && bottom <= window.innerHeight;
+  });
+  check(shown, `at ${size} scrolling brings the whole preview into view`);
+  return failures;
+}
+
+const SECTION_VIEWPORTS = new Map([[probeNarrowLayout, NARROW_VIEWPORTS]]);
+
 export async function runWorkbenchSections(open, sections = [
   probeDocumentActions, probeStripHistory, probeStrip, probeParity, probeSnapshotImport, probeStartupPersistence,
-  probeColorCard,
+  probeColorCard, probeNarrowLayout,
   probeNoiseScaleDrag, probePaletteAndModulations, probeColorStageDrag, probeSphericalSources,
 ]) {
   const failures = [];
-  for (const section of sections) {
+  const runs = sections.flatMap((section) =>
+    (SECTION_VIEWPORTS.get(section) ?? [VIEWPORT]).map((viewport) => ({ section, viewport })));
+  for (const { section, viewport } of runs) {
     let tab;
     let phase = 'navigation';
     let releaseCatalog = () => {};
@@ -1248,7 +1299,7 @@ export async function runWorkbenchSections(open, sections = [
     let signalHeld = () => {};
     const heldCatalog = new Promise((resolve) => { signalHeld = () => resolve(true); });
     try {
-      tab = await open({ viewport: VIEWPORT,
+      tab = await open({ viewport,
         ...(section === probeStartupPersistence ? {prepare: async (page) => {
           await page.setRequestInterception(true);
           page.on('request', async (request) => {
