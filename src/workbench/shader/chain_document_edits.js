@@ -250,7 +250,7 @@ function relabel(context, oldLabel, newLabel) {
 /**
  * Writes one preset's values for one or more parameters atomically through
  * the same validator and history as a structural edit. Consecutive writes to
- * the same preset and identical ordered parameter IDs collapse into one undo
+ * the same preset and the same set of parameter IDs collapse into one undo
  * entry; any other edit, undo or redo ends the run.
  * @param {EditContext} context - Store collaborators.
  * @param {string} presetId - The preset the values belong to.

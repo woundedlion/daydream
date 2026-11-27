@@ -149,10 +149,10 @@ When adding or moving a runtime module, update its imports, HTML references,
 `site_manifest.txt`, typecheck roster, and tests. Worker URLs and module-relative
 asset fetches must resolve from their new locations. The publication manifest
 and test-discovery checks validate these references and module coverage.
-Update the daydream source-tree row in Holosphere README §9.2 too. The exhaustive
-module inventory is validated with `just docs-check` against the daydream revision
-pinned in Holosphere `tools/build_pins.py`: land the daydream change first, then
-advance the pin and update the row in one Holosphere commit.
+Give a new or moved module a row in this guide's
+[module inventory](#module-inventory-additions). The daydream source-tree row in
+Holosphere README §9.2 shows the snapshot at the daydream revision pinned in
+Holosphere `tools/build_pins.py`.
 
 After changing Tailwind classes in HTML or browser source, run
 `npm run generate:tailwind` and commit `tools/tailwind.css` with the source change.
@@ -358,6 +358,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/renderer/driver_pov.js` | POV sweep lifecycle, reset scheduling, and strobe mode |
 | `src/renderer/driver_views.js` | Main and picture-in-picture rendering, with capture and label passes |
 | `src/renderer/label_pool.js` | Reusable projected-label elements and their lifetimes |
+| `src/renderer/presentation_clock.js` | Effect-relative sweep boundaries in integer microseconds and presented-frame drawing |
 | `src/shared/aria_description.js` | Adds and removes a widget's ARIA description references |
 | `src/shared/dom.js` | Type-checked DOM lookup by ID |
 | `src/ui/effect_action_feedback.js` | Effect action labels, clipboard results and accessible feedback |
@@ -373,6 +374,10 @@ Parameter keys remain in the `fx` namespace.
 | `src/workbench/shader/chain_document_edits.js` | Validated chain structure and preset edits |
 | `src/workbench/shader/chain_document_history.js` | Chain snapshots, undo and redo, and coalescing parameter edits |
 | `src/workbench/shader/chain_document_legality.js` | Operator replacement and span legality |
+| `src/workbench/shader/chain_planar_source.js` | Planar source kinds, legacy source families, and source changes and simplification |
+| `src/workbench/shader/chain_preset_bank.js` | Preset bank edits, dwell, and edge reconciliation with the preset order |
+| `src/workbench/shader/chain_preset_rail.js` | Preset rail controls, edge settings, transition scrubbing and promotion diagnostics |
+| `src/workbench/shader/chain_preset_transport.js` | Preset show playback, transition previews, seeking and dwell timing |
 | `src/workbench/shader/chain_row_controls.js` | Inline enum, slider and numeric controls for stage parameters |
 | `src/workbench/shader/chain_selection.js` | Active, focused and pinned stage selection |
 | `src/workbench/shader/chain_viewport.js` | Chain strip scroll and focus geometry |
@@ -380,6 +385,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/workbench/shader/shader_document_loader.js` | Shader document adoption, build selection and toolbar restoration |
 | `src/workbench/shader/shader_document_persistence.js` | Clipboard export of shader documents |
 | `src/workbench/shader/shader_document_state.js` | Active document, chain editor, catalogs and controller state |
+| `src/workbench/shader/shader_preset_editor.js` | Preset rail and transport wiring to the engine, compiler and chain strip |
 | `src/workbench/solids/solids_state.js` | Typed page state, operation revisions, validator and commit queue |
 | `src/workbench/solids/solids_engine.js` | Engine lifecycle, arena metrics and mesh recomputation |
 | `src/workbench/solids/solids_scene.js` | Preview materials, scene lifecycle, view toggles and label projection |

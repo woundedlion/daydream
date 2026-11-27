@@ -55,7 +55,8 @@ export const lissajous = (m1, m2, a, t) => {
 };
 
 /**
- * Finds the simplest rational approximation (M/N) for a given value (ratio).
+ * Finds the rational ratio (M/N) closest to a given value within the numerator
+ * and denominator caps; lowest terms break ties on error.
  * A negative target returns a negative numerator (sign carried on M, N stays
  * positive).
  * @param {number} value - The ratio to approximate (e.g., C1/C2), may be negative.
@@ -67,7 +68,7 @@ export const lissajous = (m1, m2, a, t) => {
  *   closest fraction. The test must depend only on the candidate ratio.
  * @param {number} [maxNumerator] - Maximum numerator, when the reachable
  *   ratios run past the denominator cap.
- * @returns {{ M: number, N: number }} The best simple rational ratio.
+ * @returns {{ M: number, N: number }} The selected ratio.
  */
 export const findBestRationalRatio = (value, maxTerm = MAX_RATIONAL_TERM, accept = null,
   maxNumerator = maxTerm) => {

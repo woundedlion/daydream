@@ -10,6 +10,8 @@ export const operatorName = (label) => CATALOG.operators.find((operator) =>
   operator.id === STUDY_CHAIN.find((entry) => entry.label === label).operator).name;
 
 /**
+ * Makes every element the harness creates report `width`, and replaces
+ * `documentElement` with a 1280-px-wide viewport.
  * @param {Object} h - A strip harness.
  * @param {number} width - Width every created element reports.
  * @returns {void}
