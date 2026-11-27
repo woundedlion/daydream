@@ -54,3 +54,32 @@ for (const [locked, key] of [[false, 'ArrowRight'], [true, 'Enter']]) {
     })({key, preventDefault: () => assert.fail('unexpected key claim')});
   });
 }
+
+for (const checked of [true, false]) {
+  test(`toggling the rational lock to ${checked} drives the Duration handle and snaps from state`, () => {
+    const state = {C1: 1.25, isRationalLocked: !checked};
+    const slider = {disabled: !checked};
+    const classes = new Set(checked ? [] : ['opacity-50']);
+    const container = {classList: {toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); }}};
+    const snaps = [];
+    let scheduled = 0;
+    handler('onRationalLockChange', {state, config: {C1: {scale: 100}},
+      sliderHandles: {Duration: {slider}},
+      document: {getElementById: (id) => (id === 'Duration_container' ? container : null)},
+      snapFrequencies: (...args) => snaps.push(args), scheduleUpdate: () => { scheduled++; },
+    })({target: {checked}});
+    assert.equal(state.isRationalLocked, checked);
+    assert.equal(slider.disabled, checked);
+    assert.equal(classes.has('opacity-50'), checked);
+    assert.deepEqual(snaps, checked ? [['C1', 125]] : []);
+    assert.equal(scheduled, checked ? 0 : 1);
+  });
+}
+
+test('the rational lock stays off when the Duration container is missing', () => {
+  const state = {C1: 1, isRationalLocked: false};
+  handler('onRationalLockChange', {state, document: {getElementById: () => null},
+    snapFrequencies: () => assert.fail('unexpected snap'),
+  })({target: {checked: true}});
+  assert.equal(state.isRationalLocked, false);
+});

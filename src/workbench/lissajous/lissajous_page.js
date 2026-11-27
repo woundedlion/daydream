@@ -199,25 +199,15 @@ const init = () => {
   const rationalLockCheckbox = document.getElementById('rational_lock');
   if (rationalLockCheckbox) {
     const onRationalLockChange = (e) => {
+      const durationContainer = document.getElementById('Duration_container');
+      if (!durationContainer) return;
       state.isRationalLocked = e.target.checked;
 
-      const durationSlider = document.getElementById('Duration_slider');
-      const durationContainer = document.getElementById('Duration_container');
-      if (!durationSlider || !durationContainer) return;
-
-      if (state.isRationalLocked) {
-        // snapFrequencies computes the domain while the lock holds.
-        durationSlider.disabled = true;
-        durationContainer.classList.add('opacity-50');
-
-        snapFrequencies('C1', parseFloat(document.getElementById('C1_slider').value));
-
-      } else {
-        durationSlider.disabled = false;
-        durationContainer.classList.remove('opacity-50');
-
-        scheduleUpdate();
-      }
+      // snapFrequencies computes the domain while the lock holds.
+      sliderHandles.Duration.slider.disabled = state.isRationalLocked;
+      durationContainer.classList.toggle('opacity-50', state.isRationalLocked);
+      if (state.isRationalLocked) snapFrequencies('C1', state.C1 * config.C1.scale);
+      else scheduleUpdate();
     };
     rationalLockCheckbox.addEventListener('change', onRationalLockChange);
     onPageTeardown(() => rationalLockCheckbox.removeEventListener('change', onRationalLockChange));
