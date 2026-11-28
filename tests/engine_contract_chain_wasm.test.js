@@ -10,7 +10,7 @@ import { callWorkbenchBinding } from '../src/engine/workbench_bindings.js';
 import { applyChainDocument } from '../src/workbench/shader/chain_apply.js';
 import {resolutionPresets} from '../src/effects/effect_roster.js';
 import {
-  BAKED_MODULATION_SCALE_MAX, deactivatedParameterIds, modulationValueLimits,
+  BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, deactivatedParameterIds, modulationValueLimits,
 } from '../src/workbench/shader/chain_presentation.js';
 
 import {chainSnapshot} from './helpers/effect_gui_harness.js';
@@ -269,6 +269,8 @@ test('modulation writes and batches match the engine admission and atomicity', (
     target.setEffect('ShaderChain');
     assert.equal(chainCall(target, 'setShaderChain', [...DEFAULT_CHAIN,
       {instance: 'modulation', operator: 'color.modulate.v1'}]).code, 'APPLIED');
+    assert.equal(target.setParameter('modulation.sine-frequency', BAKED_AXIAL_FREQUENCY_MAX + 1).value,
+      M.ParamSetResult.APPLIED.value);
     target.setAnimationsPaused(false);
     const before = chainCall(target, 'getSnapshot');
     for (const [field, value] of [['modulation-source', 1], ['pattern-scale', 9],
@@ -326,6 +328,13 @@ test('modulation value limits are the bounds the engine admits', () => {
   };
   select('modulation-evaluation', 'baked-cube');
   probe('pattern-scale');
+  for (const [source, fields] of [['directional-sine', ['sine-frequency']],
+    ['sphere-interference', ['interference-frequency', 'interference-frequency-b']],
+    ['sphere-smooth-grid', ['grid-frequency', 'grid-frequency-b']]]) {
+    select('modulation-source', source);
+    for (const field of fields) probe(field);
+  }
+  select('modulation-source', 'noise');
   select('modulation-mechanic', definition('modulation-mechanic').options
     .find((option) => option !== 'hue-rotation'));
   probe('modulation-amount');
@@ -804,7 +813,17 @@ for (const [name, edit, expected] of [
   ['negative noise scale', (r) => { r.noise.scale = -1; }, 'INVALID_VALUE'],
   ['nonfinite noise speed', (r) => { r.noise.speed = Infinity; }, 'INVALID_VALUE'],
   ['configured noise with octave contrast', (r) => { r.noise.contrast = 1; }, 'INVALID_VALUE'],
-  ['baked sine recipe', (r) => { r.source = 1; }, 'INVALID_VALUE'],
+  ['baked sine recipe', (r) => { r.source = 1; }, 'APPLIED'],
+  ['baked sine over frequency limit', (r) => { r.source = 1; r.sine.frequency = 3; }, 'INVALID_VALUE'],
+  ['baked interference over frequency limit', (r) => { r.source = 2; r.interference.frequencyB = 3; },
+    'INVALID_VALUE'],
+  ['baked grid at summed frequency limit', (r) => {
+    r.source = 3; r.grid.frequency = 1; r.grid.frequencyB = 1;
+  }, 'APPLIED'],
+  ['baked grid over summed frequency limit', (r) => {
+    r.source = 3; r.grid.frequency = 1.5; r.grid.frequencyB = 1;
+  }, 'INVALID_VALUE'],
+  ['baked displacement recipe', (r) => { r.source = 4; }, 'APPLIED'],
   ['baked noise over scale limit', (r) => { r.noise.scale = BAKED_MODULATION_SCALE_MAX + 1; }, 'INVALID_VALUE'],
   ['zero active sine axis', (r) => { r.source = 1; r.evaluation = 0; r.sine.axis = [0, 0, 0]; }, 'INVALID_VALUE'],
   ['missing grid axis', (r) => { delete r.grid.axis; }, 'INVALID_VALUE'],

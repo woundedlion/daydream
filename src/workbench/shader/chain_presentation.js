@@ -29,7 +29,10 @@ const READOUT_STEPS = 1000;
 
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
+/** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */
 export const BAKED_MODULATION_SCALE_MAX = 8;
+/** Largest summed axial frequency a baked cube admits; mirror of `Pattern::MAX_BAKED_AXIAL_FREQUENCY`. */
+export const BAKED_AXIAL_FREQUENCY_MAX = 2;
 export const UNIT_MODULATION_AMOUNT_MIN = 0;
 export const UNIT_MODULATION_AMOUNT_MAX = 1;
 export const POTENTIAL_OPERATOR = 'sphere.displace.potential.v1';
@@ -67,6 +70,14 @@ export const MODULATION_PARAMETER_GROUPS = [
     'grid-offset-b', 'grid-axis-b-x', 'grid-axis-b-y', 'grid-axis-b-z'] },
 ];
 
+/** @type {Record<string, string[]>} */
+const BAND_FIELDS = {
+  'noise': ['pattern-scale'],
+  'directional-sine': ['sine-frequency'],
+  'sphere-interference': ['interference-frequency', 'interference-frequency-b'],
+  'sphere-smooth-grid': ['grid-frequency', 'grid-frequency-b'],
+};
+
 /** @type {ParameterGroup[]} */
 export const POTENTIAL_PARAMETER_GROUPS = [
   { name: 'Overall', fields: ['strength', 'integrator', 'orientation-azimuth',
@@ -103,7 +114,7 @@ export function modulationParameterHidden(field, value) {
   if (modulation && field !== 'modulation-enabled' && value('modulation-enabled') === 'disabled')
     return true;
   if (group?.source !== undefined && group.source !== value('modulation-source')) return true;
-  if (field === 'modulation-evaluation' && value('modulation-source') !== 'noise') return true;
+  if (field === 'modulation-evaluation' && value('modulation-source') === 'displacement') return true;
   return ['pattern-noise-basis', 'pattern-contrast'].includes(field)
     && value('pattern-noise-variant') !== 'octave-contour';
 }
@@ -114,11 +125,33 @@ export function modulationParameterHidden(field, value) {
  * @returns {{min: number, max: number}|null} Limits imposed by the chosen configuration.
  */
 export function modulationValueLimits(field, value) {
-  if (field === 'pattern-scale' && value('modulation-evaluation') === 'baked-cube')
-    return { min: -Infinity, max: BAKED_MODULATION_SCALE_MAX };
+  if (value('modulation-evaluation') === 'baked-cube') {
+    if (field === 'pattern-scale') return { min: -Infinity, max: BAKED_MODULATION_SCALE_MAX };
+    if (['sine-frequency', 'interference-frequency', 'interference-frequency-b'].includes(field))
+      return { min: -Infinity, max: BAKED_AXIAL_FREQUENCY_MAX };
+    const partner = { 'grid-frequency': 'grid-frequency-b', 'grid-frequency-b': 'grid-frequency' }[field];
+    if (partner !== undefined)
+      return { min: -Infinity, max: Math.max(0, BAKED_AXIAL_FREQUENCY_MAX - Number(value(partner))) };
+  }
   if (field === 'modulation-amount' && value('modulation-mechanic') !== 'hue-rotation')
     return { min: UNIT_MODULATION_AMOUNT_MIN, max: UNIT_MODULATION_AMOUNT_MAX };
   return null;
+}
+
+/**
+ * @param {(field: string) => *} value - Modulation values, including the evaluation being applied.
+ * @returns {Record<string, number>} The selected source's band fields that exceed their
+ * limits, each moved to its limit.
+ */
+export function modulationBandClamps(value) {
+  /** @type {Record<string, number>} */
+  const clamped = {};
+  const current = (/** @type {string} */ field) => clamped[field] ?? value(field);
+  for (const field of BAND_FIELDS[value('modulation-source')] ?? []) {
+    const limits = modulationValueLimits(field, current);
+    if (limits && Number(value(field)) > limits.max) clamped[field] = limits.max;
+  }
+  return clamped;
 }
 
 /** @param {string} field @param {(field: string) => *} value @returns {boolean} */

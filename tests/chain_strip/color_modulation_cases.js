@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { withPreset } from "../helpers/chain_study.js";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
 import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, labels, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { dragGeometry, dragPointer } from "./fixture.js";
 
@@ -66,6 +66,7 @@ test('Color stages reveal their selected source and retain settings while disabl
     edit('modulation-source', source);
     assert.equal(rowFor(h, 'modulation', `modulation.${shown}`).hidden, false);
     assert.equal(rowFor(h, 'modulation', `modulation.${hidden}`).hidden, true);
+    assert.equal(rowFor(h, 'modulation', 'modulation.modulation-evaluation').hidden, false, source);
   }
   assert.equal(controlIn(rowFor(h, 'modulation', 'modulation.pattern-scale')).value, noiseScale);
   edit('modulation-enabled', 'disabled');
@@ -88,6 +89,7 @@ test('Color stages reveal their selected source and retain settings while disabl
   assert.equal(rowFor(h, 'modulation', 'modulation.pattern-noise-basis').hidden, false);
   edit('modulation-source', 'displacement');
   assert.equal(rowFor(h, 'modulation', 'modulation.pattern-scale').hidden, true);
+  assert.equal(rowFor(h, 'modulation', 'modulation.modulation-evaluation').hidden, true);
   assert.equal(rowFor(h, 'modulation', 'modulation.modulation-amount').hidden, false);
 });
 
@@ -134,6 +136,40 @@ test('Noise scale follows the sampling limit without replacing its controls', as
   slider.dispatch('change');
   assert.equal(h.store.document().preset_bank.presets[0].values['modulation.pattern-scale'], 32);
   assert.ok(controlIn(rowFor(h, 'modulation', 'modulation.pattern-scale')) === slider);
+});
+
+test('wave frequencies follow the baked band limit', async () => {
+  const h = await makeStrip({ writeThrough: true });
+  const row = (field) => rowFor(h, 'modulation', `modulation.${field}`);
+  const readout = (field) => row(field).querySelector('.chain-param-value');
+  const maxima = (field) => [controlIn(row(field)).max, readout(field).max];
+  const select = (field, value) => {
+    const control = controlIn(row(field));
+    control.value = value;
+    control.dispatch('change');
+  };
+  const type = (field, value) => {
+    readout(field).value = String(value);
+    readout(field).dispatch('change');
+  };
+  const values = () => h.store.document().preset_bank.presets[0].values;
+  const cap = String(BAKED_AXIAL_FREQUENCY_MAX);
+  select('modulation-source', 'directional-sine');
+  assert.deepEqual(maxima('sine-frequency'), [cap, cap]);
+  select('modulation-source', 'sphere-interference');
+  assert.deepEqual(maxima('interference-frequency'), [cap, cap]);
+  assert.deepEqual(maxima('interference-frequency-b'), [cap, cap]);
+  select('modulation-source', 'sphere-smooth-grid');
+  type('grid-frequency-b', 0.5);
+  assert.deepEqual(maxima('grid-frequency'), ['1.5', '1.5']);
+  type('grid-frequency', 4);
+  assert.equal(values()['modulation.grid-frequency'], 1.5);
+  assert.deepEqual(maxima('grid-frequency-b'), ['0.5', '0.5']);
+  const { maximum } = h.store.parameterDeclarations()
+    .find((parameter) => parameter.id === 'modulation.grid-frequency').domain;
+  select('modulation-evaluation', 'direct');
+  assert.deepEqual(maxima('grid-frequency'), [String(maximum), String(maximum)]);
+  assert.deepEqual(maxima('grid-frequency-b'), [String(maximum), String(maximum)]);
 });
 
 test('modulation strength follows the selected mechanic range', async () => {

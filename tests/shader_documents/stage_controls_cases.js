@@ -1,8 +1,8 @@
-import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, displayedParameter, stageEditor, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, paramRow, displayedParameter, stageEditor, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
-import { BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
 import { STUDY_CHAIN, optionIndex } from "./fixture.js";
 
 test('each stage renders only its own rows and the source function is directly selectable', async () => {
@@ -80,12 +80,15 @@ test('a card reset applies defaults to the preview, export and link with one und
   assert.deepEqual(await exportedValues(harness), before);
 });
 
-test('Grid Space switches modulation source and sampling atomically with one undo', async () => {
+test('Grid Space switches to a source above the baked band with direct sampling atomically in one undo', async () => {
   const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
+  const edit = stageEditor(harness, 'modulation');
+  edit('modulation.modulation-evaluation', 'direct');
+  edit('modulation.interference-frequency', BAKED_AXIAL_FREQUENCY_MAX + 1);
+  edit('modulation.modulation-evaluation', 'baked-cube');
   const original = await exportedValues(harness);
   const batches = recordParameterBatches(harness.engine);
   harness.engine.setParameter = () => ParamSetResult.INADMISSIBLE;
-  const edit = stageEditor(harness, 'modulation');
   const chip = stripChip(harness, 'modulation');
   edit('modulation.modulation-source', 'sphere-interference');
   assert.ok(stripChip(harness, 'modulation') === chip,
@@ -107,11 +110,28 @@ test('Grid Space switches modulation source and sampling atomically with one und
   assert.deepEqual(await exportedValues(harness), original);
 });
 
+test('Grid Space keeps baked sampling for a source within the baked band', async () => {
+  const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
+  const edit = stageEditor(harness, 'modulation');
+  for (const source of ['directional-sine', 'sphere-interference', 'sphere-smooth-grid', 'displacement']) {
+    edit('modulation.modulation-source', source);
+    const values = await exportedValues(harness);
+    assert.equal(values['modulation.modulation-source'], source);
+    assert.equal(values['modulation.modulation-evaluation'], 'baked-cube', source);
+    assert.equal(paramRow(harness, 'modulation', 'modulation.modulation-evaluation').hidden,
+      source === 'displacement', source);
+  }
+});
+
 test('a refused modulation source batch preserves both fields and the visible Noise controls', async () => {
   const harness = await editorWorkbench({source: JSON.stringify(promotedDocument('grid_space.shader.json'))});
+  const edit = stageEditor(harness, 'modulation');
+  edit('modulation.modulation-evaluation', 'direct');
+  edit('modulation.interference-frequency', BAKED_AXIAL_FREQUENCY_MAX + 1);
+  edit('modulation.modulation-evaluation', 'baked-cube');
   const original = await exportedValues(harness);
   harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.INADMISSIBLE;
-  stageEditor(harness, 'modulation')('modulation.modulation-source', 'sphere-interference');
+  edit('modulation.modulation-source', 'sphere-interference');
   assert.match(harness.elements.get('shader-document-status').textContent, /INADMISSIBLE/);
   assert.deepEqual(await exportedValues(harness), original);
   assert.equal(paramControl(harness, 'modulation', 'modulation.modulation-source').value,
@@ -185,6 +205,32 @@ test('baked sampling clamps an existing direct Noise scale in the same edit', as
   assert.equal(values['modulation.pattern-scale'], 32);
   assert.equal(values['modulation.modulation-evaluation'], 'direct');
 });
+
+for (const [source, edits, clamped] of [
+  ['directional-sine', [['sine-frequency', 32]], {'sine-frequency': BAKED_AXIAL_FREQUENCY_MAX}],
+  ['sphere-interference', [['interference-frequency', 3], ['interference-frequency-b', 0.5]],
+    {'interference-frequency': BAKED_AXIAL_FREQUENCY_MAX, 'interference-frequency-b': 0.5}],
+  ['sphere-smooth-grid', [['grid-frequency', 1.5], ['grid-frequency-b', 3]],
+    {'grid-frequency': 0, 'grid-frequency-b': BAKED_AXIAL_FREQUENCY_MAX}],
+]) {
+  test(`baked sampling clamps existing direct ${source} frequencies in the same edit`, async () => {
+    const harness = await editorWorkbench();
+    const edit = stageEditor(harness, 'modulation');
+    edit('modulation.modulation-evaluation', 'direct');
+    edit('modulation.modulation-source', source);
+    for (const [field, value] of edits) edit(`modulation.${field}`, value);
+    const original = await exportedValues(harness);
+    edit('modulation.modulation-evaluation', 'baked-cube');
+    const values = await exportedValues(harness);
+    assert.equal(values['modulation.modulation-evaluation'], 'baked-cube');
+    for (const [field, value] of Object.entries(clamped)) {
+      assert.equal(values[`modulation.${field}`], value, field);
+      assert.equal(displayedParameter(harness, 'modulation', `modulation.${field}`), String(value), field);
+    }
+    harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+    assert.deepEqual(await exportedValues(harness), original);
+  });
+}
 
 // A chip control's edit is a document edit, and the engine write is its
 // side effect, so Export reads the document and nothing else.

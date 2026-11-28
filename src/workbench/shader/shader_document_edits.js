@@ -4,7 +4,7 @@
  */
 
 import {enumConstantName, replayParameterWrites} from '../../effects/param_sync.js';
-import {fieldOf as fieldSegment, labelOf, MODULATION_OPERATOR, modulationValueLimits} from './chain_presentation.js';
+import {fieldOf as fieldSegment, labelOf, MODULATION_OPERATOR, modulationBandClamps, modulationValueLimits} from './chain_presentation.js';
 import {resolveParameterWrite, writeChainParameters} from './chain_apply.js';
 import {BAKED_CONSTANT_IDS, documentModulationBinding, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
 import {errorDetail} from '../../shared/banner.js';
@@ -193,8 +193,9 @@ export function applyFixedShaderDocument(engine, module, compiled, presetId,
  * @param {*} value Edited value.
  * @param {*} descriptor Current chain descriptor.
  * @param {Readonly<Record<string, *>>} presetValues Current preset values.
+ * @param {(id: string) => *} defaultOf Default of a parameter the preset omits.
  * @returns {Record<string, *>} Values to commit atomically. */
-function stageEditValues(parameterId, value, descriptor, presetValues) {
+function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf) {
   const values = { [parameterId]: value };
   const label = labelOf(parameterId);
   const field = fieldSegment(parameterId);
@@ -203,9 +204,9 @@ function stageEditValues(parameterId, value, descriptor, presetValues) {
   if (modulated) {
     const valueOf = (/** @type {string} */ field) => {
       const id = `${label}.${field}`;
-      return values[id] ?? presetValues[id];
+      return values[id] ?? presetValues[id] ?? defaultOf(id);
     };
-    if (field === 'modulation-source' && value !== 'noise')
+    if (field === 'modulation-source' && Object.keys(modulationBandClamps(valueOf)).length > 0)
       values[`${label}.modulation-evaluation`] = 'direct';
     if (field === 'pattern-noise-variant' && value === 'configured-single') {
       values[`${label}.pattern-noise-basis`] = 'simplex';
@@ -219,9 +220,8 @@ function stageEditValues(parameterId, value, descriptor, presetValues) {
       }
     }
     if (field === 'modulation-evaluation') {
-      const limits = modulationValueLimits('pattern-scale', valueOf);
-      if (limits && Number(valueOf('pattern-scale') ?? 1) > limits.max)
-        values[`${label}.pattern-scale`] = limits.max;
+      for (const [band, limit] of Object.entries(modulationBandClamps(valueOf)))
+        values[`${label}.${band}`] = limit;
     }
   }
   return values;
@@ -305,7 +305,9 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
       const presetValues = store.presetValuesView(presetId);
       if (presetValues === null) return false;
       const descriptor = { chain: store.chainView() };
-      const values = stageEditValues(parameterId, value, descriptor, presetValues);
+      const defaultOf = (/** @type {string} */ id) => store.parameterDeclarations()
+        .find((parameter) => parameter.id === id)?.default;
+      const values = stageEditValues(parameterId, value, descriptor, presetValues, defaultOf);
       const addsDeclaration = Object.keys(values).some(id => !store.declares(id));
       const coupled = Object.keys(values).length > 1;
       let compiledWritesStarted = false;

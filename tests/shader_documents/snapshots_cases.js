@@ -9,6 +9,7 @@ import { scratchChainDocument } from "../../src/workbench/shader/chain_document_
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION, decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
+import { BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
 
 test('a chain snapshot restores its program and accepted parameters into the editor', async () => {
   const engine = new FakeChainEngine();
@@ -294,8 +295,11 @@ test('editing a compiled bank returns its authored camera and affine controls to
   assert.equal(saved['sample.coverage-mode'], 'edge-fade');
 });
 
-test('authored compiled modulation edits replay coupled source and amount writes after admission dependencies', async () => {
-  const source = JSON.stringify(promotedDocument('grid_space.shader.json'));
+test('authored compiled modulation edits replay coupled sampling and amount writes after admission dependencies', async () => {
+  const authored = promotedDocument('grid_space.shader.json');
+  Object.assign(authored.preset_bank.presets[0].values, {
+    'modulation.modulation-evaluation': 'direct', 'modulation.pattern-scale': 32});
+  const source = JSON.stringify(authored);
   const harness = await editorWorkbench({source, sourceFiles: {'grid_space.shader.json': source},
     patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space')});
   const definitions = harness.compiledEngine.getParameterDefinitions();
@@ -304,12 +308,13 @@ test('authored compiled modulation edits replay coupled source and amount writes
     definitions.push({name: field.id, options: field.values});
   harness.elements.get('shader-parity-toggle').dispatch('click');
   assert.equal(harness.elements.get('shader-parity-toggle').getAttribute('aria-pressed'), 'true');
-  const native = {'modulation-source': 0, 'modulation-evaluation': 1,
+  const native = {'modulation-source': 0, 'modulation-evaluation': 0, 'Pattern Scale': 32,
     'modulation-mechanic': 0, 'Modulation Amount': 2};
   const attempts = [];
   harness.compiledEngine.setParameter = (name, value) => {
     attempts.push([name, value]);
-    if (name === 'modulation-source' && value !== 0 && native['modulation-evaluation'] !== 0)
+    if (name === 'modulation-evaluation' && value !== 0
+        && native['Pattern Scale'] > BAKED_MODULATION_SCALE_MAX)
       return ParamSetResult.INADMISSIBLE;
     if (name === 'modulation-mechanic' && value !== 0 && native['Modulation Amount'] > 1)
       return ParamSetResult.INADMISSIBLE;
@@ -317,13 +322,13 @@ test('authored compiled modulation edits replay coupled source and amount writes
     return ParamSetResult.APPLIED;
   };
   const edit = stageEditor(harness, 'modulation');
-  edit('modulation.modulation-source', 'sphere-interference');
+  edit('modulation.modulation-evaluation', 'baked-cube');
   assert.deepEqual(attempts, [
-    ['modulation-source', 2], ['modulation-evaluation', 0], ['modulation-source', 2],
+    ['modulation-evaluation', 1], ['Pattern Scale', BAKED_MODULATION_SCALE_MAX], ['modulation-evaluation', 1],
   ]);
-  const changedSource = await exportedValues(harness);
-  assert.equal(changedSource['modulation.modulation-source'], 'sphere-interference');
-  assert.equal(changedSource['modulation.modulation-evaluation'], 'direct');
+  const changedSampling = await exportedValues(harness);
+  assert.equal(changedSampling['modulation.modulation-evaluation'], 'baked-cube');
+  assert.equal(changedSampling['modulation.pattern-scale'], BAKED_MODULATION_SCALE_MAX);
 
   harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
   const toggle = harness.elements.get('shader-parity-toggle');

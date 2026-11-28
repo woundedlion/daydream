@@ -2,7 +2,7 @@ import { enumeration } from './fake_enums.js';
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION, supportedSnapshotSchema } from '../../src/workbench/shader/shader_deeplink.js';
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {
-  BAKED_MODULATION_SCALE_MAX, UNIT_MODULATION_AMOUNT_MAX, UNIT_MODULATION_AMOUNT_MIN,
+  BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, UNIT_MODULATION_AMOUNT_MAX, UNIT_MODULATION_AMOUNT_MIN,
 } from '../../src/workbench/shader/chain_presentation.js';
 import { readFileSync } from 'node:fs';
 
@@ -83,21 +83,27 @@ function validModulationRecipe(recipe, definitions, instance) {
   }
   if (recipe.mechanic.kind !== 0 && (recipe.mechanic.amount < UNIT_MODULATION_AMOUNT_MIN
       || recipe.mechanic.amount > UNIT_MODULATION_AMOUNT_MAX)) return false;
-  if (recipe.evaluation === 1 && (recipe.source !== 0
-      || recipe.noise.scale > BAKED_MODULATION_SCALE_MAX)) return false;
-  if (recipe.source === 4) return recipe.evaluation === 0;
+  if (recipe.source === 4) return true;
+  const baked = recipe.evaluation === 1;
   if (recipe.source === 0) {
     if (recipe.noise.variant === 0 && (recipe.noise.basis !== 0 || recipe.noise.contrast !== 0)) return false;
-    return true;
+    return !baked || Math.fround(recipe.noise.scale) <= BAKED_MODULATION_SCALE_MAX;
   }
   const source = [null, recipe.sine, recipe.interference, recipe.grid][recipe.source];
   const squaredLength = (axis) => axis.reduce((sum, value) => sum + value * value, 0);
   const axisValid = (axis) => Array.isArray(axis) && axis.length === 3
     && axis.every(Number.isFinite) && squaredLength(axis) >= 1e-12;
   if (!source || !axisValid(source.axis)) return false;
-  if (recipe.source === 1) return true;
-  if (!axisValid(source.axisB)) return false;
-  return true;
+  if (recipe.source !== 1 && !axisValid(source.axisB)) return false;
+  return !baked || bakedAxialBand(recipe.source, source) <= BAKED_AXIAL_FREQUENCY_MAX;
+}
+
+/** Axial band a baked cube must hold; mirror of the band in `Pullback::Modulation::valid`. */
+function bakedAxialBand(kind, source) {
+  const frequency = Math.fround(source.frequency);
+  if (kind === 1) return frequency;
+  const frequencyB = Math.fround(source.frequencyB);
+  return kind === 2 ? Math.max(frequency, frequencyB) : Math.fround(frequency + frequencyB);
 }
 
 /**
