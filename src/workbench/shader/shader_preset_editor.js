@@ -10,7 +10,6 @@ import {labelOf} from './chain_presentation.js';
 import {writeChainParameters} from './chain_apply.js';
 import {enumConstantName} from '../../effects/param_sync.js';
 
-/** @typedef {import('./chain_preset_bank.js').Edge} Edge */
 /** @typedef {import('./chain_preset_rail.js').PromotionIssue} PromotionIssue */
 
 /** @param {{
@@ -94,22 +93,6 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     requestFrame,
   });
 
-  /** @param {Edge} edge @param {*} from @param {*} to */
-  function latticeAllowsEdge(edge, from, to) {
-    const check = getModule()?.ShaderChainBindings?.admitsPlanarSourceTransition;
-    if (typeof check !== 'function') return true;
-    const binding = getModule().ShaderChainBindings;
-    const program = store()?.chainView().map(({label, operator}) => ({instance: label, operator}));
-    const parameters = store()?.parameterDeclarations();
-    if (!program || !parameters) return true;
-    const parameterById = new Map(parameters.map((parameter) => [parameter.id, parameter]));
-    /** @param {Record<string, *>} values */
-    const encode = (values) => Object.fromEntries(Object.entries(values)
-      .filter(([id]) => program.some((slot) => slot.instance === labelOf(id)))
-      .map(([id, value]) => [id, typeof value === 'string' ? parameterById.get(id)?.domain?.values?.indexOf(value) : value]));
-    return check.call(binding, program, encode(from.values), encode(to.values)) === true;
-  }
-
   /** @param {PromotionIssue} issue */
   function jump(issue) {
     if (issue.preset_id) choose(issue.preset_id);
@@ -143,7 +126,6 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       catalog: state.operatorCatalog,
       authoredTopology: state.active?.official?.authoredTopology === true,
       authoredPalette: state.active?.official?.authoredPalette === true,
-      latticeAllowsEdge,
     }) ?? [], jump,
   }) : null;
 
