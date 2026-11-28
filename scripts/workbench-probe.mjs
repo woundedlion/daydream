@@ -978,6 +978,10 @@ export async function probeColorCard(tab) {
       === 'sphere-interference' && await visible('interference-frequency')
       && !await visible('pattern-scale'),
     'interference selection stays selected and reveals its own controls');
+  check(await tab.$eval(`${row('modulation-evaluation')} select`, (node) => node.value)
+      === 'baked-cube',
+    'interference within the baked band keeps baked sampling');
+  await tab.select(`${row('modulation-evaluation')} select`, 'direct');
   for (const [field, value] of [['interference-frequency', '3'], ['interference-speed', '0.01']]) {
     await tab.$eval(`${row(field)} .chain-param-value`, (node, value) => {
       node.value = value;
