@@ -274,19 +274,14 @@ function fillCpp(tokens, first, rest) {
 
 /**
  * The head of a namespace-scope constant definition, wrapped as clang-format
- * does: the declarator and its open brace on one line where they fit, else the
- * brace alone on a continuation line, else the declarator moved to that line
- * too and the initializer indented one level further.
+ * does, with initializer elements starting on a new line.
  * @param {string} type - The declared type.
  * @param {string} declarator - The declared name plus any array suffix.
- * @param {boolean} [breakAfterBrace] - True when the initializer always breaks
- *   after its open brace, which moves the brace-alone form's elements one
- *   indent level in rather than aligning them past the brace.
  * @returns {{prefix: string, indent: number}} The text up to and including the
  *   first initializer element's indentation, and the column that element
  *   starts at.
  */
-function definitionHeadCpp(type, declarator, breakAfterBrace = false) {
+function definitionHeadCpp(type, declarator) {
   const assign = `inline constexpr ${type} ${declarator} =`;
   const pad = ' '.repeat(INDENT);
   const deeper = ' '.repeat(2 * INDENT);
@@ -295,9 +290,7 @@ function definitionHeadCpp(type, declarator, breakAfterBrace = false) {
     return { prefix: `${assign} {\n${pad}`, indent: INDENT };
   }
   if (assign.length <= COLUMN_LIMIT) {
-    return breakAfterBrace
-      ? { prefix: `${assign}\n${pad}{\n${deeper}`, indent: 2 * INDENT }
-      : { prefix: `${assign}\n${pad}{`, indent: INDENT + 1 };
+    return { prefix: `${assign}\n${pad}{\n${deeper}`, indent: 2 * INDENT };
   }
   return {
     prefix: `inline constexpr ${type}\n${pad}${declarator} = {\n${deeper}`,
@@ -414,7 +407,7 @@ export function generateRegistryCpp(item, baseRecipe = null) {
     throw new Error(`generateRegistryCpp: the flattened chain lowers to ${lowered} `
       + `primitive steps; IslamicStars supports at most ${MAX_BUILD_STEPS}`);
   }
-  const table = definitionHeadCpp('OpStep', `${stepsName}[]`, true);
+  const table = definitionHeadCpp('OpStep', `${stepsName}[]`);
   const liveRelaxIterations = (baseRecipe?.ops ?? [])
     .reduce((count, step) => count + (step.op === 'relax' ? step.param : 0), 0)
     + item.ops.reduce((count, step) => count

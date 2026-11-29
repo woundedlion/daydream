@@ -15,7 +15,7 @@ import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField} from '
 
 /** @typedef {{state: import('./chain_document_history.js').ChainSession,
  * operators: Map<string, CatalogOperator>, declarationTemplates: Map<string, {label: string, parameter: ParameterDeclaration}[]>,
- * compiler: *, chain: () => ChainEntry[], operatorOf: (entry: ChainEntry) => CatalogOperator,
+ * chain: () => ChainEntry[], operatorOf: (entry: ChainEntry) => CatalogOperator,
  * labelStem: (operator: string) => string, spanError: (start: number, count: number) => string|null,
  * budgetReason: (operators: CatalogOperator[]) => string|null,
  * commit: (candidate: *, coalesce?: string|null, admit?: (() => EditResult)|null) => EditResult}} EditContext */

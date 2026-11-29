@@ -243,7 +243,7 @@ export async function createChainDocumentStore({
 
   const {removeInstances, replaceSpan, relabel, setPresetValues,
     setPresetValue} = createChainDocumentEdits({state: sessionState, operators,
-    declarationTemplates, compiler, chain, operatorOf, labelStem, spanError, budgetReason, commit});
+    declarationTemplates, chain, operatorOf, labelStem, spanError, budgetReason, commit});
 
   return {
     /** @returns {*} An isolated copy of the current (always-valid) document. */
