@@ -116,11 +116,10 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     clear,
     inProgress: () => active !== null || showing,
     next() {
-      const id = preset();
-      const edge = nextEdge(id);
-      if (!edge || id === null) return;
+      const edge = selected ?? nextEdge(preset());
+      if (!edge) return;
       clear();
-      if (snap(id) && begin(edge)) requestFrame();
+      if (snap(edge.from) && begin(edge)) requestFrame();
     },
     show() {
       const id = preset();

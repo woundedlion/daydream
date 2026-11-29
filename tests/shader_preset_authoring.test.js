@@ -166,6 +166,27 @@ test('Next evaluates one frame at a time and adopts the destination after its fi
   assert.equal(transport.view().active, null);
 });
 
+test('Next plays the selected edge outside the neighbour rail', () => {
+  const ab = {from: 'a', to: 'b', duration: 3, easing: 'LINEAR', path_policy: 'parallel'};
+  const ac = {...ab, to: 'c'};
+  const calls = [];
+  const transport = createPresetTransport({
+    bank: () => ({edges: [ab, ac], choreography: {generated_order: ['a', 'b', 'c']}}),
+    preset: () => 'a',
+    snap: () => true,
+    adopt: assert.fail,
+    start: (edge) => { calls.push(['start', edge]); return true; },
+    evaluate: (edge, frame, seek) => { calls.push(['evaluate', edge, frame, seek]); return true; },
+    update() {},
+    requestFrame() {},
+    announce: assert.fail,
+  });
+  transport.selectEdge(ac);
+  transport.next();
+  transport.tick();
+  assert.deepEqual(calls, [['start', ac], ['evaluate', ac, 1, false]]);
+});
+
 test('Show waits for authored dwell and loops the neighbour rail', () => {
   let preset = 'a';
   const frames = [];
