@@ -267,6 +267,19 @@
 
 #global-stats-desktop { flex: 1; }
 
+@media (pointer: fine) {
+  #global-stats-desktop,
+  .stats-bar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  #global-stats-desktop::-webkit-scrollbar,
+  .stats-bar::-webkit-scrollbar {
+    height: 8px;
+  }
+}
+
 /* Global engine memory/compute stats tables, shared by the desktop header
    readout and the mobile stats-bar. */
 .global-stats {
