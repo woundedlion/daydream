@@ -29,7 +29,7 @@ export class PresentationClock {
       this.frame++;
       this.elapsed = this.frame * period;
     } else {
-      this.frame = Math.floor(this.elapsed / period + 1e-9);
+      this.frame = Math.max(this.frame + 1, Math.floor(this.elapsed / period + 1e-9));
     }
     this.interval = {
       t0: Math.round(Math.max(0, this.frame - 1) * period * 1e6),
