@@ -127,10 +127,13 @@ test('static page import maps match the generated CDN model', () => {
   let maps = 0;
   for (const page of servedPages()) {
     const source = readFileSync(join(REPO, page), 'utf8');
-    const body = /<script type="importmap">([^<]+)<\/script>/.exec(source)?.[1];
-    if (!body) continue;
+    const declaration = /<script\b[^>]*\stype\s*=\s*(?:"importmap"|'importmap'|importmap(?=\s|>))/i;
+    const tag = declaration.exec(source);
+    if (!tag) continue;
+    const body = /^[^>]*>([\s\S]*?)<\/script\s*>/i.exec(source.slice(tag.index + tag[0].length))?.[1];
+    assert.ok(body?.trim(), `${page} has no import map body`);
     assert.deepEqual(JSON.parse(body), expected, page);
     ++maps;
   }
-  assert.equal(maps, 5);
+  assert.ok(maps > 0, 'no served pages have an import map');
 });

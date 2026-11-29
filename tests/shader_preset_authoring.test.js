@@ -214,6 +214,34 @@ test('Show waits for authored dwell and loops the neighbour rail', () => {
   assert.equal(transport.view().showing, true);
 });
 
+test('scrubbing during a show dwell previews the next edge', () => {
+  const edges = [
+    {from: 'a', to: 'b', duration: 2},
+    {from: 'b', to: 'c', duration: 5},
+  ];
+  let current = 'a';
+  let evaluated;
+  const transport = createPresetTransport({
+    bank: () => ({edges, choreography: {generated_order: ['a', 'b', 'c'], dwell: {a: 1, b: 8}}}),
+    preset: () => current,
+    snap: () => true,
+    adopt: (id) => { current = id; },
+    start: () => true,
+    evaluate: (edge, frame, seek) => { evaluated = {edge, frame, seek}; return true; },
+    update() {},
+    requestFrame() {},
+    announce: assert.fail,
+  });
+  transport.show();
+  for (let frame = 0; frame < 3; frame++) transport.tick();
+  assert.equal(current, 'b');
+  assert.equal(transport.view().active, null);
+  assert.deepEqual(transport.view().selected, edges[1]);
+  transport.seek(4);
+  transport.tick();
+  assert.deepEqual(evaluated, {edge: edges[1], frame: 4, seek: true});
+});
+
 test('sparse preset banks retain missing edges across independent edits', async () => {
   const initial = await open();
   const second = initial.addPreset(first).presetId;

@@ -86,6 +86,8 @@ export function installSegmentControllerHarness() {
     driver.pixels = null;
     driver.paused = false;
     driver.invalidations = 0;
+    delete driver.presentation;
+    delete driver.resetPovNow;
     // A fresh attribute per test: the length invariant binds at first upload and
     // the suites composite at different grid sizes.
     driver.dotMesh.instanceColor = fakeColorAttribute(null);

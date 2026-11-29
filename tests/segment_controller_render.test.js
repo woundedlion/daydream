@@ -316,6 +316,7 @@ test('the boundary setter re-composites and invalidates a paused held generation
 });
 
 test('the boundary setter composites nothing when the pool owns no display', async () => {
+  assert.equal(driver.resetPovNow, undefined);
   driver.W = 4; driver.H = 2;
   driver.pixels = new Uint16Array(4 * 2 * 3).fill(77);
 

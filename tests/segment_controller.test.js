@@ -200,6 +200,8 @@ test('frames delivered out of order within a generation land in their own slots'
   const c = makeController();
   c.create(2);
   const done = c.renderParallel();
+  for (const worker of c.workers)
+    assert.equal(worker.posted.at(-1).interval, undefined);
   assert.equal(c.frameState.pending, 2);
 
   deliverFrame(c, 1, { x0: 2, x1: 4, y0: 0, y1: 2 });

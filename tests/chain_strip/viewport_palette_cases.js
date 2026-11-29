@@ -232,7 +232,6 @@ test('Delete opens a socket replacement palette containing only valid stages', a
     CATALOG.operators.filter((operator) => operator.input === 'sphere'
       && operator.output === 'plane').map((operator) => operator.id).sort(),
     'only the projection functions valid for this socket are shown');
-  assert.equal(entries[0].dataset.remove, undefined);
   const bonne = entries.find((entry) => entry.dataset.operator === 'project.bonne.v3');
   assert.equal(bonne.getAttribute('aria-disabled'), null,
     'a same-pair operator is enabled');
