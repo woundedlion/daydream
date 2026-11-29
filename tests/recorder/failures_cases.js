@@ -231,7 +231,6 @@ test('a streaming write failure after Stop reaches the save-error UI', async (t)
 
 test('superseded recorder guards ignore fallback and memory overflow', async (t) => {
   t.after(installRecorderEnv());
-  t.after(() => { FakeMediaRecorder.isTypeSupported = () => true; });
   const captured = installConsoleCapture('warn');
   t.after(captured.restore);
   FakeMediaRecorder.isTypeSupported = () => false;

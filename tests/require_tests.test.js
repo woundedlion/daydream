@@ -17,7 +17,6 @@ const writePkg = (glob = 'tests/*.test.js') => writeFileSync(
   JSON.stringify({ scripts: { test: `node --test "${glob}"` } }),
 );
 const buildRoot = () => {
-  rmSync(root, { recursive: true, force: true });
   mkdirSync(join(root, 'tests'), { recursive: true });
   writePkg();
   writeFileSync(join(root, 'tests/sample.test.js'), '');

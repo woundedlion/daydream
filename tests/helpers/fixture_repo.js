@@ -113,7 +113,11 @@ export const isolatedGitEnv = (base = process.env) => {
  */
 export const fixtureRepo = (prefix, build) => {
   const root = mkdtempSync(join(tmpdir(), prefix));
-  beforeEach(build);
+  beforeEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    mkdirSync(root, { recursive: true });
+    build();
+  });
   after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 };

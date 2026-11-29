@@ -32,7 +32,7 @@ function fixture({hydratedView = {}} = {}) {
   return {gui, driver, host, segments, writes, controls};
 }
 
-test('display replay applies queued caps and pole LOD after the engine arrives', () => {
+test('display replay and accepted cap edits update the engine, geometry and worker pool', () => {
   const {gui, driver, host, writes, controls} = fixture();
   const control = (property) => gui.controllers.find((item) => item.property === property);
   control('topCap').setValue(2);
@@ -45,18 +45,31 @@ test('display replay applies queued caps and pole LOD after the engine arrives',
     getDisplaySouthPhi: () => (1 - caps[1] / 100) * Math.PI,
     setPoleLod: (value) => writes.push(['engine-pole', value]),
   };
+  const acceptCaps = host.engine.setDisplayCaps;
+  const queuedCapsWrites = writes.filter(([operation, top, bottom]) =>
+    operation === 'caps' && top === 2 && bottom === 3).length;
 
   assert.equal(controls.replay(), true);
 
+  assert.equal(writes.filter(([operation, top, bottom]) =>
+    operation === 'caps' && top === 2 && bottom === 3).length, queuedCapsWrites + 1);
   assert.deepEqual(caps, [2, 3]);
   assert.equal(driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
   assert.equal(driver.DISPLAY_SOUTH_PHI, 0.97 * Math.PI);
   assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
   host.engine.setDisplayCaps = () => false;
+  const capsWritesBeforeRejection = writes.filter(([operation]) => operation === 'caps').length;
   assert.throws(() => control('topCap').setValue(4), /Engine rejected display cap settings/);
+  assert.equal(writes.filter(([operation]) => operation === 'caps').length, capsWritesBeforeRejection);
   assert.equal(control('topCap').getValue(), 2);
   assert.equal(driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
   assert.equal(controls.replay(), false);
+
+  host.engine.setDisplayCaps = acceptCaps;
+  const writesBeforeLiveEdit = writes.length;
+  control('topCap').setValue(5);
+  assert.deepEqual(writes.slice(writesBeforeLiveEdit).filter(([operation]) => operation === 'caps'),
+    [['caps', 5, 3]]);
 });
 
 test('pole LOD applies on the next effect frame without advancing a paused simulation', () => {

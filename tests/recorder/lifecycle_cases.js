@@ -190,7 +190,6 @@ test('start refuses and stays idle when recording is unsupported', (t) => {
 
 test('an unsupported explicit format reports the browser-selected container', async (t) => {
   t.after(installRecorderEnv());
-  t.after(() => { FakeMediaRecorder.isTypeSupported = () => true; });
   const captured = installConsoleCapture('warn');
   t.after(captured.restore);
   FakeMediaRecorder.isTypeSupported = () => false;

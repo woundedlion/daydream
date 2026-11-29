@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, matchesGlob, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expectFailure, fixtureRepo, isolatedGitEnv } from './helpers/fixture_repo.js';
@@ -17,7 +17,6 @@ delete env.NODE_TEST_CONTEXT;
 const trackFixture = () => execFileSync('git', ['add', '-A'], { cwd: root, env });
 
 const buildRoot = () => {
-  rmSync(root, { recursive: true, force: true });
   mkdirSync(join(root, 'tests'), { recursive: true });
   writeFileSync(join(root, 'package.json'), '{"type":"module"}\n');
   writeFileSync(join(root, EXEMPT), '{}\n');

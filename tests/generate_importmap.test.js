@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +41,6 @@ const sri = (body) => `sha384-${createHash('sha384').update(body).digest('base64
 
 /** Recreates the fixture's package, import map and source tree. */
 const buildRoot = () => {
-  rmSync(root, { recursive: true, force: true });
   mkdirSync(join(root, 'node_modules'), { recursive: true });
   writeFileSync(join(root, 'package.json'), PKG);
   writeFileSync(join(root, 'vendor-importmap.js'), IMPORTMAP);
@@ -233,9 +232,9 @@ test('--root requires a path', () => {
 });
 
 test('--vendor-root requires a path', () => {
-  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--vendor-root'], {env}),
+  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--root', root, '--vendor-root'], {env}),
     /--vendor-root requires a path/);
-  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--vendor-root', '--local'], {env}),
+  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--root', root, '--vendor-root', '--local'], {env}),
     /--vendor-root requires a path/);
 });
 
