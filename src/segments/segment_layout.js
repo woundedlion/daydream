@@ -3,8 +3,8 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Pure segment-layout math, testable in Node without the WASM module or a
- * Worker global.
+ * Segment layout backed by the compiled segment_geometry WASM module.
+ * Runs in Node without the engine WASM module or a Worker global.
  */
 
 /**
