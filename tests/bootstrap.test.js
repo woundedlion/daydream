@@ -205,8 +205,7 @@ test('bootstrap widens the resource-timing buffer before the module graph loads'
   assert.equal(loaded, true);
   assert.equal(order.length, 2);
   assert.ok(order[0] > 250,
-    'the 250-entry default drops the earliest modules — the ones a Reload is '
-    + 'most likely to be clearing');
+    'a full 250-entry buffer drops later entries, which can leave application modules unlisted');
   assert.equal(order[1], 'load', 'a module loaded before the widening is unlisted');
 });
 
