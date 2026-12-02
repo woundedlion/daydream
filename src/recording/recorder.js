@@ -339,7 +339,8 @@ export class VideoRecorder {
 
     // An explicitly-chosen container with no supported codec falls back to the
     // browser default.
-    if (!mimeType && this.format !== 'auto') {
+    const notifyFallback = !mimeType && this.format !== 'auto';
+    if (notifyFallback) {
       console.warn(`VideoRecorder: requested format "${this.format}" is unsupported; using the browser default.`);
     }
 
@@ -354,8 +355,6 @@ export class VideoRecorder {
       this.abandonStart(stream, 'MediaRecorder construction failed.', err);
       return null;
     }
-    const notifyFallback = !mimeType && this.format !== 'auto';
-
     return {recorder, notifyFallback};
   }
 

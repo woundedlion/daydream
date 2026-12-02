@@ -703,23 +703,19 @@ export class Daydream {
     this.resizeObserver?.disconnect();
     this.clock?.dispose();
 
-    if (this.onContextLost) {
-      this.canvas.removeEventListener(
-        "webglcontextlost", this.onContextLost, false);
-      this.canvas.removeEventListener(
-        "webglcontextrestored", /** @type {EventListener} */ (this.onContextRestored), false);
-    }
+    this.canvas.removeEventListener(
+      "webglcontextlost", this.onContextLost, false);
+    this.canvas.removeEventListener(
+      "webglcontextrestored", /** @type {EventListener} */ (this.onContextRestored), false);
     this.contextLostOverlay?.remove();
 
     this.viewReset?.dispose();
 
-    if (this.onCanvasKeyDown) {
-      this.canvas.removeEventListener("keydown", this.onCanvasKeyDown);
-      this.canvas.removeEventListener("focus", /** @type {EventListener} */ (this.onCanvasFocus));
-      this.canvas.removeEventListener("blur", /** @type {EventListener} */ (this.onCanvasBlur));
-      // The canvas outlives the driver.
-      this.canvas.classList.remove("keyboard-focus");
-    }
+    this.canvas.removeEventListener("keydown", this.onCanvasKeyDown);
+    this.canvas.removeEventListener("focus", /** @type {EventListener} */ (this.onCanvasFocus));
+    this.canvas.removeEventListener("blur", /** @type {EventListener} */ (this.onCanvasBlur));
+    // The canvas outlives the driver.
+    this.canvas.classList.remove("keyboard-focus");
 
     this.releaseDotMesh();
     this.pixels = null;

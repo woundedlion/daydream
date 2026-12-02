@@ -368,9 +368,9 @@ const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
 
   uiUpdaters[id] = updateUI;
 
-  /** @param {number} value @param {number} [threshold] */
-  const clampSnap = (value, threshold = undefined) =>
-    snapCoefficientComponent(Math.max(-maxExtent, Math.min(maxExtent, value)), threshold);
+  /** @param {number} value */
+  const clampSnap = (value) =>
+    snapCoefficientComponent(Math.max(-maxExtent, Math.min(maxExtent, value)));
   /** @param {number} re @param {number} im */
   const commit = (re, im) => {
     if (activePreset) stopAnimation();
