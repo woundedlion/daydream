@@ -4,6 +4,17 @@
  */
 
 /**
+ * Formats query params for the current path and fragment.
+ * @param {URLSearchParams} params
+ * @param {Location} location
+ * @returns {string} Relative URL.
+ */
+export function urlWithParams(params, {pathname, hash}) {
+  const query = params.toString();
+  return pathname + (query ? `?${query}` : '') + hash;
+}
+
+/**
  * Replace the current history entry with a URL, reporting a refused write
  * instead of propagating it.
  * @details Browsers rate-limit replaceState (WebKit: ~100 per 30 s) and throw

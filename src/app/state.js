@@ -4,7 +4,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import { replaceUrl } from '../shared/url.js';
+import { replaceUrl, urlWithParams } from '../shared/url.js';
 
 /** @typedef {(key: string, value: *, old: *) => void} StateListener */
 
@@ -102,9 +102,7 @@ export const URL_FLUSH_MAX_RETRIES = 20;
  * @returns {boolean} Whether the URL was written; false when the browser refused it.
  */
 export function writeUrl(params, win = window) {
-  const qs = params.toString();
-  const base = qs ? `${win.location.pathname}?${qs}` : win.location.pathname;
-  return replaceUrl(base + win.location.hash, win);
+  return replaceUrl(urlWithParams(params, win.location), win);
 }
 
 /**

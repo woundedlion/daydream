@@ -162,6 +162,37 @@ test('an effect switch preserves view deep-link parameters', async (t) => {
   assert.equal(query.has('fx.stale'), false);
 });
 
+test('an effect rollback preserves buffered view and resolution updates', async (t) => {
+  const module = fakeWasmModule();
+  const app = await bootedApp({loadModule: async () => module});
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const {win} = app;
+  win.location.hash = '#preview';
+  win.history.replaceState = (_state, _title, url) => {
+    app.urlWrites.push(url);
+    win.location.search = new URL(url, win.location.href).search;
+  };
+
+  resolutionControl(app).setValue('Holosphere (96x20)');
+  getActiveURLSync().setParam('view.labelAxes', true);
+  assert.equal(app.urlWrites.length, 0);
+
+  const refused = canonicalEffectId('Raymarch');
+  module.engine.setEffect = (id) => id === refused
+    ? EffectSetResult.UNKNOWN_EFFECT : EffectSetResult.INSTALLED;
+  const option = app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
+    .find((entry) => entry.dataset.effect === refused);
+  assert.ok(option);
+  captureConsole(() => option.onclick());
+  assert.match(noticeText(app), /Effect change was rejected/);
+
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  const url = new URL(app.urlWrites.at(-1), win.location.href);
+  assert.equal(url.searchParams.get('view.labelAxes'), 'true');
+  assert.equal(url.searchParams.get('resolution'), 'Holosphere (96x20)');
+  assert.equal(url.hash, '#preview');
+});
+
 for (const change of ['effect', 'resolution']) {
   test(`a ${change} switch keeps the column-layout URL consistent with the display`, async (t) => {
     t.mock.timers.enable({apis: ['setTimeout']});
