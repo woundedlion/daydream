@@ -99,6 +99,7 @@ function groupLocked(group) {
 export function mountProceduralSliders({ defaults, scheduleUpdate }) {
   /** @type {ProceduralParams} */
   const parameters = { ...defaults };
+  const doc = document;
   const handles = /** @type {Record<ProceduralParam, ReturnType<typeof createSlider>>} */ ({});
   /** @type {Record<string, number>} */
   let lockedDragStartValues = {};
@@ -106,6 +107,15 @@ export function mountProceduralSliders({ defaults, scheduleUpdate }) {
   let lockedDragOwner = null;
   /** @type {Array<() => void>} */
   const removers = [];
+  const releaseLockedDrag = () => {
+    lockedDragStartValues = {};
+    lockedDragOwner = null;
+  };
+  const pointerReleaseEvents = ['pointerup', 'pointercancel'];
+  for (const type of pointerReleaseEvents) {
+    doc.addEventListener(type, releaseLockedDrag, true);
+    removers.push(() => doc.removeEventListener(type, releaseLockedDrag, true));
+  }
 
   /**
    * The committed raw slider values of one coefficient group.
@@ -186,21 +196,16 @@ export function mountProceduralSliders({ defaults, scheduleUpdate }) {
         lockedDragStartValues[member.param] = parseFloat(handles[member.param].slider.value);
       }
     };
-    const releaseLockedDrag = () => {
-      if (lockedDragOwner !== definition.param) return;
-      lockedDragStartValues = {};
-      lockedDragOwner = null;
+    const releaseOwnedDrag = () => {
+      if (lockedDragOwner === definition.param) releaseLockedDrag();
     };
     /** @type {Array<[string, () => void, AddEventListenerOptions|undefined]>} */
     const listeners = [
-      ['mousedown', seedLockedDrag, undefined],
-      ['touchstart', seedLockedDrag, { passive: true }],
+      ['pointerdown', seedLockedDrag, undefined],
       ['keydown', seedLockedDrag, undefined],
       ['wheel', seedLockedDrag, { passive: true }],
-      ['mouseup', releaseLockedDrag, undefined],
-      ['touchend', releaseLockedDrag, undefined],
-      ['keyup', releaseLockedDrag, undefined],
-      ['blur', releaseLockedDrag, undefined],
+      ['keyup', releaseOwnedDrag, undefined],
+      ['blur', releaseOwnedDrag, undefined],
     ];
     for (const [type, listener, options] of listeners) {
       slider.addEventListener(type, listener, options);
@@ -213,12 +218,14 @@ export function mountProceduralSliders({ defaults, scheduleUpdate }) {
   return {
     values: () => parameters,
     setAll(params) {
+      releaseLockedDrag();
       for (const definition of PROCEDURAL_SLIDER_DEFINITIONS) {
         parameters[definition.param] = params[definition.param];
         handles[definition.param].setValue(params[definition.param]);
       }
     },
     dispose() {
+      releaseLockedDrag();
       for (const remove of removers.splice(0)) remove();
     },
   };

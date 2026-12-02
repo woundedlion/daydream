@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeElement, installDocument, restoreDocumentAfterEach } from './helpers/fake_dom.js';
+import { documentEvents, fakeElement, installDocument, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 import {
   PROCEDURAL_SLIDER_DEFINITIONS, mountProceduralSliders,
 } from '../src/workbench/palettes/procedural_sliders.js';
@@ -19,14 +19,15 @@ const DEFAULTS = Object.freeze({
  * checkboxes, and mounts the sliders into it.
  * @param {Object<string, boolean>} [locked] - Which groups are locked.
  * @returns {{sliders: ReturnType<typeof mountProceduralSliders>, input: (id: string) => any,
- *   locks: Map<string, {checked: boolean}>, updates: () => number}} The mounted sliders.
+ *   locks: Map<string, {checked: boolean}>, doc: ReturnType<typeof documentEvents>, updates: () => number}} The mounted sliders.
  */
 function mount(locked = {}) {
   const containers = new Map(PROCEDURAL_SLIDER_DEFINITIONS.map(
     (definition) => [definition.container, fakeElement()]));
   const locks = new Map(['A', 'B', 'C', 'D'].map(
     (group) => [`lock_${group}`, { checked: Boolean(locked[group]) }]));
-  installDocument({
+  const doc = installDocument({
+    ...documentEvents(),
     createElement: (tag) => fakeElement(tag),
     getElementById: (id) => {
       if (containers.has(id)) return containers.get(id);
@@ -41,7 +42,7 @@ function mount(locked = {}) {
   let updates = 0;
   const sliders = mountProceduralSliders({ defaults: DEFAULTS, scheduleUpdate: () => { updates++; } });
   const input = (param) => globalThis.document.getElementById(`${param}_slider`);
-  return { sliders, input, locks, updates: () => updates };
+  return { sliders, input, locks, doc, updates: () => updates };
 }
 
 /**
@@ -101,8 +102,8 @@ test('a previous slider blur preserves the new locked drag', () => {
   // Off the slider grid, so a drag seeded from the thumbs differs from one
   // started from the committed coefficients.
   sliders.setAll({ ...DEFAULTS, A_R: 0.3334 });
-  input('A_R').dispatch('mousedown');
-  input('A_G').dispatch('mousedown');
+  input('A_R').dispatch('pointerdown');
+  input('A_G').dispatch('pointerdown');
   input('A_R').dispatch('blur');
   move(input('A_G'), 600);
   const values = sliders.values();
@@ -154,7 +155,7 @@ test('locked edits use the mounted sliders even after their ids change', () => {
   const [red, green, blue] = ['A_R', 'A_G', 'A_B'].map(input);
   sliders.setAll({ ...DEFAULTS, A_R: 0.3334 });
   for (const slider of [red, green, blue]) slider.id += '_renamed';
-  green.dispatch('mousedown');
+  green.dispatch('pointerdown');
   move(green, 600);
   assert.equal(sliders.values().A_R, 0.433);
   assert.equal(sliders.values().A_G, 0.6);
@@ -166,14 +167,14 @@ test('locked edits use the mounted sliders even after their ids change', () => {
 test('a slider whose group lock is missing moves alone', () => {
   const { sliders, input, locks } = mount();
   locks.delete('lock_B');
-  input('B_R').dispatch('mousedown');
+  input('B_R').dispatch('pointerdown');
   move(input('B_R'), 900);
   assert.equal(sliders.values().B_R, 0.9);
   assert.equal(sliders.values().B_G, 0.5);
 });
 
 test('seed events start a locked drag, release events end it, and dispose removes both', () => {
-  const { sliders, input } = mount({ A: true, C: true });
+  const { sliders, input, doc } = mount({ A: true, C: true });
   const values = sliders.values();
   const near = (actual, expected, message) =>
     assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`);
@@ -195,7 +196,10 @@ test('seed events start a locked drag, release events end it, and dispose remove
     const thumb = Number(red.value);
     const committed = values[`${group}_R`];
     if (seed) green.dispatch(seed);
-    if (release) green.dispatch(release);
+    if (release) {
+      const target = release.startsWith('pointer') ? doc : green;
+      target.dispatch(release);
+    }
     move(green, Number(green.value) + 100);
     return {
       red: values[`${group}_R`],
@@ -205,33 +209,40 @@ test('seed events start a locked drag, release events end it, and dispose remove
       blueMoved: DEFAULTS[`${group}_B`] + 100 / scale,
     };
   };
-  const SEEDS = ['mousedown', 'touchstart', 'keydown', 'wheel'];
-  const RELEASES = ['mouseup', 'touchend', 'keyup', 'blur'];
+  const SEEDS = ['pointerdown', 'keydown', 'wheel'];
+  const RELEASES = ['pointerup', 'pointercancel', 'keyup', 'blur'];
 
   for (const seed of SEEDS) {
     const result = drag('A', seed);
     assert.ok(Math.abs(result.seeded - result.unseeded) > 1e-6, 'the two starts differ');
     near(result.red, result.seeded, `${seed} seeds the drag from the thumbs`);
-    for (const release of RELEASES) input('A_G').dispatch(release);
   }
   for (const release of RELEASES) {
-    const result = drag('A', 'mousedown', release);
+    const result = drag('A', 'pointerdown', release);
     near(result.red, result.unseeded, `${release} releases the drag`);
   }
 
-  drag('A', 'mousedown');
+  drag('A', 'pointerdown');
   sliders.dispose();
   for (const definition of PROCEDURAL_SLIDER_DEFINITIONS)
     assert.deepEqual(input(definition.param).listeners.map((l) => l.type), ['input'],
       definition.param);
   sliders.dispose();
-  for (const release of RELEASES) {
-    const result = drag('A', null, release);
-    near(result.red, result.seeded, `${release} no longer releases the drag`);
-  }
+  assert.equal(doc.listenerCount('pointerup'), 0);
+  assert.equal(doc.listenerCount('pointercancel'), 0);
   for (const seed of SEEDS) {
     const result = drag('C', seed);
     near(result.red, result.unseeded, `${seed} no longer seeds a drag`);
     near(result.blue, result.blueMoved, 'the slider still edits its group');
   }
+});
+
+test('replacing the palette clears a held locked slider seed', () => {
+  const { sliders, input } = mount({ A: true });
+  const red = input('A_R');
+  red.dispatch('pointerdown');
+  sliders.setAll({ ...DEFAULTS, A_R: 0.2, A_G: 0.4, A_B: 0.5 });
+  move(red, 400);
+  assert.deepEqual([sliders.values().A_R, sliders.values().A_G, sliders.values().A_B],
+    [0.4, 0.6, 0.7]);
 });
