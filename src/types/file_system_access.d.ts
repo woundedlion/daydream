@@ -12,4 +12,4 @@ interface SaveFilePickerOptions {
 }
 
 declare function showSaveFilePicker(
-  options?: SaveFilePickerOptions): Promise<FileSystemFileHandle>;
+  options?: SaveFilePickerOptions): Promise<FileSystemFileHandle & {remove?: () => Promise<void>}>;

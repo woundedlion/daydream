@@ -42,6 +42,57 @@ test('the buffered save path downloads one blob through an anchor click', (t) =>
   assert.deepEqual(save.revoked, [save.created[0].url], 'then it is revoked');
 });
 
+test('aborting with a pending picker removes an empty selected file', async (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('error');
+  t.after(captured.restore);
+  let accept;
+  globalThis.showSaveFilePicker = () => new Promise((resolve) => { accept = resolve; });
+  const rec = new VideoRecorder(recordableCanvas());
+  const errors = [];
+  rec.onError = (error) => errors.push(error.message);
+  rec.start('aborted');
+  const encoder = rec.mediaRecorder;
+  rec.abort('WebGL context lost');
+
+  let removed = false;
+  accept({
+    getFile: async () => new Blob(),
+    remove: async () => { removed = true; },
+    createWritable: () => assert.fail('aborted session opened a writable'),
+  });
+  await drainSink();
+  assert.equal(removed, true);
+  assert.equal(encoder.state, 'inactive');
+  assert.equal(rec.mediaRecorder, null);
+  assert.deepEqual(errors, [
+    'WebGL context lost', 'the recording was cancelled, so nothing was saved.',
+  ]);
+});
+
+test('a late picker result cannot remove a file during a newer recording', async (t) => {
+  t.after(installRecorderEnv());
+  let accept;
+  globalThis.showSaveFilePicker = () => new Promise((resolve) => { accept = resolve; });
+  const rec = new VideoRecorder(recordableCanvas());
+  let removals = 0;
+  const handle = {
+    getFile: async () => new Blob(),
+    remove: async () => { removals++; },
+  };
+  rec.start('old');
+  rec.stop();
+  const resolveOld = accept;
+  rec.start('new');
+  accept(handle);
+  await drainSink();
+  resolveOld(handle);
+  await drainSink();
+  assert.equal(removals, 0);
+  assert.equal(rec.isRecording, true);
+  rec.stop();
+});
+
 for (const mode of ['buffered', 'picker-fallback']) {
   test(`a throwing ${mode} download reports once and releases its capture session`, async (t) => {
     const save = installRecorderSaveEnv();

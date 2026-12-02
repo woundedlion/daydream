@@ -712,7 +712,25 @@ export class VideoRecorder {
       ...(session.recorder.mimeType ? { types: [{ description: 'Video',
         accept: { [containerType(recorder)]: [`.${session.ext}`] } }] } : {}),
     })
-      .then((h) => { session.handle = h; })
+      .then(async (handle) => {
+        if (this.mediaRecorder === recorder) {
+          session.handle = handle;
+          return;
+        }
+        // The picker can leave an empty file before returning its handle.
+        if (this.mediaRecorder) return;
+        let detail = 'the recording was cancelled, so nothing was saved.';
+        try {
+          if (handle.remove && (await handle.getFile()).size === 0 && !this.mediaRecorder) {
+            await handle.remove();
+          } else if (!handle.remove) {
+            detail += ' The selected file may be empty.';
+          }
+        } catch {
+          detail += ' The selected file may be empty.';
+        }
+        if (!this.mediaRecorder) notifyHost(() => this.reportFailure(detail));
+      })
       .catch((err) => {
         if (err?.name === 'AbortError') {
           // Stop and notify the host only if this recorder still owns the cancelled session.
@@ -786,8 +804,7 @@ export class VideoRecorder {
     return session.chain
       .then(async () => {
         // No writable opened — the picker was unavailable (chunks buffered)
-        // or the session streamed no data (the chosen file was never
-        // truncated). Download the buffer if there is one.
+        // or the session streamed no data. Download the buffer if there is one.
         if (!session.writable) {
           this.finishBuffered(session.recorder, session.effectName, session.chunks);
           return;
