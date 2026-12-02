@@ -66,7 +66,7 @@ import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js
  * @property {() => ReturnType<ReturnType<typeof import('./solids_base_picker.js').createSolidsBasePicker>['createThumbnailScene']>} createThumbnailScene
  * @property {(signal: AbortSignal) => Promise<void>} generateThumbnails
  * @property {(button: HTMLButtonElement, key: string) => void} configureBaseSolidThumbnail
- * @property {(key: string, button: HTMLElement) => void} selectBaseSolid
+ * @property {(key: string) => void} selectBaseSolid
  * @property {() => void} highlightBaseSolid
  * @property {() => void} renderBaseSolid
  */

@@ -162,18 +162,17 @@ export function createSolidsBasePicker(page, actions, dependencies = {}) {
       btn.addEventListener('keydown', actions.handleBaseSolidKeyDown);
     }
     btn.dataset.solid = key;
-    btn.addEventListener('click', () => actions.selectBaseSolid(key, btn));
+    btn.addEventListener('click', () => actions.selectBaseSolid(key));
   }
 
   /**
    * Applies a footer thumbnail click.
    * @param {string} key - Registry name of the clicked solid.
-   * @param {HTMLElement} btn - The clicked thumbnail.
    * @returns {void}
    * @details A simple solid becomes the base under the current op stack. A star
    * pattern replaces both with its authored seed and chain.
    */
-  function selectBaseSolid(key, btn) {
+  function selectBaseSolid(key) {
     actions.queueCommit(async () => {
       let base = key;
       let ops = page.doc.ops;
@@ -196,9 +195,6 @@ export function createSolidsBasePicker(page, actions, dependencies = {}) {
             ? `rejected: the op stack fails on this solid — ${check.message}`
             : `rejected: ${check.message}`);
           actions.highlightBaseSolid();
-          if (env.document.activeElement === btn) {
-            /** @type {HTMLElement|null} */ (env.document.querySelector('.thumb-btn[aria-checked="true"]'))?.focus();
-          }
           return;
         }
       }

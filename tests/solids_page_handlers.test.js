@@ -611,13 +611,13 @@ test('loading a star pattern over several ops requires confirmation', async () =
     chainIsValid: async () => ({ ok: true }), setOps: (next) => { state.ops = next; },
     showGateMsg() {}, renderOps() {}, update() {}, renderBaseSolid() {}, highlightBaseSolid() {},
   }).selectBaseSolid;
-  select('cube_hankin', {});
+  select('cube_hankin');
   await queued();
   assert.equal(prompts.length, 1);
   assert.equal(state.ops, ops);
   assert.equal(state.base, 'cube');
   confirmed = true;
-  select('cube_hankin', {});
+  select('cube_hankin');
   await queued();
   assert.deepEqual(state.ops, []);
   assert.equal(state.base, 'icosahedron');
@@ -1035,7 +1035,6 @@ function baseSelectContext(overrides = {}) {
     renderOps: () => calls.push(['renderOps']),
     update: () => calls.push(['update']),
     renderBaseSolid() {}, highlightBaseSolid() {},
-    document: { activeElement: null, querySelector: () => null },
     ...overrides,
   };
   return { context, calls, run: async () => { for (const task of queued.splice(0)) await task(); } };
@@ -1047,14 +1046,14 @@ test('a simple base keeps the op stack and clears an earlier rejection', async (
   context.highlightBaseSolid = () => { highlights++; };
   const select = bases(context).selectBaseSolid;
   context.chainIsValid = async () => ({ ok: false, message: 'overflow' });
-  select('tetrahedron', {});
+  select('tetrahedron');
   await run();
   assert.equal(context.state.base, 'cube');
   assert.equal(highlights, 1);
   assert.match(calls.at(-1)[1], /^rejected: the op stack fails on this solid/);
 
   context.chainIsValid = async () => ({ ok: true });
-  select('octahedron', {});
+  select('octahedron');
   await run();
   assert.equal(context.state.base, 'octahedron');
   assert.deepEqual(context.state.ops, [{ op: 'dual', params: {} }]);
@@ -1066,7 +1065,7 @@ test('a star pattern replaces the base and op stack with its authored chain', as
   const { context, calls, run } = baseSelectContext();
   const validated = [];
   context.chainIsValid = async (base, ops) => { validated.push([base, ops]); return { ok: true }; };
-  bases(context).selectBaseSolid('star', {});
+  bases(context).selectBaseSolid('star');
   await run();
   assert.equal(context.state.base, 'dodecahedron');
   assert.deepEqual(context.state.ops, [{ op: 'hankin', params: { angle: 57 } }]);
@@ -1076,7 +1075,7 @@ test('a star pattern replaces the base and op stack with its authored chain', as
 
 test('a star pattern without a recipe leaves the chain alone', async () => {
   const { context, calls, run } = baseSelectContext({ meshOpsWasm: { getRecipe: () => null } });
-  bases(context).selectBaseSolid('star', {});
+  bases(context).selectBaseSolid('star');
   await run();
   assert.equal(context.state.base, 'cube');
   assert.match(calls.at(-1)[1], /no authored chain/);
@@ -1105,6 +1104,41 @@ test('base-solid arrows focus and select the next radio', () => {
   assert.equal(prevented, 2);
 });
 
+
+test('base-solid arrows can continue from a refused radio', async () => {
+  const radios = Array.from({length: 3}, () => fakeElement('button'));
+  const document = {
+    activeElement: radios[0],
+    querySelectorAll: () => radios,
+    querySelector: () => radios.find(radio => radio.getAttribute('aria-checked') === 'true'),
+  };
+  const {context, run} = baseSelectContext({
+    document,
+    chainIsValid: async (base) => ({ok: base !== 'tetrahedron', message: 'overflow'}),
+  });
+  delete context.highlightBaseSolid;
+  const picker = bases(context);
+  ['cube', 'tetrahedron', 'octahedron'].forEach((base, index) => {
+    const radio = radios[index];
+    radio.focus = () => { document.activeElement = radio; };
+    radio.click = () => radio.dispatch('click');
+    picker.configureBaseSolidThumbnail(radio, base);
+  });
+  const next = async () => {
+    document.activeElement.dispatch('keydown', {key: 'ArrowRight'});
+    await run();
+  };
+
+  await next();
+  assert.equal(context.state.base, 'cube');
+  assert.equal(document.activeElement.dataset.solid, 'tetrahedron');
+  assert.deepEqual(radios.map(radio => radio.tabIndex), [0, -1, -1]);
+
+  await next();
+  assert.equal(context.state.base, 'octahedron');
+  assert.equal(document.activeElement.dataset.solid, 'octahedron');
+  assert.deepEqual(radios.map(radio => radio.tabIndex), [-1, -1, 0]);
+});
 
 function saveSolidRig() {
   const list = fakeElement('div');
