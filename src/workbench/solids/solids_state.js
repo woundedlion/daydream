@@ -11,7 +11,7 @@ import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js
  * @typedef {object} SolidsActions
  * @property {(next: SolidsOp[]) => void} setOps
  * @property {(fn: () => unknown) => Promise<void>} queueCommit
- * @property {ReturnType<typeof createChainValidator>['chainIsValid']} chainIsValid
+ * @property {ReturnType<typeof createChainValidator>['checkChain']} checkChain
  * @property {ReturnType<typeof import('../../shared/page_lifecycle.js').createFrameScheduler>} scheduleUpdate
  * @property {() => Promise<boolean>} initializeSolidEngine
  * @property {() => void} updateArenaMetrics
@@ -141,7 +141,7 @@ export function setOps(page, next) {
 /**
  * @param {SolidsPage} page
  * @param {SolidsActions['showGateMsg']} showGateMsg
- * @returns {Pick<SolidsActions, 'chainIsValid'|'queueCommit'>}
+ * @returns {Pick<SolidsActions, 'checkChain'|'queueCommit'>}
  */
 export function initializeSolidsState(page, showGateMsg) {
   page.doc.savedStorage = loadSavedSolids(page.doc.savedStore.storage);
@@ -159,7 +159,7 @@ export function initializeSolidsState(page, showGateMsg) {
     showGateMsg(`Operation failed: ${error instanceof Error ? error.message : error}`);
   });
   return {
-    chainIsValid: page.engine.validator.chainIsValid,
+    checkChain: page.engine.validator.checkChain,
     queueCommit: fn => commit(() => page.engine.wasmModule ? fn() : undefined),
   };
 }

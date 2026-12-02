@@ -123,8 +123,6 @@ test('a seeded hankin angle agrees across the control, the funcName and the reci
   assert.equal(calls[0].args[0], Math.fround(Number(literal[1]) * D2R_F32));
 });
 
-
-
 /** Verifies opTopologyKey names the parameter only where the engine lowers on it. */
 test('opTopologyKey separates only the params that pick a lowering', () => {
   const key = (op, edge) => {

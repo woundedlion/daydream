@@ -30,7 +30,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
     const opName = page.doc.ops[from].op;
     actions.queueCommit(async () => {
       if (revision !== page.doc.opsRevision) return;
-      const check = await actions.chainIsValid(page.doc.base, env.movedOps(page.doc.ops, from, to));
+      const check = await actions.checkChain(page.doc.base, env.movedOps(page.doc.ops, from, to));
       if (!check.ok) {
         actions.showGateMsg(`rejected: ${check.message}`);
         return;
@@ -116,7 +116,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
         if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
         const candidate = env.structuredClone(page.doc.ops);
         candidate[index].params[key] = val;
-        const check = await actions.chainIsValid(page.doc.base, candidate);
+        const check = await actions.checkChain(page.doc.base, candidate);
         if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
         if (check.ok) {
           page.doc.ops[index].params[key] = val;
@@ -145,7 +145,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
     actions.queueCommit(async () => {
       if (revision !== page.doc.opsRevision) return;
       const candidate = page.doc.ops.filter((op, i) => i !== index);
-      const check = await actions.chainIsValid(page.doc.base, candidate);
+      const check = await actions.checkChain(page.doc.base, candidate);
       if (!check.ok) {
         actions.showGateMsg(`rejected: ${check.message}`);
         return;
@@ -183,7 +183,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
         return;
       }
       const newOp = { op: opName, params: env.seedOpParams(opName, page.mesh.currentMeshIsCurrent ? page.mesh.currentMesh : null) };
-      const check = await actions.chainIsValid(page.doc.base, [...page.doc.ops, newOp]);
+      const check = await actions.checkChain(page.doc.base, [...page.doc.ops, newOp]);
       if (!check.ok) {
         actions.showGateMsg(`rejected: ${check.message}`);
         return;

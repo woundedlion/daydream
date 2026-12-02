@@ -28,7 +28,7 @@ test('validator reports a thrown string and frees its standing mesh', async () =
   const { Mod, state } = fakeModule({ onOp(token) {
     if (token === 'kis') throw 'op refused';
   } });
-  const verdict = await createChainValidator(async () => Mod).chainIsValid('cube', ['kis']);
+  const verdict = await createChainValidator(async () => Mod).checkChain('cube', ['kis']);
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /kis/);
   assert.match(verdict.message, /op refused/);
@@ -143,14 +143,14 @@ test('solids validator resolves the module factory after async initialization', 
 
 
 /** Verifies page gates test the verdict's ok field. */
-test('the solids page gates on each chainIsValid verdict field', () => {
-  const calls = [...SOLIDS_GATES.matchAll(/\bchainIsValid\(/g)].length;
-  assert.ok(calls >= 7, `expected the page's gates to call chainIsValid, found ${calls}`);
-  assert.equal([...SOLIDS_GATES.matchAll(/const \w+ = await actions\.chainIsValid\(/g)].length, calls,
+test('the solids page gates on each checkChain verdict field', () => {
+  const calls = [...SOLIDS_GATES.matchAll(/\bcheckChain\(/g)].length;
+  assert.ok(calls >= 7, `expected the page's gates to call checkChain, found ${calls}`);
+  assert.equal([...SOLIDS_GATES.matchAll(/const \w+ = await actions\.checkChain\(/g)].length, calls,
     'every call must bind its verdict; an unbound one is truthy and gates nothing');
-  assert.doesNotMatch(SOLIDS_GATES, /!\s*\(?await actions\.chainIsValid\(/,
+  assert.doesNotMatch(SOLIDS_GATES, /!\s*\(?await actions\.checkChain\(/,
     'a negated call tests the verdict object, not its ok field');
-  const bindings = [...SOLIDS_GATES.matchAll(/const (\w+) = await actions\.chainIsValid\(/g)];
+  const bindings = [...SOLIDS_GATES.matchAll(/const (\w+) = await actions\.checkChain\(/g)];
   for (const [index, binding] of bindings.entries()) {
     const verdict = binding[1];
     const scope = SOLIDS_GATES.slice(binding.index, bindings[index + 1]?.index);
@@ -167,7 +167,7 @@ test('the solids page gates on each chainIsValid verdict field', () => {
 test('createChainValidator accepts a chain that replays cleanly', async () => {
   const { Mod, state } = fakeModule();
   const validator = createChainValidator(async () => Mod);
-  assert.equal((await validator.chainIsValid('cube', ['dual', { op: 'truncate', params: { t: 0.3 } }])).ok, true);
+  assert.equal((await validator.checkChain('cube', ['dual', { op: 'truncate', params: { t: 0.3 } }])).ok, true);
   assert.equal(state.live, 0);
   assert.equal(state.cleared, 1);
 });
@@ -179,7 +179,7 @@ test('createChainValidator rejects a chain that throws, freeing its mesh', async
     if (op === 'kis') throw new Error('op refused');
   } });
   const validator = createChainValidator(async () => Mod);
-  const verdict = await validator.chainIsValid('cube', ['kis']);
+  const verdict = await validator.checkChain('cube', ['kis']);
   assert.equal(verdict.ok, false);
   for (const named of [/kis/, /op refused/]) {
     assert.match(verdict.message, named,
@@ -194,7 +194,7 @@ test('createChainValidator rejects a chain that throws, freeing its mesh', async
 test('createChainValidator rejects a chain whose base solid comes back null', async () => {
   const { Mod, state } = fakeModule({ rejects: new Set(['base:cube']) });
   const validator = createChainValidator(async () => Mod);
-  assert.equal((await validator.chainIsValid('cube', ['dual'])).ok, false);
+  assert.equal((await validator.checkChain('cube', ['dual'])).ok, false);
   assert.equal(state.live, 0);
   assert.equal(state.cleared, 1);
 });
@@ -204,7 +204,7 @@ test('createChainValidator rejects a chain whose base solid comes back null', as
 test('createChainValidator rejects a chain whose classify pass comes back null', async () => {
   const { Mod, state } = fakeModule({ rejects: new Set(['classifyFaces']) });
   const validator = createChainValidator(async () => Mod);
-  assert.equal((await validator.chainIsValid('cube', ['dual'])).ok, false);
+  assert.equal((await validator.checkChain('cube', ['dual'])).ok, false);
   assert.equal(state.live, 0);
   assert.equal(state.cleared, 1);
 });
@@ -218,14 +218,14 @@ test('createChainValidator rejects a chain whose classify pass comes back null',
 test('createChainValidator carries each rejection reason out to the caller', async () => {
   const arenaMod = fakeModule(
     { rejects: new Set(['classifyFaces']), reason: 'ARENA_EXHAUSTED' }).Mod;
-  const arena = await createChainValidator(async () => arenaMod).chainIsValid('cube', ['dual']);
+  const arena = await createChainValidator(async () => arenaMod).checkChain('cube', ['dual']);
   assert.equal(arena.ok, false);
   assert.match(arena.message, /^Face classification failed: /);
   assert.match(arena.message, /remove an op/, 'the arena remedy must survive the gate');
 
   const overflowMod = fakeModule(
     { rejects: new Set(['base:cube']), reason: 'FACE_DEGREE_OVERFLOW' }).Mod;
-  const overflow = await createChainValidator(async () => overflowMod).chainIsValid('cube', ['dual']);
+  const overflow = await createChainValidator(async () => overflowMod).checkChain('cube', ['dual']);
   assert.equal(overflow.ok, false);
   assert.match(overflow.message, /^Base solid "cube" failed: /);
   assert.notEqual(overflow.message, arena.message, 'each reason must arrive with its own remedy');
@@ -243,7 +243,7 @@ test('createChainValidator refuses a chain whose argument the engine clamped', a
   const { Mod, state } = fakeModule({ onOp: (op) => calls.push(op) });
   Mod.MeshOps.getLastAdjusted = () => { calls.push('adjusted?'); return true; };
   const verdict = await createChainValidator(async () => Mod)
-    .chainIsValid('cube', [{ op: 'hankin', params: { angle: 95 } }]);
+    .checkChain('cube', [{ op: 'hankin', params: { angle: 95 } }]);
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /^Op "hankin" failed: /);
   assert.deepEqual(calls, ['base:cube', 'hankin', 'adjusted?'],
@@ -258,14 +258,14 @@ test('createChainValidator accepts a chain the engine did not clamp', async () =
   const { Mod } = fakeModule();
   Mod.MeshOps.getLastAdjusted = () => false;
   assert.equal((await createChainValidator(async () => Mod)
-    .chainIsValid('cube', [{ op: 'hankin', params: { angle: 54 } }])).ok, true);
+    .checkChain('cube', [{ op: 'hankin', params: { angle: 54 } }])).ok, true);
 });
 
 
 /** Verifies an accepted chain carries no message to show. */
 test('createChainValidator reports no reason for a chain it accepts', async () => {
   const { Mod } = fakeModule();
-  const verdict = await createChainValidator(async () => Mod).chainIsValid('cube', ['dual']);
+  const verdict = await createChainValidator(async () => Mod).checkChain('cube', ['dual']);
   assert.deepEqual(verdict, { ok: true, message: '' });
 });
 
@@ -278,9 +278,9 @@ test('createChainValidator respawns after a WebAssembly trap', async () => {
     fakeModule().Mod,
   ];
   const validator = createChainValidator(async () => modules[spawns++]);
-  assert.equal((await validator.chainIsValid('cube', ['kis'])).ok, false);
+  assert.equal((await validator.checkChain('cube', ['kis'])).ok, false);
   assert.equal(spawns, 1);
-  assert.equal((await validator.chainIsValid('cube', ['dual'])).ok, true);
+  assert.equal((await validator.checkChain('cube', ['dual'])).ok, true);
   assert.equal(spawns, 2);
 });
 
@@ -292,8 +292,8 @@ test('createChainValidator keeps the instance after an op failure that is not a 
     if (op === 'kis') throw new Error('op refused');
   } });
   const validator = createChainValidator(async () => { spawns++; return Mod; });
-  assert.equal((await validator.chainIsValid('cube', ['kis'])).ok, false);
-  assert.equal((await validator.chainIsValid('cube', ['dual'])).ok, true);
+  assert.equal((await validator.checkChain('cube', ['kis'])).ok, false);
+  assert.equal((await validator.checkChain('cube', ['dual'])).ok, true);
   assert.equal(spawns, 1);
 });
 
@@ -303,15 +303,15 @@ test('createChainValidator reuses a healthy instance', async () => {
   let spawns = 0;
   const { Mod } = fakeModule();
   const validator = createChainValidator(async () => { spawns++; return Mod; });
-  await validator.chainIsValid('cube', ['dual']);
-  await validator.chainIsValid('cube', ['ambo']);
+  await validator.checkChain('cube', ['dual']);
+  await validator.checkChain('cube', ['ambo']);
   assert.equal(spawns, 1);
 });
 
 
 test('createChainValidator refuses edits with a retry message when its module cannot spawn', async () => {
   const validator = createChainValidator(async () => { throw new Error('no wasm'); });
-  const verdict = await validator.chainIsValid('cube', ['kis']);
+  const verdict = await validator.checkChain('cube', ['kis']);
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /Validator unavailable.*not applied.*Retry/);
   assert.equal(await validator.withValidator((Mod) => Mod), null);
@@ -325,9 +325,9 @@ test('createChainValidator retries after a failed spawn', async () => {
     if (spawns++ === 0) throw new Error('no wasm');
     return Mod;
   });
-  assert.equal((await validator.chainIsValid('cube', ['kis'])).ok, false);
+  assert.equal((await validator.checkChain('cube', ['kis'])).ok, false);
   assert.deepEqual(state.calls, []);
-  assert.deepEqual(await validator.chainIsValid('cube', ['kis']), {ok: true, message: ''});
+  assert.deepEqual(await validator.checkChain('cube', ['kis']), {ok: true, message: ''});
   assert.deepEqual(state.calls, ['base:cube', 'kis', 'classifyFaces']);
   assert.equal(spawns, 2);
 });
@@ -508,7 +508,7 @@ test('a gate task yield preserves validator ordering and frees a cancelled stand
   assert.deepEqual(state.calls, ['base:cube', 'kis', 'classifyFaces']);
   assert.equal(state.live, 1);
 
-  const edit = validator.chainIsValid('tetrahedron', ['dual']);
+  const edit = validator.checkChain('tetrahedron', ['dual']);
   const current = gate.refresh('octahedron', [], ['zip']);
   await Promise.resolve();
   assert.deepEqual(state.calls, ['base:cube', 'kis', 'classifyFaces']);
@@ -602,8 +602,6 @@ test('createOpGate reports an unbuildable base as an incomplete pass', async () 
   assert.equal(probe.complete, false);
 });
 
-
-
 test('queued chain validation snapshots array membership and nested parameters', async () => {
   const calls = [];
   const mesh = stubMesh(calls);
@@ -611,7 +609,7 @@ test('queued chain validation snapshots array membership and nested parameters',
     MeshOps: { fromSolidName: () => mesh, clearToolingMemory() {}, getLastAdjusted: () => false },
   }));
   const ops = [{ op: 'truncate', params: { t: 0.3 } }];
-  const pending = validator.chainIsValid('cube', ops);
+  const pending = validator.checkChain('cube', ops);
   ops[0].params.t = 0.5;
   ops.push('dual');
   assert.equal((await pending).ok, true);

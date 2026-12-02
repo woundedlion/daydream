@@ -3,8 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isViewLive, refreshPixelView } from '../src/renderer/pixel_view.js';
 
-
-
 test('isViewLive: null/undefined are not live', () => {
   assert.equal(isViewLive(null), false, 'a null view was reported live');
   assert.equal(isViewLive(undefined), false, 'an undefined view was reported live');

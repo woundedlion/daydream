@@ -27,7 +27,7 @@ export function createSolidsRowDrag(page, actions, dependencies = {}) {
       page.doc.dropSlotChecks.set(target, { ok: true, message: '' });
       return;
     }
-    const check = await actions.chainIsValid(page.doc.base, env.movedOps(page.doc.ops, fromIndex, to));
+    const check = await actions.checkChain(page.doc.base, env.movedOps(page.doc.ops, fromIndex, to));
     if (gen === page.doc.dropSlotGen) page.doc.dropSlotChecks.set(target, check);
   }
 

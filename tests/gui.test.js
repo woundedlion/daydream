@@ -619,8 +619,6 @@ test('display folders do not change descendant deep-link keys', () => {
   assert.deepEqual(folder.collectUrlKeys(), ['fx.Speed']);
 });
 
-
-
 test('a parsed query string is re-read when the location moves', () => {
   installWindowAt('?fx.Speed=1');
   const gui = new DeepLinkGUI({ autoPlace: false }, 'fx');
@@ -757,8 +755,6 @@ test('makeUrlParamWriter serializes numbers and deletions like URLSync', () => {
   assert.equal(q.get('keep'), '1', 'unrelated params survive');
 });
 
-
-
 /**
  * The URL writer is shared root→children, so a child folder's destroy() must not
  * cancel a write the surviving root still owes.
@@ -877,7 +873,6 @@ test('cap controls hydrate bounded percentages and retain their URL keys through
   assert.equal(gui.urlParams().get('view.bottomCap'), '25');
   assert.equal(gui.urlParams().has('fx.Alpha'), false);
 });
-
 
 test('URL writer owns its injected window timer and cancels it on disposal', () => {
   const timers = fakeTimers();

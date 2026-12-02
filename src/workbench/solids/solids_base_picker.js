@@ -189,7 +189,7 @@ export function createSolidsBasePicker(page, actions, dependencies = {}) {
         ops = /** @type {import('./solids_state.js').SolidsOp[]} */ (env.opsFromRecipe(recipe.ops));
       }
       if (ops.length) {
-        const check = await actions.chainIsValid(base, ops);
+        const check = await actions.checkChain(base, ops);
         if (!check.ok) {
           actions.showGateMsg(ops === page.doc.ops
             ? `rejected: the op stack fails on this solid — ${check.message}`

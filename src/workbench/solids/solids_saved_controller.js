@@ -383,7 +383,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     const shapeError = env.queueSavedSolidRestore(item, () => actions.queueCommit(async () => {
       if (page.doc.ops.length > 1 && !env.window.confirm(
         `Replace all ${page.doc.ops.length} operations with the saved "${item.title || 'saved solid'}" chain?`)) return;
-      const check = await actions.chainIsValid(item.base, item.ops);
+      const check = await actions.checkChain(item.base, item.ops);
       if (!check.ok) {
         actions.showGateMsg(`rejected: ${check.message}`);
         return;

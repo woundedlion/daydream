@@ -112,7 +112,7 @@ test('queued topology edits validate the live result of earlier commits', async 
     opTopologyKey, authoredParamRange, snapToStep, structuredClone,
     document: {getElementById: () => ({children: []})},
     scheduleUpdate: {cancel() {}}, queueCommit: task => queued.push(task),
-    chainIsValid: async (base, candidate) => {
+    checkChain: async (base, candidate) => {
       checked.push(structuredClone(candidate));
       return {ok: candidate.filter(op => op.params.t !== 0.5).length <= 1,
         message: 'combined topology exceeds the limit'};
@@ -137,7 +137,7 @@ for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpPar
     const row = {querySelector: () => null, querySelectorAll: () => []};
     const context = {state, opsRevision: 1, MAX_RECIPE_STEPS,
       currentMeshIsCurrent: false, currentMesh: null, seedOpParams: () => ({}),
-      queueCommit: task => { queued = task; }, chainIsValid: async () => ({ok: true}),
+      queueCommit: task => { queued = task; }, checkChain: async () => ({ok: true}),
       setOps: next => { state.ops = next; }, movedOps,
       showGateMsg: message => { notice = message; }, renderOps() {},
       update: () => { assert.equal(notice, ''); updates += 1; },
@@ -387,7 +387,7 @@ for (const [count, index, expected] of [[3, 1, 1], [3, 2, 1], [1, 0, 'add']]) {
     }));
     const removeOp = ops({
       state, opsRevision: 1, queueCommit: (fn) => { pending = fn(); },
-      chainIsValid: async () => ({ ok: true }), setOps: (ops) => { state.ops = ops; },
+      checkChain: async () => ({ ok: true }), setOps: (ops) => { state.ops = ops; },
       renderOps() {}, update() {}, showGateMsg() {},
       document: {
         getElementById: (id) => {
@@ -453,7 +453,7 @@ for (const [from, to, direction] of [[0, 1, 'down'], [2, 1, 'up'], [1, 2, 'up'],
     });
     const reorder = ops({
       state, opsRevision: 1, movedOps, queueCommit: fn => { queued = fn; },
-      chainIsValid: async () => ({ok: true}), setOps: ops => { state.ops = ops; },
+      checkChain: async () => ({ok: true}), setOps: ops => { state.ops = ops; },
       renderOps() {}, update() {}, showGateMsg() {},
       document: {getElementById: () => ({children: rows()})},
     }).reorderOp;
@@ -608,7 +608,7 @@ test('loading a star pattern over several ops requires confirmation', async () =
     window: { confirm: (message) => { prompts.push(message); return confirmed; } },
     meshOpsWasm: { getRecipe: () => ({ seed: 'icosahedron', ops: [] }) },
     formatSolidName: (key) => key, opsFromRecipe: () => [],
-    chainIsValid: async () => ({ ok: true }), setOps: (next) => { state.ops = next; },
+    checkChain: async () => ({ ok: true }), setOps: (next) => { state.ops = next; },
     showGateMsg() {}, renderOps() {}, update() {}, renderBaseSolid() {}, highlightBaseSolid() {},
   }).selectBaseSolid;
   select('cube_hankin');
@@ -635,7 +635,7 @@ test('an unavailable validator preserves the chain and accepts an explicit retry
     return Mod;
   });
   const actions = ops({state, MAX_RECIPE_STEPS, seedOpParams,
-    queueCommit: (fn) => { queued = fn; }, chainIsValid: validator.chainIsValid,
+    queueCommit: (fn) => { queued = fn; }, checkChain: validator.checkChain,
     setOps: (next) => { state.ops = next; }, renderOps() {},
     showGateMsg: (message) => messages.push(message), update: () => { updates++; },
   });
@@ -663,7 +663,7 @@ test('a refused topology tick repaints the restored chain', async () => {
     document: { getElementById: () => ({ children: [] }) },
     opTopologyKey,
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
-    chainIsValid: async () => ({ ok: false, message: 'too large' }),
+    checkChain: async () => ({ ok: false, message: 'too large' }),
     showGateMsg() {}, renderOps() {}, update: () => painted.push(state.ops[0].params.t),
   };
   ops(context).updateOpParam(0, 't', '0.5', 1);
@@ -706,7 +706,7 @@ test('an accepted topology tick keeps the focused input and publishes after vali
     document: { getElementById: () => ({ children: [] }) },
     opTopologyKey,
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
-    chainIsValid: async (base, ops) => {
+    checkChain: async (base, ops) => {
       assert.equal(ops[0].params.t, 0.5);
       return new Promise((resolve) => { resolveCheck = resolve; });
     },
@@ -731,7 +731,7 @@ test('a topology commit cannot overwrite an edit returning to the same value', a
     opTopologyKey,
     scheduleUpdate: Object.assign(() => {}, { cancel() {} }),
     queueCommit: (fn) => { queued = fn; },
-    chainIsValid: () => new Promise((resolve) => { resolveCheck = resolve; }),
+    checkChain: () => new Promise((resolve) => { resolveCheck = resolve; }),
     showGateMsg() {}, renderOps() {}, update() {},
   };
   const edit = ops(context).updateOpParam;
@@ -829,7 +829,7 @@ test('a refused topology tick restores focus to the same parameter input', async
       document: {activeElement: oldInput, getElementById: () => ({children: [{querySelectorAll: () => rows}]})},
       opTopologyKey, formatParamValue: String, syncSweepWarning() {},
       scheduleUpdate: {cancel() {}}, queueCommit: (fn) => { queued = fn; },
-      chainIsValid: async () => ({ok: false, message: 'refused'}), showGateMsg() {}, update() {},
+      checkChain: async () => ({ok: false, message: 'refused'}), showGateMsg() {}, update() {},
       renderOps() { rows = [{dataset: {key: 't'}, querySelector(selector) { assert.equal(selector, `input[type="${type}"]`); return newInput; }}]; }};
     ops(context).updateOpParam(0, 't', '0.5', 1);
     await queued();
@@ -955,9 +955,6 @@ test('saved-solid imports reject bare seeds while accepting an exportable recipe
   assert.deepEqual(persistence, [true, false]);
 });
 
-
-
-
 test('queued hankin seeds its angle from the preceding committed mesh', async () => {
   const state = { base: 'cube', ops: [] };
   const queued = [];
@@ -968,7 +965,7 @@ test('queued hankin seeds its angle from the preceding committed mesh', async ()
   const context = {
     state, MAX_RECIPE_STEPS, currentMeshIsCurrent: true, currentMesh: square,
     seedOpParams, queueCommit: (fn) => queued.push(fn),
-    chainIsValid: async () => ({ ok: true }),
+    checkChain: async () => ({ ok: true }),
     setOps: (ops) => { state.ops = ops; }, renderOps() {},
     update: () => { context.currentMesh = triangle; },
     showGateMsg: (message) => assert.equal(message, ''),
@@ -989,7 +986,7 @@ test('two adds queued at one below the op cap commit only the first', async () =
   const addOp = ops({
     state, MAX_RECIPE_STEPS, currentMeshIsCurrent: false, currentMesh: null,
     seedOpParams: () => ({}), queueCommit: (fn) => queued.push(fn),
-    chainIsValid: async () => { validations++; return { ok: true }; },
+    checkChain: async () => { validations++; return { ok: true }; },
     setOps: (ops) => { state.ops = ops; }, renderOps() {}, update() {},
     showGateMsg: (message) => messages.push(message),
   }).addOp;
@@ -1029,7 +1026,7 @@ function baseSelectContext(overrides = {}) {
     opsFromRecipe: (steps) => steps.map(({ op }) => ({ op, params: { angle: 57 } })),
     formatSolidName: (name) => name,
     queueCommit: (fn) => queued.push(fn),
-    chainIsValid: async () => ({ ok: true }),
+    checkChain: async () => ({ ok: true }),
     showGateMsg: (message) => calls.push(['msg', message]),
     setOps: (ops) => { context.state.ops = ops; calls.push(['setOps']); },
     renderOps: () => calls.push(['renderOps']),
@@ -1045,14 +1042,14 @@ test('a simple base keeps the op stack and clears an earlier rejection', async (
   let highlights = 0;
   context.highlightBaseSolid = () => { highlights++; };
   const select = bases(context).selectBaseSolid;
-  context.chainIsValid = async () => ({ ok: false, message: 'overflow' });
+  context.checkChain = async () => ({ ok: false, message: 'overflow' });
   select('tetrahedron');
   await run();
   assert.equal(context.state.base, 'cube');
   assert.equal(highlights, 1);
   assert.match(calls.at(-1)[1], /^rejected: the op stack fails on this solid/);
 
-  context.chainIsValid = async () => ({ ok: true });
+  context.checkChain = async () => ({ ok: true });
   select('octahedron');
   await run();
   assert.equal(context.state.base, 'octahedron');
@@ -1064,7 +1061,7 @@ test('a simple base keeps the op stack and clears an earlier rejection', async (
 test('a star pattern replaces the base and op stack with its authored chain', async () => {
   const { context, calls, run } = baseSelectContext();
   const validated = [];
-  context.chainIsValid = async (base, ops) => { validated.push([base, ops]); return { ok: true }; };
+  context.checkChain = async (base, ops) => { validated.push([base, ops]); return { ok: true }; };
   bases(context).selectBaseSolid('star');
   await run();
   assert.equal(context.state.base, 'dodecahedron');
@@ -1114,7 +1111,7 @@ test('base-solid arrows can continue from a refused radio', async () => {
   };
   const {context, run} = baseSelectContext({
     document,
-    chainIsValid: async (base) => ({ok: base !== 'tetrahedron', message: 'overflow'}),
+    checkChain: async (base) => ({ok: base !== 'tetrahedron', message: 'overflow'}),
   });
   delete context.highlightBaseSolid;
   const picker = bases(context);
@@ -1249,7 +1246,7 @@ for (const accepted of [false, true]) {
     let restores = 0;
     saved({state, queueCommit: task => { queued = task; },
       window: {confirm: message => { assert.match(message, /Replace all 2 operations.*Saved Cube/); return accepted; }},
-      chainIsValid: async () => { validations += 1; return {ok: true}; },
+      checkChain: async () => { validations += 1; return {ok: true}; },
       applyRestore: restored => { assert.equal(restored, item); restores += 1; },
       showGateMsg() {},
     }).restoreSolid(item);

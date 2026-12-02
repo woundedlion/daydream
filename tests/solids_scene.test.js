@@ -287,7 +287,7 @@ test('default timers and cloning retain the browser global receiver', async () =
     page.doc.ops = [{op: 'truncate', params: {t: 0.4}}];
     let queued;
     const edits = {queueCommit: callback => { queued = callback; },
-      chainIsValid: async () => ({ok: true}), showGateMsg() {}, update() {},
+      checkChain: async () => ({ok: true}), showGateMsg() {}, update() {},
       scheduleUpdate: {cancel() {}}};
     const operations = createSolidsOpsController(page, edits, {
       document: {getElementById: () => ({children: []}), activeElement: null},

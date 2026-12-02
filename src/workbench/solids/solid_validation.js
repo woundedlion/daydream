@@ -339,7 +339,7 @@ export function requireNamespace(where, ns) {
  * @property {() => Promise<?WasmModule>} acquire - The current validator instance, spawning one if needed.
  * @property {(e: any) => void} noteDeath - Drops a wedged instance.
  * @property {(task: (mod: ?WasmModule) => any) => Promise<any>} withValidator - Runs a task against the instance, serialized.
- * @property {(base: string, ops: ChainOp[]) => Promise<{ok: boolean, message: string}>} chainIsValid - Replays a chain on the validator.
+ * @property {(base: string, ops: ChainOp[]) => Promise<{ok: boolean, message: string}>} checkChain - Replays a chain on the validator.
  */
 
 /**
@@ -429,10 +429,9 @@ export function createChainValidator(createModule) {
    * @param {ChainOp[]} ops - The candidate op chain.
    * @returns {Promise<{ok: boolean, message: string}>} Whether the whole chain is safe for the live module, and why it is not when it is not.
    * @details A failed module spawn refuses the edit; the next call retries.
-   * Test `.ok`: the result object is always truthy. A chain is also refused when
-   * the engine saturated one of its arguments (getLastAdjusted).
+   * A chain is refused when the engine saturates one of its arguments (getLastAdjusted).
    */
-  function chainIsValid(base, ops) {
+  function checkChain(base, ops) {
     const candidate = structuredClone(ops);
     return withValidator((Mod) => {
       if (!Mod) return {
@@ -492,7 +491,7 @@ export function createChainValidator(createModule) {
     });
   }
 
-  return { acquire, noteDeath, withValidator, chainIsValid };
+  return { acquire, noteDeath, withValidator, checkChain };
 }
 
 /**
