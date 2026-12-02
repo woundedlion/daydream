@@ -27,6 +27,14 @@ test('composition rejects an invalid later segment before writing any band', () 
   assert.match(faults[0].message, /pixel buffer length/);
 });
 
+test('composition identifies a wrong pixel array type at the expected length', () => {
+  const { compositor, faults, frame } = fixture();
+  frame[1].pixels = new Uint8Array(frame[1].pixels.length);
+  assert.equal(compositor.composite(frame, 2, false), 0);
+  assert.equal(faults[0].segment, 1);
+  assert.match(faults[0].message, /pixel buffer must be Uint16Array/);
+});
+
 test('overlay changes reuse the published pixels and layout cache', () => {
   const { compositor, pixels, faults, frame } = fixture();
   const bands = compositor.segmentBands(2, 4, 4);

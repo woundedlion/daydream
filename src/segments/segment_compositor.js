@@ -120,7 +120,11 @@ export class SegmentCompositor {
         return 0;
       }
       const expectedLen = (r.x1 - r.x0) * (r.y1 - r.y0) * 3;
-      if (!(r.pixels instanceof Uint16Array) || r.pixels.length !== expectedLen) {
+      if (!(r.pixels instanceof Uint16Array)) {
+        this.onFault(s, `SegmentCompositor.composite: segment ${s} pixel buffer must be Uint16Array`);
+        return 0;
+      }
+      if (r.pixels.length !== expectedLen) {
         this.onFault(s,
           `SegmentCompositor.composite: segment ${s} pixel buffer length ` +
           `${r.pixels.length} != expected ${expectedLen} for rect ` +
