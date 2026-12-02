@@ -190,6 +190,7 @@ let moduleOptions = null;
 let wasmModuleInstance = null;
 let moduleCreations = 0;
 let exerciseInstantiation = false;
+let receiveInstanceError = null;
 mock.module('../generated/holosphere_wasm.js', {
   defaultExport: async (options) => {
     moduleCreations++;
@@ -215,7 +216,10 @@ mock.module('../generated/holosphere_wasm.js', {
     };
     if (exerciseInstantiation && options.instantiateWasm) {
       return new Promise((resolve) => {
-        options.instantiateWasm({}, () => resolve(wasmModuleInstance));
+        options.instantiateWasm({}, () => {
+          if (receiveInstanceError) throw receiveInstanceError;
+          resolve(wasmModuleInstance);
+        });
       });
     }
     return wasmModuleInstance;
@@ -270,6 +274,8 @@ beforeEach(() => {
   moduleOptions = null;
   wasmModuleInstance = null;
   moduleCreations = 0;
+  exerciseInstantiation = false;
+  receiveInstanceError = null;
   nextResolutionOk = true;
   nextEffectOk = true;
   nextClipOk = true;
@@ -380,6 +386,18 @@ test('a failed instantiate of a supplied module reports instead of hanging', asy
   assert.equal(failed.msg.sharedModule, true,
     'unmarked, the controller cannot tell this rejection from an effect the '
     + 'engine refused, and keeps handing the same module to every rebuild');
+});
+
+test('a throw in the glue instance callback rejects shared module init', {timeout: 1000}, async () => {
+  exerciseInstantiation = true;
+  receiveInstanceError = new Error('glue rejected the instance');
+  const compiled = await WebAssembly.compile(EMPTY_WASM);
+  await dispatch({type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
+    effectName: 'Plasma', wasmModule: compiled});
+  assert.deepEqual(posted.map(({msg}) => msg), [{
+    type: 'engineRejected', reason: 'shared module instantiate failed: Error: glue rejected the instance',
+    sharedModule: true,
+  }]);
 });
 
 /** Rejected init preserves the segment identity in frame tags and recomputed ranges. */

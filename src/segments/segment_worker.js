@@ -233,10 +233,10 @@ function createSegmentWorkerSession() {
     if (compiled) {
       // Each instance of the shared compilation owns a private heap.
       options.instantiateWasm = (imports, onInstance) => {
-        WebAssembly.instantiate(compiled, imports).then(
-          (instance) => onInstance(instance, compiled),
+        WebAssembly.instantiate(compiled, imports)
+          .then((instance) => onInstance(instance, compiled))
           // The glue's instantiate has no rejection path; settle the race here.
-          (error) => {
+          .catch((error) => {
             post({ type: 'engineRejected',
                    reason: `shared module instantiate failed: ${error}`,
                    sharedModule: true });
