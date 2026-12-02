@@ -89,14 +89,19 @@ export function createEffectPersistence(engine, ui) {
 
   /** Replay a stored chain snapshot or accepted parameter values. @param {PersistenceGui} gui */
   function restoreEffectState(gui) {
+    const hadRefusedSnapshot = refusedSnapshot;
     restoredKeys.clear();
     refusedSnapshot = false;
     if (!usesChainSnapshot()) {
+      if (hadRefusedSnapshot) showConfigImportNotice(null);
       restoreAcceptedParams(gui);
       return;
     }
     const text = gui.readStoredString(CHAIN_SNAPSHOT_STORAGE_KEY);
-    if (text === undefined) return;
+    if (text === undefined) {
+      if (hadRefusedSnapshot) showConfigImportNotice(null);
+      return;
+    }
     /** @type {ChainSnapshot} */
     let snapshot;
     try {

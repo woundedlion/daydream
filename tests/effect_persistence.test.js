@@ -5,7 +5,7 @@ import {CHAIN_SNAPSHOT_STORAGE_KEY, createEffectPersistence} from '../src/effect
 const RESULTS = Object.freeze({APPLIED: {}, INVALID_VALUE: {}, UNSUPPORTED_VERSION: {}});
 
 function fixture({chain = false, definitions = [], snapshot = {schemaVersion: 1}, storage = new Map()} = {}) {
-  const state = {definitions, snapshot, outcome: RESULTS.APPLIED, apply: null};
+  const state = {chain, definitions, snapshot, outcome: RESULTS.APPLIED, apply: null};
   const calls = {parameters: [], snapshots: [], notices: [], warnings: [], writes: []};
   const api = {
     getParameterDefinitions: () => state.definitions,
@@ -17,7 +17,7 @@ function fixture({chain = false, definitions = [], snapshot = {schemaVersion: 1}
       definition.acceptedValue = value;
       return true;
     },
-    usesChainSnapshot: () => chain,
+    usesChainSnapshot: () => state.chain,
     getSnapshot: () => structuredClone(state.snapshot),
     restoreSnapshot: (candidate) => {
       calls.snapshots.push(structuredClone(candidate));
@@ -151,3 +151,18 @@ test('missing stored snapshots and absent live snapshots cause no writes or rest
   assert.deepEqual(f.calls.writes, []);
   assert.deepEqual(f.calls.notices, []);
 });
+
+for (const chain of [false, true]) {
+  const nextEffect = chain ? 'a chain effect without a stored snapshot' : 'a non-chain effect';
+  test(`switching to ${nextEffect} clears the snapshot refusal`, () => {
+    const f = fixture({chain: true, storage: new Map([[CHAIN_SNAPSHOT_STORAGE_KEY, '{}']])});
+    f.state.outcome = RESULTS.INVALID_VALUE;
+    f.restore(f.gui);
+    assert.match(f.calls.notices.at(-1), /rejected/);
+
+    f.state.chain = chain;
+    f.storage.delete(CHAIN_SNAPSHOT_STORAGE_KEY);
+    f.restore(f.gui);
+    assert.equal(f.calls.notices.at(-1), null);
+  });
+}
