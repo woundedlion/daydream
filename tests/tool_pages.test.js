@@ -8,6 +8,7 @@ import { relativeImports, reachableModules } from './helpers/module_graph.js';
 import { servedPages } from './helpers/site_pages.js';
 import { fakeElement, stashGlobals } from './helpers/fake_dom.js';
 import { buildOpRow } from '../src/workbench/solids/solid_op_rows.js';
+import { MOBILE_BREAKPOINT_PX } from '../src/shared/layout.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = servedPages()
@@ -82,6 +83,21 @@ const sheetsOf = (page) => {
   }
   return found;
 };
+
+test('the driver pages use the mobile breakpoint in linked stylesheets', () => {
+  for (const page of ['index.html', 'tools/shader.html']) {
+    const sheets = sheetsOf(page).map(parts => parts.join('/'));
+    assert.ok(sheets.includes('styles/index.css'), page);
+    for (const path of sheets) {
+      const queries = [...read(path).matchAll(/@media\b([^{]*)\{/g)]
+        .flatMap(([, conditions]) => [...conditions.matchAll(/\(width\s*([<>]=?)\s*(\d+)px\)/g)]);
+      if (path === 'styles/index.css') {
+        assert.deepEqual(queries.map(([, op]) => op).sort(), ['<=', '>']);
+      }
+      for (const [, , width] of queries) assert.equal(Number(width), MOBILE_BREAKPOINT_PX, path);
+    }
+  }
+});
 
 // Every page the app serves, paired with the stylesheets it links.
 const SERVED_PAGES = servedPages().map((page) => ({
