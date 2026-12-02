@@ -4,17 +4,11 @@ import { createEffectGui } from '../src/ui/effect_gui.js';
 import { GUI } from '../src/ui/gui.js';
 import { AppState, URLSync, roundUrlNumber } from '../src/app/state.js';
 import { fakeGui } from './helpers/fake_gui.js';
-import { fakeElement } from './helpers/fake_dom.js';
+import { fakeElement, urlWindow } from './helpers/fake_dom.js';
 
 async function loadEngineModule() {
   const {default: createModule} = await import('../generated/holosphere_wasm.js');
   return createModule({print: () => {}});
-}
-
-function fakeWindow(url) {
-  const win = {location: new URL(url), setTimeout, clearTimeout,
-    history: {replaceState(state, title, next) {win.location = new URL(next, win.location);}}};
-  return win;
 }
 
 function realEngineDeps(module, engine, win, { onWrite = () => {}, warnings }) {
@@ -67,7 +61,7 @@ for (const scenario of GENERATOR_SCENARIOS) {
       if (scenario.raw) url.searchParams.set(`fx.${name}`, value);
       if (scenario.accepted) url.searchParams.set(`fx.__accepted.${name}`, value);
     }
-    const win = fakeWindow(url);
+    const win = urlWindow(url);
     const sync = new URLSync(new AppState({effect: 'MobiusGrid'}), ['effect'], {}, win);
     const writes = [];
     const warnings = [];
@@ -107,7 +101,7 @@ test('preset values survive URL reload after flushed or pending parameter edits'
   const module = await loadEngineModule();
   const warnings = [];
   for (const flushEdit of [false, true]) {
-    const win = fakeWindow('https://example.test/?effect=AlienBrain');
+    const win = urlWindow('https://example.test/?effect=AlienBrain');
     const sync = new URLSync(new AppState({ effect: 'AlienBrain' }), ['effect'], {}, win);
     const engine = new module.HolosphereEngine();
     assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED, '96x20');

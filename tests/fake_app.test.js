@@ -5,6 +5,7 @@ import { Daydream } from '../src/renderer/driver.js';
 import { AppState, URLSync } from '../src/app/state.js';
 import { daydreamFields, fakeDriver } from './helpers/fake_app.js';
 import { fakeGui, fakePanelGui } from './helpers/fake_gui.js';
+import { urlWindow } from './helpers/fake_dom.js';
 
 for (const factory of [fakeGui, fakePanelGui]) {
   test(`${factory.name} clears stored companions and rejects nonnumeric values`, () => {
@@ -27,11 +28,7 @@ for (const factory of [fakeGui, fakePanelGui]) {
 }
 
 test('stored companion writes match DeepLinkGUI pending and flushed URLs', () => {
-  const win = {
-    location: new URL('https://example.test/'),
-    setTimeout: () => 1, clearTimeout() {},
-    history: { replaceState(state, title, url) { win.location = new URL(url, win.location); } },
-  };
+  const win = urlWindow('https://example.test/', {setTimeout: () => 1, clearTimeout() {}});
   const sync = new URLSync(new AppState({}), [], {}, win);
   const real = new GUI(fakeGui(), 'test', null, win);
   const doubles = [fakeGui(), fakePanelGui()];

@@ -65,8 +65,8 @@ function recordingRig({ labelAxes = false, showNotice } = {}) {
     driver,
     notices,
     canvasEl,
-    button: folder.controllers.find((c) => c.property === 'record'),
-    settings: folder.controllers.find((c) => c.property === 'recQuality').object,
+    button: folder.ctrl('record'),
+    settings: folder.ctrl('recQuality').object,
     attach(fake) {
       recorder = fake;
       controls.attach(fake);

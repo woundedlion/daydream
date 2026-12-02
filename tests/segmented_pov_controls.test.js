@@ -29,8 +29,7 @@ test('a segmented-POV failure is announced and returns the toggle', async (t) =>
     win: {},
     showNotice: (message) => notices.push(message),
   });
-  const enabled = gui.folders.find((f) => f.namespace === 'Segmented POV')
-    .controllers.find((c) => c.property === 'segmented');
+  const enabled = gui.folders.find((f) => f.namespace === 'Segmented POV').ctrl('segmented');
 
   // lil-gui writes the bound object before firing the handler.
   enabled.object[enabled.property] = true;

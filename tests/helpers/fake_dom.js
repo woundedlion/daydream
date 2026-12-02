@@ -906,6 +906,16 @@ export const fakeDocumentById = byId => ({
   createElement: tag => fakeElement(tag),
 });
 
+export function urlWindow(url, {setTimeout, clearTimeout} = globalThis) {
+  const win = {
+    location: new URL(url),
+    setTimeout,
+    clearTimeout,
+    history: {replaceState(state, title, url) { win.location = new URL(url, win.location); }},
+  };
+  return win;
+}
+
 export function installRecordingWindow({search = '', pathname = '/', hash = ''} = {}) {
   const calls = [];
   installWindow({location: {search, pathname, hash}, history: {

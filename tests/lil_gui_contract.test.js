@@ -16,7 +16,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
-  fakeElement, installDocument, restoreDocumentAfterEach, restoreWindowAfterEach,
+  fakeElement, installDocument, restoreDocumentAfterEach, restoreWindowAfterEach, urlWindow,
 } from './helpers/fake_dom.js';
 
 restoreDocumentAfterEach();
@@ -96,7 +96,7 @@ for (const ownsDisplay of [false, true]) {
   test(`readonly numeric text refreshes during lil-gui focus (worker=${ownsDisplay})`, async () => {
     const gui = await realGUI();
     let values = [12, 0.9];
-    const win = { location: new URL('https://example.test/'), setTimeout, clearTimeout };
+    const win = urlWindow('https://example.test/');
     const deps = wiring();
     const panel = createEffectGui({
       engine: {...deps.engine,

@@ -65,7 +65,7 @@ test('the global GUI carries session and deep-link controls', () => {
   assert.ok(segments, 'the segmented folder name is a deep-link key segment');
   carries(segments, ['segmented', 'segments', 'boundaries']);
   for (const prop of ['segmented', 'segments'])
-    assert.equal(segments.controllers.find((c) => c.property === prop).session, undefined,
+    assert.equal(segments.ctrl(prop).session, undefined,
       `'${prop}' must stay deep-linked (add, not addSession)`);
   const recording = root.folders.find((f) => f.namespace === 'Recording');
   carries(recording, ['recQuality', 'recResolution', 'recFormat', 'record']);
@@ -73,7 +73,7 @@ test('the global GUI carries session and deep-link controls', () => {
 
 test('the column toggle follows the loaded effect default and accepts manual changes', async () => {
   const app = startApp({ loadModule: async () => fakeWasmModule() });
-  const control = app.guis[0].controllers.find((c) => c.property === 'noBlackColumns');
+  const control = app.guis[0].ctrl('noBlackColumns');
   assert.equal(control.listening, true);
   assert.equal(control.getValue(), false);
   await app.teardown.ready;
@@ -94,7 +94,7 @@ test('explicit column-layout choices survive the initial effect default', async 
         loadModule: async () => module,
       });
       await app.teardown.ready;
-      const control = app.guis[0].controllers.find((c) => c.property === 'noBlackColumns');
+      const control = app.guis[0].ctrl('noBlackColumns');
       assert.equal(control.getValue(), noBlackColumns);
       assert.equal(app.driver.noBlackColumns, noBlackColumns);
     }
@@ -167,7 +167,7 @@ test('a failed engine load reports and disarms the Test All ticker', async (t) =
   let app;
   try {
     app = startApp({ loadModule: () => Promise.reject(new Error('no wasm')) });
-    app.guis[0].controllers.find((c) => c.property === 'testAll').setValue(true);
+    app.guis[0].ctrl('testAll').setValue(true);
     await app.teardown.ready;
   } finally {
     captured.restore();
@@ -177,7 +177,7 @@ test('a failed engine load reports and disarms the Test All ticker', async (t) =
     /Failed to initialize the Holosphere renderer[\s\S]*no wasm/,
     'the load failure must name the renderer and carry the underlying error');
 
-  const testAll = app.guis[0].controllers.find((c) => c.property === 'testAll');
+  const testAll = app.guis[0].ctrl('testAll');
   assert.equal(testAll.getValue(), false);
   assert.equal(cancelTicker.mock.calls.length, 1);
   assert.equal(testAll.enabled, false,

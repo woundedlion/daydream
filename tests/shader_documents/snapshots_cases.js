@@ -1,4 +1,4 @@
-import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, exportedValues, affineLatticeStudy, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -117,18 +117,11 @@ test('a refused chain snapshot rolls the engine back and keeps the link', async 
     prepare: (target) => {
       target.setEffect('shader-chain');
       target.setParameter('sample.pattern-freq', 2.25);
-      const bindings = target.getShaderChainBindings.bind(target);
-      target.getShaderChainBindings = () => {
-        const live = bindings();
-        if (!live) return live;
-        const restore = live.restoreSnapshot;
-        live.restoreSnapshot = (value) => {
-          const outcome = restore(value);
-          restores.push({ value: structuredClone(value), outcome });
-          return outcome;
-        };
-        return live;
-      };
+      interceptRestoreSnapshot(target, (value, restore) => {
+        const outcome = restore(value);
+        restores.push({ value: structuredClone(value), outcome });
+        return outcome;
+      });
     } });
   assert.deepEqual(restores.map(({ outcome }) => outcome),
     [ChainSnapshotRestoreResult.INVALID_VALUE, ChainSnapshotRestoreResult.APPLIED]);
@@ -366,15 +359,9 @@ for (const failure of ['editor', 'runtime']) {
     else {
       session = { preset: document.preset_bank.presets[0].preset_id, bypassed: [],
         paused: false, chainSnapshot: snapshot };
-      const original = harness.engine.getShaderChainBindings.bind(harness.engine);
       let calls = 0;
-      harness.engine.getShaderChainBindings = () => {
-        const bindings = original();
-        const restore = bindings.restoreSnapshot;
-        bindings.restoreSnapshot = (value) => ++calls === 1
-          ? ChainSnapshotRestoreResult.INVALID_VALUE : restore(value);
-        return bindings;
-      };
+      interceptRestoreSnapshot(harness.engine, (value, restore) => ++calls === 1
+        ? ChainSnapshotRestoreResult.INVALID_VALUE : restore(value));
     }
     assert.equal(await harness.controller.loadSource(document, null, session), false);
     assert.match(harness.elements.get('shader-document-status').textContent,
@@ -409,14 +396,10 @@ for (const schemaVersion of [1, 3, 4, 10, 11]) {
     const search = `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`;
     let restores = 0;
     const refused = await editorWorkbench({source: null, search, prepare(target) {
-      const bindings = target.getShaderChainBindings.bind(target);
-      target.getShaderChainBindings = () => {
-        const live = bindings();
-        if (!live) return live;
-        const restore = live.restoreSnapshot;
-        live.restoreSnapshot = value => { restores++; return restore(value); };
-        return live;
-      };
+      interceptRestoreSnapshot(target, (value, restore) => {
+        restores++;
+        return restore(value);
+      });
     }});
     assert.match(refused.elements.get('shader-document-status').textContent, /unsupported chain snapshot/);
     assert.equal(restores, 0);

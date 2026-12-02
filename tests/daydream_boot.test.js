@@ -88,7 +88,7 @@ test('a booted render reconciles live panel values', async () => {
 
 test('the View pause control holds rendering and clears queued steps on resume', async () => {
   const app = await bootedApp({ loadModule: async () => fakeWasmModule() });
-  const pause = app.guis[0].controllers.find((control) => control.property === 'paused');
+  const pause = app.guis[0].ctrl('paused');
   assert.ok(pause);
   pause.setValue(true);
   assert.equal(app.driver.paused, true);
@@ -143,7 +143,7 @@ function offeredEffects(app) {
 
 /** @returns {Object} The live resolution dropdown on the global GUI root. */
 function resolutionControl(app) {
-  return app.guis[0].controllers.find((c) => c.property === 'resolution');
+  return app.guis[0].ctrl('resolution');
 }
 
 test('an effect switch preserves view deep-link parameters', async (t) => {
@@ -222,8 +222,7 @@ test('the workbench restores a column override after its initial effect switch',
  * @returns {Object} The controller double.
  */
 function recordingControl(app, property) {
-  return app.guis[0].folders.find((folder) => folder.namespace === 'Recording')
-    .controllers.find((controller) => controller.property === property);
+  return app.guis[0].folders.find((folder) => folder.namespace === 'Recording').ctrl(property);
 }
 
 /**
@@ -357,7 +356,7 @@ test('a parameter write does not clear a rejected switch', async () => {
   assert.match(rejection, /Resolution change was rejected/,
     'a refused switch whose rollback stood must be reported to the user');
 
-  const speed = app.guis.at(-1).controllers.find((c) => c.property === 'Speed');
+  const speed = app.guis.at(-1).ctrl('Speed');
   captureConsole(() => speed.setValue(1.5));
 
   assert.deepEqual(module.params.at(-1), ['Speed', 1.5],
@@ -416,7 +415,7 @@ test('the segmented controls have their own notice owner', async (t) => {
   const fallback = noticeText(app);
   assert.match(fallback, /Segmented POV enable failed:.*would not start/);
 
-  const speed = app.guis.at(-1).controllers.find((c) => c.property === 'Speed');
+  const speed = app.guis.at(-1).ctrl('Speed');
   captureConsole(() => speed.setValue(1.5));
   assert.deepEqual(module.params.at(-1), ['Speed', 1.5],
     'the write must have reached the engine');
@@ -452,7 +451,7 @@ test('a recording report reaches the shared notice element', async () => {
     'rewriting the Rec Format dropdown fires its onChange, which overwrites '
     + "the user's chosen container for the rest of the session");
 
-  const speed = app.guis.at(-1).controllers.find((c) => c.property === 'Speed');
+  const speed = app.guis.at(-1).ctrl('Speed');
   captureConsole(() => speed.setValue(1.5));
   assert.equal(noticeText(app), started,
     'the owner tag belongs to the root: sharing one with the param writer lets '
@@ -533,7 +532,7 @@ test('the late-bound engine controls are re-applied once the engine exists', asy
   const capture = installConsoleCapture('error', 'warn', 'log');
   const app = startApp({ loadModule: () => new Promise((resolve) => { deliver = resolve; }) });
   try {
-    app.guis[0].controllers.find((c) => c.property === 'poleLod').setValue(1.5);
+    app.guis[0].ctrl('poleLod').setValue(1.5);
     deliver(module);
     await app.teardown.ready;
   } finally {
@@ -624,9 +623,7 @@ test('a trapped resolution query stops the startup instead of booting on', async
   const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
 
   assert.equal(built, 1, 'the load must have built the engine before the query');
-  const record = app.guis[0].folders
-    .find((folder) => folder.namespace === 'Recording').controllers
-    .find((controller) => controller.property === 'record');
+  const record = recordingControl(app, 'record');
   assert.equal(record.enabled, false,
     'the trap unwound nothing, so the shadow stack stays short and the release '
     + "link's -sASSERTIONS=0 makes the overrun silent: the startup must stop at "
@@ -642,7 +639,7 @@ test('a refused parameter write reports its reason and a later accepted edit cle
     definitions: [{ name: 'Speed', value: 1, min: 0, max: 2 }],
   });
   const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
-  const speed = app.guis.at(-1).controllers.find((c) => c.property === 'Speed');
+  const speed = app.guis.at(-1).ctrl('Speed');
   const accepted = module.HolosphereEngine.prototype.setParameter;
   module.HolosphereEngine.prototype.setParameter = () => ParamSetResult.INADMISSIBLE;
   captureConsole(() => speed.setValue(1.5));
@@ -658,7 +655,7 @@ test('the same parameter rejection is re-announced once per pointer gesture', as
     definitions: [{ name: 'Speed', value: 1, min: 0, max: 2 }],
   });
   const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
-  const speed = app.guis.at(-1).controllers.find((c) => c.property === 'Speed');
+  const speed = app.guis.at(-1).ctrl('Speed');
   t.mock.method(module.HolosphereEngine.prototype, 'setParameter', () => ParamSetResult.INADMISSIBLE);
   const begin = () => speed.domElement.dispatch('pointerdown', { isPrimary: true, button: 0, pointerId: 1 });
   const end = () => app.listeners.find(({type}) => type === 'pointerup')
@@ -699,8 +696,8 @@ function capBootRig() {
   let resolve;
   const loading = new Promise((done) => { resolve = done; });
   const app = startApp({ loadModule: () => loading });
-  app.guis[0].controllers.find((c) => c.property === 'topCap').setValue(2);
-  app.guis[0].controllers.find((c) => c.property === 'bottomCap').setValue(3);
+  app.guis[0].ctrl('topCap').setValue(2);
+  app.guis[0].ctrl('bottomCap').setValue(3);
   const module = fakeWasmModule();
   module.ChainSnapshotRestoreResult = ChainSnapshotRestoreResult;
   return {app, module, async finish() { resolve(module); await app.teardown.ready; }};
@@ -714,7 +711,7 @@ async function pausedCapRig() {
   app.driver.paused = true;
   let draws = 0;
   module.HolosphereEngine.prototype.drawFrame = () => { draws++; };
-  app.guis[0].controllers.find(c => c.property === 'topCap').setValue(4);
+  app.guis[0].ctrl('topCap').setValue(4);
   return {...rig, get draws() { return draws; }};
 }
 
@@ -743,7 +740,7 @@ test('resolution switches preserve the current global caps and refresh the color
   const {app, module} = await pausedCapRig();
   const capsBefore = module.caps.length;
   const colorBefore = app.driver.dotMesh.instanceColor;
-  app.guis[0].controllers.find((c) => c.property === 'resolution').setValue('Holosphere (96x20)');
+  resolutionControl(app).setValue('Holosphere (96x20)');
   assert.equal(module.caps.length, capsBefore);
   assert.deepEqual(module.caps.at(-1), [4, 3]);
   assert.equal(app.driver.DISPLAY_NORTH_PHI, 0.04 * Math.PI);
@@ -767,7 +764,7 @@ test('a rejected live cap edit leaves the displayed geometry unchanged', async (
   const module = fakeWasmModule();
   const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
   module.HolosphereEngine.prototype.setDisplayCaps = () => false;
-  const control = app.guis[0].controllers.find((c) => c.property === 'topCap');
+  const control = app.guis[0].ctrl('topCap');
   assert.throws(() => control.setValue(2), /Engine rejected display cap settings/);
   assert.equal(control.getValue(), 0);
   assert.equal(app.driver.DISPLAY_NORTH_PHI, 0);
@@ -961,7 +958,7 @@ test('fidelity selects engine sampling before first draw and refreshes paused to
     app.driver.renderer.frame();
     assert.ok(draws.length > 0);
     assert.ok(draws.every((sampling) => sampling === povFidelity));
-    const control = app.guis[0].controllers.find((c) => c.property === 'povFidelity');
+    const control = app.guis[0].ctrl('povFidelity');
     assert.equal(control.label, `POV fidelity (${FPS} Hz)`);
     app.driver.paused = true;
     const before = draws.length;

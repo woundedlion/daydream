@@ -34,10 +34,9 @@ function fixture({hydratedView = {}} = {}) {
 
 test('display replay and accepted cap edits update the engine, geometry and worker pool', () => {
   const {gui, driver, host, writes, controls} = fixture();
-  const control = (property) => gui.controllers.find((item) => item.property === property);
-  control('topCap').setValue(2);
-  control('bottomCap').setValue(3);
-  control('poleLod').setValue(1.5);
+  gui.ctrl('topCap').setValue(2);
+  gui.ctrl('bottomCap').setValue(3);
+  gui.ctrl('poleLod').setValue(1.5);
   let caps = [0, 0];
   host.engine = {
     setDisplayCaps: (top, bottom) => { caps = [top, bottom]; return true; },
@@ -59,15 +58,15 @@ test('display replay and accepted cap edits update the engine, geometry and work
   assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
   host.engine.setDisplayCaps = () => false;
   const capsWritesBeforeRejection = writes.filter(([operation]) => operation === 'caps').length;
-  assert.throws(() => control('topCap').setValue(4), /Engine rejected display cap settings/);
+  assert.throws(() => gui.ctrl('topCap').setValue(4), /Engine rejected display cap settings/);
   assert.equal(writes.filter(([operation]) => operation === 'caps').length, capsWritesBeforeRejection);
-  assert.equal(control('topCap').getValue(), 2);
+  assert.equal(gui.ctrl('topCap').getValue(), 2);
   assert.equal(driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
   assert.equal(controls.replay(), false);
 
   host.engine.setDisplayCaps = acceptCaps;
   const writesBeforeLiveEdit = writes.length;
-  control('topCap').setValue(5);
+  gui.ctrl('topCap').setValue(5);
   assert.deepEqual(writes.slice(writesBeforeLiveEdit).filter(([operation]) => operation === 'caps'),
     [['caps', 5, 3]]);
 });
@@ -82,7 +81,7 @@ test('pole LOD applies on the next effect frame without advancing a paused simul
       segments.ownsDisplay = ownsDisplay;
       host.engine = {setPoleLod: (value) => writes.push(['engine-pole', value])};
       host.adapter = {drawFrame: () => assert.fail('LOD must not render another effect frame')};
-      const pole = gui.controllers.find((control) => control.property === 'poleLod');
+      const pole = gui.ctrl('poleLod');
 
       pole.setValue(1.5);
 
@@ -101,7 +100,7 @@ test('a fidelity edit repaints the paused main preview unless the pool owns it',
   driver.paused = true;
   host.engine = {setTemporalSampling: (value) => writes.push(['engine-temporal', value])};
   host.adapter = {drawFrame: () => writes.push(['draw'])};
-  const fidelity = gui.controllers.find((control) => control.property === 'povFidelity');
+  const fidelity = gui.ctrl('povFidelity');
 
   fidelity.setValue(true);
   const first = writes.splice(0);
@@ -128,7 +127,7 @@ test('column defaults preserve a hydrated choice until a live edit takes precede
   assert.equal(driver.noBlackColumns, true);
   assert.equal(controls.columnDefaultsReady(), true);
 
-  const column = gui.controllers.find((control) => control.property === 'noBlackColumns');
+  const column = gui.ctrl('noBlackColumns');
   column.setValue(false);
   controls.finishColumnDefaults();
   assert.equal(driver.noBlackColumns, false);
@@ -136,7 +135,7 @@ test('column defaults preserve a hydrated choice until a live edit takes precede
 
 test('POV fidelity defaults off and toggling it requests a repaint', () => {
   const { gui, driver } = fixture();
-  const control = gui.controllers.find((c) => c.property === 'povFidelity');
+  const control = gui.ctrl('povFidelity');
   assert.equal(control.getValue(), false);
   driver.invalidated = false;
   control.setValue(true);
@@ -146,7 +145,7 @@ test('POV fidelity defaults off and toggling it requests a repaint', () => {
 
 test('response timescale is a persistent view control', () => {
   const { gui, driver } = fixture();
-  const control = gui.controllers.find((c) => c.property === 'povResponseScale');
+  const control = gui.ctrl('povResponseScale');
   assert.equal(control.getValue(), 1);
   assert.deepEqual(control.args.slice(0, 2), [PovSweep.MIN_RESPONSE_SCALE, PovSweep.MAX_RESPONSE_SCALE]);
   assert.equal(control.session, undefined);
@@ -160,7 +159,7 @@ test('response timescale is a persistent view control', () => {
 test('hydrated fidelity controls retain their response timescale', () => {
   for (const povFidelity of [false, true]) {
     const {gui} = fixture({hydratedView: {povFidelity, povResponseScale: 1.3}});
-    const response = gui.controllers.find(c => c.property === 'povResponseScale');
+    const response = gui.ctrl('povResponseScale');
     assert.equal(response.disabled, !povFidelity);
     assert.equal(response.getValue(), 1.3);
   }
@@ -168,27 +167,26 @@ test('hydrated fidelity controls retain their response timescale', () => {
 
 test('response availability follows fidelity without resetting its value', () => {
   const { gui } = fixture();
-  const control = (name) => gui.controllers.find((c) => c.property === name);
-  const response = control('povResponseScale');
-  const arms = control('showSweepBoundary');
+  const response = gui.ctrl('povResponseScale');
+  const arms = gui.ctrl('showSweepBoundary');
   assert.equal(arms.disabled, true);
   assert.equal(response.disabled, true);
-  control('povFidelity').setValue(true);
+  gui.ctrl('povFidelity').setValue(true);
   assert.equal(arms.disabled, false);
   assert.equal(response.disabled, false);
   response.setValue(1.5);
-  control('povFidelity').setValue(false);
+  gui.ctrl('povFidelity').setValue(false);
   assert.equal(arms.disabled, true);
   assert.equal(response.disabled, true);
   assert.equal(response.getValue(), 1.5);
-  control('povFidelity').setValue(true);
+  gui.ctrl('povFidelity').setValue(true);
   assert.equal(response.disabled, false);
   assert.equal(response.getValue(), 1.5);
 });
 
 test('the sweep boundary defaults off and persists as a view control', () => {
   const { gui, driver } = fixture();
-  const control = gui.controllers.find((c) => c.property === 'showSweepBoundary');
+  const control = gui.ctrl('showSweepBoundary');
   assert.equal(control.label, 'Show arm positions');
   assert.equal(control.getValue(), false);
   assert.equal(control.session, undefined);

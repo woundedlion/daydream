@@ -36,6 +36,7 @@ test('refusing a shader link invalidates an active encode until the link is rele
   assert.equal(releases, 1);
   writer.schedule();
   await writer.dispose();
+  assert.equal(hashes.length, 1);
   writer.schedule();
   await writer.flush();
   assert.equal(hashes.length, 1);

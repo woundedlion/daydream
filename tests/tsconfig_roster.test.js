@@ -27,7 +27,7 @@ const SKIP_DIRS = new Set([
 
 /**
  * Reads both typecheck configs, accepting whole-line comments in tsconfig.json.
- * @returns {Object} Main compiler options, the union of both rosters, and each entry's source config.
+ * @returns {Object} Main and scripts configs, with the combined roster and each entry's source config.
  */
 function readTsconfig() {
   const text = readFileSync(new URL('tsconfig.json', ROOT), 'utf8');
@@ -42,7 +42,7 @@ function readTsconfig() {
     ...scripts.files.map((file) => [file, 'tsconfig.scripts.json']),
   ]);
   config.files.push(...scripts.files);
-  return config;
+  return {...config, scripts};
 }
 
 /**
@@ -129,12 +129,16 @@ test('the typecheck roster lists no module that has gone away', () => {
 });
 
 test('the typecheck checks nullability and implicit any', () => {
-  const options = readTsconfig().compilerOptions;
+  const {compilerOptions: options, scripts} = readTsconfig();
   assert.equal(options.strictNullChecks, true,
     'the roster exists to catch drift in the postMessage payloads; with '
     + 'strictNullChecks off a null field reads as its own type and nothing trips');
   assert.equal(options.noImplicitAny, true,
     'an unannotated parameter degrades to `any` and stops checking its callers');
+  assert.equal(scripts.extends, './tsconfig.json');
+  const {strictNullChecks = true, noImplicitAny = true} = scripts.compilerOptions ?? {};
+  assert.equal(strictNullChecks, true);
+  assert.equal(noImplicitAny, true);
 });
 
 test('every not-checked module has a declaration file on the roster', () => {

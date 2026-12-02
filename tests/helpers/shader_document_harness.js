@@ -573,6 +573,18 @@ const recordParameterBatches = (engine) => {
   return batches;
 };
 
+const interceptRestoreSnapshot = (engine, intercept) => {
+  const getBindings = engine.getShaderChainBindings.bind(engine);
+  engine.getShaderChainBindings = () => {
+    const bindings = getBindings();
+    if (!bindings) return bindings;
+    return {
+      ...bindings,
+      restoreSnapshot: (value) => intercept(value, (snapshot) => bindings.restoreSnapshot(snapshot)),
+    };
+  };
+};
+
 const affineLatticeStudy = () => {
   const catalog = JSON.parse(ENGINE_CATALOG);
   const document = scratchChainDocument(catalog, [
@@ -596,7 +608,7 @@ export {
   withoutEmbeddedModulation, CHAIN_STUDY,
   KALEIDOSCOPE_STAINED_GLASS, EMPTY_PATTERN_CATALOG, STUDY_PATTERN_CATALOG, compiledBuildEngine,
   editorWorkbench, clickPlaneBandEntry, stripChips, displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, exportedValues, linkState, recordParameterBatches, affineLatticeStudy,
+  expectStageAbsent, stageEditor, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
   applyFixed,
 };
 

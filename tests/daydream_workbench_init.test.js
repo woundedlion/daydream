@@ -105,7 +105,7 @@ test('a column edit during workbench initialization supersedes the initial overr
     loadModule: async () => module});
   await app.teardown.ready;
   assert.equal(callbacks.selectEffect('ShaderChain'), true);
-  const control = app.guis[0].controllers.find((entry) => entry.property === 'noBlackColumns');
+  const control = app.guis[0].ctrl('noBlackColumns');
   control.setValue(true);
   control.setValue(false);
   resolve(true);

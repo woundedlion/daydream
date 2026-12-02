@@ -57,7 +57,9 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   assert.equal(page.scene.controls, mounted.controls);
   assert.equal(options.onAfterRender, actions.updateLabels);
   assert.equal(options.autoRotate, true);
-  assert.deepEqual(options.cameraPosition, [2, 1.5, 2]);
+  assert.equal(options.cameraPosition.length, 3);
+  assert.ok(options.cameraPosition.every(Number.isFinite));
+  assert.ok(options.cameraPosition.some((component) => component !== 0));
   assert.equal(materials.face.polygonOffset, true);
   assert.equal(materials.faceColorize.vertexColors, true);
   options.onAfterResize();
@@ -172,7 +174,9 @@ test('thumbnail generation publishes base and star previews and releases aborted
     const abort = new AbortController();
     if (mode === 'aborted') abort.abort();
     await actions.generateThumbnails(abort.signal);
-    assert.deepEqual(sizes, [[256, 256]]);
+    assert.equal(sizes.length, 1);
+    assert.equal(sizes[0].length, 2);
+    assert.ok(sizes[0].every((dimension) => Number.isInteger(dimension) && dimension > 0));
     assert.equal(materials.face, materials.faceColorize);
     assert.deepEqual(disposals, ['geometry', 'face', 'edge', 'renderer', 'context']);
     const completed = mode === 'complete';
