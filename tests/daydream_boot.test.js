@@ -21,6 +21,7 @@ import {
 import { captureConsole, installConsoleCapture } from './helpers/fake_console.js';
 
 import { FPS } from '../src/renderer/frame_constants.js';
+import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
 
 import { fakeWasmModule, noticeText, trackedStartApp, segmentCountControl } from './helpers/fake_app.js';
 
@@ -627,6 +628,26 @@ for (const optionsReplaces of [false, true]) {
       'the display aliases are rebuilt over the resized engine buffer');
   });
 }
+
+test('a constructor that traps marks boot failure with the module remedy', async () => {
+  const module = fakeWasmModule();
+  module.HolosphereEngine = class {
+    static isLive() { return false; }
+    constructor() {
+      module.HS_MODULE_DEAD = true;
+      throw new WebAssembly.RuntimeError('unreachable');
+    }
+  };
+  const capture = installConsoleCapture('error', 'warn', 'log');
+  try {
+    const app = startApp({ loadModule: async () => module });
+    await app.teardown.ready;
+    assert.equal(app.teardown.disposed(), true);
+    assert.ok(app.elements.get('loading-overlay').children
+      .some((child) => child.textContent === MODULE_TRAP_NOTICE));
+    assert.ok(capture.messages.some((message) => /Failed to initialize/.test(message)));
+  } finally { capture.restore(); }
+});
 
 test('a trapped resolution query stops the startup instead of booting on', async () => {
   let built = 0;

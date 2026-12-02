@@ -107,11 +107,22 @@ test('endomorphisms carry controls; sockets carry only valid selectors', async (
       .getAttribute('aria-label'), accessibleName);
   }
   const remove = chipByLabel(h, 'lens').querySelector('.chain-chip-remove');
-  assert.equal(remove.textContent, '×');
   assert.match(remove.getAttribute('aria-label'), /^Remove .+ · lens$/);
-  const controls = chipByLabel(h, 'camera').querySelector('.chain-chip-header')
-    .querySelectorAll('button');
-  assert.deepEqual(controls.map((button) => button.textContent), ['◉', '', '', '×']);
+  const header = chipByLabel(h, 'camera').querySelector('.chain-chip-header');
+  const controls = Array.from(header.querySelectorAll('button'));
+  assert.deepEqual(controls, [
+    header.querySelector('.chain-chip-bypass'), header.querySelector('.chain-chip-reset'),
+    header.querySelector('.chain-chip-pin'), header.querySelector('.chain-chip-remove'),
+  ]);
+  const [bypass, reset, pin, removeCamera] = controls;
+  const camera = `${operatorName('camera')} · camera`;
+  assert.equal(bypass.getAttribute('aria-label'), `Bypass ${camera}`);
+  assert.equal(bypass.getAttribute('aria-pressed'), 'false');
+  assert.equal(reset.getAttribute('aria-label'), `Reset ${camera} parameters to defaults`);
+  assert.equal(pin.getAttribute('aria-label'), `Pin ${camera}`);
+  assert.equal(removeCamera.getAttribute('aria-label'), `Remove ${camera}`);
+  assert.equal(reset.textContent, '');
+  assert.equal(pin.textContent, '');
 });
 
 for (const operator of ['sample.spherical-noise.v1', 'sample.spherical-cells.v1']) {
