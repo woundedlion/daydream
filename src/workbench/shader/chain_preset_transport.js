@@ -101,6 +101,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
           return;
         }
         setDwell(next);
+        if (next !== id) update(null);
       }
     }
     if (active?.playing) {

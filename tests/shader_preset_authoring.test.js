@@ -262,13 +262,17 @@ test('show honors missing-edge policy after dwell', () => {
       absent_edge_fallback: {automatic: policy}};
     let current = 'a';
     const notices = [];
+    const updates = [];
     const transport = createPresetTransport({bank: () => bank, preset: () => current,
-      snap(id) { current = id; return true; }, update() {}, requestFrame() {},
+      snap(id) { current = id; return true; },
+      update(active) { updates.push({preset: current, active}); }, requestFrame() {},
       announce(message) { notices.push(message); }});
     transport.show();
+    updates.length = 0;
     transport.tick();
     assert.equal(current, policy === 'SNAP' ? 'b' : 'a');
     assert.equal(transport.inProgress(), policy === 'SNAP');
-    if (policy === 'REJECT') assert.match(notices[0], /from a to b was refused/);
+    if (policy === 'SNAP') assert.deepEqual(updates, [{preset: 'b', active: null}]);
+    else assert.match(notices[0], /from a to b was refused/);
   }
 });
