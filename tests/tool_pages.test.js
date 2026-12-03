@@ -85,16 +85,39 @@ const sheetsOf = (page) => {
 };
 
 test('the driver pages use the mobile breakpoint in linked stylesheets', () => {
+  const toolPanelsRule = /@media\s*\(\s*max-width\s*:\s*640px\s*\)\s*\{\s*\.tool-panel\s*\{[^{}]*\}\s*\.tool-stage\s*\{[^{}]*\}\s*\}/;
+  const tailwindMinWidthRule = /@media\s*\(min-width:\s*\d+px\)\s*\{((?:[^{}]+\{[^{}]*\})+)\}/g;
+  const widthQuery = /\(\s*(?:width\s*([<>]=?)\s*|(max|min)-width\s*:\s*)(\d+)px\s*\)/g;
   for (const page of ['index.html', 'tools/shader.html']) {
     const sheets = sheetsOf(page).map(parts => parts.join('/'));
     assert.ok(sheets.includes('styles/index.css'), page);
+    const pageClasses = referencedClasses(read(page));
+    for (const path of scriptsOf(page)) {
+      for (const name of scriptClasses(read(...path))) pageClasses.add(name);
+    }
     for (const path of sheets) {
-      const queries = [...read(path).matchAll(/@media\b([^{]*)\{/g)]
-        .flatMap(([, conditions]) => [...conditions.matchAll(/\(width\s*([<>]=?)\s*(\d+)px\)/g)]);
-      if (path === 'styles/index.css') {
-        assert.deepEqual(queries.map(([, op]) => op).sort(), ['<=', '>']);
+      let css = read(path);
+      if (path === 'tools/tools.css') {
+        assert.match(css, toolPanelsRule, 'the tool panel breakpoint allowance is stale');
+        for (const name of ['tool-panel', 'tool-stage']) {
+          assert.ok(!pageClasses.has(name), page + ' uses ' + name);
+        }
+        css = css.replace(toolPanelsRule, '');
       }
-      for (const [, , width] of queries) assert.equal(Number(width), MOBILE_BREAKPOINT_PX, path);
+      if (path === 'tools/tailwind.css') {
+        css = css.replace(tailwindMinWidthRule, (rule, body) => {
+          const classes = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+            .map(([, selector]) => /^\s*\.((?:[\w-]|\\.)+)\s*$/.exec(selector)?.[1].replace(/\\/g, ''));
+          return classes.every((name) => name && !pageClasses.has(name)) ? '' : rule;
+        });
+      }
+      const queries = [...css.matchAll(/@media\b([^{]*)\{/g)]
+        .flatMap(([, conditions]) => [...conditions.matchAll(widthQuery)])
+        .map(([, range, bound, width]) => [range ?? (bound === 'max' ? '<=' : '>='), Number(width)]);
+      if (path === 'styles/index.css') {
+        assert.deepEqual(queries.map(([op]) => op).sort(), ['<=', '>']);
+      }
+      for (const [, width] of queries) assert.equal(width, MOBILE_BREAKPOINT_PX, path);
     }
   }
 });

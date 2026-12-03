@@ -127,7 +127,6 @@ function workbenchEngine() {
   // document is the chain the page opens on.
   const definitions = [
     { name: 'Pattern Freq', value: 1 },
-    { name: 'sample.pattern-freq', value: 1 },
     ...SCRATCH.descriptor.parameters.map((parameter) => parameter.storage === 'enum8'
       ? { name: parameter.id, value: parameter.domain.values.indexOf(parameter.default),
           options: [...parameter.domain.values] }
