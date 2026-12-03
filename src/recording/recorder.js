@@ -803,10 +803,15 @@ export class VideoRecorder {
   finishStreamingSession(session) {
     return session.chain
       .then(async () => {
-        // No writable opened — the picker was unavailable (chunks buffered)
-        // or the session streamed no data. Download the buffer if there is one.
-        if (!session.writable) {
+        if (!session.handle) {
           this.finishBuffered(session.recorder, session.effectName, session.chunks);
+          return;
+        }
+        if (!session.writable) {
+          const message = 'no frames were captured. The selected file may be empty.';
+          console.warn(`VideoRecorder: ${message}`);
+          const filename = session.handle.name ?? session.filename;
+          notifyHost(() => this.onSaveError?.(new Error(message), filename));
           return;
         }
         if (session.failed) {

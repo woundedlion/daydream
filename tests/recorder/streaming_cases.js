@@ -100,7 +100,6 @@ test('the encoder is opened at the configured bitrate', (t) => {
 });
 
 test('the save picker is offered the timestamped name and the container filter', async (t) => {
-  expectEmptySessionWarnings(t, 2);
   t.after(installRecorderEnv());
   const picked = [];
   const writable = { write: async () => {}, close: async () => {} };
@@ -125,6 +124,7 @@ test('the save picker is offered the timestamped name and the container filter',
     const recorder = rec.mediaRecorder;
     await drainSink();
     assert.equal(recorder.state, 'recording');
+    recorder.ondataavailable({data: new Blob(['frame'])});
     rec.stop();
     recorder.onstop();
     await sinkFinished();
@@ -430,36 +430,35 @@ test('a streaming session with no file handle bounds its in-memory fallback', as
   assert.equal(downloaded, underBound, 'the prefix captured under the bound is still saved');
 });
 
-test('a streaming session that produces no data never opens the chosen file', async (t) => {
+test('a streaming session without frames reports the chosen file may be empty', async (t) => {
   t.after(installRecorderEnv());
-  let createWritableCalls = 0;
-  let closed = false;
-  const writable = { write: async () => {}, close: async () => { closed = true; } };
+  const name = 'chosen.webm';
   globalThis.showSaveFilePicker = async () => ({
-    createWritable: async () => { createWritableCalls++; return writable; },
+    name,
+    createWritable: async () => assert.fail('empty session opened a writable'),
   });
   const captured = installConsoleCapture('warn');
   t.after(captured.restore);
   const rec = new VideoRecorder(recordableCanvas());
   let empty = 0;
   rec.onEmptySession = () => { empty++; };
+  const saveErrors = [];
+  rec.onSaveError = (error, filename) => saveErrors.push({error, filename});
   const sinkFinished = trackSinkFinish(rec);
-  let downloaded = false;
-  rec.download = () => { downloaded = true; };
+  rec.download = () => assert.fail('empty session triggered a download');
 
   rec.start('empty');
   const recorder = rec.mediaRecorder;
   await drainSink();
-  // No ondataavailable: the session streams nothing.
+  recorder.ondataavailable({data: new Blob()});
   rec.stop();
   recorder.onstop();
 
   await sinkFinished();
 
-  assert.equal(createWritableCalls, 0, 'the file is never opened/truncated when no data streams');
-  assert.equal(closed, false, 'no empty writable is closed over the chosen file');
-  assert.equal(downloaded, false, 'nothing to download');
-  assert.ok(captured.messages.some((w) => /no data/.test(w)),
-    'the empty session is reported');
-  assert.equal(empty, 1);
+  assert.equal(saveErrors.length, 1);
+  assert.equal(saveErrors[0].filename, name);
+  assert.match(saveErrors[0].error.message, /selected file may be empty/);
+  assert.equal(empty, 0);
+  assert.equal(captured.messages.length, 1);
 });
