@@ -237,6 +237,7 @@ export function createChipElements({
         preview.dataset.parameter = entry.label + '.source';
         header.appendChild(preview);
         const kindStrip = el('div', 'chain-source-kinds');
+        kindStrip.setAttribute('role', 'list');
         kindStrip.setAttribute('aria-label', 'Source kinds by preset');
         const {presets, choreography} = store.presetBankView();
         const kinds = new Set();
@@ -246,9 +247,14 @@ export function createChipElements({
           if (kind === null) continue;
           kinds.add(kind);
           const mark = el('span', 'chain-source-kind');
-          mark.title = presetDisplayName(id, item?.display_name) + ' · ' + titleCase(kind);
-          mark.textContent = titleCase(kind);
-          mark.classList.toggle('chain-source-kind--active', id === active);
+          const kindName = titleCase(kind);
+          const isActive = id === active;
+          mark.title = presetDisplayName(id, item?.display_name) + ' · ' + kindName;
+          mark.textContent = kindName;
+          mark.setAttribute('role', 'listitem');
+          mark.setAttribute('aria-label', mark.title);
+          if (isActive) mark.setAttribute('aria-current', 'true');
+          mark.classList.toggle('chain-source-kind--active', isActive);
           kindStrip.appendChild(mark);
         }
         header.appendChild(kindStrip);

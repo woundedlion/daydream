@@ -25,6 +25,29 @@ test('each stage renders only its own rows and the source function is directly s
   assert.equal((await exportedValues(harness))['sample.source'], 'spiral');
 });
 
+test('the source kind strip names each preset and follows the active preset', async () => {
+  const harness = await editorWorkbench();
+  const preset = harness.elements.get('shader-preset-select');
+  const [first, second] = preset.options;
+  const source = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+  source.value = 'planar:spiral';
+  source.dispatch('change');
+
+  const strip = () => stripChip(harness, 'sample').querySelector('.chain-source-kinds');
+  const items = () => strip().querySelectorAll('.chain-source-kind');
+  const currentItems = () => items().map((item) => item.getAttribute('aria-current'));
+  assert.equal(strip().getAttribute('role'), 'list');
+  assert.equal(strip().getAttribute('aria-label'), 'Source kinds by preset');
+  assert.deepEqual(items().map((item) => item.getAttribute('role')), ['listitem', 'listitem']);
+  assert.deepEqual(items().map((item) => item.getAttribute('aria-label')),
+    [first.textContent + ' · Spiral', second.textContent + ' · Twin Wave']);
+  assert.deepEqual(currentItems(), ['true', null]);
+
+  preset.value = second.value;
+  preset.dispatch('change');
+  assert.deepEqual(currentItems(), [null, 'true']);
+});
+
 test('an add menu omits stages that are invalid at its gap', async () => {
   const harness = await editorWorkbench();
   const plane = stripBand(harness, 'plane');
