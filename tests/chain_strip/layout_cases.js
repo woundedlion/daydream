@@ -236,6 +236,24 @@ test('a card reset restores only the active preset and is one undoable action', 
   assert.deepEqual(h.store.document(), after);
 });
 
+test('a card reset compares defaults with the authored preset during a preview', async () => {
+  const h = await makeStrip();
+  const preset = h.store.presetBankView().choreography.generated_order[0];
+  const declarations = h.store.parameterDeclarations()
+    .filter((parameter) => parameter.id.startsWith('camera.') && h.store.declares(parameter.id));
+  const defaults = Object.fromEntries(declarations.map((parameter) => [parameter.id, parameter.default]));
+  const id = 'camera.wander';
+  const authored = declarations.find((parameter) => parameter.id === id).domain.maximum;
+  assert.notEqual(authored, defaults[id]);
+  assert.equal(h.store.setPresetValues(preset, {...defaults, [id]: authored}).ok, true);
+  h.strip.render();
+  h.strip.showTransitionValues(defaults, null, false);
+  chipByLabel(h, 'camera').querySelector('.chain-chip-reset').dispatch('click');
+  assert.equal(h.store.presetValuesView(preset)[id], defaults[id]);
+  assert.equal(h.store.undo(), true);
+  assert.equal(h.store.presetValuesView(preset)[id], authored);
+});
+
 test('a card reset leaves baked parameters unchanged', async () => {
   const h = await makeStrip({ parameterLive: (id) => id === 'camera.wander' });
   assert.equal(h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id,

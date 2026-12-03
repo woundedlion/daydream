@@ -74,7 +74,9 @@ export function createStripCommands(context) {
         announce(BAKED_PARAMETER_REASON);
         return;
       }
-      context.parameterRows.editParameter(id, view.values[id] === 'disabled' ? 'enabled' : 'disabled');
+      const value = store.presetValuesView(activePresetId())?.[id]
+        ?? view.declarations.find((parameter) => parameter.id === id)?.default;
+      context.parameterRows.editParameter(id, value === 'disabled' ? 'enabled' : 'disabled');
       store.endValueRun();
       context.parameterRows.commitParameter();
       return;
@@ -104,10 +106,9 @@ export function createStripCommands(context) {
     const defaults = Object.fromEntries(view.declarations
       .filter((parameter) => parameter.id.startsWith(`${label}.`) && store.declares(parameter.id) && parameterLive(parameter.id))
       .map((parameter) => [parameter.id, parameter.default]));
-    if (Object.keys(defaults).length === 0
-        || Object.entries(defaults).every(([id, value]) => view.values[id] === value)) return;
     const targetPreset = activePresetId();
-    if (!targetPreset) return;
+    const values = store.presetValuesView(targetPreset);
+    if (!values || Object.entries(defaults).every(([id, value]) => (values[id] ?? value) === value)) return;
     store.endValueRun();
     const result = store.setPresetValues(targetPreset, defaults);
     store.endValueRun();

@@ -38,6 +38,18 @@ test('the Palette card keeps palette controls and Color stages own modulation co
   }
 });
 
+test('a scrubbed modulation toggle inverts the authored preset value', async () => {
+  const h = await makeStrip({writeThrough: true});
+  const id = 'modulation.modulation-enabled';
+  const preset = h.store.presetBankView().choreography.generated_order[0];
+  assert.equal(h.store.presetValuesView(preset)[id], 'enabled');
+  h.strip.showTransitionValues({[id]: 'disabled'}, null, false);
+  const toggle = chipByLabel(h, 'modulation').querySelector('.chain-modulation-enabled');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  toggle.dispatch('click');
+  assert.equal(h.store.presetValuesView(preset)[id], 'disabled');
+});
+
 test('Color stages reveal their selected source and retain settings while disabled', async () => {
   const h = await makeStrip({ writeThrough: true });
   const edit = (field, value) => {
