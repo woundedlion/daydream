@@ -12,7 +12,6 @@ function fixture({hydratedView = {}} = {}) {
     invalidate() { this.invalidated = true; },
     stepOnce() { this.steps = (this.steps ?? 0) + 1; },
     setDisplayGeometry(geometry) { Object.assign(this, geometry); },
-    resetPovNow() { this.reset = 'now'; },
     resetPovOnNextFrame() { this.reset = 'next'; },
   };
   const writes = [];
@@ -27,8 +26,7 @@ function fixture({hydratedView = {}} = {}) {
     invalidateView: () => writes.push(['invalidate']),
     refresh: () => writes.push(['refresh']),
   };
-  const controls = createViewDisplayControls({gui, driver, host, segments,
-    syncEffectGui: (advanced) => writes.push(['sync', advanced])});
+  const controls = createViewDisplayControls({gui, driver, host, segments});
   return {gui, driver, host, segments, writes, controls};
 }
 
@@ -74,7 +72,7 @@ test('display replay and accepted cap edits update the engine, geometry and work
 test('pole LOD applies on the next effect frame without advancing a paused simulation', () => {
   for (const paused of [false, true]) {
     for (const ownsDisplay of [false, true]) {
-      const {gui, driver, host, segments, writes} = fixture();
+      const {gui, driver, host, segments, writes, controls} = fixture();
       driver.paused = paused;
       driver.steps = 0;
       driver.invalidated = false;
@@ -86,6 +84,10 @@ test('pole LOD applies on the next effect frame without advancing a paused simul
       pole.setValue(1.5);
 
       assert.equal(pole.label, 'Pole LOD (next frame)');
+      if (paused) {
+        assert.deepEqual(writes, []);
+        controls.applyPending();
+      }
       assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
       assert.ok(writes.some(([operation, value]) => operation === 'pole' && value === 1.5));
       assert.equal(driver.steps, 0);
@@ -95,27 +97,35 @@ test('pole LOD applies on the next effect frame without advancing a paused simul
   }
 });
 
-test('a fidelity edit repaints the paused main preview unless the pool owns it', () => {
-  const {gui, driver, host, segments, writes} = fixture();
+test('paused fidelity and cap edits queue the latest settings for both engines', () => {
+  const {gui, driver, host, writes, controls} = fixture();
   driver.paused = true;
-  host.engine = {setTemporalSampling: (value) => writes.push(['engine-temporal', value])};
-  host.adapter = {drawFrame: () => writes.push(['draw'])};
+  host.engine = {
+    setTemporalSampling: (value) => writes.push(['engine-temporal', value]),
+    setDisplayCaps: (top, bottom) => { writes.push(['engine-caps', top, bottom]); return true; },
+    getDisplayNorthPhi: () => 0.03 * Math.PI,
+    getDisplaySouthPhi: () => 0.98 * Math.PI,
+  };
+  host.adapter = {drawFrame: () => assert.fail('paused edits must not draw')};
   const fidelity = gui.ctrl('povFidelity');
 
   fidelity.setValue(true);
-  const first = writes.splice(0);
-  segments.ownsDisplay = true;
   fidelity.setValue(false);
-  const second = writes.splice(0);
+  fidelity.setValue(true);
+  gui.ctrl('topCap').setValue(2);
+  gui.ctrl('topCap').setValue(3);
+  gui.ctrl('bottomCap').setValue(2);
+  assert.deepEqual(writes, []);
 
-  const has = (log, entry) => log.some((write) => JSON.stringify(write) === JSON.stringify(entry));
-  assert.ok(has(first, ['engine-temporal', true]) && has(first, ['temporal', true]),
-    'both sinks receive the first edit');
-  assert.equal(first.filter(([operation]) => operation === 'draw').length, 1);
-  assert.equal(first.at(-1)[0], 'draw', 'the repaint follows the writes');
-  assert.ok(has(second, ['engine-temporal', false]) && has(second, ['temporal', false]),
-    'both sinks receive the second edit');
-  assert.ok(!has(second, ['draw']), 'the pool owns the display, so the main preview is not drawn');
+  controls.applyPending();
+  controls.applyPending();
+  assert.deepEqual(writes, [
+    ['engine-temporal', true], ['temporal', true],
+    ['engine-caps', 3, 2], ['invalidate'], ['caps', 3, 2], ['refresh'],
+  ]);
+  assert.equal(driver.DISPLAY_NORTH_PHI, 0.03 * Math.PI);
+  assert.equal(driver.DISPLAY_SOUTH_PHI, 0.98 * Math.PI);
+  assert.equal(driver.reset, 'next');
 });
 
 test('column defaults preserve a hydrated choice until a live edit takes precedence', () => {

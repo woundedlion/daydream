@@ -779,9 +779,15 @@ test('global cap edits made during module loading reach the first display', asyn
   assert.equal(app.driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
 });
 
-test('a global cap edit redraws paused geometry once', async () => {
+test('a paused cap edit applies geometry on the next explicit step', async () => {
   const rig = await pausedCapRig();
   const {app} = rig;
+  app.driver.renderer.frame();
+  assert.equal(rig.draws, 0);
+  assert.equal(app.driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
+  assert.equal(app.driver.DISPLAY_SOUTH_PHI, 0.97 * Math.PI);
+  app.driver.stepOnce();
+  app.driver.renderer.frame();
   assert.equal(rig.draws, 1);
   assert.equal(app.driver.DISPLAY_NORTH_PHI, 0.04 * Math.PI);
   assert.equal(app.driver.DISPLAY_SOUTH_PHI, 0.97 * Math.PI);
@@ -790,6 +796,8 @@ test('a global cap edit redraws paused geometry once', async () => {
 
 test('resolution switches preserve the current global caps and refresh the color buffer', async () => {
   const {app, module} = await pausedCapRig();
+  app.driver.stepOnce();
+  app.driver.renderer.frame();
   const capsBefore = module.caps.length;
   const colorBefore = app.driver.dotMesh.instanceColor;
   resolutionControl(app).setValue('Holosphere (96x20)');
@@ -999,27 +1007,41 @@ test('canonical and legacy URL normalization retains parameter keys', async (t) 
   }
 });
 
-test('fidelity selects engine sampling before first draw and refreshes paused toggles once', async () => {
+test('paused fidelity toggles change engine sampling only when playback resumes', async () => {
   for (const povFidelity of [false, true]) {
     const module = fakeWasmModule();
     const draws = [];
-    module.HolosphereEngine.prototype.drawFrame = function () { draws.push(this.temporalSampling); };
+    const intervals = [];
+    module.HolosphereEngine.prototype.setPresentationInterval = (t0, t1) => {
+      intervals.push({t0, t1});
+      return true;
+    };
+    module.HolosphereEngine.prototype.drawFrame = function () {
+      draws.push({sampling: this.temporalSampling, pixel: this.getPixels()[0]});
+    };
     const app = startApp({ loadModule: () => Promise.resolve(module), hydratedView: { povFidelity } });
     await app.teardown.ready;
     assert.equal(module.engine.temporalSampling, povFidelity);
     app.driver.renderer.frame();
     assert.ok(draws.length > 0);
-    assert.ok(draws.every((sampling) => sampling === povFidelity));
+    assert.ok(draws.every(({sampling}) => sampling === povFidelity));
     const control = app.guis[0].ctrl('povFidelity');
     assert.equal(control.label, `POV fidelity (${FPS} Hz)`);
     app.driver.paused = true;
     const before = draws.length;
+    const lastInterval = intervals.at(-1);
+    app.driver.pixels[0] = 42;
     control.setValue(!povFidelity);
-    assert.equal(module.engine.temporalSampling, !povFidelity);
-    assert.deepEqual(draws.slice(before), [!povFidelity]);
-    assert.equal(app.driver.paused, true);
-    control.changed(!povFidelity);
-    assert.equal(draws.length, before + 1);
+    app.driver.renderer.frame();
+    assert.equal(draws.length, before);
+    assert.equal(module.engine.temporalSampling, povFidelity);
+    assert.equal(app.driver.pixels[0], 42);
+
+    app.driver.paused = false;
+    app.driver.renderer.frame();
+    assert.deepEqual(draws.slice(before), [{sampling: !povFidelity, pixel: 0}]);
+    assert.equal(intervals.at(-1).t0, lastInterval.t1);
+    assert.ok(intervals.at(-1).t1 > lastInterval.t1);
     app.teardown.dispose();
   }
 });

@@ -27,7 +27,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
 
 /**
  * The adapter the driver calls each frame.
- * @typedef {{drawFrame: () => void, sync: (advanced: boolean) => void,
+ * @typedef {{drawFrame: () => void, prepareFrame?: () => void, sync: (advanced: boolean) => void,
  *   getArenaMetrics: () => ArenaMetrics|null, captureReady: (advanced?: boolean) => boolean,
  *   refreshPixelView: () => void, retainsDisplay: () => boolean}} RenderAdapter
  */
@@ -39,6 +39,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
  * @param {RenderHost} deps.host - The EngineHost owning the main engine and its view.
  * @param {DisplayDriver & {presentation?: import('../renderer/presentation_clock.js').PresentationClock}} deps.driver - The Daydream driver.
  * @param {RenderSegments} deps.segments - The SegmentController.
+ * @param {() => void} [deps.prepareFrame] - Applies pending display settings before clearing the frame.
  * @param {(advanced: boolean) => void} deps.syncEffectGui - Mirrors engine params
  *   into the panel, told whether the simulation stepped this frame.
  * @param {() => void} [deps.beforeFrame] - Writes preview state for this simulation frame.
@@ -50,11 +51,13 @@ export function createRenderAdapter({
   host,
   driver,
   segments,
+  prepareFrame = () => {},
   syncEffectGui,
   aliasGuard,
   beforeFrame,
 }) {
   return {
+    prepareFrame,
     /** Whether the worker pool owns the display while awaiting a published frame. */
     retainsDisplay() {
       return segments.ownsDisplay && !segments.faulted && !segments.hasPublishedFrame();

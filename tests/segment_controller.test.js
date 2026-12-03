@@ -885,7 +885,7 @@ for (const [name, fence] of [
   ['sampling', (c) => c.setTemporalSampling(true)],
   ['pole LOD', (c) => c.setPoleLod(1)],
 ]) {
-  test(`paused ${name} changes fence old frames and dispatch a replacement after they settle`, async () => {
+  test(`a paused step after a ${name} change replaces the older in-flight frame`, async () => {
     setDisplayGrid(4, 2);
     const c = readyController(2);
     c.active = true;
@@ -893,6 +893,7 @@ for (const [name, fence] of [
     driver.paused = true;
     fence(c);
     assert.notEqual(c.frameState.inflightGen, c.frameState.renderGen);
+    c.tick();
     await deliverGeneration(c);
     assert.equal(c.frameState.renderInFlight, true);
     assert.equal(c.frameState.inflightGen, c.frameState.renderGen);

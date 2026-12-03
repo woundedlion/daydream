@@ -184,9 +184,9 @@ linear RGB16, independently of browser repaint rate. Emissions before fidelity
 starts are black; enabling it midway through a sweep records only the remaining
 portion. Fidelity off renders every column at one instant for the ordinary
 full-frame preview; fidelity on enables per-column temporal sampling in the main
-engine and segmented workers. Changing fidelity while paused draws one replacement
-engine frame and leaves playback paused. Worker frames computed for the old setting
-are discarded before publishing the replacement.
+engine and segmented workers. Changes to fidelity, pole LOD and pole caps while
+paused take effect on the next explicit step or after playback resumes. Worker
+frames computed for superseded geometry or temporal settings are discarded.
 
 When rendering falls behind, fidelity mode advances one engine frame and drops
 overdue whole intervals while keeping the fractional sweep time. The ordinary

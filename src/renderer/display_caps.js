@@ -12,15 +12,16 @@ export const MAX_DISPLAY_CAP_PERCENT = 25;
  *   'setDisplayCaps'|'getDisplayNorthPhi'|'getDisplaySouthPhi'>|null,
  *   onChange: (geometry: {DISPLAY_NORTH_PHI:number,
  *   DISPLAY_SOUTH_PHI:number}) => void}} deps
- * @returns {{state: {topCap: number, bottomCap: number}, apply: () => boolean,
+ * @returns {{state: {topCap: number, bottomCap: number}, valid: () => boolean, apply: () => boolean,
  *   replay: () => boolean}} Control state and its engine binding.
  */
 export function createDisplayCapsBinding({ getEngine, onChange }) {
   const state = { topCap: 0, bottomCap: 0 };
+  const valid = () => [state.topCap, state.bottomCap]
+    .every((v) => Number.isFinite(v) && v >= 0 && v <= MAX_DISPLAY_CAP_PERCENT);
   /** @returns {boolean} Whether the requested cap settings were accepted. */
   function apply() {
-    if (![state.topCap, state.bottomCap].every((v) => Number.isFinite(v) && v >= 0 && v <= MAX_DISPLAY_CAP_PERCENT))
-      return false;
+    if (!valid()) return false;
     const engine = getEngine();
     if (!engine) return true;
     if (!engine.setDisplayCaps(state.topCap, state.bottomCap)) return false;
@@ -30,5 +31,5 @@ export function createDisplayCapsBinding({ getEngine, onChange }) {
     });
     return true;
   }
-  return { state, apply, replay: apply };
+  return { state, valid, apply, replay: apply };
 }

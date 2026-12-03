@@ -368,7 +368,7 @@ export class Daydream {
    * updates controls, and repaints the main view, labels, and PiP — but only
    * when the sim stepped, the camera moved, or invalidate() was called. Hands
    * this.recorder each newly completed frame the adapter reports capture-ready.
-   * @param {{drawFrame: () => void, sync?: (advanced: boolean) => void,
+   * @param {{drawFrame: () => void, prepareFrame?: () => void, sync?: (advanced: boolean) => void,
    *   getArenaMetrics?: () => ArenaMetrics|null, captureReady?: (advanced: boolean) => boolean,
    *   refreshPixelView?: () => void, retainsDisplay?: () => boolean}} adapter - Per-frame render adapter:
    *   drawFrame() paints the pixel buffer,
@@ -467,13 +467,15 @@ export class Daydream {
   /**
    * Advance the simulation one frame when running or single-stepping: clear the
    * pixel buffer, draw the effect, refresh stats.
-   * @param {{drawFrame: () => void, retainsDisplay?: () => boolean, getArenaMetrics?: () => ArenaMetrics|null}} adapter - Render adapter whose drawFrame() paints the pixel buffer.
+   * @param {{drawFrame: () => void, prepareFrame?: () => void, retainsDisplay?: () => boolean,
+   *   getArenaMetrics?: () => ArenaMetrics|null}} adapter - Per-frame render adapter.
    * @returns {boolean} Whether the simulation actually advanced (false while paused without a queued step), so the caller can gate the recorder on the same decision.
    */
   stepSimulation(adapter) {
     const advanced = !this.paused || this.stepFrames !== 0;
     if (!advanced) return false;
 
+    adapter?.prepareFrame?.();
     if (this.stepFrames !== 0) this.stepFrames--;
     this.presentation.present(this.frameInterval, this.paused || !!this.recorder?.isRecording);
 

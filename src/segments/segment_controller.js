@@ -947,10 +947,8 @@ export class SegmentController {
     // pool stays latched (this fires per drag event).
     this.poleLod = value;
     if (this.faulted) return;
-    const paused = this.driver.paused;
-    if (paused) this.#fencePublished();
+    if (this.driver.paused) this.#fencePublished();
     this.broadcast({ type: 'setPoleLod', value });
-    if (paused) this.tick();
   }
 
   /** @param {boolean} enabled Whether columns sample their individual sweep times. */
@@ -960,7 +958,6 @@ export class SegmentController {
     if (this.faulted) return;
     this.#fencePublished();
     this.broadcast({ type: 'setTemporalSampling', enabled });
-    if (this.driver.paused) this.tick();
   }
 
   /**
@@ -976,7 +973,6 @@ export class SegmentController {
     this.paramValues = null;
     this.#fencePublished();
     this.broadcast({ type: 'setDisplayCaps', topCap, bottomCap });
-    if (this.driver.paused) this.tick();
   }
 
   /**

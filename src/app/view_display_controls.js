@@ -15,14 +15,24 @@ import { createPoleLodBinding } from '../renderer/pole_lod.js';
  * @param {import('../renderer/driver.js').Daydream} deps.driver - Renderer.
  * @param {import('../engine/engine_host.js').EngineHost} deps.host - Engine and active adapter.
  * @param {Pick<import('../segments/segment_controller.js').SegmentController,
- *   'setTemporalSampling'|'setPoleLod'|'setDisplayCaps'|'ownsDisplay'>} deps.segments - Worker-pool display controls.
- * @param {(advanced: boolean) => void} deps.syncEffectGui - Updates the effect panel.
- * @returns {{replay: () => boolean, finishColumnDefaults: () => void,
- *   columnDefaultsReady: () => boolean}} Startup replay and column-default coordination.
+ *   'setTemporalSampling'|'setPoleLod'|'setDisplayCaps'>} deps.segments - Worker-pool display controls.
+ * @returns {{replay: () => boolean, applyPending: () => void, finishColumnDefaults: () => void,
+ *   columnDefaultsReady: () => boolean}} Startup replay, paused edits and column-default coordination.
  */
-export function createViewDisplayControls({gui, driver, host, segments, syncEffectGui}) {
+export function createViewDisplayControls({gui, driver, host, segments}) {
   let columnDefaultsReady = false;
-  let temporalSampling = driver.povFidelity;
+  /** @type {Set<() => void>} */
+  const pending = new Set();
+  const deferChanges = () => driver.paused && host.adapter !== null;
+  /** @param {() => void} apply */
+  const applyOrDefer = (apply) => {
+    if (deferChanges()) pending.add(apply);
+    else {
+      pending.delete(apply);
+      apply();
+    }
+    driver.invalidate();
+  };
   const povFidelity = gui.add(driver, 'povFidelity').name(`POV fidelity (${FPS} Hz)`);
   const povResponse = gui.add(driver, 'povResponseScale',
     PovSweep.MIN_RESPONSE_SCALE, PovSweep.MAX_RESPONSE_SCALE, 0.05).name('Response timescale');
@@ -32,15 +42,13 @@ export function createViewDisplayControls({gui, driver, host, segments, syncEffe
       if (driver.povFidelity) control.enable();
       else control.disable();
     }
-    driver.invalidate();
+  };
+  const applyTemporalSampling = () => {
+    host.engine?.setTemporalSampling(driver.povFidelity);
+    segments.setTemporalSampling(driver.povFidelity);
   };
   povFidelity.onChange(() => {
-    const changed = temporalSampling !== driver.povFidelity;
-    temporalSampling = driver.povFidelity;
-    if (host.engine) host.engine.setTemporalSampling(driver.povFidelity);
-    segments.setTemporalSampling(driver.povFidelity);
-    if (changed && driver.paused && host.adapter && !segments.ownsDisplay)
-      host.adapter.drawFrame();
+    applyOrDefer(applyTemporalSampling);
     syncPovControls();
   });
   povResponse.onChange(() => driver.invalidate());
@@ -66,11 +74,13 @@ export function createViewDisplayControls({gui, driver, host, segments, syncEffe
     getEngine: () => host.engine,
     onChange: () => driver.invalidate(),
   });
+  const applyPoleLod = () => {
+    const {poleLod: value} = poleLod.state;
+    poleLod.apply(value);
+    segments.setPoleLod(value);
+  };
   gui.add(poleLod.state, 'poleLod', 0, 2, 0.05).name('Pole LOD (next frame)')
-    .onChange((/** @type {number} */ value) => {
-      poleLod.apply(value);
-      segments.setPoleLod(value);
-    });
+    .onChange(() => applyOrDefer(applyPoleLod));
 
   const displayCaps = createDisplayCapsBinding({
     getEngine: () => host.engine,
@@ -80,35 +90,42 @@ export function createViewDisplayControls({gui, driver, host, segments, syncEffe
       segments.setDisplayCaps(displayCaps.state.topCap, displayCaps.state.bottomCap);
       if (host.adapter) {
         host.refresh();
-        host.adapter.drawFrame();
-        if (segments.ownsDisplay) driver.resetPovOnNextFrame();
-        else driver.resetPovNow();
-        syncEffectGui(true);
+        driver.resetPovOnNextFrame();
       }
-      driver.invalidate();
     },
   });
   let acceptedCaps = { ...displayCaps.state };
   /** @type {import('lil-gui').Controller[]} */
   const capControls = [];
+  const rejectDisplayCaps = () => {
+    Object.assign(displayCaps.state, acceptedCaps);
+    for (const control of capControls) control.updateDisplay();
+    throw new Error('Engine rejected display cap settings.');
+  };
   const applyDisplayCaps = () => {
-    if (!displayCaps.apply()) {
-      Object.assign(displayCaps.state, acceptedCaps);
-      for (const control of capControls) control.updateDisplay();
-      throw new Error('Engine rejected display cap settings.');
-    }
+    if (!displayCaps.apply()) rejectDisplayCaps();
     acceptedCaps = { ...displayCaps.state };
     if (!host.engine) segments.setDisplayCaps(displayCaps.state.topCap, displayCaps.state.bottomCap);
   };
+  const editDisplayCaps = () => {
+    if (!displayCaps.valid()) rejectDisplayCaps();
+    applyOrDefer(applyDisplayCaps);
+  };
   capControls.push(gui.add(displayCaps.state, 'topCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1).name('Top cap (%)')
-    .onChange(applyDisplayCaps));
+    .onChange(editDisplayCaps));
   capControls.push(gui.add(displayCaps.state, 'bottomCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1).name('Bottom cap (%)')
-    .onChange(applyDisplayCaps));
+    .onChange(editDisplayCaps));
 
   return {
     replay() {
       poleLod.replay();
       return displayCaps.replay();
+    },
+    applyPending() {
+      for (const apply of pending) {
+        pending.delete(apply);
+        apply();
+      }
     },
     finishColumnDefaults,
     columnDefaultsReady: () => columnDefaultsReady,

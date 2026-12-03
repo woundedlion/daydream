@@ -70,6 +70,7 @@ export function createAppBoot({doc, win, host, loaded, daydream, display, segmen
         host: loaded,
         driver: display,
         segments,
+        prepareFrame: viewDisplay.applyPending,
         syncEffectGui: (advanced) => effectGui.sync(advanced),
         aliasGuard: createDriverAliasGuard(display, 'drawFrame'),
         beforeFrame: () => shaderDocuments?.stepPreview(),
