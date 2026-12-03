@@ -3,6 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import { focusWidget } from './lil_gui_adapter.js';
+
 /** @typedef {{property: string, domElement: HTMLElement, $select?: HTMLSelectElement, $input?: HTMLInputElement, $button?: HTMLButtonElement}} PanelController */
 /** @typedef {{domElement: HTMLElement, titleElement?: HTMLButtonElement, closed: boolean, open: (open?: boolean) => void, close: () => void}} PanelFolder */
 /** @typedef {{gui: PanelFolder, controllerByName?: Map<string, PanelController>, pause: {controller?: PanelController|null}, actions?: {focusTargets: () => Array<[string, PanelController]>}, stageFolders?: Map<string, PanelFolder>}} PanelRecord */
@@ -15,17 +17,6 @@
  */
 function panelControlKey(property) {
   return `panel.${property}`;
-}
-
-/**
- * The focusable widget a lil-gui controller built: a dropdown's select, an
- * input, or a button, whichever its control kind owns.
- * @param {PanelController|undefined} controller - A controller from an effect record.
- * @returns {HTMLElement|null} The element that takes focus, or null.
- */
-export function focusWidget(controller) {
-  return controller?.$select ?? controller?.$input
-    ?? controller?.$button ?? null;
 }
 
 /**

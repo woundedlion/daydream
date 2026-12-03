@@ -6,6 +6,15 @@
 /** lil-gui state read and written through its public DOM rather than its private fields. */
 
 /**
+ * The focusable widget owned by a lil-gui controller.
+ * @param {{$select?: HTMLSelectElement, $input?: HTMLInputElement, $button?: HTMLButtonElement}|undefined} controller
+ * @returns {HTMLElement|null} The select, input, or button.
+ */
+export function focusWidget(controller) {
+  return controller?.$select ?? controller?.$input ?? controller?.$button ?? null;
+}
+
+/**
  * Whether a lil-gui panel or folder is collapsed.
  * @param {{$title: HTMLElement}} gui - A lil-gui GUI or folder.
  * @returns {boolean} True once open(false) or close() collapsed it, including

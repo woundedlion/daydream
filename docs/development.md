@@ -363,7 +363,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/shared/dom.js` | Type-checked DOM lookup by ID |
 | `src/ui/effect_action_feedback.js` | Effect action labels, clipboard results and accessible feedback |
 | `src/ui/effect_param_controllers.js` | Engine parameter controller creation, order and value synchronization |
-| `src/ui/lil_gui_adapter.js` | Panel collapse state and forced updates to read-only number controls |
+| `src/ui/lil_gui_adapter.js` | Focusable widgets, panel collapse state and forced updates to read-only number controls |
 | `src/workbench/palettes/hue_key_handles.js` | Editable hue wheel handles and keyboard nudging |
 | `src/workbench/palettes/palette_controls/math.js` | Hue wrapping and axis endpoint conversions |
 | `src/workbench/palettes/palette_controls/model.js` | V4 palette recipe schema and enumerants |

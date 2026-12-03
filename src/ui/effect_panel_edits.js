@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import { focusWidget } from './effect_panel_view.js';
+import { focusWidget } from './lil_gui_adapter.js';
 
 const DRAG_END_EVENTS = ['pointerup', 'pointercancel', 'blur'];
 const TEXT_ENTRY_TYPES = new Set(['text', 'number']);

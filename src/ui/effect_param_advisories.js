@@ -6,7 +6,7 @@
 /** Conservative fold estimates on field-strength controls. */
 
 import { describeBy } from '../shared/aria_description.js';
-import { focusWidget } from './effect_panel_view.js';
+import { focusWidget } from './lil_gui_adapter.js';
 
 /**
  * Paint the engine's advisory range without writing a parameter.
