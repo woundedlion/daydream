@@ -27,6 +27,8 @@ updates:
           - "@types/three"
       browser-runtime:
         dependency-type: production
+      # A puppeteer-core bump that changes Chrome needs the new linux64
+      # archive SHA-256 in browser-smoke.yml.
       node-development:
         dependency-type: development
   - package-ecosystem: pip
