@@ -34,7 +34,7 @@ test('index provides every apply-notice element the sink resolves', () => {
 /**
  * Build the notice sink over fake notice elements and a timer the test fires by
  * hand.
- * @returns {Object} The sink, the two elements, and the pending timeout.
+ * @returns {Object} The sink, its document, the body, text and dismiss elements, and the timer with its expire trigger.
  */
 function makeApplyNotice() {
   const body = fakeElement('div');

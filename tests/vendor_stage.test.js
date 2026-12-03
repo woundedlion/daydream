@@ -1,7 +1,5 @@
-// scripts/vendor-stage.mjs stages the published site with three.js and lil-gui
-// linked out of node_modules and an import map generated to resolve them there.
-// The committed map must stay all-CDN, which the shared inode behind a
-// hard-linked file would break.
+// The headless probes use a scratch site with local three.js and lil-gui
+// packages and a generated import map. The committed map stays all-CDN.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
