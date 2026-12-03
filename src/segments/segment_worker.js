@@ -278,8 +278,11 @@ function createSegmentWorkerSession() {
     if (!mod) return;
     wasmModule = mod;
     engine = new mod.HolosphereEngine();
-    if (!engine.setDisplayCaps(msg.topCap ?? 0, msg.bottomCap ?? 0)) {
-      post({ type: 'engineRejected', reason: 'setDisplayCaps rejected' });
+    const topCap = msg.topCap ?? 0;
+    const bottomCap = msg.bottomCap ?? 0;
+    if (!engine.setDisplayCaps(topCap, bottomCap)) {
+      post({ type: 'engineRejected',
+             reason: `setDisplayCaps(${topCap}, ${bottomCap}) rejected` });
       return;
     }
     engine.setTemporalSampling(msg.temporalSampling ?? false);
@@ -362,8 +365,10 @@ function createSegmentWorkerSession() {
 
   /** @param {Extract<WorkerInboundMsg, {type: 'setDisplayCaps'}>} msg @param {LiveSession} live */
   function handleSetDisplayCaps(msg, {engine}) {
-    if (!engine.setDisplayCaps(msg.topCap, msg.bottomCap)) {
-      post({ type: 'engineRejected', reason: 'setDisplayCaps rejected' });
+    const {topCap, bottomCap} = msg;
+    if (!engine.setDisplayCaps(topCap, bottomCap)) {
+      post({ type: 'engineRejected',
+             reason: `setDisplayCaps(${topCap}, ${bottomCap}) rejected` });
       return;
     }
     arenaMetricsWarned = false;

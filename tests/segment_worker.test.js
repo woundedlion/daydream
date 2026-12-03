@@ -293,7 +293,7 @@ test('init reports rejected display caps before configuring the engine', async (
   nextCapsRejected = true;
   await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   assert.deepEqual(posted.map(({ msg }) => msg),
-    [{ type: 'engineRejected', reason: 'setDisplayCaps rejected' }]);
+    [{ type: 'engineRejected', reason: 'setDisplayCaps(0, 0) rejected' }]);
   assert.deepEqual(engineInstance.calls, [['setDisplayCaps', 0, 0]]);
 });
 
@@ -989,7 +989,8 @@ test('a rejected live setDisplayCaps posts engineRejected', async () => {
   await dispatch({type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'});
   engineInstance.capsRejected = true;
   await dispatch({ type: 'setDisplayCaps', topCap: 26, bottomCap: 0 });
-  assert.match(posted.at(-1).msg.reason, /setDisplayCaps rejected/);
+  assert.deepEqual(posted.at(-1).msg,
+    { type: 'engineRejected', reason: 'setDisplayCaps(26, 0) rejected' });
 });
 
 test('setEffect handler rebuilds, then re-applies the carried param snapshot', async () => {
