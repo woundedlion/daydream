@@ -23,6 +23,8 @@ import {presetSourceKind} from './chain_planar_source.js';
  */
 export function createPresetRail({doc, mount, store, preset, choose, edit, transport, catalog,
   diagnostics, jump}) {
+  /** @param {number} frames */
+  const secondsLabel = (frames) => (frames / FPS).toFixed(2).replace(/\.?0+$/, '') + ' s';
   let prior = '';
   /** @type {string|null} */
   let openEdge = null;
@@ -173,7 +175,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const dwellInput = frameCount(frames, 'Dwell frames',
       (value) => edit(current.setPresetDwell(active, value)));
     const seconds = doc.createElement('span');
-    seconds.textContent = (frames / FPS).toFixed(2).replace(/\.?0+$/, '') + ' s';
+    seconds.textContent = secondsLabel(frames);
     timing.append(labelled('Dwell frames', dwellInput), seconds);
 
     const track = doc.createElement('div');
@@ -244,7 +246,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const summary = doc.createElement('summary');
       summary.dataset.railFocus = 'edge';
       const toSource = sourceName(pair.to);
-      summary.textContent = (edge ? (edge.duration / FPS).toFixed(2).replace(/\.?0+$/, '') + ' s' : 'Add edge')
+      summary.textContent = (edge ? secondsLabel(edge.duration) : 'Add edge')
         + (sourceLabel.textContent && toSource && sourceLabel.textContent !== toSource
           ? ' · morph ' + sourceLabel.textContent + ' → ' + toSource : ' →');
       details.open = openEdge === id;
