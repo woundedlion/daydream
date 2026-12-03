@@ -297,6 +297,15 @@ export function defaultPaletteRecipe() {
 
 const DEFAULT_HUE = defaultPaletteRecipe().hue;
 
+// The harmonies whose anchors are placed by spreadTurns; the rest are fixed
+// fractions of the wheel.
+const SPREAD_HARMONIES = new Set([
+  PaletteV4.harmony.ANALOGOUS,
+  PaletteV4.harmony.ACCENTED_ANALOGOUS,
+  PaletteV4.harmony.SPLIT_COMPLEMENTARY,
+  PaletteV4.harmony.TETRADIC,
+]);
+
 /**
  * The ordinal a PaletteV4 member name stands for — the inverse of
  * paletteEnumName.
@@ -490,15 +499,6 @@ export function paletteControlsFromRecipe(recipe) {
     chroma: axisEndpoints(recipe.chroma),
   };
 }
-
-// The harmonies whose anchors are placed by spreadTurns; the rest are fixed
-// fractions of the wheel.
-const SPREAD_HARMONIES = new Set([
-  PaletteV4.harmony.ANALOGOUS,
-  PaletteV4.harmony.ACCENTED_ANALOGOUS,
-  PaletteV4.harmony.SPLIT_COMPLEMENTARY,
-  PaletteV4.harmony.TETRADIC,
-]);
 
 /**
  * Which control groups can still change the palette a recipe describes: a
