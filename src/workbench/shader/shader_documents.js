@@ -7,7 +7,7 @@ import { canonicalEffectId, effectDisplayName } from "../../effects/effect_ident
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
 import {
-  fieldOf as fieldSegment, labelOf,
+  fieldOf as fieldSegment, labelOf, presetDisplayName,
 } from './chain_presentation.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
@@ -214,7 +214,7 @@ export function createShaderDocumentController({
       if (!preset) continue;
       const option = doc.createElement('option');
       option.value = preset.preset_id;
-      option.textContent = preset.display_name ?? preset.preset_id;
+      option.textContent = presetDisplayName(preset.preset_id, preset.display_name);
       presetSelect.appendChild(option);
     }
     presetSelect.disabled = presetSelect.options.length === 0;

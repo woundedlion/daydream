@@ -49,6 +49,14 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.deepEqual(validateShaderDocument(store.exportDocument(), {catalog}), []);
 });
 
+test('renaming trims the preset label and removes a blank name', async () => {
+  const store = await open();
+  assert.equal(store.renamePreset(first, '  Night study  ').ok, true);
+  assert.equal(bank(store).presets[0].display_name, 'Night study');
+  assert.equal(store.renamePreset(first, '  ').ok, true);
+  assert.equal(Object.hasOwn(bank(store).presets[0], 'display_name'), false);
+});
+
 test('off-rail edges remain available to review after dwell and bank edits', async () => {
   const seed = await open();
   const second = seed.duplicatePreset(first).presetId;

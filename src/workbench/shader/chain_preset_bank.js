@@ -5,6 +5,7 @@
  */
 
 import {refusal} from './chain_document_edits.js';
+import {presetDisplayName} from './chain_presentation.js';
 
 /** @typedef {{preset_id: string, display_name?: string, values: Record<string, *>}} Preset */
 /** @typedef {{from: string, to: string, duration: number, easing: string, path_policy: string}} Edge */
@@ -75,7 +76,7 @@ export function createPresetBankEdits({document, commit}) {
         presetId = id + '-copy-' + suffix;
       const copy = structuredClone(preset);
       copy.preset_id = presetId;
-      copy.display_name = (preset.display_name ?? id) + ' Copy';
+      copy.display_name = presetDisplayName(id, preset.display_name) + ' Copy';
       bank.presets.splice(bank.presets.indexOf(preset) + 1, 0, copy);
       order.splice(order.indexOf(id) + 1, 0, presetId);
       if (dwell) dwell[presetId] = dwell[id];
@@ -86,7 +87,11 @@ export function createPresetBankEdits({document, commit}) {
   return {
     duplicatePreset,
     /** @param {string} id @param {string} displayName */
-    renamePreset: (id, displayName) => edit(id, (bank, preset) => { preset.display_name = displayName; }),
+    renamePreset: (id, displayName) => edit(id, (bank, preset) => {
+      const name = displayName.trim();
+      if (name) preset.display_name = name;
+      else delete preset.display_name;
+    }),
     /** @param {string} id */
     deletePreset(id) {
       if (document().preset_bank.presets.length === 1)

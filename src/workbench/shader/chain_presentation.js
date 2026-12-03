@@ -27,6 +27,9 @@ import { float32Decimal } from '../../shared/cpp_format.js';
 
 const READOUT_STEPS = 1000;
 
+/** @param {string} id @param {string} [name] @returns {string} Visible preset name. */
+export const presetDisplayName = (id, name) => name?.trim() || id;
+
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
 /** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */

@@ -7,7 +7,7 @@
 import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind} from './chain_planar_source.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
+import {fieldOf, presetDisplayName, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
 /** @typedef {import('./chain_presentation.js').ChainEntry} ChainEntry */
@@ -246,7 +246,7 @@ export function createChipElements({
           if (kind === null) continue;
           kinds.add(kind);
           const mark = el('span', 'chain-source-kind');
-          mark.title = (item?.display_name ?? id) + ' · ' + titleCase(kind);
+          mark.title = presetDisplayName(id, item?.display_name) + ' · ' + titleCase(kind);
           mark.textContent = titleCase(kind);
           mark.classList.toggle('chain-source-kind--active', id === active);
           kindStrip.appendChild(mark);

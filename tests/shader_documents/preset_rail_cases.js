@@ -72,6 +72,21 @@ test('the preset rail copies the preceding preset and edits it independently', a
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 });
 
+test('a saved blank preset name falls back to its id in the rail and toolbar', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  const {presets, choreography} = document.preset_bank;
+  const id = choreography.generated_order[0];
+  presets.find((entry) => entry.preset_id === id).display_name = '  ';
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const select = harness.elements.get('shader-preset-select');
+  assert.equal(selected(rail).children[0].getAttribute('aria-label'), id);
+  assert.equal(select.options.find((option) => option.value === id).textContent, id);
+
+  click(selected(rail), 'Duplicate');
+  assert.equal(selected(rail).children[0].textContent, id + ' Copy');
+});
+
 test('a refused preset refresh retains the selected preset after a rename', async () => {
   const harness = await editorWorkbench({withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

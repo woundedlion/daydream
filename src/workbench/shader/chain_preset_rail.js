@@ -7,6 +7,7 @@
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {presetDisplayName} from './chain_presentation.js';
 import {presetSourceKind} from './chain_planar_source.js';
 
 /** @typedef {import('./chain_document_store.js').ChainStore} ChainStore */
@@ -182,7 +183,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
 
     for (const [index, id] of order.entries()) {
       const presetRecord = bank.presets.find((candidate) => candidate.preset_id === id);
-      const name = presetRecord?.display_name ?? id;
+      const name = presetDisplayName(id, presetRecord?.display_name);
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
