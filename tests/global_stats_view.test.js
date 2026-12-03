@@ -33,6 +33,9 @@ test('both stats bars expose horizontal overflow to pointer and keyboard scrolli
   assert.match(bars, /min-width:\s*0\s*;/);
   assert.match(bars, /overflow-x:\s*auto\s*;/);
   assert.match(bars, /scrollbar-width:\s*none\s*;/);
+  const finePointerBars = css.match(/@media\s*\(pointer:\s*fine\)\s*\{\s*#global-stats-desktop,\s*\.stats-bar\s*\{([^}]+)\}/)?.[1];
+  assert.ok(finePointerBars, 'fine-pointer scroll container styles exist');
+  assert.match(finePointerBars, /scrollbar-width:\s*(?:auto|thin)\s*;/);
   assert.match(css, /#global-stats-desktop\s*\{\s*flex:\s*1\s*;\s*\}/);
 
   for (const page of STATS_PAGES) {
