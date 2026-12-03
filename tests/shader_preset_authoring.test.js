@@ -22,7 +22,7 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   const store = await open();
   assert.equal(store.deletePreset(first).ok, false);
   assert.equal(store.canUndo(), false);
-  const a = store.addPreset(first);
+  const a = store.duplicatePreset(first);
   assert.equal(a.ok, true);
   const b = store.duplicatePreset(a.presetId);
   assert.equal(b.ok, true);
@@ -51,8 +51,8 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
 
 test('off-rail edges remain available to review after dwell and bank edits', async () => {
   const seed = await open();
-  const second = seed.addPreset(first).presetId;
-  const third = seed.addPreset(second).presetId;
+  const second = seed.duplicatePreset(first).presetId;
+  const third = seed.duplicatePreset(second).presetId;
   const document = seed.document();
   document.preset_bank.edges.push({from: first, to: third, duration: 91, easing: 'LINEAR', path_policy: 'parallel'});
   const store = await open(document);
@@ -67,7 +67,7 @@ test('off-rail edges remain available to review after dwell and bank edits', asy
 
 test('active preset writes coalesce and a rejected batch leaves the bank intact', async () => {
   const store = await open();
-  const second = store.addPreset(first).presetId;
+  const second = store.duplicatePreset(first).presetId;
   assert.equal(store.setPresetValue(first, 'paint.pattern-freq', 3).ok, true);
   const before = store.document();
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 2}).ok, true);
@@ -81,7 +81,7 @@ test('active preset writes coalesce and a rejected batch leaves the bank intact'
 
 test('a planar upgrade preserves independent values and a simplify restores the legacy digests', async () => {
   const store = await createChainDocumentStore({document: fixture(), catalog});
-  const second = store.addPreset(first).presetId;
+  const second = store.duplicatePreset(first).presetId;
   assert.equal(store.setPresetValue(first, 'paint.pattern-freq', 2).ok, true);
   assert.equal(store.setPresetValue(second, 'paint.pattern-freq', 3).ok, true);
   const original = store.compile();
@@ -244,7 +244,7 @@ test('scrubbing during a show dwell previews the next edge', () => {
 
 test('sparse preset banks retain missing edges across independent edits', async () => {
   const initial = await open();
-  const second = initial.addPreset(first).presetId;
+  const second = initial.duplicatePreset(first).presetId;
   const document = initial.document();
   document.preset_bank.absent_edge_fallback.automatic = 'SNAP';
   document.preset_bank.edges = [];

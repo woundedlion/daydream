@@ -276,7 +276,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       track.appendChild(details);
     }
     track.appendChild(button('+', () => {
-      const result = current.addPreset(active);
+      const result = current.duplicatePreset(active);
       edit(result, result.ok ? result.presetId : undefined);
     }, 'Add preset'));
 
