@@ -15,21 +15,13 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { capPixelRatio } from '../shared/layout.js';
 
 // Re-exported from their dependency-free modules for scene-based pages.
 export { copyWithFeedback, wireCopyBlock } from '../shared/clipboard.js';
 export { formatKB } from '../shared/kb_format.js';
 export { showFatalError, bootstrapTool } from '../shared/banner.js';
-
-/**
- * Caps a WebGL renderer's device-pixel ratio at CSS resolution.
- *
- * @param {number} ratio - The display's devicePixelRatio.
- * @returns {number} The ratio to hand setPixelRatio, never above 1.
- */
-export function capPixelRatio(ratio) {
-  return Math.min(ratio, 1);
-}
+export { capPixelRatio };
 
 /**
  * Read a design token off the document root as a numeric color.

@@ -10,3 +10,13 @@
  */
 export const MOBILE_BREAKPOINT_PX = 900;
 export const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX}px)`;
+
+/**
+ * Caps a WebGL renderer's device-pixel ratio at CSS resolution.
+ *
+ * @param {number} ratio - The display's devicePixelRatio.
+ * @returns {number} The ratio to hand setPixelRatio, never above 1.
+ */
+export function capPixelRatio(ratio) {
+  return Math.min(ratio, 1);
+}

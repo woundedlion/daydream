@@ -19,7 +19,7 @@ import { refreshLabels } from "./driver_labels.js";
 import { renderMainView, renderPip, renderDisplayViews } from "./driver_views.js";
 import { updateStats } from "./driver_capture.js";
 import { setupDots } from "./driver_dots.js";
-import { MOBILE_BREAKPOINT_PX } from "../shared/layout.js";
+import { MOBILE_BREAKPOINT_PX, capPixelRatio } from "../shared/layout.js";
 
 /** @typedef {Omit<THREE.InstancedBufferAttribute, 'array'> & {array: Uint16Array|null}} RgbAttribute */
 /** @typedef {Omit<THREE.InstancedMesh, 'instanceColor'> & {instanceColor: RgbAttribute|null}} RgbMesh */
@@ -163,7 +163,7 @@ export class Daydream {
     });
 
     // Cap at CSS resolution.
-    this.renderer.setPixelRatio(Math.min(this.win.devicePixelRatio, 1));
+    this.renderer.setPixelRatio(capPixelRatio(this.win.devicePixelRatio));
 
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -341,7 +341,7 @@ export class Daydream {
       this.camera.position.copy(this.controls.target).add(orbitOffset);
     }
 
-    this.renderer.setPixelRatio(Math.min(this.win.devicePixelRatio, 1));
+    this.renderer.setPixelRatio(capPixelRatio(this.win.devicePixelRatio));
     this.renderer.setSize(width, height);
     this.labelRenderer.setSize(width, height);
 
