@@ -13,5 +13,5 @@ if (process.env.HOLOSPHERE_ENGINE_DIR && !engineRoot) {
   throw new Error(`HOLOSPHERE_ENGINE_DIR does not resolve a Holosphere checkout: ${candidates[0]}`);
 }
 export const engineMissing = `no Holosphere checkout found in ${candidates.join(', ')}`;
-/** Skip reason, or false when source checks must run under HOLOSPHERE_ENGINE_REQUIRED=1. */
+/** Skip reason, or false when a checkout was found or HOLOSPHERE_ENGINE_REQUIRED=1 requires one. */
 export const engineSkip = engineRoot || process.env.HOLOSPHERE_ENGINE_REQUIRED === '1' ? false : engineMissing;
