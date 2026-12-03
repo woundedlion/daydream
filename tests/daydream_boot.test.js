@@ -262,14 +262,14 @@ function recordingControl(app, property) {
  * the whole boot: the refused initial apply reports through it, and the frame
  * guard binds its default error sink while the app is being built.
  * @param {Object} [options] - startApp() seam overrides.
- * @returns {Promise<Object>} The started app fakes.
+ * @returns {Promise<Object>} The started app fakes and captured console messages.
  */
 async function bootedApp(options) {
   const capture = installConsoleCapture('error', 'warn', 'log');
   try {
     const app = startApp(options);
     await app.teardown.ready;
-    return app;
+    return Object.assign(app, {consoleMessages: capture.messages});
   } finally {
     capture.restore();
   }
@@ -286,20 +286,14 @@ test('a failed engine load disposes the app through the retained teardown', asyn
 });
 
 test('a WASM link failure reports a load failure and the stale module remedy', async () => {
-  const capture = installConsoleCapture('error', 'warn', 'log');
-  try {
-    const app = startApp({
-      loadModule: () => Promise.reject(new WebAssembly.RuntimeError('Aborted(LinkError: incompatible module)')),
-    });
-    await app.teardown.ready;
-    const overlay = app.elements.get('loading-overlay');
-    assert.equal(overlay.querySelector('.load-error-title').textContent,
-      'Failed to load the rendering engine.');
-    assert.match(overlay.querySelector('.load-error-remedy').textContent,
-      /Reload re-fetches the whole module graph/);
-  } finally {
-    capture.restore();
-  }
+  const app = await bootedApp({
+    loadModule: () => Promise.reject(new WebAssembly.RuntimeError('Aborted(LinkError: incompatible module)')),
+  });
+  const overlay = app.elements.get('loading-overlay');
+  assert.equal(overlay.querySelector('.load-error-title').textContent,
+    'Failed to load the rendering engine.');
+  assert.match(overlay.querySelector('.load-error-remedy').textContent,
+    /Reload re-fetches the whole module graph/);
 });
 
 test('a module that lands after the page was discarded builds no engine', async () => {
@@ -334,16 +328,9 @@ test('a refused initial apply disposes the app it already moved', async () => {
 
 test('an initial apply that trapped the module is reported as the trap', async () => {
   const module = fakeWasmModule({ trappingSizeQuery: true });
-  const capture = installConsoleCapture('error', 'warn', 'log');
-  let app;
-  try {
-    app = startApp({ loadModule: () => Promise.resolve(module) });
-    await app.teardown.ready;
-  } finally {
-    capture.restore();
-  }
+  const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
 
-  assert.match(capture.messages.join('\n'), /Startup stopped: the rendering engine trapped/,
+  assert.match(app.consoleMessages.join('\n'), /Startup stopped: the rendering engine trapped/,
     'a trapped query reported as an unsupported resolution sends the user back '
     + 'to a dropdown that will trap again');
   assert.equal(app.teardown.disposed(), true,
@@ -578,18 +565,12 @@ test('the late-bound engine controls are re-applied once the engine exists', asy
 });
 
 test('engine resolutions without a named preset are omitted and reported', async () => {
-  const capture = installConsoleCapture('warn', 'log');
-  try {
-    const app = startApp({
-      loadModule: () => Promise.resolve(fakeWasmModule({ resolutions: [[96, 20], [7, 13]] })),
-    });
-    await app.teardown.ready;
-    assert.deepEqual(resolutionControl(app).args[0], ['Holosphere (96x20)']);
-    assert.deepEqual(app.driver.resolution, HOLOSPHERE);
-    assert.ok(capture.messages.some((message) => message.includes('7x13')));
-  } finally {
-    capture.restore();
-  }
+  const app = await bootedApp({
+    loadModule: () => Promise.resolve(fakeWasmModule({ resolutions: [[96, 20], [7, 13]] })),
+  });
+  assert.deepEqual(resolutionControl(app).args[0], ['Holosphere (96x20)']);
+  assert.deepEqual(app.driver.resolution, HOLOSPHERE);
+  assert.ok(app.consoleMessages.some((message) => message.includes('7x13')));
 });
 
 test('the resolution dropdown offers only what the engine reports', async () => {
@@ -638,15 +619,11 @@ test('a constructor that traps marks boot failure with the module remedy', async
       throw new WebAssembly.RuntimeError('unreachable');
     }
   };
-  const capture = installConsoleCapture('error', 'warn', 'log');
-  try {
-    const app = startApp({ loadModule: async () => module });
-    await app.teardown.ready;
-    assert.equal(app.teardown.disposed(), true);
-    assert.ok(app.elements.get('loading-overlay').children
-      .some((child) => child.textContent === MODULE_TRAP_NOTICE));
-    assert.ok(capture.messages.some((message) => /Failed to initialize/.test(message)));
-  } finally { capture.restore(); }
+  const app = await bootedApp({ loadModule: async () => module });
+  assert.equal(app.teardown.disposed(), true);
+  assert.ok(app.elements.get('loading-overlay').children
+    .some((child) => child.textContent === MODULE_TRAP_NOTICE));
+  assert.ok(app.consoleMessages.some((message) => /Failed to initialize/.test(message)));
 });
 
 test('a trapped resolution query stops the startup instead of booting on', async () => {

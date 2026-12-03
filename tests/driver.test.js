@@ -2424,9 +2424,9 @@ test('driver collaborators have no runtime dependency on the driver facade', () 
   const facade = new URL('../src/renderer/driver.js', import.meta.url);
   const imports = (source) => parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
     .body.filter((node) => node.source).map((node) => node.source.value);
-  const facadeImports = imports(DRIVER_SOURCE);
-  for (const file of ['./driver_dots.js', './driver_input.js', './driver_labels.js']) {
-    assert.ok(facadeImports.includes(file), `driver facade does not import ${file}`);
+  const collaborators = imports(DRIVER_SOURCE).filter((specifier) => /^\.\/driver_\w+\.js$/u.test(specifier));
+  assert.ok(collaborators.length > 0);
+  for (const file of collaborators) {
     const url = new URL(file, facade);
     const source = readFileSync(url, 'utf8');
     assert.equal(imports(source).some((specifier) => new URL(specifier, url).href === facade.href),
@@ -2535,11 +2535,13 @@ test('ad-hoc contexts use fields assigned by the driver', () => {
         if (argument.type === 'ObjectExpression') checkProperties(argument.properties);
       }
     }
-    if (node.type === 'AssignmentExpression' && node.left.type === 'MemberExpression'
-        && !node.left.computed && node.left.object.type === 'Identifier'
-        && /^ctx/.test(node.left.object.name)) {
-      checked += 1;
-      assert.deepEqual(unpinnedContextFields({ [node.left.property.name]: null }), []);
+    if (node.type === 'AssignmentExpression' && node.left.type === 'MemberExpression' && !node.left.computed) {
+      const receiver = node.left.object;
+      if ((receiver.type === 'Identifier' && /^ctx/.test(receiver.name))
+          || (receiver.type === 'MemberExpression' && !receiver.computed && receiver.property.name === 'ctx')) {
+        checked += 1;
+        assert.deepEqual(unpinnedContextFields({ [node.left.property.name]: null }), []);
+      }
     }
     for (const child of Object.values(node)) {
       if (Array.isArray(child)) child.forEach(visit);
