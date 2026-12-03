@@ -166,6 +166,7 @@ test('the typecheck roster stays inside its stated scope', () => {
 });
 
 const SOURCE_EXEMPTIONS = {
+  'eslint.config.mjs': 'ESLint configuration loaded by the lint gate; no application callers.',
   'scripts/browser-smoke.mjs': 'Browser automation entry point; browser harness types are not yet declared.',
   'scripts/browser.mjs': 'Browser discovery and launch helpers require typed Puppeteer options.',
   'scripts/check-cdn-integrity.mjs': 'Required CI gate; not yet annotated.',
@@ -187,7 +188,7 @@ const SOURCE_EXEMPTIONS = {
 test('every source module is typechecked or has a written exemption', () => {
   const roster = readTsconfig().files;
   const modules = readdirSync(ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name) && entry.name !== 'eslint.config.mjs')
+    .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name))
     .map((entry) => entry.name);
   const collect = (directory) => {
     for (const entry of readdirSync(new URL(directory, ROOT), { withFileTypes: true })) {
