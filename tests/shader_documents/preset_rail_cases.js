@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import {CHAIN_STUDY, displayedParameter, editorWorkbench, linkState, stageEditor} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
+import {withPreset} from '../helpers/chain_study.js';
 
 const byLabel = (root, tag, label) =>
   root.querySelectorAll(tag).find((element) => element.getAttribute('aria-label') === label);
@@ -69,6 +70,53 @@ test('the preset rail copies the preceding preset and edits it independently', a
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.edges.find((edge) => edge.from === second),
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
+});
+
+test('a refused preset refresh retains the selected preset after a rename', async () => {
+  const harness = await editorWorkbench({withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const select = harness.elements.get('shader-preset-select');
+  const active = tiles(rail)[1];
+  active.children[0].dispatch('click');
+  await linkState(harness);
+  assert.equal(select.value, active.dataset.preset);
+
+  harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.READONLY;
+  const name = byLabel(selected(rail), 'input', 'Preset name');
+  name.value = 'Refused preview';
+  name.dispatch('change');
+
+  assert.equal(select.value, active.dataset.preset);
+  assert.equal(selected(rail).children[0].textContent, 'Refused preview');
+  assert.match(harness.elements.get('shader-document-status').textContent, /READONLY/);
+  const {document, preset} = await linkState(harness);
+  assert.equal(preset, select.value);
+  assert.equal(document.preset_bank.presets.find((entry) => entry.preset_id === preset).display_name, 'Refused preview');
+});
+
+test('a refused preset refresh keeps the dropdown and link on a surviving preset', async () => {
+  const document = withPreset(JSON.parse(CHAIN_STUDY), 'next-preset', {'sample.pattern-freq': 8});
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const select = harness.elements.get('shader-preset-select');
+  const removed = tiles(rail)[1];
+  removed.children[0].dispatch('click');
+  assert.ok((await linkState(harness)).chainSnapshot);
+  assert.equal(select.value, removed.dataset.preset);
+
+  harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.READONLY;
+  click(selected(rail), 'Delete');
+
+  assert.equal(select.value, 'next-preset');
+  assert.equal(selected(rail).dataset.preset, select.value);
+  assert.match(harness.elements.get('shader-document-status').textContent, /READONLY/);
+  const link = await linkState(harness);
+  assert.equal(link.preset, select.value);
+  assert.deepEqual(link.document.preset_bank.presets.map((preset) => preset.preset_id),
+    select.options.map((option) => option.value));
+  assert.equal(link.chainSnapshot, undefined);
+  const restored = await editorWorkbench({source: null, hash: harness.win.location.hash});
+  assert.equal(restored.elements.get('shader-preset-select').value, select.value);
 });
 
 test('keyboard reordering keeps the moved preset focused and consumes arrows at the boundary', async () => {

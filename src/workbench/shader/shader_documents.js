@@ -239,8 +239,11 @@ export function createShaderDocumentController({
     showAnimationState();
   };
 
+  let previewMatchesPreset = false;
+
   /** @param {string} presetId */
   const applyPreset = (presetId) => {
+    previewMatchesPreset = false;
     try {
       const engine = getEngine();
       const module = getModule();
@@ -272,6 +275,7 @@ export function createShaderDocumentController({
         showError(`Preset "${presetId}" could not be applied: ${refusal}`);
         return false;
       }
+      previewMatchesPreset = true;
       state.active.presetId = presetId;
       presetSelect.value = presetId;
       state.chainUi?.strip.syncParameterRows();
@@ -405,7 +409,7 @@ export function createShaderDocumentController({
 
   const {linkWriter, flushDeepLink} = createShaderDocumentLinks({state,
     currentDocument, getEngine, getAnimationsPaused, win, showError, onOriginalLinkReleased,
-    includeSnapshot: () => !presetEditor.transport.inProgress()});
+    includeSnapshot: () => previewMatchesPreset && !presetEditor.transport.inProgress()});
 
   const {writeStageEdit} = createShaderStageEditor({state, linkWriter,
     parameterLive, getEngine, getModule, getAnimationsPaused, engineControlName,
@@ -426,6 +430,13 @@ export function createShaderDocumentController({
     const dropped = syncParity();
     const changedPreset = next !== state.active.presetId;
     const applied = applyPreset(next);
+    if (!applied) {
+      const activeId = state.active.presetId;
+      if (activeId === null || current.presetValuesView(activeId) === null) state.active.presetId = next;
+      presetSelect.value = state.active.presetId ?? '';
+      presetEditor.render();
+      linkWriter.schedule();
+    }
     if (renderStrip || dropped || changedPreset) state.chainUi?.strip.render();
     if (dropped && applied) showParityDropStatus();
   };
@@ -435,6 +446,7 @@ export function createShaderDocumentController({
     snap: applyPreset,
     adopt: (id) => {
       if (!state.active) return;
+      previewMatchesPreset = true;
       state.active.presetId = id;
       presetSelect.value = id;
       state.chainUi?.strip.render();
