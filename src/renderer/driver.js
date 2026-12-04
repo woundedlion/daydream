@@ -25,8 +25,6 @@ import { MOBILE_BREAKPOINT_PX, capPixelRatio } from "../shared/layout.js";
 /** @typedef {Omit<THREE.InstancedMesh, 'instanceColor'> & {instanceColor: RgbAttribute|null}} RgbMesh */
 /** @typedef {import('../../generated/holosphere_wasm.js').ArenaMetrics} ArenaMetrics */
 
-export { LabelPool } from "./label_pool.js";
-export { dotDetailFor, MAX_DOT_SEGMENTS, MIN_DOT_SEGMENTS } from './dot_detail.js';
 
 /**
  * Browser-side simulator: drives the three.js scene that renders the LED

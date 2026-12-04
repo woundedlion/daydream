@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'espree';
 import * as THREE from 'three';
 import {
-  Daydream, dotDetailFor, fitDistance, initialAspect, MAX_DOT_SEGMENTS, MIN_DOT_SEGMENTS,
-  PIP_FRACTION, SPHERE_FIT_COVERAGE,
+  Daydream, fitDistance, initialAspect, PIP_FRACTION, SPHERE_FIT_COVERAGE,
 } from '../src/renderer/driver.js';
+import { dotDetailFor, MAX_DOT_SEGMENTS, MIN_DOT_SEGMENTS } from '../src/renderer/dot_detail.js';
 import { MOBILE_BREAKPOINT_PX } from '../src/shared/layout.js';
 import { repointDisplayAliases } from '../src/engine/display_aliases.js';
 import { captureConsole } from './helpers/fake_console.js';

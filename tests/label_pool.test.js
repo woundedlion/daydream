@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { LabelPool } from '../src/renderer/driver.js';
+import { LabelPool } from '../src/renderer/label_pool.js';
 import { fakeElement } from './helpers/fake_dom.js';
 
 // Parent-tracking scene stub with THREE.Object3D's add/remove semantics.
