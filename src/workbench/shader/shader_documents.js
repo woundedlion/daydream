@@ -806,19 +806,31 @@ export function createShaderDocumentController({
   };
 
   const onHashChange = async () => {
-    if (!(win.location?.hash ?? '').startsWith('#shader=')) return;
-    ++sourceRequest;
+    const hash = win.location?.hash ?? '';
+    const request = ++sourceRequest;
+    if (!hash.startsWith('#shader=')) return;
     try {
-      const linked = await decodeShaderStateHash(win.location.hash);
-      if (!linked) return;
-      if (!allowSourceChange()) {
+      const linked = await decodeShaderStateHash(hash);
+      if (!linked || request !== sourceRequest) return;
+      const active = state.active;
+      const approvedDocument = sourceChangeDocument();
+      if (!allowSourceChange(approvedDocument)) {
         linkWriter.schedule();
         return;
       }
-      if (!await loadLinkedSource(linked))
-        showLinkError(status.textContent || 'the linked state was refused');
+      let declined = false;
+      const loaded = await loadLinkedSource(linked, () => {
+        if (request !== sourceRequest) return false;
+        const current = sourceChangeDocument();
+        declined = (active !== state.active || current !== approvedDocument)
+          && !allowSourceChange(current);
+        return !declined;
+      });
+      if (request !== sourceRequest) return;
+      if (declined) linkWriter.schedule();
+      else if (!loaded) showLinkError(status.textContent || 'the linked state was refused');
     } catch (error) {
-      showLinkError(errorDetail(error));
+      if (request === sourceRequest) showLinkError(errorDetail(error));
     }
   };
   win.addEventListener?.('hashchange', onHashChange);

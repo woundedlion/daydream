@@ -209,14 +209,15 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     return queued;
   };
 
-  /** @param {NonNullable<Awaited<ReturnType<typeof import('./shader_deeplink.js').decodeShaderStateHash>>>} linked */
-  const loadLinkedSource = async (linked) => {
+  /** @param {NonNullable<Awaited<ReturnType<typeof import('./shader_deeplink.js').decodeShaderStateHash>>>} linked
+   * @param {() => boolean} [allowAdoption] */
+  const loadLinkedSource = async (linked, allowAdoption) => {
     const effectId = linked.document.effect_id;
     const entry = [...state.sourceCatalog.values()].find(
       (candidate) => candidate.compiled.document.effect_id === effectId);
     const scratch = effectId === 'scratch';
     const filename = entry?.filename ?? (scratch ? SCRATCH_FILENAME : 'linked.shader.json');
-    if (await loadSource(linked.document, null, linked)) {
+    if (await loadSource(linked.document, null, linked, allowAdoption)) {
       (/** @type {ActiveDocument} */ (state.active)).documentBaseline = entry ? JSON.stringify(entry.compiled.document)
         : scratch ? JSON.stringify(state.compiler.compileShaderDocument(
           scratchChainDocument(state.operatorCatalog), { catalog: state.operatorCatalog }).document) : null;
