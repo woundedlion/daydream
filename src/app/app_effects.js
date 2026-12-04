@@ -135,7 +135,6 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     moduleDead: (error) => host.moduleDead(error),
     usesChainSnapshot,
     getChainSnapshot: snapshotChain,
-    restoreChainSnapshot: restoreChainApplied,
   });
 
   reset.apply = () => apply.applyEffect();

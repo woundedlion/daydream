@@ -183,9 +183,9 @@ export function switchFailureReport(label, result) {
  *   deps.appState - The state to subscribe to and roll back.
  * @param {() => EffectControlRecord|null} deps.getActiveEffect - Reads the live effect control record;
  *   called again after each rollback apply, which rebuilds it.
- * @param {(options?: {preserveParams?: boolean}) => string} deps.applyEffect - Applies the
+ * @param {(options?: {preserveParams?: boolean, chainSnapshot?: *}) => string} deps.applyEffect - Applies the
  *   state's effect, returning an ApplyResult.
- * @param {(options?: {preserveParams?: boolean}) => string} deps.applyResolution - Applies
+ * @param {(options?: {preserveParams?: boolean, chainSnapshot?: *}) => string} deps.applyResolution - Applies
  *   the state's resolution, returning an ApplyResult.
  * @param {() => string} deps.currentUrl - Snapshots the URL to restore.
  * @param {(url: string) => void} deps.restoreUrl - Puts a snapshotted URL back.
@@ -202,7 +202,6 @@ export function switchFailureReport(label, result) {
  *   persists through the chain snapshot API; its parameters are then not
  *   replayed one at a time.
  * @param {() => *} [deps.getChainSnapshot] - Captures engine-owned runtime state.
- * @param {(snapshot: *) => boolean} [deps.restoreChainSnapshot] - Restores engine-owned runtime state.
  * @returns {{isRestoring: () => boolean, mute: (write: () => void) => void,
  *   dispose: () => void}} The mute-window query, a muted-write helper for state
  *   the caller applies itself, and an idempotent unsubscribe.
@@ -222,7 +221,6 @@ export function createSwitchCoordinator({
   moduleDead = () => false,
   usesChainSnapshot = () => false,
   getChainSnapshot = () => null,
-  restoreChainSnapshot = () => false,
 }) {
   let restoring = false;
 
@@ -245,10 +243,11 @@ export function createSwitchCoordinator({
   ) => runMuted(() => {
     appState.set('effect', effect);
     restoreUrl(url);
-    if (applyEffect({preserveParams: true}) !== ApplyResult.APPLIED) {
-      throw new Error(`Effect rollback to "${effect}" was rejected.`);
+    const chainSnapshot = effectState?.chainSnapshot;
+    if (applyEffect({preserveParams: true, chainSnapshot}) !== ApplyResult.APPLIED) {
+      throw new Error(`Effect rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${effect}" was rejected.`);
     }
-    restoreEffectControlState(getActiveEffect(), effectState, restoreChainSnapshot);
+    if (effectState) restoreEffectControlState(getActiveEffect(), {...effectState, chainSnapshot: undefined});
   });
 
   const restoreResolution = (
@@ -260,10 +259,11 @@ export function createSwitchCoordinator({
     appState.update({ resolution, effect });
     showResolution(resolution);
     restoreUrl(url);
-    if (applyResolution({preserveParams: true}) !== ApplyResult.APPLIED) {
-      throw new Error(`Resolution rollback to "${resolution}" was rejected.`);
+    const chainSnapshot = effectState?.chainSnapshot;
+    if (applyResolution({preserveParams: true, chainSnapshot}) !== ApplyResult.APPLIED) {
+      throw new Error(`Resolution rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${resolution}" was rejected.`);
     }
-    restoreEffectControlState(getActiveEffect(), effectState, restoreChainSnapshot);
+    if (effectState) restoreEffectControlState(getActiveEffect(), {...effectState, chainSnapshot: undefined});
   });
 
   const report = (/** @type {string} */ label, /** @type {SwitchOutcome} */ result) => {
@@ -357,7 +357,7 @@ export function createSwitchCoordinator({
  *   trapped; a sidebar query that trapped is re-thrown.
  * @param {() => void} [deps.onColumnDefault] - Called after applying the effect's column layout.
  * @returns {{applyEffect: (options?: {preserveParams?: boolean, broadcast?: boolean, chainSnapshot?: *}) => string,
- *   applyResolution: (options?: {preserveParams?: boolean}) => string}}
+ *   applyResolution: (options?: {preserveParams?: boolean, chainSnapshot?: *}) => string}}
  */
 export function createApplyPipeline({
   appState,
@@ -430,12 +430,13 @@ export function createApplyPipeline({
    *   param URL entries through the re-apply. Also kept while no engine exists
    *   or the outgoing effect restores through a chain snapshot; always dropped
    *   when an off-list effect is corrected.
+   * @param {*} [options.chainSnapshot] - Snapshot to restore before controls and workers are rebuilt.
    * @returns {string} ApplyResult.APPLIED, else ApplyResult.REJECTED. Only an
    *   unknown preset or an engine setResolution rejection leaves everything as it
    *   was; a rejected applyEffect returns after the engine, driver and sidebar
    *   have moved, so the caller must roll back.
    */
-  function applyResolution({preserveParams = false} = {}) {
+  function applyResolution({preserveParams = false, chainSnapshot: suppliedSnapshot = null} = {}) {
     const resolution = appState.get('resolution');
     // Own keys only: an inherited name ("constructor") would otherwise resolve to
     // a preset with no dimensions and resize the engine to undefined.
@@ -446,7 +447,7 @@ export function createApplyPipeline({
     }
 
     const engine = getEngine();
-    const chainSnapshot = getChainSnapshot();
+    const chainSnapshot = suppliedSnapshot ?? getChainSnapshot();
     if (engine) {
       // Only UNSUPPORTED rejects; RESIZED and ALREADY_ACTIVE both leave the
       // requested size active.

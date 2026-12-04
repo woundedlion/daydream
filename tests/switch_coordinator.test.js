@@ -36,7 +36,7 @@ function makeEffectRecord(name, speed, paused, writes = []) {
  *   the engine module.
  * @param {Set<string>} [options.fullConfigEffects] - Effects the panel persists
  *   and restores whole through the full-config snapshot API.
- * @param {boolean} [options.refuseChainRestore] - restoreChainSnapshot() refuses the snapshot.
+ * @param {boolean} [options.refuseChainRestore] - The apply layer refuses the snapshot.
  */
 function makeApp({
   rejectEffects = new Set(),
@@ -66,7 +66,7 @@ function makeApp({
   };
   app.activeEffect = makeEffectRecord('Alpha', 0.5, false, app.paramWrites);
 
-  const applyEffect = ({preserveParams = false} = {}) => {
+  const applyEffect = ({preserveParams = false, chainSnapshot} = {}) => {
     const effect = appState.get('effect');
     if (app.switches.isRestoring()) app.rollbackApplyUrls.push(app.url);
     else app.url = `/?effect=${effect}`;
@@ -78,10 +78,15 @@ function makeApp({
     if (rejectEffects.has(effect)) return ApplyResult.REJECTED;
     app.applied.effect = effect;
     app.activeEffect = makeEffectRecord(effect, 0, false, app.paramWrites);
+    if (chainSnapshot) {
+      app.chainRestores.push({snapshot: chainSnapshot, effect});
+      if (refuseChainRestore) return ApplyResult.REJECTED;
+      app.activeEffect.state.Speed = chainSnapshot.chain;
+    }
     return ApplyResult.APPLIED;
   };
 
-  const applyResolution = ({ preserveParams = false } = {}) => {
+  const applyResolution = ({ preserveParams = false, chainSnapshot } = {}) => {
     const resolution = appState.get('resolution');
     if (app.switches.isRestoring()) app.rollbackApplyUrls.push(app.url);
     else app.url = `/?resolution=${resolution}`;
@@ -93,7 +98,7 @@ function makeApp({
       app.switches.mute(() => appState.set('effect', offListCorrection[resolution]));
     if (rejectResolutions.has(resolution)) return ApplyResult.REJECTED;
     app.applied.resolution = resolution;
-    return applyEffect({preserveParams});
+    return applyEffect({preserveParams, chainSnapshot});
   };
 
   app.switches = createSwitchCoordinator({
@@ -114,12 +119,6 @@ function makeApp({
     // the outgoing effect.
     usesChainSnapshot: () => fullConfigEffects.has(app.applied.effect),
     getChainSnapshot: () => ({ chain: app.activeEffect.state.Speed }),
-    restoreChainSnapshot: (snapshot) => {
-      app.chainRestores.push({ snapshot, effect: app.activeEffect.name });
-      if (refuseChainRestore) return false;
-      app.activeEffect.state.Speed = snapshot.chain;
-      return true;
-    },
   });
   return app;
 }
@@ -171,7 +170,7 @@ test('a rejected switch off a full-config effect restores it without a replay', 
   assert.equal(app.activeEffect.state.Speed, 0.9,
     'the rollback rebuild restored the whole config');
   assert.deepEqual(app.chainRestores, [{ snapshot: { chain: 0.9 }, effect: 'Alpha' }],
-    'the coordinator forwards the captured snapshot after rebuilding the outgoing effect');
+    'the coordinator supplies the captured snapshot to the outgoing effect apply');
   assert.deepEqual(app.paramWrites, [],
     'a per-parameter replay on top of the atomic restore drives the effect '
     + 'through combinations the bridge refuses, splitting requestedValue from '
