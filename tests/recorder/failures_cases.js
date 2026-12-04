@@ -304,8 +304,15 @@ test('stopping while the Save dialog is open prevents a later encoder start', as
   const encoder = rec.mediaRecorder;
   assert.equal(rec.starting, true);
   rec.stop();
-  accept({createWritable: async () => assert.fail('cancelled session opened a file')});
+  let opened = false;
+  accept({
+    createWritable: async () => {
+      opened = true;
+      return {write() {}, close() {}};
+    },
+  });
   await drainSink();
+  assert.equal(opened, false, 'cancelled session opened a file');
   assert.equal(encoder.timesliceMs, undefined);
   assert.equal(encoder.state, 'inactive');
   assert.equal(rec.starting, false);

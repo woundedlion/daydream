@@ -6,6 +6,7 @@ import { canonicalEffectId } from '../src/effects/effect_identity.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { installConsoleCapture } from './helpers/fake_console.js';
 import { fakeElement, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 import { fakeWasmModule, trackedStartApp } from './helpers/fake_app.js';
@@ -48,8 +49,7 @@ test('a dismiss button that mounts after startup still clears the notice', () =>
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const resolved = queried.slice(before);
   assert.ok(resolved.length > 0, 'the click resolved no id, so nothing is pinned');
-  for (const id of resolved)
-    assert.match(html, new RegExp(`id=["']${id}["']`), id);
+  assertIdsInMarkup(html, resolved);
 });
 
 test('the global GUI carries session and deep-link controls', () => {

@@ -381,7 +381,7 @@ test('square harmony has fixed hue spread', () => {
 });
 
 for (const [domain, expected] of [[PaletteV4.domain.FALLOFF, true], [PaletteV4.domain.STRAIGHT, false]]) {
-  test(`falloff availability follows domain ${domain}`, () => {
+  test(`falloff availability follows domain ${paletteEnumName('domain', domain)}`, () => {
     const recipe = defaultPaletteRecipe();
     recipe.domain = domain;
     assert.equal(paletteRecipeAvailability(recipe).falloffStart, expected);
@@ -417,7 +417,7 @@ test('varied lightness exposes its maximum', () => {
 });
 
 for (const [domain, direction] of [[PaletteV4.domain.STRAIGHT, false], [PaletteV4.domain.LOOP, true]]) {
-  test(`custom hue direction availability follows domain ${domain}`, () => {
+  test(`custom hue direction availability follows domain ${paletteEnumName('domain', domain)}`, () => {
     const recipe = defaultPaletteRecipe();
     recipe.domain = domain;
     recipe.hue.mode = PaletteV4.hueMode.CUSTOM;

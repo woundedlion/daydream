@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { fakeDocumentById, fakeElement, installDocument, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 
 import { SLOW_FRAME_MS } from '../src/renderer/frame_constants.js';
@@ -14,9 +15,7 @@ restoreDocumentAfterEach();
 
 test('index provides every container the stats view resolves', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  for (const id of ['segment-stats', 'segment-spawn-status', 'global-stats-desktop', 'stats-bar']) {
-    assert.match(html, new RegExp(`id=["']${id}["']`), id);
-  }
+  assertIdsInMarkup(html, ['segment-stats', 'segment-spawn-status', 'global-stats-desktop', 'stats-bar']);
   const spawnStatus = html.match(/<div\b[^>]*\bid="segment-spawn-status"[^>]*>/);
   assert.ok(spawnStatus, 'segment-spawn-status is a div');
   assert.match(spawnStatus[0], /\brole="status"/);

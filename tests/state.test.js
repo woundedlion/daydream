@@ -423,101 +423,85 @@ test('URLSync reads initial tracked keys from the URL into state', () => {
   assert.equal(s.get('res'), 'high');
 });
 
-test('URLSync defers a tracked identity rewrite until resume', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
-    const state = new AppState({ effect: 'ShaderChain' });
-    const sync = new URLSync(state, ['effect']);
-    sync.suspend();
-    state.set('effect', 'Shader');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0);
-    assert.equal(globalThis.window.location.search, '?effect=ShaderChain');
+test('URLSync defers a tracked identity rewrite until resume', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
+  const state = new AppState({ effect: 'ShaderChain' });
+  const sync = new URLSync(state, ['effect']);
+  sync.suspend();
+  state.set('effect', 'Shader');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0);
+  assert.equal(globalThis.window.location.search, '?effect=ShaderChain');
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1);
-    assert.match(calls[0], /effect=Shader/u);
-    assert.equal(globalThis.window.location.search, '?effect=Shader');
-  } finally {
-    mock.timers.reset();
-  }
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /effect=Shader/u);
+  assert.equal(globalThis.window.location.search, '?effect=Shader');
 });
 
-test('URLSync counts nested suspensions and writes on the outermost resume', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
-    const state = new AppState({ effect: 'ShaderChain' });
-    const sync = new URLSync(state, ['effect']);
-    sync.suspend();
-    sync.suspend();
-    state.set('effect', 'Shader');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0);
+test('URLSync counts nested suspensions and writes on the outermost resume', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
+  const state = new AppState({ effect: 'ShaderChain' });
+  const sync = new URLSync(state, ['effect']);
+  sync.suspend();
+  sync.suspend();
+  state.set('effect', 'Shader');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0);
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0, 'the inner resume released the whole suspension');
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0, 'the inner resume released the whole suspension');
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1);
-    assert.match(calls[0], /effect=Shader/u);
-    assert.equal(globalThis.window.location.search, '?effect=Shader');
-  } finally {
-    mock.timers.reset();
-  }
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /effect=Shader/u);
+  assert.equal(globalThis.window.location.search, '?effect=Shader');
 });
 
-test('URLSync ignores a resume with no suspension outstanding', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
-    const state = new AppState({ effect: 'ShaderChain' });
-    const sync = new URLSync(state, ['effect']);
+test('URLSync ignores a resume with no suspension outstanding', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShaderChain', pathname: '/sim'});
+  const state = new AppState({ effect: 'ShaderChain' });
+  const sync = new URLSync(state, ['effect']);
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0, 'a bare resume scheduled a write');
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0, 'a bare resume scheduled a write');
 
-    // A stray resume that drove the depth negative would leave the next
-    // suspension unable to bracket anything.
-    sync.suspend();
-    state.set('effect', 'Shader');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0, 'the suspension after a bare resume did not hold');
+  // A stray resume that drove the depth negative would leave the next
+  // suspension unable to bracket anything.
+  sync.suspend();
+  state.set('effect', 'Shader');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0, 'the suspension after a bare resume did not hold');
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1);
-  } finally {
-    mock.timers.reset();
-  }
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1);
 });
 
-test('URLSync suspend disarms the flush the constructor already armed', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=bogus', pathname: '/sim'});
-    const state = new AppState({ effect: 'ShaderChain' });
-    // Rejected by the validator, so the constructor arms a canonicalizing flush.
-    const sync = new URLSync(state, ['effect'], { effect: (v) => v === 'Shader' });
-    sync.suspend();
-    state.set('effect', 'Shader');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0, 'a flush fired inside the suspension');
-    assert.equal(globalThis.window.location.search, '?effect=bogus');
+test('URLSync suspend disarms the flush the constructor already armed', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=bogus', pathname: '/sim'});
+  const state = new AppState({ effect: 'ShaderChain' });
+  // Rejected by the validator, so the constructor arms a canonicalizing flush.
+  const sync = new URLSync(state, ['effect'], { effect: (v) => v === 'Shader' });
+  sync.suspend();
+  state.set('effect', 'Shader');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0, 'a flush fired inside the suspension');
+  assert.equal(globalThis.window.location.search, '?effect=bogus');
 
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1);
-    assert.match(calls[0], /effect=Shader/u);
-    assert.equal(globalThis.window.location.search, '?effect=Shader');
-  } finally {
-    mock.timers.reset();
-  }
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /effect=Shader/u);
+  assert.equal(globalThis.window.location.search, '?effect=Shader');
 });
 
 test('URLSync resume keeps a suspended retry at the ladder delay', (t) => {
@@ -683,23 +667,19 @@ test('URLSync registers itself as the active URL writer', () => {
   assert.equal(getActiveURLSync(), sync);
 });
 
-test('URLSync construction disposes the previous writer', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    const first = new URLSync(s, ['effect']);
-    const second = new URLSync(s, ['effect']);
+test('URLSync construction disposes the previous writer', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  const first = new URLSync(s, ['effect']);
+  const second = new URLSync(s, ['effect']);
 
-    assert.equal(getActiveURLSync(), second);
-    assert.equal(first.unsubscribe, null, 'the orphan dropped its subscription');
+  assert.equal(getActiveURLSync(), second);
+  assert.equal(first.unsubscribe, null, 'the orphan dropped its subscription');
 
-    s.set('effect', 'Moire');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1, 'only the live writer flushes');
-  } finally {
-    mock.timers.reset();
-  }
+  s.set('effect', 'Moire');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1, 'only the live writer flushes');
 });
 
 test('disposing a superseded URLSync leaves the current writer active', () => {
@@ -711,22 +691,18 @@ test('disposing a superseded URLSync leaves the current writer active', () => {
   assert.equal(getActiveURLSync(), second);
 });
 
-test('URLSync.dispose stops a later setParam from re-arming the flush', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    const sync = new URLSync(s, ['effect']);
+test('URLSync.dispose stops a later setParam from re-arming the flush', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  const sync = new URLSync(s, ['effect']);
 
-    sync.dispose();
-    sync.setParam('resolution', 'high'); // a stale reference writing into a discarded page
-    sync.schedule();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  sync.dispose();
+  sync.setParam('resolution', 'high'); // a stale reference writing into a discarded page
+  sync.schedule();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
 
-    assert.equal(calls.length, 0, 'a disposed writer never touches history');
-  } finally {
-    mock.timers.reset();
-  }
+  assert.equal(calls.length, 0, 'a disposed writer never touches history');
 });
 
 test('URLSync.flush writes tracked state and ad-hoc params to the URL', () => {
@@ -985,138 +961,110 @@ test('URLSync.reset preserves the excluded keys and clears the rest', () => {
   assert.equal(params.has('speed'), false, 'unexcluded, untracked key cleared');
 });
 
-test('URLSync auto-flushes a tracked-key change once after the debounce', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    new URLSync(s, ['effect']);
+test('URLSync auto-flushes a tracked-key change once after the debounce', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  new URLSync(s, ['effect']);
 
-    s.set('effect', 'Moire'); // arms the debounce
-    assert.equal(calls.length, 0, 'no synchronous write on set');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS - 1);
-    assert.equal(calls.length, 0, 'nothing before the debounce elapses');
-    mock.timers.tick(1);
-    assert.equal(calls.length, 1, 'exactly one write once the debounce elapses');
-    const params = new URLSearchParams(calls[0].split('?')[1]);
-    assert.equal(params.get('effect'), 'Moire', 'the new value is written');
-  } finally {
-    mock.timers.reset();
-  }
+  s.set('effect', 'Moire'); // arms the debounce
+  assert.equal(calls.length, 0, 'no synchronous write on set');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS - 1);
+  assert.equal(calls.length, 0, 'nothing before the debounce elapses');
+  t.mock.timers.tick(1);
+  assert.equal(calls.length, 1, 'exactly one write once the debounce elapses');
+  const params = new URLSearchParams(calls[0].split('?')[1]);
+  assert.equal(params.get('effect'), 'Moire', 'the new value is written');
 });
 
-test('URLSync writes nothing for a change to an untracked key', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter', paused: false });
-    new URLSync(s, ['effect']);
+test('URLSync writes nothing for a change to an untracked key', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter', paused: false });
+  new URLSync(s, ['effect']);
 
-    s.set('paused', true);
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS * 2);
-    assert.equal(calls.length, 0);
-  } finally {
-    mock.timers.reset();
-  }
+  s.set('paused', true);
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS * 2);
+  assert.equal(calls.length, 0);
 });
 
-test('URLSync restarts the debounce on a tracked change inside the window', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    new URLSync(s, ['effect']);
+test('URLSync restarts the debounce on a tracked change inside the window', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  new URLSync(s, ['effect']);
 
-    s.set('effect', 'Moire');
-    mock.timers.tick(Math.floor(URL_FLUSH_DEBOUNCE_MS / 2));
-    s.set('effect', 'Plot');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS - 1);
-    assert.equal(calls.length, 0, 'the second change pushed the write back');
-    mock.timers.tick(1);
-    assert.equal(calls.length, 1);
-    assert.equal(new URLSearchParams(calls[0].split('?')[1]).get('effect'), 'Plot');
-  } finally {
-    mock.timers.reset();
-  }
+  s.set('effect', 'Moire');
+  t.mock.timers.tick(Math.floor(URL_FLUSH_DEBOUNCE_MS / 2));
+  s.set('effect', 'Plot');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS - 1);
+  assert.equal(calls.length, 0, 'the second change pushed the write back');
+  t.mock.timers.tick(1);
+  assert.equal(calls.length, 1);
+  assert.equal(new URLSearchParams(calls[0].split('?')[1]).get('effect'), 'Plot');
 });
 
-test('URLSync corrects a URL advertising a rejected value, and converges', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=Bogus&keep=1', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    new URLSync(s, ['effect'], { effect: (v) => v === 'ShapeShifter' });
+test('URLSync corrects a URL advertising a rejected value, and converges', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=Bogus&keep=1', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  new URLSync(s, ['effect'], { effect: (v) => v === 'ShapeShifter' });
 
-    assert.equal(calls.length, 0, 'no synchronous write on construction');
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1, 'exactly one corrective write');
-    const search = `?${calls[0].split('?')[1]}`;
-    const params = new URLSearchParams(search);
-    assert.equal(params.get('effect'), 'ShapeShifter', 'the URL advertises what renders');
-    assert.equal(params.get('keep'), '1', 'unrelated params survive');
+  assert.equal(calls.length, 0, 'no synchronous write on construction');
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1, 'exactly one corrective write');
+  const search = `?${calls[0].split('?')[1]}`;
+  const params = new URLSearchParams(search);
+  assert.equal(params.get('effect'), 'ShapeShifter', 'the URL advertises what renders');
+  assert.equal(params.get('keep'), '1', 'unrelated params survive');
 
-    getActiveURLSync().dispose();
-    const {calls: reloaded} = installRecordingWindow({search: search, pathname: '/sim'});
-    new URLSync(new AppState({ effect: 'ShapeShifter' }), ['effect'], { effect: (v) => v === 'ShapeShifter' });
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(reloaded.length, 0, 'the corrected URL rewrites nothing on reload');
-  } finally {
-    mock.timers.reset();
-  }
+  getActiveURLSync().dispose();
+  const {calls: reloaded} = installRecordingWindow({search: search, pathname: '/sim'});
+  new URLSync(new AppState({ effect: 'ShapeShifter' }), ['effect'], { effect: (v) => v === 'ShapeShifter' });
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(reloaded.length, 0, 'the corrected URL rewrites nothing on reload');
 });
 
-test('URLSync rewrites a URL value it accepted in a non-canonical form', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?flag=on&count=%208%20', pathname: '/sim'});
-    const s = new AppState({ flag: false, count: 0 });
-    new URLSync(s, ['flag', 'count']);
+test('URLSync rewrites a URL value it accepted in a non-canonical form', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?flag=on&count=%208%20', pathname: '/sim'});
+  const s = new AppState({ flag: false, count: 0 });
+  new URLSync(s, ['flag', 'count']);
 
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1, 'exactly one corrective write');
-    const params = new URLSearchParams(calls[0].split('?')[1]);
-    assert.equal(params.get('flag'), 'true');
-    assert.equal(params.get('count'), '8');
-  } finally {
-    mock.timers.reset();
-  }
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1, 'exactly one corrective write');
+  const params = new URLSearchParams(calls[0].split('?')[1]);
+  assert.equal(params.get('flag'), 'true');
+  assert.equal(params.get('count'), '8');
 });
 
-test('URLSync writes nothing when the URL already matches state', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&count=8&untracked=x', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter', count: 0 });
-    new URLSync(s, ['effect', 'count']);
+test('URLSync writes nothing when the URL already matches state', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&count=8&untracked=x', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter', count: 0 });
+  new URLSync(s, ['effect', 'count']);
 
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0, 'a faithful URL is left alone');
-  } finally {
-    mock.timers.reset();
-  }
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0, 'a faithful URL is left alone');
 });
 
-test('URLSync discards a failed transaction before restoring full-config hydration', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=Shader&fx.__chainSnapshot=snapshot', pathname: '/sim'});
-    const state = new AppState({ effect: 'Shader' });
-    const sync = new URLSync(state, ['effect']);
-    sync.suspend();
-    sync.reset(['effect']);
-    sync.setParam('fx.__chainSnapshot', 'failed');
-    sync.discardPending();
-    const params = new URLSearchParams(window.location.search);
-    sync.applyPendingReset(params);
-    sync.overlayPending(params);
-    assert.equal(params.get('fx.__chainSnapshot'), 'snapshot');
-    sync.resume();
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 0);
-    sync.dispose();
-  } finally {
-    mock.timers.reset();
-  }
+test('URLSync discards a failed transaction before restoring full-config hydration', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=Shader&fx.__chainSnapshot=snapshot', pathname: '/sim'});
+  const state = new AppState({ effect: 'Shader' });
+  const sync = new URLSync(state, ['effect']);
+  sync.suspend();
+  sync.reset(['effect']);
+  sync.setParam('fx.__chainSnapshot', 'failed');
+  sync.discardPending();
+  const params = new URLSearchParams(window.location.search);
+  sync.applyPendingReset(params);
+  sync.overlayPending(params);
+  assert.equal(params.get('fx.__chainSnapshot'), 'snapshot');
+  sync.resume();
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 0);
+  sync.dispose();
 });
 
 test('URLSync discard disarms an active retry and restores its full retry budget', (t) => {
@@ -1133,51 +1081,43 @@ test('URLSync discard disarms an active retry and restores its full retry budget
   assert.equal(timer.armed(), true);
 });
 
-test('URLSync.reset collapses into the pending debounced flush', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&speed=2', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    const sync = new URLSync(s, ['effect']);
+test('URLSync.reset collapses into the pending debounced flush', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&speed=2', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  const sync = new URLSync(s, ['effect']);
 
-    s.set('effect', 'Moire'); // arms the debounce
-    sync.reset();
-    assert.equal(calls.length, 0, 'no write outside the debounce');
+  s.set('effect', 'Moire'); // arms the debounce
+  sync.reset();
+  assert.equal(calls.length, 0, 'no write outside the debounce');
 
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(calls.length, 1, 'the reset and the pending change share one write');
-    const params = new URLSearchParams(calls[0].split('?')[1]);
-    assert.equal(params.get('effect'), 'Moire', 'reset re-asserted current state');
-    assert.equal(params.has('speed'), false, 'unexcluded params are cleared');
-  } finally {
-    mock.timers.reset();
-  }
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+  assert.equal(calls.length, 1, 'the reset and the pending change share one write');
+  const params = new URLSearchParams(calls[0].split('?')[1]);
+  assert.equal(params.get('effect'), 'Moire', 'reset re-asserted current state');
+  assert.equal(params.has('speed'), false, 'unexcluded params are cleared');
 });
 
 /**
  * A burst of resets must cost one write: spending the browser's replaceState
  * budget is what makes it throw.
  */
-test('a burst of resets costs a single URL write', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&fx.speed=2', pathname: '/sim'});
-    const s = new AppState({ effect: 'ShapeShifter' });
-    const sync = new URLSync(s, ['effect']);
+test('a burst of resets costs a single URL write', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const {calls} = installRecordingWindow({search: '?effect=ShapeShifter&fx.speed=2', pathname: '/sim'});
+  const s = new AppState({ effect: 'ShapeShifter' });
+  const sync = new URLSync(s, ['effect']);
 
-    for (const effect of ['Moire', 'Comets', 'ShapeShifter']) {
-      s.set('effect', effect);
-      sync.reset(['effect']);
-    }
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-
-    assert.equal(calls.length, 1);
-    const params = new URLSearchParams(calls[0].split('?')[1]);
-    assert.equal(params.get('effect'), 'ShapeShifter');
-    assert.equal(params.has('fx.speed'), false, "the outgoing effect's params are gone");
-  } finally {
-    mock.timers.reset();
+  for (const effect of ['Moire', 'Comets', 'ShapeShifter']) {
+    s.set('effect', effect);
+    sync.reset(['effect']);
   }
+  t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+
+  assert.equal(calls.length, 1);
+  const params = new URLSearchParams(calls[0].split('?')[1]);
+  assert.equal(params.get('effect'), 'ShapeShifter');
+  assert.equal(params.has('fx.speed'), false, "the outgoing effect's params are gone");
 });
 
 test('URLSync hydrates and round-trips an explicitly tracked __proto__ key', () => {

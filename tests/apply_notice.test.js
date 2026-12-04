@@ -2,9 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { fakeElement } from './helpers/fake_dom.js';
 import { fakeScheduler } from './helpers/fake_timers.js';
 import { createApplyNotice } from '../src/ui/apply_notice.js';
+
+test('markup ID assertions require an id attribute', () => {
+  assert.doesNotThrow(() => assertIdsInMarkup("<div id='apply-notice'></div>", ['apply-notice']));
+  assert.throws(() => assertIdsInMarkup('<div data-id="apply-notice"></div>', ['apply-notice']),
+    {code: 'ERR_ASSERTION'});
+});
 
 test('index provides every apply-notice element the sink resolves', () => {
   const queried = [];
@@ -27,8 +34,7 @@ test('index provides every apply-notice element the sink resolves', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="apply-notice"[^>]*role="alert"/);
   assert.ok(queried.length > 0, 'the sink resolved nothing, so nothing is pinned');
-  for (const id of queried)
-    assert.match(html, new RegExp(`id=["']${id}["']`), id);
+  assertIdsInMarkup(html, queried);
 });
 
 /**

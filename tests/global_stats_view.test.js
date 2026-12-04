@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
 import { captureConsole } from './helpers/fake_console.js';
 
@@ -14,8 +15,7 @@ test('the simulator and shader pages provide every stats cell the view resolves'
   for (const page of STATS_PAGES) {
     const html = readFileSync(new URL(page, import.meta.url), 'utf8');
     for (const [row, ids] of Object.entries(STATS_CELL_IDS))
-      for (const id of ids)
-        assert.match(html, new RegExp(`id=["']${id}["']`), `${page} ${row}: ${id}`);
+      assertIdsInMarkup(html, ids, `${page} ${row}`);
   }
 });
 

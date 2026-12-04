@@ -347,7 +347,7 @@ test('DeepLinkGUI.add snaps a numeric URL value to the control step', () => {
     new DeepLinkGUI({ autoPlace: false }).add(gridObj, 'speed', 0, 1, 0.1);
     assert.ok(Math.abs(gridObj.speed - 0.3) < 1e-9, 'an on-grid value survives the snap');
     mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(onGrid.written(), '/', 'an on-grid value triggers no URL rewrite');
+    assert.deepEqual(onGrid.calls, [], 'an on-grid value triggers no URL rewrite');
   } finally {
     mock.timers.reset();
   }
@@ -448,7 +448,7 @@ test('DeepLinkGUI.addSession keeps a session control out of the URL', () => {
 
     assert.equal(obj.Cycle, false, 'a session control is not seeded from the URL');
     assert.deepEqual(gui.collectUrlKeys(), [], 'no session key is deep-linked');
-    assert.equal(url.written(), '/', 'a session change writes no URL param');
+    assert.deepEqual(url.calls, [], 'a session change writes no URL param');
   } finally {
     mock.timers.reset();
   }
@@ -793,7 +793,7 @@ test('destroying the root cancels its pending URL write', () => {
     assert.equal(root.gui.destroyed, true, 'the root panel is torn down');
 
     mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(url.written(), '/', 'the discarded GUI writes nothing');
+    assert.deepEqual(url.calls, [], 'the discarded GUI writes nothing');
   } finally {
     mock.timers.reset();
   }

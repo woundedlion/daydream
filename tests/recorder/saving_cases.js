@@ -56,12 +56,17 @@ test('aborting with a pending picker removes an empty selected file', async (t) 
   rec.abort('WebGL context lost');
 
   let removed = false;
+  let opened = false;
   accept({
     getFile: async () => new Blob(),
     remove: async () => { removed = true; },
-    createWritable: () => assert.fail('aborted session opened a writable'),
+    createWritable: async () => {
+      opened = true;
+      return {write() {}, close() {}};
+    },
   });
   await drainSink();
+  assert.equal(opened, false, 'aborted session opened a writable');
   assert.equal(removed, true);
   assert.equal(encoder.state, 'inactive');
   assert.equal(rec.mediaRecorder, null);
