@@ -1,11 +1,13 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { parse } from 'espree';
+import { reachableModules } from './helpers/module_graph.js';
 import { servedPages } from './helpers/site_pages.js';
 import { isolatedGitEnv } from './helpers/fixture_repo.js';
 
@@ -122,18 +124,72 @@ test('local variant emits no integrity map', () => {
     'same-origin vendored modules gain nothing from SRI');
 });
 
-test('static page import maps match the generated CDN model', () => {
+const MODULE_NODE_TYPES = new Set([
+  'ImportDeclaration', 'ImportExpression', 'ExportNamedDeclaration', 'ExportAllDeclaration',
+]);
+
+function specifiersOf(source) {
+  const specifiers = [];
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (MODULE_NODE_TYPES.has(node.type) && typeof node.source?.value === 'string')
+      specifiers.push(node.source.value);
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else visit(value);
+    }
+  };
+  visit(parse(source, {ecmaVersion: 'latest', sourceType: 'module'}));
+  return specifiers;
+}
+
+test('served pages load exactly one matching import map before modules that need it', () => {
   const expected = evalImportmapJson();
-  let maps = 0;
+  const moduleEdges = new Map();
+  let count = 0;
   for (const page of servedPages()) {
     const source = readFileSync(join(REPO, page), 'utf8');
-    const declaration = /<script\b[^>]*\stype\s*=\s*(?:"importmap"|'importmap'|importmap(?=\s|>))/i;
-    const tag = declaration.exec(source);
-    if (!tag) continue;
-    const body = /^[^>]*>([\s\S]*?)<\/script\s*>/i.exec(source.slice(tag.index + tag[0].length))?.[1];
-    assert.ok(body?.trim(), `${page} has no import map body`);
-    assert.deepEqual(JSON.parse(body), expected, page);
-    ++maps;
+    const tags = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+    const scriptType = (attrs, type) => new RegExp(
+      '(^|\\s)type\\s*=\\s*(?:"' + type + '"|\'' + type + '\'|' + type + '(?=\\s|$))', 'i').test(attrs);
+    const maps = tags.filter(([, attrs]) => scriptType(attrs, 'importmap'));
+    const modules = tags.filter(([, attrs]) => scriptType(attrs, 'module'));
+    const resolveFrom = (file, specifier) =>
+      specifier.startsWith('/') ? specifier.slice(1) : posix.normalize(posix.join(posix.dirname(file), specifier));
+    const isRelative = (specifier) => /^(?:\.{1,2})?\//.test(specifier) && !specifier.startsWith('//');
+    const entries = [];
+    let needed = false;
+    const collect = (file, specs) => {
+      for (const specifier of specs) {
+        if (isRelative(specifier)) entries.push(resolveFrom(file, specifier));
+        else if (Object.keys(expected.imports).some((key) =>
+          key.endsWith('/') ? specifier.startsWith(key) : specifier === key)) needed = true;
+      }
+    };
+    for (const [, attrs, body] of modules) {
+      const src = attrs.match(/\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s]+))/i);
+      const path = src?.[1] ?? src?.[2] ?? src?.[3];
+      if (!path) collect(page, specifiersOf(body));
+      else if (!/^(?:[a-z]+:)?\/\//i.test(path)) entries.push(resolveFrom(page, path));
+    }
+    reachableModules(entries, (file) => {
+      if (!moduleEdges.has(file))
+        moduleEdges.set(file, specifiersOf(readFileSync(join(REPO, file), 'utf8')));
+      const specs = moduleEdges.get(file);
+      const paths = [];
+      for (const specifier of specs) {
+        if (isRelative(specifier)) paths.push(resolveFrom(file, specifier));
+        else if (Object.keys(expected.imports).some((key) =>
+          key.endsWith('/') ? specifier.startsWith(key) : specifier === key)) needed = true;
+      }
+      return paths;
+    }, (file) => /\.m?js$/.test(file) && (!file.startsWith('generated/') || existsSync(join(REPO, file))));
+    assert.equal(maps.length, Number(needed), page + ' import map count');
+    if (!needed) continue;
+    const [map] = maps;
+    assert.ok(modules.every((module) => map.index < module.index), page + ' import map order');
+    assert.deepEqual(JSON.parse(map[2]), expected, page);
+    count += 1;
   }
-  assert.ok(maps > 0, 'no served pages have an import map');
+  assert.ok(count > 0, 'no served pages have an import map');
 });

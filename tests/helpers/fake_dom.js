@@ -196,7 +196,7 @@ const STYLE_VALUES = {
   width: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${LENGTH})$`),
   height: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${LENGTH})$`),
   zIndex: /^(?:|auto|-?\d+)$/,
-  opacity: /^(?:|0|1|0?\.\d+|\d{1,3}%)$/,
+  opacity: new RegExp(`^(?:|${CSS_NUMBER}%?)$`),
   position: /^(?:|static|relative|absolute|fixed|sticky)$/,
 };
 

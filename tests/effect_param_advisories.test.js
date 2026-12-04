@@ -171,3 +171,25 @@ test('changed advisory estimates repaint even when their list is reused', () => 
   assert.equal(root.classList.contains('param-fold-advisory'), false);
   h.panel.destroy();
 });
+
+test('detached live value views keep the last advisory snapshot', () => {
+  const values = new Float64Array([0.7]);
+  const h = makeHarness({params: [STRENGTH], engineValues: values});
+  h.panel.build();
+  const original = h.panel.active().advisoryValues;
+  const live = new Float64Array(values.buffer.transfer());
+  h.panel.sync(false);
+  assert.equal(h.panel.active().advisoryValues, original);
+  h.state.engineValues = live;
+  h.panel.sync(false);
+  assert.equal(h.state.advisoryReads, 1);
+  h.panel.destroy();
+});
+
+test('a panel without parameter controls skips advisories', () => {
+  const h = makeHarness({params: [], engineValues: [0.7]});
+  h.panel.build();
+  h.panel.sync();
+  assert.equal(h.state.advisoryReads, 0);
+  h.panel.destroy();
+});

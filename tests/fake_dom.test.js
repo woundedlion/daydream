@@ -143,6 +143,12 @@ test('style keeps only the values a browser would keep', () => {
 
   el.style.opacity = 0;
   assert.equal(el.style.opacity, '0', 'the platform stores a DOMString');
+  for (const alpha of ['1.0', '12.5%', '1e-2', '1.5']) {
+    el.style.opacity = alpha;
+    assert.equal(el.style.opacity, alpha);
+  }
+  el.style.opacity = '10px';
+  assert.equal(el.style.opacity, '1.5');
 
   el.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
   el.style.gridTemplateColumns = 'repeat(0, minmax(0, 1fr))';

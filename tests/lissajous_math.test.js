@@ -390,5 +390,5 @@ test('directed rational snap held at a bound on a non-closing pair reports no pe
 });
 
 test('rational snapping reaches the negative end of an asymmetric range', () => {
-  assert.equal(snapToRationalRatio(-99.3, 5, 8, {min: -100, max: -1}).snappedActiveC, -99.375);
+  assert.equal(snapToRationalRatio(-99.3, 5, 8, {min: -100, max: -1}).snappedActiveC, -695 / 7);
 });
