@@ -10,7 +10,10 @@
  * @returns {string} Stable folder segment.
  */
 export function folderSegment(name, siblings) {
-  return name ? (siblings.includes(name) ? `${name}#${siblings.length}` : name) : `#${siblings.length}`;
+  if (name && !siblings.includes(name)) return name;
+  let index = siblings.length;
+  while (siblings.includes(`${name}#${index}`)) index += 1;
+  return `${name}#${index}`;
 }
 
 /** A deep-link namespace with stable folder segments. */

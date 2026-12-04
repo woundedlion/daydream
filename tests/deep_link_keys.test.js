@@ -31,3 +31,8 @@ test('KeyPath preserves namespaces, display folders and sibling segments', () =>
     ['A#1', ['A', 'A#1'], 'A#1#2'], ['A', [null, 'B'], 'A'],
   ]) assert.equal(folderSegment(name, siblings), expected);
 });
+
+test('folder segments skip occupied suffixes', () => {
+  assert.equal(folderSegment('Shape', ['Shape#2', 'Shape']), 'Shape#3');
+  assert.equal(folderSegment('', ['#1']), '#2');
+});
