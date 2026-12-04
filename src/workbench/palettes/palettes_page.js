@@ -675,6 +675,7 @@ bootstrapTool(init, 'palette tool');
 
 /** @param {Event} event */
 function handleBaseHueInput(event) {
+  hueKeyWheel?.clearStatus();
   recipeModel.setBaseHue(Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value) / 360);
   renderBaseHue();
   scheduleUpdate();

@@ -210,6 +210,7 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
   return {
     draw,
     setEnabled(next) {
+      if (!next) status.textContent = '';
       if (next === enabled) return;
       enabled = next;
       if (!enabled) {
@@ -231,6 +232,7 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
       const delta = hueKeyNudgeTurns(event.key, event.shiftKey);
       if (delta === null) return;
       event.preventDefault();
+      status.textContent = '';
       model.nudgeBaseHue(delta);
       onRecipeChange();
       scheduleUpdate();
