@@ -336,7 +336,9 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * @returns {void}
    */
   function syncAdvisories(fx) {
-    const values = engineParamValues();
+    if (!fx.hasParams) return;
+    const current = engineParamValues();
+    const values = current?.length ? current : null;
     let changed = values !== null && fx.advisoryValues?.length !== values.length;
     for (let index = 0; values && !changed && index < values.length; index += 1)
       changed = !Object.is(values[index], fx.advisoryValues?.[index]);
@@ -347,7 +349,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
       for (let index = 0; index < values.length; index += 1)
         snapshot[index] = values[index];
       fx.advisoryValues = snapshot;
-    } else fx.advisoryValues = null;
+    }
     const advisories = getParameterAdvisories();
     const previous = fx.advisoryList;
     if (!previous || previous.length !== advisories.length
