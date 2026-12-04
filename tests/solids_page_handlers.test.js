@@ -1277,3 +1277,26 @@ test('concurrent saved-list appends survive and a stale deletion requires retry'
   assert.deepEqual(stored(), ['A', 'B']);
   assert.match(a.messages.at(-1), /retry the deletion/);
 });
+
+test('invalid input restores the authored warning and resumes a canceled mesh update', async () => {
+  const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.4}}]};
+  const scheduled = [];
+  const scheduleUpdate = Object.assign(() => scheduled.push('update'),
+    {cancel: () => scheduled.push('cancel')});
+  const warnings = [];
+  const queued = [];
+  const controller = ops({
+    state, opsRevision: 1, currentMeshIsCurrent: false, OP_DEFS,
+    opTopologyKey, authoredParamRange, snapToStep, structuredClone,
+    document: {getElementById: () => ({children: [{querySelectorAll: () => []}]})},
+    scheduleUpdate, queueCommit: task => queued.push(task),
+    checkChain: () => assert.fail('a superseded edit cannot validate'),
+    syncSweepWarning: (row, op) => warnings.push(op.params.t),
+  });
+  controller.updateOpParam(0, 't', '0.5', 1);
+  controller.updateOpParam(0, 't', '', 1);
+  await queued[0]();
+  assert.deepEqual(scheduled, ['cancel', 'update']);
+  assert.deepEqual(warnings, [0.5, 0.4]);
+  assert.equal(state.ops[0].params.t, 0.4);
+});

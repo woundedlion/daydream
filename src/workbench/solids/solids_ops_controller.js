@@ -92,8 +92,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
         ? val : env.snapToStep(val, range);
     }
     const editKey = `${revision}:${index}:${key}`;
-    const edit = Symbol();
-    page.doc.parameterEdits.set(editKey, edit);
+    const hadPendingTopology = page.doc.parameterEdits.delete(editKey);
     const candidateOp = {
       op: page.doc.ops[index].op,
       params: { ...page.doc.ops[index].params, [key]: val },
@@ -106,32 +105,41 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
       if (slider) slider.value = String(val);
       if (input) input.value = env.formatParamValue(val, def);
     }
-    if (invalidValue) return;
     if (item) env.syncSweepWarning(/** @type {HTMLElement} */ (item), candidateOp);
+    if (invalidValue) {
+      if (hadPendingTopology && !page.mesh.currentMeshIsCurrent) actions.scheduleUpdate();
+      return;
+    }
     const focusType = row && row.contains(env.document.activeElement) ? (/** @type {HTMLInputElement} */ (env.document.activeElement)).type : null;
 
     if (env.opTopologyKey(page.doc.ops[index]) !== env.opTopologyKey(candidateOp)) {
+      const edit = Symbol();
+      page.doc.parameterEdits.set(editKey, edit);
       actions.scheduleUpdate.cancel();
       actions.queueCommit(async () => {
         if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
         const candidate = env.structuredClone(page.doc.ops);
         candidate[index].params[key] = val;
-        const check = await actions.checkChain(page.doc.base, candidate);
-        if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
-        if (check.ok) {
-          page.doc.ops[index].params[key] = val;
-          actions.showGateMsg('');
+        try {
+          const check = await actions.checkChain(page.doc.base, candidate);
+          if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
+          if (check.ok) {
+            page.doc.ops[index].params[key] = val;
+            actions.showGateMsg('');
+            actions.update();
+            return;
+          }
+          actions.showGateMsg(`rejected: ${check.message}`);
+          actions.renderOps();
+          if (focusType) {
+            const restoredItem = (/** @type {HTMLElement} */ (env.document.getElementById('opsList'))).children[index];
+            const restoredRow = [.../** @type {NodeListOf<HTMLElement>} */ (restoredItem.querySelectorAll('.op-param'))].find(r => r.dataset.key === key);
+            (/** @type {HTMLInputElement|null|undefined} */ (restoredRow?.querySelector(`input[type="${focusType}"]`)))?.focus();
+          }
           actions.update();
-          return;
+        } finally {
+          if (page.doc.parameterEdits.get(editKey) === edit) page.doc.parameterEdits.delete(editKey);
         }
-        actions.showGateMsg(`rejected: ${check.message}`);
-        actions.renderOps();
-        if (focusType) {
-          const restoredItem = (/** @type {HTMLElement} */ (env.document.getElementById('opsList'))).children[index];
-          const restoredRow = [.../** @type {NodeListOf<HTMLElement>} */ (restoredItem.querySelectorAll('.op-param'))].find(r => r.dataset.key === key);
-          (/** @type {HTMLInputElement|null|undefined} */ (restoredRow?.querySelector(`input[type="${focusType}"]`)))?.focus();
-        }
-        actions.update();
       });
       return;
     }
