@@ -507,6 +507,8 @@ export function createChainParamRows({
     flushParameterEdit: commitSliderEdit,
     /** @param {ParameterDeclaration[]} nextDeclarations @param {Record<string, number|string>} nextValues */
     reset(nextDeclarations, nextValues) {
+      scheduleSliderEdit.cancel();
+      pendingSliderEdit = null;
       rows.clear();
       enumPreview = null;
       previewPlaying = false;

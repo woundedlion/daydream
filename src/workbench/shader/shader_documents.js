@@ -698,7 +698,13 @@ export function createShaderDocumentController({
       showError(`Could not load shader source: ${errorDetail(error)}`);
     }
   };
+  const flushPresetEdits = () => {
+    state.chainUi?.strip.flushParameterEdit();
+    state.chainUi?.store.endValueRun();
+  };
+
   const onPresetChange = () => {
+    flushPresetEdits();
     presetEditor.transport.clear();
     if (!applyPreset(presetSelect.value)) {
       const refusal = status.textContent || 'The preset could not be applied.';
@@ -754,6 +760,7 @@ export function createShaderDocumentController({
   const onParityToggle = () => {
     if (state.active === null || !parityArmed()) return;
     try {
+      flushPresetEdits();
       if (presetEditor.transport.inProgress()) presetEditor.transport.stop();
       const official = /** @type {OfficialDocument} */ (state.active.official);
       const compiledSide = !state.active.compiledSide;
