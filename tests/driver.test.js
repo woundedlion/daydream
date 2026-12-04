@@ -1376,8 +1376,8 @@ test('renderMainView scissors the main pass to the main viewport', () => {
   const ctx = mainCtx(log);
   Daydream.prototype.renderMainView.call(ctx);
 
-  // The scissor is what confines the pass's own clear: without it the corner the
-  // PiP wrote last frame is never cleared.
+  // Without resetting the scissor box, the main pass clears and draws only
+  // the previous frame's PiP viewport.
   assert.deepEqual(log, [
     'viewport:0,0,1200,800',
     'scissor:0,0,1200,800',
