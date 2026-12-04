@@ -32,9 +32,7 @@ export const WRITE_BACKLOG_SECONDS = 120;
 // Bytes the in-memory fallback sink may accumulate before it ends the session.
 export const MEMORY_BUFFER_LIMIT_BYTES = 512_000_000;
 
-// Container subtype of a MediaRecorder MIME type to the file extension, and the
-// extension back to the canonical MIME type. Maps, so a subtype like
-// `constructor` finds nothing.
+// MediaRecorder container MIME type to file extension.
 const CONTAINER_EXTENSIONS = new Map([
   ['video/mp4', 'mp4'], ['video/webm', 'webm'], ['video/x-matroska', 'mkv'],
   ['video/ogg', 'ogv'], ['video/quicktime', 'mov'],
