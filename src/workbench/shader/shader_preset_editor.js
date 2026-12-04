@@ -87,7 +87,11 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       const current = store();
       const id = preset();
       if (preview) state.chainUi?.strip.showTransitionValues(liveValues, liveEnums, preview.playing);
-      else state.chainUi?.strip.showTransitionValues(id === null ? {} : current?.presetValuesView(id) ?? {}, null, false);
+      else {
+        liveValues = {};
+        liveEnums = null;
+        state.chainUi?.strip.showTransitionValues(id === null ? {} : current?.presetValuesView(id) ?? {}, null, false);
+      }
       rail?.sync();
     },
     requestFrame,
