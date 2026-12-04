@@ -458,6 +458,38 @@ test('workbench sections continue after interaction and close failures', async (
   assert.equal(failures[2], 'assertion failed');
 });
 
+test('the narrow workbench probe opens each folder once and measures settled geometry', async (t) => {
+  t.after(stashGlobals('document', 'requestAnimationFrame'));
+  const clicks = [];
+  let finish = () => {};
+  const finished = new Promise((resolve) => { finish = () => resolve(undefined); });
+  let frames = 0;
+  let measured = false;
+  Object.assign(globalThis, {
+    document: {
+      querySelectorAll: (selector) => selector.includes('aria-expanded="false"')
+        ? ['effect', 'rendering'].map((name) => ({click: () => clicks.push(name)}))
+        : [{getAnimations: () => [{finished}]}],
+    },
+    requestAnimationFrame: (callback) => { callback(++frames); },
+  });
+  const tab = {
+    viewport: () => ({width: 768, height: 1024}),
+    evaluate: async (callback) => callback(),
+    waitForSelector: async () => {
+      measured = true;
+      throw new Error('geometry reached');
+    },
+  };
+  const probe = assert.rejects(probeNarrowLayout(tab), /geometry reached/);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(clicks, ['effect', 'rendering']);
+  assert.equal(frames, 2);
+  assert.equal(measured, false);
+  finish();
+  await probe;
+});
+
 test('workbench readiness failures identify overlay and document stages before interactions', async () => {
   for (const phase of ['engine overlay', 'document chips']) {
     let interacted = false;

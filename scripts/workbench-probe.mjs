@@ -1249,16 +1249,15 @@ export async function probeNarrowLayout(tab) {
   const { failures, check } = checks();
   const viewport = tab.viewport();
   await tab.evaluate(async () => {
-    for (let title; (title = document.querySelector('#gui-container .lil-gui.lil-closed > .lil-title'));) {
-      const children = title.parentElement?.querySelector(':scope > .lil-children');
-      const opened = new Promise((resolve) => {
-        children?.addEventListener('transitionend', resolve, { once: true });
-        // An empty folder has no height to animate and never ends a transition.
-        setTimeout(resolve, 1000);
-      });
+    const closedTitles = document.querySelectorAll('#gui-container .lil-gui > .lil-title[aria-expanded="false"]');
+    for (const title of closedTitles)
       /** @type {HTMLElement} */ (title).click();
-      await opened;
-    }
+
+    // lil-gui sets the target height on the second animation frame.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const animations = [...document.querySelectorAll('#gui-container .lil-gui > .lil-children')]
+      .flatMap((children) => children.getAnimations());
+    await Promise.allSettled(animations.map((animation) => animation.finished));
   });
   const size = `${viewport?.width}x${viewport?.height}`;
   const canvas = await boxOf(tab, '#canvas');
