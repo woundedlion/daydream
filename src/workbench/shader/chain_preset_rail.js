@@ -220,6 +220,11 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       label.dataset.railFocus = 'edit-preset';
       const rename = doc.createElement('input');
       rename.value = name;
+      rename.draggable = true;
+      rename.addEventListener('dragstart', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
       rename.setAttribute('aria-label', 'Preset name');
       rename.addEventListener('change', () => edit(current.renamePreset(id, rename.value)));
       const duplicate = button('Duplicate', () => {
