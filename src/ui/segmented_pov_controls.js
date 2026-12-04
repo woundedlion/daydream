@@ -72,7 +72,7 @@ export function createSegmentedPovControls({
   // the warmModules() await.
   let segCount = segState.segments;
   // Unset until after the Enabled toggle, whose deep-linked handler may call syncSegmentCount.
-  /** @type {{updateDisplay: () => void, setValue: (value: number) => void, onChange: Function, max: (value: number) => *, name: (label: string) => *}} */
+  /** @type {{updateDisplay: () => void, setValue: (value: number) => void, onChange: Function, max?: (value: number) => *, name: (label: string) => *}} */
   let segCountCtrl;
   const syncSegmentCount = () => {
     const live = segments.count;
@@ -129,7 +129,8 @@ export function createSegmentedPovControls({
   });
   const layoutChanged = () => {
     const max = segmentMax();
-    segCountCtrl.max(max).name(segmentLabel(max)).updateDisplay();
+    segCountCtrl.max?.(max);
+    segCountCtrl.name(segmentLabel(max)).updateDisplay();
     if (segCount > max) segCountCtrl.setValue(max);
   };
   layout?.addEventListener?.('change', layoutChanged);

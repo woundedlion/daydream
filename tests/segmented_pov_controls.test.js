@@ -144,6 +144,9 @@ test('segmented slider follows the device memory ceiling', (t) => {
   const nav = {deviceMemory: 2};
   const rig = layoutControlRig(t, nav);
   assert.deepEqual(rig.count.args[0], [maxSegmentCount(nav, false)]);
+  rig.query.matches = true;
+  rig.changed();
+  assert.deepEqual(rig.count.args[0], [2]);
   rig.spawn.dispose();
 });
 
