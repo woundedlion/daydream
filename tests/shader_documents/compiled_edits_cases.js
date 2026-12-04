@@ -158,6 +158,21 @@ test('an accepted compiled edit clears the previous refusal', async () => {
   assert.equal(harness.elements.get('shader-document-error').textContent, '');
 });
 
+test('compiled stage rows disable derived controls for the active preset source', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  document.preset_bank.presets[0].values['modulation.modulation-source'] = 'directional-sine';
+  const source = JSON.stringify(document);
+  const harness = await editorWorkbench({ source, patternCatalog: STUDY_PATTERN_CATALOG,
+    sourceFiles: { 'chain_study.shader.json': source } });
+  const toggle = harness.elements.get('shader-parity-toggle');
+  const scale = () => paramControl(harness, 'modulation', 'modulation.pattern-scale');
+  assert.equal(scale().disabled, false);
+
+  toggle.dispatch('click');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(scale().disabled, true);
+});
+
 test('compiled stage rows share one document-definition read and refresh it after a write', async () => {
   const harness = await editorWorkbench({ patternCatalog: STUDY_PATTERN_CATALOG });
   const engine = harness.compiledEngine;

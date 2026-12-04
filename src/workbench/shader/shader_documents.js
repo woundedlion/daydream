@@ -337,8 +337,9 @@ export function createShaderDocumentController({
   /** @param {string} parameterId @returns {boolean} */
   const parameterLive = (parameterId) => {
     if (state.active?.compiledSide !== true) return true;
-    const descriptor = { chain: state.chainUi?.store.chainView()
-      ?? state.active?.compiled.document.descriptor.chain ?? [] };
+    const { compiled, presetId } = state.active;
+    const store = state.chainUi?.store;
+    const descriptor = { chain: store?.chainView() ?? compiled.document.descriptor.chain };
     const control = engineControlName(parameterId, liveDefinitions());
     if (control.name !== null) return true;
     if (control.refusal) {
@@ -346,8 +347,14 @@ export function createShaderDocumentController({
         state.cachedDocumentDefinitions ??= definitionEngine?.getDocumentParameterDefinitions?.() ?? []);
       if (definition) return !definition.readonly;
     }
-    return !BAKED_CONSTANT_IDS.has(parameterId) && !bakedFields.has(fieldSegment(parameterId))
-      && !state.compiler.fixedDerivedBinding?.(descriptor, parameterId, {});
+    if (BAKED_CONSTANT_IDS.has(parameterId) || bakedFields.has(fieldSegment(parameterId)))
+      return false;
+    const values = (presetId === null ? null : store?.presetValuesView(presetId))
+      ?? compiled.document.preset_bank.presets.find(
+        (/** @type {{preset_id: string}} */ preset) => preset.preset_id === presetId)?.values ?? {};
+    const binding = state.compiler.fixedDerivedBinding?.(descriptor, parameterId, values);
+    // An edit can declare an omitted field by leaving compiled preview.
+    return !binding || (!binding.unregistered && !Object.hasOwn(values, parameterId));
   };
 
   /**
