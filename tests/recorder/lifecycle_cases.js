@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { installConsoleCapture } from "../helpers/fake_console.js";
 import { stashGlobals } from "../helpers/fake_dom.js";
 import { VideoRecorder } from "../../src/recording/recorder.js";
-import { expectEmptySessionWarnings, captureSessionBuffers, recordableCanvas, FakeMediaRecorder, installRecorderEnv, visibilityDocument, startRecorder, drainSink } from "./fixture.js";
+import { expectEmptySessionWarnings, captureSessionBuffers, recordableCanvas, FakeMediaRecorder, installRecorderEnv, visibilityDocument, startRecorder, drainSink, trackSinkFinish } from "./fixture.js";
 
 test('background visibility pauses recording time and remains stoppable', (t) => {
   t.after(installRecorderEnv());
@@ -256,7 +256,7 @@ test('a MediaRecorder construction failure stops the acquired capture tracks', (
   rec.dispose();
 });
 
-test('a MediaRecorder start failure releases the entire capture session', (t) => {
+test('a MediaRecorder start failure releases capture and suppresses empty-session reporting', async (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('error');
   t.after(captured.restore);
@@ -265,13 +265,15 @@ test('a MediaRecorder start failure releases the entire capture session', (t) =>
   FakeMediaRecorder.startError = failure;
 
   const rec = new VideoRecorder(recordableCanvas());
-  let sinkFinished = 0;
-  rec.openSink = () => ({ write() {}, finish() { sinkFinished++; } });
+  const reports = [];
+  rec.openSink = () => ({ write() {}, async finish(reportEmpty) { reports.push(reportEmpty); } });
+  const finished = trackSinkFinish(rec);
   const notified = [];
   rec.onError = (err) => notified.push(err);
 
   const sessionBuffers = captureSessionBuffers(rec);
   assert.doesNotThrow(() => rec.start('e'));
+  await finished();
 
   const recorder = FakeMediaRecorder.instances[0];
   assert.equal(recorder.stream.track.stopped, true);
@@ -285,7 +287,7 @@ test('a MediaRecorder start failure releases the entire capture session', (t) =>
   assert.equal(rec.offscreen, null);
   assert.equal(rec.offCtx, null);
   assert.equal(rec.isRecording, false);
-  assert.equal(sinkFinished, 1, 'the opened sink is closed');
+  assert.deepEqual(reports, [false], 'the opened sink is closed without reporting an empty session');
   assert.ok(captured.calls.some((args) => args.includes(failure)));
   assert.deepEqual(notified, [failure], 'the host is told the session never started');
 

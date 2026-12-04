@@ -209,7 +209,13 @@ export const trackSinkFinish = (rec) => {
   let finished = null;
   rec.openSink = (...args) => {
     const sink = openSink(...args);
-    return { ...sink, finish: () => { finished = sink.finish(); } };
+    return {
+      ...sink,
+      finish: (...finishArgs) => {
+        finished = sink.finish(...finishArgs);
+        return finished;
+      },
+    };
   };
   return async () => {
     assert.ok(typeof finished?.then === 'function',

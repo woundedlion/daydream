@@ -39,6 +39,10 @@ test('fixture git ignores the operator template directory', (t) => {
   assert.equal(existsSync(join(fixture, '.git', 'hooks', 'pre-commit')), false);
 });
 
+test('fixture git disables system-wide attributes', () => {
+  assert.equal(isolatedGitEnv({GIT_ATTR_NOSYSTEM: '0'}).GIT_ATTR_NOSYSTEM, '1');
+});
+
 test('fixture git config isolation lives in a private temporary directory', () => {
   const env = isolatedGitEnv();
   assert.equal(existsSync(env.GIT_CONFIG_GLOBAL), false);

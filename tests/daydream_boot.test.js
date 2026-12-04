@@ -136,10 +136,17 @@ test('the boot double mocks only methods the engine has', () => {
   assert.deepEqual(unpinnedEngineMethods(new HolosphereEngine()), []);
 });
 
+function effectOptions(app) {
+  return app.elements.get('effect-sidebar').querySelectorAll('[data-effect]');
+}
+
+function effectOption(app, id) {
+  return effectOptions(app).find((option) => option.dataset.effect === id);
+}
+
 /** @returns {Array<string>} The effects the sidebar is offering. */
 function offeredEffects(app) {
-  return app.elements.get('effect-sidebar')
-    .querySelectorAll('[data-effect]').map((option) => option.dataset.effect);
+  return effectOptions(app).map((option) => option.dataset.effect);
 }
 
 /** @returns {Object} The live resolution dropdown on the global GUI root. */
@@ -152,8 +159,7 @@ test('an effect switch preserves view deep-link parameters', async (t) => {
     loadModule: async () => fakeWasmModule(),
   });
   t.mock.timers.enable({apis: ['setTimeout']});
-  const option = app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-    .find((entry) => entry.dataset.effect === canonicalEffectId('Raymarch'));
+  const option = effectOption(app, canonicalEffectId('Raymarch'));
   assert.ok(option);
   assert.ok(app.guis[0].collectUrlKeys().includes('view.poleLod'), app.guis[0].collectUrlKeys().join(', '));
   option.onclick();
@@ -181,8 +187,7 @@ test('an effect rollback preserves buffered view and resolution updates', async 
   const refused = canonicalEffectId('Raymarch');
   module.engine.setEffect = (id) => id === refused
     ? EffectSetResult.UNKNOWN_EFFECT : EffectSetResult.INSTALLED;
-  const option = app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-    .find((entry) => entry.dataset.effect === refused);
+  const option = effectOption(app, refused);
   assert.ok(option);
   captureConsole(() => option.onclick());
   assert.match(noticeText(app), /Effect change was rejected/);
@@ -211,8 +216,7 @@ for (const change of ['effect', 'resolution']) {
       const initial = new URL(app.urlWrites.at(-1), 'https://example.test').searchParams;
       assert.equal(initial.get('view.noBlackColumns'), String(strobe));
       if (change === 'effect') {
-        app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-          .find((entry) => entry.dataset.effect === canonicalEffectId('Raymarch')).onclick();
+        effectOption(app, canonicalEffectId('Raymarch')).onclick();
       } else {
         resolutionControl(app).setValue('Holosphere (96x20)');
       }
@@ -930,8 +934,7 @@ async function pooledPresetRig(t) {
 test('a pooled effect switch sizes the preset row from the incoming effect', async (t) => {
   const {app, presetCounts, presetChoices, sequence} = await pooledPresetRig(t);
   for (const name of sequence) {
-    app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-      .find((entry) => entry.dataset.effect === canonicalEffectId(name)).onclick();
+    effectOption(app, canonicalEffectId(name)).onclick();
     assert.equal(presetChoices(), presetCounts[name], name);
   }
 });
@@ -939,8 +942,7 @@ test('a pooled effect switch sizes the preset row from the incoming effect', asy
 test('a pooled effect switch offers pause only for a preset bank', async (t) => {
   const {app, presetCounts, sequence} = await pooledPresetRig(t);
   for (const name of sequence) {
-    app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-      .find((entry) => entry.dataset.effect === canonicalEffectId(name)).onclick();
+    effectOption(app, canonicalEffectId(name)).onclick();
     assert.equal(Boolean(app.guis.at(-1).ctrl('pause')), presetCounts[name] > 1, name);
   }
 });
@@ -951,8 +953,7 @@ test('simulator shares canonical identity, preserves display metadata and reload
   assert.ok(documentEffect);
   const app = await bootedApp({search: `?effect=${SIMULATOR_EFFECT.display_name}&fx.Speed=0.7`,
     loadModule: async () => fakeWasmModule()});
-  const option = app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-    .find((entry) => entry.dataset.effect === documentEffect);
+  const option = effectOption(app, documentEffect);
   assert.ok(option);
   assert.equal(option.getAttribute('aria-label').startsWith(`${effectDisplayName(documentEffect)}, `), true);
   option.onclick();
@@ -979,8 +980,7 @@ test('canonical and legacy URL normalization retains parameter keys', async (t) 
     assert.equal(query.get('effect'), id);
     assert.equal(query.get('fx.Speed'), '0.7');
     assert.equal(app.guis.at(-1).namespace, 'fx');
-    const active = app.elements.get('effect-sidebar').querySelectorAll('[data-effect]')
-      .find((entry) => entry.getAttribute('aria-selected') === 'true');
+    const active = effectOptions(app).find((entry) => entry.getAttribute('aria-selected') === 'true');
     assert.equal(active.dataset.effect, id);
   }
 });

@@ -96,6 +96,7 @@ export const isolatedGitEnv = (base = process.env) => {
     ...env,
     GIT_CONFIG_GLOBAL: ABSENT_CONFIG,
     GIT_CONFIG_SYSTEM: ABSENT_CONFIG,
+    GIT_ATTR_NOSYSTEM: '1',
     XDG_CONFIG_HOME: dirname(ABSENT_CONFIG),
     GIT_AUTHOR_NAME: 'fixture',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',

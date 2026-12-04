@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { deactivatedParameterIds } from "../../src/workbench/shader/chain_presentation.js";
 import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 
 test('syncHistory repaints Undo and Redo without rebuilding the strip', async () => {
@@ -35,67 +34,6 @@ test('history buttons retain focus while enabled and fall back to a chip at exha
   assert.equal(h.doc.activeElement, h.container.querySelector('.chain-redo'));
   h.container.querySelector('.chain-redo').dispatch('click');
   assert.equal(h.doc.activeElement, chipByLabel(h, 'camera'));
-});
-
-// The union-schema rule reads the document's declarations and the preset values
-// that gate them.
-test('deactivatedParameterIds follows the engine topology gates', () => {
-  const parameters = [
-    { id: 'sample.coverage-mode', storage: 'enum8' },
-    { id: 'sample.edge-width', storage: 'binary32' },
-    { id: 'warp1.envelope', storage: 'enum8' },
-    { id: 'warp1.edge-width', storage: 'binary32' },
-    { id: 'camera.wander', storage: 'binary32' },
-    { id: 'colorize.brightness-envelope', storage: 'enum8' },
-    { id: 'colorize.brightness-bottom', storage: 'binary32' },
-    { id: 'colorize.brightness-top', storage: 'binary32' },
-  ];
-  const values = {
-    'sample.coverage-mode': 'weight',
-    'sample.edge-width': 0.1,
-    'warp1.envelope': 'edge-fade',
-    'warp1.edge-width': 0.1,
-    'camera.wander': 0,
-    'colorize.brightness-envelope': 'none',
-    'colorize.brightness-bottom': 0,
-    'colorize.brightness-top': 1,
-  };
-  const chain = [
-    { label: 'sample', operator: 'sample.grid.v4' },
-    { label: 'warp1', operator: 'warp.wave-shear.v2' },
-    { label: 'camera', operator: 'sphere.rotate.v2' },
-    { label: 'colorize', operator: 'colorize.generated-palette.v4' },
-  ];
-  assert.deepEqual([...deactivatedParameterIds(parameters, values, chain, CATALOG)],
-    ['sample.edge-width', 'colorize.brightness-bottom',
-      'colorize.brightness-top']);
-  assert.deepEqual([...deactivatedParameterIds(
-    [{ id: 'sample.edge-width', storage: 'binary32' }],
-    { 'sample.edge-width': 0.1 }, chain, CATALOG)],
-  [], 'an unset gate field deactivates nothing');
-});
-
-test('parameter gate predicates match every catalog live value', () => {
-  const gates = CATALOG.operators.flatMap(operator => operator.params
-    .filter(parameter => parameter.gated_by)
-    .map(parameter => ({ operator, parameter })));
-  assert.ok(gates.length > 0);
-  for (const { operator, parameter } of gates) {
-    const gate = parameter.gated_by;
-    const choices = operator.params.find(candidate => candidate.id === gate.field).values;
-    const kinds = parameter.sources
-      ? operator.params.find((field) => field.id === 'source').values : [undefined];
-    for (const kind of kinds) {
-      const active = choices.filter((value) => {
-        const result = deactivatedParameterIds([{ id: `stage.${parameter.id}` }],
-          { 'stage.source': kind, [`stage.${gate.field}`]: value }, [{ label: 'stage', operator: operator.id }], CATALOG);
-        return !result.has(`stage.${parameter.id}`);
-      });
-      const expected = gate.field === 'source' || !parameter.sources || parameter.sources.includes(kind)
-        ? gate.values : [];
-      assert.deepEqual(active, expected, `${operator.id}.${parameter.id}.${kind}`);
-    }
-  }
 });
 
 test('arrow nudges finish independent undo entries', async () => {

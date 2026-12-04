@@ -663,18 +663,19 @@ test('preset selection pauses, restores authored values and preserves paused tun
   assert.equal(engine.selectPresetById(ids[1]), true);
   assert.equal(engine.getPresetIndex(), 1);
   assert.equal(engine.getAnimationsPaused(), true);
-  const tuned = Math.fround((param.min + param.max) / 2) === Math.fround(param.value)
-    ? param.min : (param.min + param.max) / 2;
+  const tuned = [(param.min + param.max) / 2, param.min, param.max].map(Math.fround)
+    .find((candidate) => candidate !== Math.fround(param.value) && candidate !== Math.fround(authored));
+  assert.ok(tuned !== undefined, 'tuning must differ from both authored preset values');
   assert.equal(engine.setParameter(param.name, tuned), M.ParamSetResult.APPLIED);
   for (let frame = 0; frame < 32; ++frame) engine.drawFrame();
   assert.equal(engine.getPresetIndex(), 1);
-  assert.ok(Math.abs(value() - tuned) < 1e-6);
+  assert.equal(Math.fround(value()), tuned);
   assert.ok(engine.getPixels().some((v) => v > 0));
 
   assert.equal(engine.previousPreset(), true);
   assert.equal(engine.getPresetIndex(), 0);
   assert.equal(engine.getAnimationsPaused(), true);
-  assert.ok(Math.abs(value() - authored) < 1e-6);
+  assert.equal(Math.fround(value()), Math.fround(authored));
   assert.equal(engine.nextPreset(), true);
   assert.equal(engine.getPresetIndex(), 1);
   assert.equal(engine.selectPresetById('missing'), false);
