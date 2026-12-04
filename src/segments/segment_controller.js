@@ -452,10 +452,12 @@ export class SegmentController {
     this.animationsPaused = this.getWasmEngine()?.getAnimationsPaused() ?? this.animationsPaused;
     this.#ready = false;
 
-    const res = this.resolutionPresets[this.appState.get('resolution')];
+    const resolution = this.appState.get('resolution');
+    const res = Object.hasOwn(this.resolutionPresets, resolution)
+      ? this.resolutionPresets[resolution] : undefined;
     if (!res) {
       this.onWorkerFault(FAULT_POOL,
-        `unknown resolution "${this.appState.get('resolution')}"; `
+        `unknown resolution "${resolution}"; `
         + 'no workers were spawned');
       return;
     }
