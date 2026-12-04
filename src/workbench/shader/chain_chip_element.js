@@ -108,6 +108,150 @@ export function createChipElements({
   };
 
   /**
+   * Builds the selector and preset controls for a socket.
+   * @param {HTMLElement} header - The chip header.
+   * @param {number} index - The entry's chain index.
+   * @param {ChainEntry} entry - The chain entry.
+   * @param {import('./chain_presentation.js').CatalogOperator} op - The socket operator.
+   * @param {import('./chain_presentation.js').ParameterDeclaration[]} declared - The entry's parameters.
+   * @returns {void}
+   */
+  const buildSocketHeader = (header, index, entry, op, declared) => {
+    const functionLabel = el('label', 'chain-chip-function-label');
+    const socketFunction = SOCKET_FUNCTIONS[op.output] ?? {
+      name: titleCase(op.output),
+      accessibleName: `${titleCase(op.output)} function`,
+    };
+    functionLabel.textContent = `${socketFunction.name}: `;
+    const paletteType = entry.operator === PALETTE_OPERATOR
+      ? declared.find((parameter) => fieldOf(parameter.id) === 'palette-type') : undefined;
+    const replacement = paletteType ? parameterRows.enumControl(paletteType) : el('select', 'chain-chip-replace');
+    if (paletteType) {
+      replacement.classList.remove('chain-param-control');
+      replacement.classList.add('chain-chip-replace', 'chain-palette-type');
+      replacement.dataset.parameter = paletteType.id;
+    }
+    replacement.setAttribute('tabindex', '0');
+    replacement.setAttribute('aria-label', socketFunction.accessibleName);
+    const choices = new Map(socketChoices(index).map(
+      (choice) => [choiceKey(choice.operators), choice]));
+    /** @type {Map<string, HTMLOptGroupElement>} */
+    const sourceGroups = new Map();
+    /** @param {string} name */
+    const optionGroup = (name) => {
+      const existing = sourceGroups.get(name);
+      if (existing) return existing;
+      const group = el('optgroup', '');
+      group.label = name;
+      sourceGroups.set(name, group);
+      replacement.appendChild(group);
+      return group;
+    };
+    const planarChoice = choices.get(PLANAR_SOURCE)?.operators.at(-1);
+    const sourceField = planarChoice?.params.find((field) => field.id === 'source');
+    const planarEnabled = op.input === 'plane' && op.output === 'field'
+      && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
+      && sourceField?.topology === true;
+    const active = activePresetId();
+    if (planarEnabled && sourceField.topology === true) {
+      replacement.dataset.planarSource = entry.label;
+      const currentKind = presetSourceKind(entry.operator, entry.label,
+        store.presetValuesView(active) ?? {}, op);
+      const group = optionGroup('Planar sources');
+      for (const kind of sourceField.values) {
+        const option = el('option', 'chain-chip-replace-option');
+        option.value = 'planar:' + kind;
+        option.textContent = titleCase(kind);
+        option.selected = kind === currentKind;
+        group.appendChild(option);
+      }
+    }
+    for (const [key, choice] of paletteType ? [] : choices) {
+      const source = choice.operators.at(-1);
+      if (op.output === 'field' && (source?.id === PLANAR_SOURCE
+        || (planarEnabled && source && legacySourceFamily(source.id) !== null))) continue;
+      const option = el('option', 'chain-chip-replace-option');
+      option.value = key;
+      option.textContent = choice.operators.map((candidate) => candidate.name)
+        .join(' → ');
+      option.selected = key === entry.operator;
+      const groupName = op.output === 'field'
+        ? SOURCE_GROUP_NAMES[source?.input ?? ''] : undefined;
+      (groupName ? optionGroup(groupName) : replacement).appendChild(option);
+    }
+    replacement.addEventListener('click', (/** @type {*} */ event) => {
+      event.stopPropagation();
+    });
+    replacement.addEventListener('change', (/** @type {*} */ event) => {
+      event.stopPropagation();
+      if (paletteType) return;
+      const active = activePresetId();
+      const currentKind = planarEnabled
+        ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
+      if (event.target.value.startsWith('planar:')) {
+        const result = store.setSourceKind(entry.label, active, event.target.value.slice('planar:'.length));
+        if (!result.ok) {
+          replacement.value = 'planar:' + currentKind;
+          report(result);
+        } else commit(entry.label, '.chain-chip-replace');
+        return;
+      }
+      const choice = choices.get(event.target.value);
+      if (choice === undefined) return;
+      const result = store.replaceSpan(choice.start, choice.deleteCount,
+        choiceEntries(choice));
+      if (!result.ok) {
+        event.target.value = planarEnabled ? 'planar:' + currentKind : entry.operator;
+        report(result);
+        return;
+      }
+      commit(store.chain()[choice.start]?.label ?? null, '.chain-chip-replace');
+    });
+    functionLabel.appendChild(replacement);
+    header.appendChild(functionLabel);
+    if (entry.operator === PLANAR_SOURCE) {
+      const preview = el('span', 'chain-enum-preview');
+      preview.hidden = true;
+      preview.dataset.parameter = entry.label + '.source';
+      header.appendChild(preview);
+      const kindStrip = el('div', 'chain-source-kinds');
+      kindStrip.setAttribute('role', 'list');
+      kindStrip.setAttribute('aria-label', 'Source kinds by preset');
+      const {presets, choreography} = store.presetBankView();
+      const kinds = new Set();
+      for (const id of choreography.generated_order) {
+        const item = presets.find((preset) => preset.preset_id === id);
+        const kind = presetSourceKind(entry.operator, entry.label, item?.values ?? {}, op);
+        if (kind === null) continue;
+        kinds.add(kind);
+        const mark = el('span', 'chain-source-kind');
+        mark.dataset.preset = id;
+        const kindName = titleCase(kind);
+        const isActive = id === active;
+        mark.title = presetDisplayName(id, item?.display_name) + ' · ' + kindName;
+        mark.textContent = kindName;
+        mark.setAttribute('role', 'listitem');
+        mark.setAttribute('aria-label', mark.title);
+        if (isActive) mark.setAttribute('aria-current', 'true');
+        mark.classList.toggle('chain-source-kind--active', isActive);
+        kindStrip.appendChild(mark);
+      }
+      header.appendChild(kindStrip);
+      const simplify = el('button', 'chain-source-simplify');
+      simplify.type = 'button';
+      simplify.textContent = 'Simplify source';
+      simplify.disabled = kinds.size !== 1;
+      simplify.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const result = store.simplifySource(entry.label);
+        if (result.ok) commit(entry.label, '.chain-chip-replace');
+        else report(result);
+      });
+      header.appendChild(simplify);
+    }
+  };
+
+  /**
    * @param {number} index - The entry's chain index.
    * @param {ChainEntry} entry - The chain entry.
    * @param {Object} pass - Render-pass state.
@@ -143,138 +287,7 @@ export function createChipElements({
     const header = el('div', 'chain-chip-header');
 
     if (crossing) {
-      const functionLabel = el('label', 'chain-chip-function-label');
-      const socketFunction = SOCKET_FUNCTIONS[op.output] ?? {
-        name: titleCase(op.output),
-        accessibleName: `${titleCase(op.output)} function`,
-      };
-      functionLabel.textContent = `${socketFunction.name}: `;
-      const paletteType = entry.operator === PALETTE_OPERATOR
-        ? declared.find((parameter) => fieldOf(parameter.id) === 'palette-type') : undefined;
-      const replacement = paletteType ? parameterRows.enumControl(paletteType) : el('select', 'chain-chip-replace');
-      if (paletteType) {
-        replacement.classList.remove('chain-param-control');
-        replacement.classList.add('chain-chip-replace', 'chain-palette-type');
-        replacement.dataset.parameter = paletteType.id;
-      }
-      replacement.setAttribute('tabindex', '0');
-      replacement.setAttribute('aria-label', socketFunction.accessibleName);
-      const choices = new Map(socketChoices(index).map(
-        (choice) => [choiceKey(choice.operators), choice]));
-      /** @type {Map<string, HTMLOptGroupElement>} */
-      const sourceGroups = new Map();
-      /** @param {string} name */
-      const optionGroup = (name) => {
-        const existing = sourceGroups.get(name);
-        if (existing) return existing;
-        const group = el('optgroup', '');
-        group.label = name;
-        sourceGroups.set(name, group);
-        replacement.appendChild(group);
-        return group;
-      };
-      const planarChoice = choices.get(PLANAR_SOURCE)?.operators.at(-1);
-      const sourceField = planarChoice?.params.find((field) => field.id === 'source');
-      const planarEnabled = op.input === 'plane' && op.output === 'field'
-        && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
-        && sourceField?.topology === true;
-      const active = activePresetId();
-      if (planarEnabled && sourceField.topology === true) {
-        replacement.dataset.planarSource = entry.label;
-        const currentKind = presetSourceKind(entry.operator, entry.label,
-          store.presetValuesView(active) ?? {}, op);
-        const group = optionGroup('Planar sources');
-        for (const kind of sourceField.values) {
-          const option = el('option', 'chain-chip-replace-option');
-          option.value = 'planar:' + kind;
-          option.textContent = titleCase(kind);
-          option.selected = kind === currentKind;
-          group.appendChild(option);
-        }
-      }
-      for (const [key, choice] of paletteType ? [] : choices) {
-        const source = choice.operators.at(-1);
-        if (op.output === 'field' && (source?.id === PLANAR_SOURCE
-          || (planarEnabled && source && legacySourceFamily(source.id) !== null))) continue;
-        const option = el('option', 'chain-chip-replace-option');
-        option.value = key;
-        option.textContent = choice.operators.map((candidate) => candidate.name)
-          .join(' → ');
-        option.selected = key === entry.operator;
-        const groupName = op.output === 'field'
-          ? SOURCE_GROUP_NAMES[source?.input ?? ''] : undefined;
-        (groupName ? optionGroup(groupName) : replacement).appendChild(option);
-      }
-      replacement.addEventListener('click', (/** @type {*} */ event) => {
-        event.stopPropagation();
-      });
-      replacement.addEventListener('change', (/** @type {*} */ event) => {
-        event.stopPropagation();
-        if (paletteType) return;
-        const active = activePresetId();
-        const currentKind = planarEnabled
-          ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
-        if (event.target.value.startsWith('planar:')) {
-          const result = store.setSourceKind(entry.label, active, event.target.value.slice('planar:'.length));
-          if (!result.ok) {
-            replacement.value = 'planar:' + currentKind;
-            report(result);
-          } else commit(entry.label, '.chain-chip-replace');
-          return;
-        }
-        const choice = choices.get(event.target.value);
-        if (choice === undefined) return;
-        const result = store.replaceSpan(choice.start, choice.deleteCount,
-          choiceEntries(choice));
-        if (!result.ok) {
-          event.target.value = planarEnabled ? 'planar:' + currentKind : entry.operator;
-          report(result);
-          return;
-        }
-        commit(store.chain()[choice.start]?.label ?? null, '.chain-chip-replace');
-      });
-      functionLabel.appendChild(replacement);
-      header.appendChild(functionLabel);
-      if (entry.operator === PLANAR_SOURCE) {
-        const preview = el('span', 'chain-enum-preview');
-        preview.hidden = true;
-        preview.dataset.parameter = entry.label + '.source';
-        header.appendChild(preview);
-        const kindStrip = el('div', 'chain-source-kinds');
-        kindStrip.setAttribute('role', 'list');
-        kindStrip.setAttribute('aria-label', 'Source kinds by preset');
-        const {presets, choreography} = store.presetBankView();
-        const kinds = new Set();
-        for (const id of choreography.generated_order) {
-          const item = presets.find((preset) => preset.preset_id === id);
-          const kind = presetSourceKind(entry.operator, entry.label, item?.values ?? {}, op);
-          if (kind === null) continue;
-          kinds.add(kind);
-          const mark = el('span', 'chain-source-kind');
-          mark.dataset.preset = id;
-          const kindName = titleCase(kind);
-          const isActive = id === active;
-          mark.title = presetDisplayName(id, item?.display_name) + ' · ' + kindName;
-          mark.textContent = kindName;
-          mark.setAttribute('role', 'listitem');
-          mark.setAttribute('aria-label', mark.title);
-          if (isActive) mark.setAttribute('aria-current', 'true');
-          mark.classList.toggle('chain-source-kind--active', isActive);
-          kindStrip.appendChild(mark);
-        }
-        header.appendChild(kindStrip);
-        const simplify = el('button', 'chain-source-simplify');
-        simplify.type = 'button';
-        simplify.textContent = 'Simplify source';
-        simplify.disabled = kinds.size !== 1;
-        simplify.addEventListener('click', (event) => {
-          event.stopPropagation();
-          const result = store.simplifySource(entry.label);
-          if (result.ok) commit(entry.label, '.chain-chip-replace');
-          else report(result);
-        });
-        header.appendChild(simplify);
-      }
+      buildSocketHeader(header, index, entry, op, declared);
     } else {
       const name = el('span', 'chain-chip-name');
       name.textContent = op.name;
