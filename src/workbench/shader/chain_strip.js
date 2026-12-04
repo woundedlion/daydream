@@ -305,10 +305,11 @@ export function createChainStrip({
       const label = labelOf(parameterId);
       if (!pinnedLabels.has(label)) select(label);
       const chip = chipByLabel(label);
-      const row = [...(chip?.querySelectorAll('.chain-param') ?? [])]
-        .find((entry) => entry.getAttribute('data-parameter') === parameterId);
-      const control = /** @type {HTMLElement|null|undefined} */ (
-        row?.querySelector('.chain-param-control') ?? chip?.querySelector('.chain-chip-replace') ?? chip);
+      const alternatives = /** @type {NodeListOf<HTMLSelectElement|HTMLButtonElement>|undefined} */ (
+        chip?.querySelectorAll('.chain-chip-replace, .chain-modulation-enabled'));
+      const control = parameterRows.revealParameter(parameterId)
+        ?? [...(alternatives ?? [])].find((item) => !item.disabled)
+        ?? chip;
       control?.scrollIntoView({block: 'nearest'});
       control?.focus();
     },

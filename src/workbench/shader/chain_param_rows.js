@@ -69,6 +69,8 @@ export function createChainParamRows({
   let previewPlaying = false;
   /** @type {Map<string, Map<number, boolean>>} */
   const potentialSectionChoices = new Map();
+  /** @type {WeakMap<HTMLElement, (open: boolean) => void>} */
+  const setPotentialSection = new WeakMap();
 
   /**
    * @param {string} parameterId - The read-only parameter.
@@ -441,14 +443,16 @@ export function createChainParamRows({
             chevron.setAttribute('aria-hidden', 'true');
             chevron.textContent = '\u25b8';
             heading.appendChild(chevron);
-            heading.addEventListener('click', () => {
-              const open = /** @type {boolean} */ (content.hidden);
+            /** @param {boolean} open */
+            const setOpen = (open) => {
               content.hidden = !open;
               heading.setAttribute('aria-expanded', String(open));
               if (!potentialSectionChoices.has(entry.label))
                 potentialSectionChoices.set(entry.label, new Map());
               potentialSectionChoices.get(entry.label)?.set(term, open);
-            });
+            };
+            setPotentialSection.set(content, setOpen);
+            heading.addEventListener('click', () => setOpen(Boolean(content.hidden)));
             group.appendChild(content);
           }
           region.appendChild(group);
@@ -505,6 +509,16 @@ export function createChainParamRows({
     editParameter,
     commitParameter,
     flushParameterEdit: commitSliderEdit,
+    /** @param {string} parameterId */
+    revealParameter(parameterId) {
+      const row = rows.get(parameterId);
+      if (!row || row.hidden) return null;
+      const group = /** @type {HTMLElement|null} */ (row.closest('.chain-param-group-fields'));
+      if (group?.hidden) setPotentialSection.get(group)?.(true);
+      const control = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (
+        row.querySelector('.chain-param-control'));
+      return control?.disabled ? null : control;
+    },
     /** @param {ParameterDeclaration[]} nextDeclarations @param {Record<string, number|string>} nextValues */
     reset(nextDeclarations, nextValues) {
       scheduleSliderEdit.cancel();
