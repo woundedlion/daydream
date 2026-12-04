@@ -6,6 +6,7 @@
 /** @param {Element} widget @param {string} id @param {boolean} [present] */
 export function describeBy(widget, id, present = true) {
   const ids = (widget.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+  if (present && ids.includes(id)) return;
   const next = present ? [...ids, id] : ids.filter((value) => value !== id);
   if (next.length) widget.setAttribute('aria-describedby', next.join(' '));
   else widget.removeAttribute('aria-describedby');
