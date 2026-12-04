@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createEffectGui } from '../src/ui/effect_gui.js';
 import { GUI } from '../src/ui/gui.js';
 import { AppState, URLSync, roundUrlNumber } from '../src/app/state.js';
+import { selectorControlValue } from '../src/effects/param_sync.js';
 import { fakeGui } from './helpers/fake_gui.js';
 import { fakeElement, urlWindow } from './helpers/fake_dom.js';
 
@@ -96,6 +97,32 @@ for (const scenario of GENERATOR_SCENARIOS) {
     }
   });
 }
+
+test('a paused deep link reflects the engine selector after a refused enum write', async () => {
+  const module = await loadEngineModule();
+  const engine = new module.HolosphereEngine();
+  const name = 'displace.term-1-l';
+  const url = new URL('https://example.test/?effect=GridWarp&fx.pause=true');
+  url.searchParams.set(`fx.${name}`, '0');
+  url.searchParams.set(`fx.__accepted.${name}`, '0');
+  const win = urlWindow(url);
+  const sync = new URLSync(new AppState({ effect: 'GridWarp' }), ['effect'], {}, win);
+  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings: [] }));
+  try {
+    assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED);
+    assert.equal(engine.setEffect('GridWarp'), module.EffectSetResult.INSTALLED);
+    panel.build();
+
+    const definition = engine.getParameterDefinitions().find((parameter) => parameter.name === name);
+    const expected = selectorControlValue(definition);
+    assert.notEqual(expected, 0);
+    assert.equal(panel.active().controllerByName.get(name).getValue(), expected);
+  } finally {
+    panel.destroy();
+    sync.dispose();
+    engine.delete();
+  }
+});
 
 test('preset values survive URL reload after flushed or pending parameter edits', async () => {
   const module = await loadEngineModule();

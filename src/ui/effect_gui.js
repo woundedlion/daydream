@@ -552,6 +552,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
       fx.actions = addEffectActions(fx, params);
       const pause = addPauseToggle(fx, { initialPause, hydrate: hydratePause });
       addParamControllers(fx, params, pause, previousParamNames);
+      valueSync.adoptRequestedEnums(fx, null);
       fx.pause = pause;
       syncAdvisories(fx);
       fx.hydrating = false;
