@@ -51,6 +51,14 @@ test('the wheel reads deltaMode and yields when the strip cannot scroll', async 
 
   viewport.dispatch('wheel', { deltaX: 0, deltaY: 5000 });
   assert.equal(viewport.scrollTop, 1200, 'the offset stops at the content edge');
+  const bottom = viewport.dispatch('wheel', { deltaY: 120 });
+  assert.equal(viewport.scrollTop, 1200);
+  assert.equal(bottom.defaultPrevented, false);
+
+  viewport.scrollTop = 0;
+  const top = viewport.dispatch('wheel', { deltaY: -120 });
+  assert.equal(viewport.scrollTop, 0);
+  assert.equal(top.defaultPrevented, false);
 
   viewport.scrollHeight = 400;
   viewport.scrollTop = 0;

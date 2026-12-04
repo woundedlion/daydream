@@ -40,12 +40,14 @@ export function createChainViewport(el) {
       const height = Number(viewport.clientHeight ?? 0);
       const overflow = Number(viewport.scrollHeight ?? 0) - height;
       if (overflow <= 0) return;
-      closePalette();
       // deltaMode counts pixels, lines or pages.
       const scale = event.deltaMode === 1 ? WHEEL_LINE_PX
         : event.deltaMode === 2 ? Math.max(MIN_SCROLL_STEP, height) : 1;
-      viewport.scrollTop = Math.min(overflow,
-        Math.max(0, Number(viewport.scrollTop ?? 0) + delta * scale));
+      const current = Number(viewport.scrollTop ?? 0);
+      const next = Math.min(overflow, Math.max(0, current + delta * scale));
+      if (next === current) return;
+      closePalette();
+      viewport.scrollTop = next;
       event.preventDefault();
     }, { passive: false });
     viewport.addEventListener('keydown', (event) => {
