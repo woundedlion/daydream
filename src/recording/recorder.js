@@ -89,7 +89,7 @@ export function selectMimeType(
  * promise that settles after the save or finalization attempt.
  * @typedef {{
  *   write: (data: Blob) => void,
- *   finish: () => (void|Promise<void>),
+ *   finish: (reportEmpty?: boolean) => (void|Promise<void>),
  *   ready?: Promise<void>,
  * }} VideoSink
  */
@@ -144,6 +144,8 @@ export class VideoRecorder {
     this.doc?.addEventListener?.('visibilitychange', this.visibilityChanged);
     /** @type {MediaRecorder|null} */
     this.mediaRecorder = null;
+    /** @type {MediaRecorder|null} */
+    this.lastRecorder = null;
     /** @type {MediaStream|null} */
     this.stream = null;
     /** @type {CaptureTrack|null} */
@@ -388,6 +390,7 @@ export class VideoRecorder {
     };
 
     this.mediaRecorder = recorder;
+    this.lastRecorder = recorder;
     this.stream = stream;
     this.track = track;
 
@@ -433,7 +436,7 @@ export class VideoRecorder {
         recorder.ondataavailable = null;
         recorder.onstop = null;
         recorder.onerror = null;
-        sink.finish();
+        sink.finish(false);
         this.cleanup();
         this.reportFailure('MediaRecorder start failed.', err);
         return;
@@ -653,18 +656,20 @@ export class VideoRecorder {
     }
     return {
       write: this.boundedBuffer(recorder, chunks, 'this browser has no streaming save'),
-      finish: () => this.finishBuffered(recorder, effectName, chunks),
+      finish: (reportEmpty) => this.finishBuffered(recorder, effectName, chunks, reportEmpty),
     };
   }
 
   /**
    * @param {MediaRecorder} recorder @param {string} effectName @param {Blob[]} chunks
+   * @param {boolean} [reportEmpty]
    * @returns {void}
    */
-  finishBuffered(recorder, effectName, chunks) {
+  finishBuffered(recorder, effectName, chunks, reportEmpty = true) {
     if (chunks.length === 0) {
+      if (!reportEmpty || this.lastRecorder !== recorder) return;
       console.warn('VideoRecorder: session produced no data; nothing to download');
-      if (this.mediaRecorder === null || this.mediaRecorder === recorder) this.onEmptySession?.();
+      this.onEmptySession?.();
       return;
     }
     try {
@@ -685,7 +690,7 @@ export class VideoRecorder {
     const session = this.openStreamingSession(recorder, effectName, chunks, bitrateMbps);
     return {ready: session.opened,
       write: (data) => this.writeStreamingChunk(session, data),
-      finish: () => this.finishStreamingSession(session)};
+      finish: (reportEmpty) => this.finishStreamingSession(session, reportEmpty)};
   }
 
   /** @param {MediaRecorder} recorder @param {string} effectName @param {Blob[]} chunks @param {number} bitrateMbps */
@@ -799,15 +804,16 @@ export class VideoRecorder {
     }).finally(() => { session.backlogBytes -= data.size; });
   }
 
-  /** @param {StreamingSession} session @returns {Promise<void>} */
-  finishStreamingSession(session) {
+  /** @param {StreamingSession} session @param {boolean} [reportEmpty] @returns {Promise<void>} */
+  finishStreamingSession(session, reportEmpty = true) {
     return session.chain
       .then(async () => {
         if (!session.handle) {
-          this.finishBuffered(session.recorder, session.effectName, session.chunks);
+          this.finishBuffered(session.recorder, session.effectName, session.chunks, reportEmpty);
           return;
         }
         if (!session.writable) {
+          if (!reportEmpty || this.lastRecorder !== session.recorder) return;
           const message = 'no frames were captured. The selected file may be empty.';
           console.warn(`VideoRecorder: ${message}`);
           const filename = session.handle.name ?? session.filename;
@@ -910,6 +916,7 @@ export class VideoRecorder {
    */
   dispose() {
     this.doc?.removeEventListener?.('visibilitychange', this.visibilityChanged);
+    this.lastRecorder = null;
     this.stop();
     this.cleanup();
   }
