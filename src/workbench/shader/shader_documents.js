@@ -687,7 +687,7 @@ export function createShaderDocumentController({
   const onPresetChange = () => {
     presetEditor.transport.clear();
     if (!applyPreset(presetSelect.value)) {
-      const refusal = status.textContent ?? 'The preset could not be applied.';
+      const refusal = status.textContent || 'The preset could not be applied.';
       presetSelect.value = state.active?.presetId ?? '';
       if (state.active) applyPreset(/** @type {string} */ (state.active.presetId));
       showError(refusal);
@@ -760,7 +760,7 @@ export function createShaderDocumentController({
       state.chainUi?.strip.render();
       const presetId = state.active.presetId ?? presetSelect.value;
       if (!applyPreset(presetId)) {
-        const refusal = status.textContent ?? 'The preset could not be applied.';
+        const refusal = status.textContent || 'The preset could not be applied.';
         const previousEffect = compiledSide ? CHAIN_EFFECT : official.effectId;
         if (!selectEffect(previousEffect)) {
           announce(`The preview engine rejected effect "${effectDisplayName(previousEffect)}".`);
