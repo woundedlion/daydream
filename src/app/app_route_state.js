@@ -16,14 +16,12 @@ export function createRouteState({shaderWorkbench, routeParams, win}) {
     ? WORKBENCH_EFFECTS
     : Object.values(resolutionPresets).flatMap((preset) => preset.favorites)
   ).map(canonicalEffectId));
-  const appState = new AppState({
-    effect: canonicalEffectId(shaderWorkbench ? 'ShaderChain' : DEFAULT_EFFECT),
-    view: null,
-    resolution: DEFAULT_RESOLUTION,
-  });
-  const syncRoute = () => appState.set('view', !shaderWorkbench
-    && SHADER_DOCUMENT_EFFECTS.includes(canonicalEffectId(appState.get('effect')))
-    ? 'simulator' : null);
+  const routeView = (/** @type {string} */ effect) =>
+    !shaderWorkbench && SHADER_DOCUMENT_EFFECTS.includes(canonicalEffectId(effect))
+      ? 'simulator' : null;
+  const effect = canonicalEffectId(shaderWorkbench ? 'ShaderChain' : DEFAULT_EFFECT);
+  const appState = new AppState({effect, view: routeView(effect), resolution: DEFAULT_RESOLUTION});
+  const syncRoute = () => appState.set('view', routeView(appState.get('effect')));
   const disposeEffectRoute = appState.subscribe((key) => { if (key === 'effect') syncRoute(); });
   const urlSync = new URLSync(appState, ['effect', 'resolution', 'view'], {
     resolution: (v) => Object.hasOwn(resolutionPresets, v),
