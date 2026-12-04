@@ -152,13 +152,15 @@ export function createSolidsBasePicker(page, actions, dependencies = {}) {
    */
   function configureBaseSolidThumbnail(btn, key) {
     btn.type = 'button';
-    btn.className = `thumb-btn ${page.doc.base === key ? 'active' : ''}`;
+    btn.className = 'thumb-btn';
     if (page.registry.islamicStarPatterns.includes(key)) {
       btn.classList.add('thumb-star');
     } else {
+      const selected = page.doc.base === key;
+      btn.classList.toggle('active', selected);
       btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', page.doc.base === key ? 'true' : 'false');
-      btn.tabIndex = page.doc.base === key ? 0 : -1;
+      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
       btn.addEventListener('keydown', actions.handleBaseSolidKeyDown);
     }
     btn.dataset.solid = key;
