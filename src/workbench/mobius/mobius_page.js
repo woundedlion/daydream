@@ -68,11 +68,17 @@ const fragmentShader = `
 
     const float GRID_SCALE_R = ${formatFloatCpp(MOBIUS_GRID_SCALE_R).replace(/f$/, '')};
     const float GRID_SCALE_THETA = 12.0;
+    const float PI = 3.141592653589793;
 
-    float pattern(float val, float thickness) {
-      float fw = fwidth(val);
+    float phase(float y, float x) {
+      return x == 0.0 ? sign(y) * (PI * 0.5) : atan(y, x);
+    }
+
+    float pattern(float val, float fw, float thickness) {
+      float edge = fw * thickness;
+      if (edge <= 0.0) return 0.0;
       float dist = abs(fract(val + 0.5) - 0.5);
-      return 1.0 - smoothstep(0.0, fw * thickness, dist);
+      return 1.0 - smoothstep(0.0, edge, dist);
     }
 
     void main() {
@@ -86,13 +92,15 @@ const fragmentShader = `
       CNum w_prime = project_div(num, den);
 
       float r = length(vec2(w_prime.re, w_prime.im));
-      float theta = atan(w_prime.im, w_prime.re);
+      float theta = phase(w_prime.im, w_prime.re);
+      float oppositeTheta = phase(-w_prime.im, -w_prime.re);
       float log_r = log(r + 0.0001);
       float u = log_r * GRID_SCALE_R;
-      float v = (theta / 3.14159) * GRID_SCALE_THETA;
+      float v = (theta / PI) * GRID_SCALE_THETA;
+      float oppositeV = (oppositeTheta / PI) * GRID_SCALE_THETA;
 
-      float gridR = pattern(u, 1.5);
-      float gridTheta = pattern(v, 1.5);
+      float gridR = pattern(u, fwidth(u), 1.5);
+      float gridTheta = pattern(v, min(fwidth(v), fwidth(oppositeV)), 1.5);
       float grid = max(gridR, gridTheta);
 
       vec3 colorBg = vec3(0.059, 0.09, 0.165);
