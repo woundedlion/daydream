@@ -319,8 +319,7 @@ test('a parity trap updates the preview status and disables animation', async (t
     getAnimationsPaused: () => false,
     selectEffect: (effect) => {
       if (effect === 'KaleidoscopeFlowers') {
-        MODULE.HS_MODULE_DEAD = true;
-        throw new Error('engine halted during parity switch');
+        throw new WebAssembly.RuntimeError('engine halted during parity switch');
       }
       return true;
     },
@@ -332,6 +331,7 @@ test('a parity trap updates the preview status and disables animation', async (t
   harness.elements.get('shader-parity-toggle').dispatch('click');
 
   assert.equal(animation.disabled, true);
+  assert.equal(MODULE.HS_MODULE_DEAD, true);
   const status = harness.elements.get('shader-document-status');
   assert.equal(status.dataset.status, 'error');
   assert.match(status.textContent, /The preview edit failed: .*engine halted during parity switch/);
@@ -500,4 +500,14 @@ test('the workbench roster admits every effect the controller selects', async ()
     assert.ok(WORKBENCH_EFFECTS.map(canonicalEffectId).includes(effect),
       `the workbench page must know the effect "${effect}"`);
   }
+});
+
+test('a trapping catalog digest aborts initialization and latches module death', async (t) => {
+  t.after(() => { delete MODULE.HS_MODULE_DEAD; });
+  const engine = workbenchEngine();
+  const trap = new WebAssembly.RuntimeError('catalog digest trapped');
+  engine.getPresetBankDigestForEffect = () => { throw trap; };
+  const {controller} = workbench({engine});
+  await assert.rejects(controller.init(), (error) => error === trap);
+  assert.equal(MODULE.HS_MODULE_DEAD, true);
 });

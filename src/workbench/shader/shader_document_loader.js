@@ -36,13 +36,14 @@ export function diagnosticText(compiled) {
  * setParamFilter: (filter: {external: true}|null) => void,
  * populatePresets: (compiled: CompiledDocument) => void, showDigest: () => void, syncParity: () => boolean,
  * clearPreview: () => void, renderPresetRail: () => void, applyPreset: (id: string) => boolean, buildChainUi: (document: *, container: HTMLElement) => Promise<*>,
- * showError: (message: string) => void, setAnimationsPaused: (paused: boolean) => void,
+ * showError: (message: string) => void, markHalted: (error: unknown) => boolean,
+ * setAnimationsPaused: (paused: boolean) => void,
  * showAnimationState: () => void, syncEffectGui: () => void, invalidate: () => void,
  * currentDocument: () => *, selectLoadedSource: (effect: string|null, filename: string, kind: string) => void}} dependencies */
 export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, presetSelect,
   documentActions, status, importCompiler, flushDeepLink, getEngine, getModule,
   selectEffect, teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
-  applyPreset, buildChainUi, clearPreview, renderPresetRail, showError, setAnimationsPaused, showAnimationState,
+  applyPreset, buildChainUi, clearPreview, renderPresetRail, showError, markHalted, setAnimationsPaused, showAnimationState,
   syncEffectGui, invalidate, currentDocument, selectLoadedSource}) {
   /**
    * @param {string|*} source - Document JSON, or the document itself.
@@ -146,6 +147,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       try {
         state.chainUi = await buildChainUi(compiled.document, candidateMount);
       } catch (error) {
+        if (markHalted(error)) throw error;
         const detail = errorDetail(error);
         showError(`The chain editor could not adopt the document: ${detail}`);
         return abandon({ written: true });
@@ -166,7 +168,10 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     presetSelect.value = presetId;
     showDigest();
     syncParity();
-    if (!applyPreset(presetId)) return abandon({ written: true });
+    if (!applyPreset(presetId)) {
+      if (getModule()?.HS_MODULE_DEAD) return false;
+      return abandon({ written: true });
+    }
     if (session?.chainSnapshot) {
       const expected = getChainSnapshot(getEngine());
       const snapshot = state.compiler.migrateLegacyShaderSnapshot?.(session.chainSnapshot)
@@ -204,7 +209,10 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
   /** @type {typeof loadSourceNow} */
   const loadSource = (source, precompiled, session, allowAdoption) => {
     const queued = loadQueue.then(() =>
-      loadSourceNow(source, precompiled, session, allowAdoption));
+      loadSourceNow(source, precompiled, session, allowAdoption)).catch((error) => {
+      markHalted(error);
+      throw error;
+    });
     loadQueue = queued.then(() => undefined, () => undefined);
     return queued;
   };

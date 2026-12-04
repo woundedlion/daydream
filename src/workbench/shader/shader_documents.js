@@ -87,7 +87,9 @@ export function createShaderDocumentController({
   /** @param {unknown} error */
   const markHalted = (error) => {
     const module = getModule();
-    if (module && engineHalted(error, module)) module.HS_MODULE_DEAD = true;
+    const halted = engineHalted(error, module);
+    if (module && halted) module.HS_MODULE_DEAD = true;
+    return halted;
   };
   const selectEffect = (/** @type {string} */ effect) => {
     const module = getModule();
@@ -489,7 +491,7 @@ export function createShaderDocumentController({
   const {loadSource, loadLinkedSource} = createShaderDocumentLoader({
     state, linkWriter, doc, stripMount, presetSelect,
     documentActions: [exportButton, saveAsButton, clearButton],
-    status, importCompiler, flushDeepLink, getEngine, getModule, selectEffect,
+    status, importCompiler, flushDeepLink, getEngine, getModule, selectEffect, markHalted,
     teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
     applyPreset, buildChainUi, clearPreview: presetEditor.reset, renderPresetRail: presetEditor.render,
     showError, setAnimationsPaused, showAnimationState,
@@ -556,6 +558,7 @@ export function createShaderDocumentController({
       showStatus('Restored the chain snapshot.');
       return '';
     } catch (error) {
+      markHalted(error);
       return errorDetail(error);
     }
   };
@@ -601,6 +604,7 @@ export function createShaderDocumentController({
         sourceSelect.appendChild(option);
       }
     } catch (error) {
+      if (markHalted(error)) throw error;
       const detail = errorDetail(error);
       showError(`Source catalog failed to load: ${detail}`);
       return false;
@@ -614,6 +618,7 @@ export function createShaderDocumentController({
     }
     if (linked) {
       if (await loadLinkedSource(linked)) return true;
+      if (engineHalted(undefined, getModule())) return false;
       linkError = status.textContent || 'the linked state was refused';
     }
     if (linkError) {
@@ -624,6 +629,7 @@ export function createShaderDocumentController({
     if (!linked && !linkError && chainText !== null) {
       linkError = await importChainSnapshot(chainText);
       if (!linkError) return true;
+      if (engineHalted(undefined, getModule())) return false;
       linkWriter.refuseLink();
     }
     const requested = state.sourceCatalog.get(canonicalEffectId(initialEffect ?? ''))
@@ -665,6 +671,7 @@ export function createShaderDocumentController({
       invalidate();
       await adoptLoadedSource('', SCRATCH_FILENAME, '');
     } catch (error) {
+      markHalted(error);
       showError(`Could not reset the shader workbench: ${errorDetail(error)}`);
     }
   };
@@ -696,6 +703,7 @@ export function createShaderDocumentController({
       }
       await adoptLoadedSource(entry.effectId, entry.filename, '');
     } catch (error) {
+      markHalted(error);
       showError(`Could not load shader source: ${errorDetail(error)}`);
     }
   };
@@ -746,6 +754,7 @@ export function createShaderDocumentController({
       if (request === sourceRequest) await adoptLoadedSource(null, file.name, 'Imported');
     } catch (error) {
       if (request !== sourceRequest) return;
+      markHalted(error);
       showError(`Could not open shader document: ${errorDetail(error)}`);
     }
   };
@@ -795,6 +804,7 @@ export function createShaderDocumentController({
         showError(refusal);
       }
     } catch (error) {
+      markHalted(error);
       showError(`The preview edit failed: ${errorDetail(error)}`);
       showAnimationState();
     }
@@ -840,6 +850,7 @@ export function createShaderDocumentController({
       }
     } catch (error) {
       if (request !== sourceRequest) return;
+      markHalted(error);
       linkWriter.refuseLink();
       showLinkError(errorDetail(error));
     }
