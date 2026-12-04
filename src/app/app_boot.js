@@ -89,15 +89,18 @@ export function createAppBoot({doc, win, host, loaded, daydream, display, segmen
           () => loadingOverlay?.remove(),
         );
         shaderDocuments?.init().then(() => {
+          if (getTeardown()?.disposed() || abandonOnModuleDeath(undefined)) return;
           if (!shaderDocuments.preservesOriginalLink()) releaseWorkbenchUrl();
         }).catch((err) => {
+          if (getTeardown()?.disposed() || abandonOnModuleDeath(err)) return;
           releaseWorkbenchUrl();
           console.error('The shader workbench could not be initialized:', err);
-          if (abandonOnModuleDeath(err)) return;
           applyNotice.show(
             `The shader workbench could not be initialized: ${errorDetail(err)}`,
             WORKBENCH_NOTICE);
-        }).finally(viewDisplay.finishColumnDefaults);
+        }).finally(() => {
+          if (!getTeardown()?.disposed()) viewDisplay.finishColumnDefaults();
+        });
       } catch (err) {
         console.error('Initial resolution/effect could not be applied:', err);
         if (abandonOnModuleDeath(err)) return;
