@@ -20,6 +20,7 @@ test('simulator exposes Shader as a standalone tool', () => {
   assert.match(WORKBENCH, /id="shader-preset-select"/);
   assert.match(WORKBENCH, /id="shader-document-open"/);
   assert.match(WORKBENCH, /id="shader-document-export"/);
+  assert.match(WORKBENCH, /id="shader-document-save-as"/);
   assert.match(WORKBENCH, /id="shader-document-clear"/);
   assert.match(WORKBENCH, /id="shader-parity-toggle"/);
   assert.match(WORKBENCH, /id="shader-animation-toggle"/);
@@ -426,7 +427,7 @@ test('a preview with no engine names the engine rather than the preset', async (
   assert.equal(status.textContent, 'The preview engine is not ready.');
 });
 
-test('an effect the preview engine rejects leaves the export disabled', async () => {
+test('an effect the preview engine rejects leaves the export and save controls disabled', async () => {
   const harness = workbench({ selectEffect: () => false });
   await harness.controller.init();
 
@@ -434,7 +435,9 @@ test('an effect the preview engine rejects leaves the export disabled', async ()
   assert.match(harness.elements.get('shader-document-status').textContent,
     /rejected effect "ShaderChain"/);
   assert.equal(harness.elements.get('shader-document-export').disabled, true);
+  assert.equal(harness.elements.get('shader-document-save-as').disabled, true);
   assert.equal(await harness.controller.exportShader(), false);
+  assert.equal(await harness.controller.saveAs(), false);
 });
 
 // Invalid semantics leave the current preview untouched, so a compiler that

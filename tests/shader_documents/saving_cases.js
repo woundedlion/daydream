@@ -14,6 +14,87 @@ test('Export copies the canonical v2 serialization', async () => {
     CHAIN_STUDY, {catalog: JSON.parse(ENGINE_CATALOG)}).document));
 });
 
+test('Save As downloads a canonical copy with its own document id', async () => {
+  const harness = await editorWorkbench();
+  clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
+  const button = harness.elements.get('shader-document-save-as');
+  assert.equal(button.disabled, false);
+  assert.equal(await button.listeners.find(({ type }) => type === 'click').handler(), true);
+  const [filename, source] = harness.downloads.at(-1);
+  const document = JSON.parse(source);
+  assert.equal(filename, 'chain-study-copy1.shader.json');
+  assert.equal(document.document_id, 'chain-study-copy1');
+  assert.equal(document.descriptor.chain.length, STUDY_CHAIN.length + 1);
+  assert.equal(source, exportShaderDocumentJson(document));
+  assert.deepEqual(validateShaderDocument(document, { catalog: JSON.parse(ENGINE_CATALOG) }), []);
+
+  assert.equal(await harness.controller.exportShader(), true);
+  assert.equal(JSON.parse(harness.copied.at(-1)).document_id, 'chain-study');
+  assert.equal(await harness.controller.saveAs(), true);
+  assert.equal(harness.downloads.at(-1)[0], 'chain-study-copy2.shader.json');
+});
+
+test('Save As opens the picker immediately and writes to the chosen file', async () => {
+  const harness = await editorWorkbench();
+  let suggestedName;
+  let source;
+  let closed = false;
+  harness.win.showSaveFilePicker = (options) => {
+    suggestedName = options.suggestedName;
+    return Promise.resolve({
+      name: 'study.json',
+      createWritable: async () => ({
+        write: async (value) => { source = value; },
+        close: async () => { closed = true; },
+      }),
+    });
+  };
+  const pending = harness.controller.saveAs();
+  assert.equal(suggestedName, 'chain-study-copy1.shader.json');
+  assert.equal(await pending, true);
+  assert.equal(closed, true);
+  assert.equal(JSON.parse(source).document_id, 'chain-study-copy1');
+  assert.deepEqual(harness.downloads, []);
+  assert.equal(harness.elements.get('shader-document-status').textContent, 'Saved study.json.');
+});
+
+test('cancelling Save As leaves the document and copy number unchanged', async () => {
+  const harness = await editorWorkbench();
+  const status = harness.elements.get('shader-document-status').textContent;
+  harness.win.prompt = () => null;
+  assert.equal(await harness.controller.saveAs(), false);
+  harness.win.showSaveFilePicker = async () => { throw new DOMException('Cancelled', 'AbortError'); };
+  assert.equal(await harness.controller.saveAs(), false);
+  assert.equal(harness.elements.get('shader-document-status').textContent, status);
+  assert.deepEqual(harness.downloads, []);
+
+  delete harness.win.showSaveFilePicker;
+  harness.win.prompt = () => 'Renamed study';
+  assert.equal(await harness.controller.saveAs(), true);
+  const [filename, source] = harness.downloads.at(-1);
+  assert.equal(filename, 'Renamed study.shader.json');
+  assert.equal(JSON.parse(source).document_id, 'chain-study-copy1');
+});
+
+test('a failed Save As write aborts the stream and reports the error', async () => {
+  const harness = await editorWorkbench();
+  let aborted = false;
+  let closed = false;
+  harness.win.showSaveFilePicker = async () => ({
+    name: 'study.json',
+    createWritable: async () => ({
+      write: async () => { throw new Error('Disk full'); },
+      close: async () => { closed = true; },
+      abort: async () => { aborted = true; },
+    }),
+  });
+  assert.equal(await harness.controller.saveAs(), false);
+  assert.equal(aborted, true);
+  assert.equal(closed, false);
+  assert.deepEqual(harness.downloads, []);
+  assert.match(harness.elements.get('shader-document-status').textContent, /could not be saved: Error: Disk full/);
+});
+
 test('Export carries the edits made since the load', async () => {
   const harness = await editorWorkbench();
   clickPlaneBandEntry(harness, 'warp.wave-shear.v2');

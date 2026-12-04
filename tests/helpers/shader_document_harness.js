@@ -183,12 +183,12 @@ function workbenchEngine() {
  */
 function workbenchMounts() {
   const elements = new Map(['shader-document-select', 'shader-preset-select',
-    'shader-document-open', 'shader-document-export', 'shader-document-file',
+    'shader-document-open', 'shader-document-export', 'shader-document-save-as', 'shader-document-file',
     'shader-document-status', 'shader-document-notice', 'shader-document-error',
     'shader-document-digest', 'shader-parity-toggle',
     'shader-animation-toggle', 'shader-document-clear',
   ].map((id) => {
-    const toolbar = ['shader-document-open', 'shader-document-export',
+    const toolbar = ['shader-document-open', 'shader-document-export', 'shader-document-save-as',
       'shader-document-clear', 'shader-document-digest',
       'shader-parity-toggle', 'shader-animation-toggle'].includes(id);
     const element = fakeElement(toolbar ? 'button'
@@ -414,6 +414,7 @@ async function editorWorkbench({
     ...documentEvents(),
   });
   const copied = [];
+  const downloads = [];
   const selections = [];
   const filters = [];
   const urls = [];
@@ -422,6 +423,7 @@ async function editorWorkbench({
   };
   const win = {
     ...documentEvents(),
+    prompt: (_message, filename) => filename,
     location,
     history: {
       replaceState: (state, title, url) => {
@@ -462,6 +464,7 @@ async function editorWorkbench({
         ...sourceFiles }, patternCatalog, engineCatalog),
     importCompiler,
     copyText: copyText ?? (async (source) => { copied.push(source); return true; }),
+    download: (filename, source) => downloads.push([filename, source]),
     win,
     initialEffect,
   });
@@ -471,7 +474,7 @@ async function editorWorkbench({
     assert.equal(await controller.loadSource(source), true);
   await controller.flushDeepLink();
   return {
-    controller, engine, compiledEngine, elements, copied, selections, filters, ran,
+    controller, engine, compiledEngine, elements, copied, downloads, selections, filters, ran,
     animationFrames, animationWrites, animationsPaused: () => animationsPaused,
     pausedReads: () => pausedReads, urls, win,
   };

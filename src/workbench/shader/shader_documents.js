@@ -19,6 +19,7 @@ import * as composedRoster from '../../../generated/shader/composed_effect_roste
 import { BAKED_CONSTANT_IDS, bakedTopologyFields } from '../../../generated/shader/shader_workbench.mjs';
 import { CHAIN_SNAPSHOT_STORAGE_KEY } from '../../effects/effect_persistence.js';
 import { copyToClipboard } from '../../shared/copy_text.js';
+import { downloadBlob } from '../../shared/download_file.js';
 import {
   decodeShaderStateHash,
 } from './shader_deeplink.js';
@@ -54,7 +55,7 @@ const DIGEST_ABBREVIATION = 12;
  * setParamFilter?: (filter: {external: true}|null) => void,
  * onOriginalLinkReleased?: () => void,
  * fetchText?: (url: string) => Promise<string>, importCompiler?: () => Promise<*>,
- * copyText?: (source: string) => Promise<boolean>,
+ * copyText?: (source: string) => Promise<boolean>, download?: (filename: string, source: string) => void,
  * initialEffect?: string|null, win?: *}} dependencies - initialEffect is the effect the
  *   page was opened on, which init() honors when it names a catalog source.
  */
@@ -79,6 +80,7 @@ export function createShaderDocumentController({
   },
   importCompiler = () => import('../../../generated/shader/shader_workbench.mjs'),
   copyText = copyToClipboard,
+  download = (filename, source) => downloadBlob(doc, new Blob([source], { type: 'application/json' }), filename),
   initialEffect = null,
   win = globalThis,
 }) {
@@ -106,6 +108,8 @@ export function createShaderDocumentController({
     doc.getElementById('shader-document-open'));
   const exportButton = /** @type {HTMLButtonElement|null} */ (
     doc.getElementById('shader-document-export'));
+  const saveAsButton = /** @type {HTMLButtonElement|null} */ (
+    doc.getElementById('shader-document-save-as'));
   const clearButton = /** @type {HTMLButtonElement|null} */ (
     doc.getElementById('shader-document-clear'));
   const fileInput = /** @type {HTMLInputElement|null} */ (
@@ -120,7 +124,7 @@ export function createShaderDocumentController({
     doc.getElementById('shader-parity-toggle'));
   const animationToggle = /** @type {HTMLButtonElement|null} */ (
     doc.getElementById('shader-animation-toggle'));
-  if (!sourceSelect || !presetSelect || !openButton || !exportButton || !clearButton
+  if (!sourceSelect || !presetSelect || !openButton || !exportButton || !saveAsButton || !clearButton
       || !fileInput || !status) return null;
   const stripMount = doc.getElementById('chain-strip');
   const railMount = doc.getElementById('shader-preset-rail');
@@ -482,7 +486,8 @@ export function createShaderDocumentController({
   });
 
   const {loadSource, loadLinkedSource} = createShaderDocumentLoader({
-    state, linkWriter, doc, stripMount, presetSelect, documentActions: [exportButton, clearButton],
+    state, linkWriter, doc, stripMount, presetSelect,
+    documentActions: [exportButton, saveAsButton, clearButton],
     status, importCompiler, flushDeepLink, getEngine, getModule, selectEffect,
     teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
     applyPreset, buildChainUi, clearPreview: presetEditor.reset, renderPresetRail: presetEditor.render,
@@ -490,8 +495,8 @@ export function createShaderDocumentController({
     syncEffectGui, invalidate, currentDocument,
     selectLoadedSource: (effect, filename, kind) => selectLoadedSource(effect, filename, kind),
   });
-  const exportShader = createShaderDocumentPersistence({state,
-    flushDeepLink, currentDocument, exportableDocument, copyText, showStatus, showError});
+  const { exportShader, saveAs } = createShaderDocumentPersistence({state, win,
+    flushDeepLink, currentDocument, exportableDocument, copyText, download, showStatus, showError});
 
   /**
    * Opens the default chain on catalog defaults through the ordinary load path.
@@ -814,6 +819,7 @@ export function createShaderDocumentController({
   openButton.addEventListener('click', onOpen);
   fileInput.addEventListener('change', onFileChange);
   exportButton.addEventListener('click', exportShader);
+  saveAsButton.addEventListener('click', saveAs);
   clearButton.addEventListener('click', onClearAll);
   animationToggle?.addEventListener('click', onAnimationToggle);
   parityToggle?.addEventListener('click', onParityToggle);
@@ -829,6 +835,7 @@ export function createShaderDocumentController({
     openButton.removeEventListener('click', onOpen);
     fileInput.removeEventListener('change', onFileChange);
     exportButton.removeEventListener('click', exportShader);
+    saveAsButton.removeEventListener('click', saveAs);
     clearButton.removeEventListener('click', onClearAll);
     animationToggle?.removeEventListener('click', onAnimationToggle);
     parityToggle?.removeEventListener('click', onParityToggle);
@@ -838,7 +845,7 @@ export function createShaderDocumentController({
   };
 
   return {
-    init, loadSource, exportShader, applyPreset,
+    init, loadSource, exportShader, saveAs, applyPreset,
     stepPreview() {
       try {
         presetEditor.transport.tick();

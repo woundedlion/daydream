@@ -139,7 +139,8 @@ test('disposing a document controller flushes edits and releases its whole UI', 
   const events = [
     ['shader-document-select', 'change'], ['shader-preset-select', 'change'],
     ['shader-document-open', 'click'], ['shader-document-file', 'change'],
-    ['shader-document-export', 'click'], ['shader-document-clear', 'click'],
+    ['shader-document-export', 'click'], ['shader-document-save-as', 'click'],
+    ['shader-document-clear', 'click'],
     ['shader-animation-toggle', 'click'], ['shader-parity-toggle', 'click'],
     ['shader-document-digest', 'click'],
   ];
