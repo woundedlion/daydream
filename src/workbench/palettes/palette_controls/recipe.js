@@ -94,7 +94,7 @@ function resampleKeys(keys, count) {
 
 /**
  * Mirror of core/color/generative_palette.h control_key_count.
- * @param {PaletteRecipe} recipe - A V4 palette recipe.
+ * @param {{hue: Pick<PaletteRecipe['hue'], 'mode'|'harmony'>}} recipe - A V4 palette recipe.
  * @returns {number} How many hue keys, and CUSTOM axis points, the recipe reads.
  */
 function controlKeyCount(recipe) {
@@ -519,12 +519,14 @@ export function paletteControlsFromRecipe(recipe) {
  */
 export function paletteRecipeAvailability(recipe) {
   const variedChroma = recipe.chroma.curve !== PaletteV4.curve.CONSTANT;
-  const hasColor = recipe.chroma.center > 0 || (variedChroma && recipe.chroma.range > 0);
   const customHue = recipe.hue.mode === PaletteV4.hueMode.CUSTOM;
   const monochromatic = recipe.hue.mode === PaletteV4.hueMode.HARMONY &&
     recipe.hue.harmony === PaletteV4.harmony.MONOCHROMATIC;
   const customLightness = recipe.lightness.curve === PaletteV4.curve.CUSTOM;
   const customChroma = recipe.chroma.curve === PaletteV4.curve.CUSTOM;
+  const hasColor = customChroma
+    ? recipe.chroma.custom.slice(0, controlKeyCount(recipe)).some((value) => value > 0)
+    : (variedChroma ? axisEndpoints(recipe.chroma).maximum : recipe.chroma.center) > 0;
 
   return {
     baseHue: hasColor,

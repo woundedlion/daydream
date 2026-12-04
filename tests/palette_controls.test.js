@@ -423,6 +423,7 @@ for (const [domain, direction] of [[PaletteV4.domain.STRAIGHT, false], [PaletteV
     recipe.hue.mode = PaletteV4.hueMode.CUSTOM;
     recipe.lightness.curve = PaletteV4.curve.CUSTOM;
     recipe.chroma.curve = PaletteV4.curve.CUSTOM;
+    recipe.chroma.custom[0] = 0.2;
     const availability = paletteRecipeAvailability(recipe);
     assert.equal(availability.baseHue, true);
     assert.equal(availability.hueDirection, direction);
@@ -1007,4 +1008,14 @@ test('a zero-width palette zoom leaves the viewport unchanged', () => {
   const viewport = createPaletteViewport();
   viewport.zoom(0.5, 0.5);
   assert.deepEqual(viewport.value, {start: 0, end: 1});
+});
+
+test('custom chroma enables hue controls only from active custom keys', () => {
+  const recipe = defaultPaletteRecipe();
+  recipe.chroma.curve = PaletteV4.curve.CUSTOM;
+  recipe.chroma.custom = [0, 0, 0, 1];
+  assert.equal(paletteRecipeAvailability(recipe).baseHue, false);
+  recipe.chroma.center = 0;
+  recipe.chroma.custom[2] = 0.2;
+  assert.equal(paletteRecipeAvailability(recipe).baseHue, true);
 });
