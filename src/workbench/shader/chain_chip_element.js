@@ -267,7 +267,8 @@ export function createChipElements({
         simplify.type = 'button';
         simplify.textContent = 'Simplify source';
         simplify.disabled = kinds.size !== 1;
-        simplify.addEventListener('click', () => {
+        simplify.addEventListener('click', (event) => {
+          event.stopPropagation();
           const result = store.simplifySource(entry.label);
           if (result.ok) commit(entry.label, '.chain-chip-replace');
           else report(result);
