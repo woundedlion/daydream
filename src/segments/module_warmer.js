@@ -109,6 +109,7 @@ export class ModuleWarmer {
           (error) => {
             console.warn('[Segmented] shared WASM compile failed; each worker '
               + 'will compile its own', error);
+            if (this.warmEpoch === epoch) this.lastWarmAt = -Infinity;
             publish(null);
           }),
         () => { publish(null); }),
@@ -128,9 +129,11 @@ export class ModuleWarmer {
     }
     const warm = raceDeadline(() => settled, deadlineMs, timers, () => {
       controller.abort();
-      // The warm did not finish, so a module held from an earlier warm can no
-      // longer be claimed to match the one being served.
-      publish(null);
+      if (this.warmEpoch === epoch) {
+        this.warmEpoch += 1;
+        this.lastWarmAt = -Infinity;
+        this.module = null;
+      }
       console.warn('[Segmented] module warm did not finish within '
         + `${Math.round(deadlineMs / 1000)}s; each worker will fetch and `
         + 'compile its own');

@@ -135,7 +135,6 @@ test('a stalled warm is abandoned on its deadline so the spawn still runs',
     assert.equal(expire.length, 1, 'the warm armed exactly one deadline');
     expire[0]();
     await warm;
-    await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(aborted, GRAPH.length, 'every stalled re-fetch was aborted');
     assert.equal(warnings.length, 1);
