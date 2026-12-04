@@ -160,10 +160,13 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
 
   /**
    * @param {PointerEvent} event - A pointer event over the wheel.
-   * @returns {{x: number, y: number}} Its position in canvas pixels.
+   * @returns {{x: number, y: number}|null} Its position on a laid-out canvas.
    */
-  const pointerPosition = (event) => canvasPoint(event.clientX, event.clientY,
-    innerRect(canvas), canvas.width, canvas.height);
+  const pointerPosition = (event) => {
+    const rect = innerRect(canvas);
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return canvasPoint(event.clientX, event.clientY, rect, canvas.width, canvas.height);
+  };
 
   /**
    * @param {PointerEvent} event - A pointer event over the wheel.
@@ -171,6 +174,7 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
    */
   const markerAt = (event) => {
     const position = pointerPosition(event);
+    if (!position) return null;
     return hitTestHueKeyMarker(position.x, position.y, drawnPoints,
       HUE_KEY_GRAB_RADIUS * drawnScale);
   };
@@ -187,12 +191,12 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
       return true;
     },
     onMove: (event) => {
-      if (!ensureCustomHue()) {
+      const position = pointerPosition(event);
+      if (!position || !ensureCustomHue()) {
         drag.stop();
         return;
       }
       if (activeKey === null) return;
-      const position = pointerPosition(event);
       model.moveHueKey(activeKey,
         wheelTurnAt(position.x, position.y, canvas.width, canvas.height));
       scheduleUpdate();
