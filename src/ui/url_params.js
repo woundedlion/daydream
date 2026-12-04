@@ -16,6 +16,21 @@ import {
  */
 const parsedSearchCache = new WeakMap();
 
+/** @typedef {{pending: Map<string, string|number|boolean|null|undefined>, forget: (key: string) => void}} PendingWriter */
+/** @type {WeakMap<Window, Set<PendingWriter>>} */
+const fallbackWriters = new WeakMap();
+
+/** @param {Window} win */
+const readQuery = (win) => {
+  const search = win.location.search;
+  let cached = parsedSearchCache.get(win);
+  if (cached?.search !== search) {
+    cached = { search, params: new URLSearchParams(search) };
+    parsedSearchCache.set(win, cached);
+  }
+  return new URLSearchParams(cached.params);
+};
+
 /**
  * Reads the current URL query string into a parsed params object, then applies
  * what the URL writer has decided but not yet flushed: the keys a scheduled
@@ -25,16 +40,16 @@ const parsedSearchCache = new WeakMap();
  * @returns {URLSearchParams} The query parameters of the current location.
  */
 export const getUrlParams = (win = window) => {
-  const search = win.location.search;
-  let cached = parsedSearchCache.get(win);
-  if (cached?.search !== search) {
-    cached = { search, params: new URLSearchParams(search) };
-    parsedSearchCache.set(win, cached);
-  }
-  const params = new URLSearchParams(cached.params);
+  const params = readQuery(win);
   const sync = getActiveURLSync();
-  sync?.applyPendingReset(params);
-  sync?.overlayPending(params);
+  if (sync) {
+    sync.applyPendingReset(params);
+    sync.overlayPending(params);
+  } else {
+    for (const {pending} of fallbackWriters.get(win) ?? []) {
+      for (const [key, value] of pending) overlayUrlParam(params, key, value);
+    }
+  }
   return params;
 };
 
@@ -51,32 +66,62 @@ export const getUrlParams = (win = window) => {
 const makeUrlParamWriter = (win = null) => {
   /** @type {number|undefined} */
   let urlTimer;
-  const pendingUrlWrites = new Map(); // key -> value (null/undefined => delete)
+  /** @type {Window|null} */
+  let scheduledWindow = null;
+  /** @type {PendingWriter} */
+  const buffer = {
+    pending: new Map(),
+    forget(key) {
+      buffer.pending.delete(key);
+      if (!buffer.pending.size) cancel();
+    },
+  };
+  const cancel = () => {
+    if (scheduledWindow) {
+      scheduledWindow.clearTimeout(urlTimer);
+      fallbackWriters.get(scheduledWindow)?.delete(buffer);
+    }
+    buffer.pending.clear();
+    scheduledWindow = null;
+    urlTimer = undefined;
+  };
   const commit = () => {
-    const target = win ?? window;
-    const params = getUrlParams(target);
-    for (const [k, v] of pendingUrlWrites) overlayUrlParam(params, k, v);
-    pendingUrlWrites.clear();
+    const target = scheduledWindow;
+    if (!target) return;
+    const sync = getActiveURLSync();
+    if (sync) {
+      const writes = [...buffer.pending];
+      cancel();
+      for (const [key, value] of writes) sync.setParam(key, value);
+      return;
+    }
+    const params = readQuery(target);
+    for (const [key, value] of buffer.pending) overlayUrlParam(params, key, value);
+    cancel();
     writeUrl(params, target);
   };
   /** @type {UrlWriter} */
   const writer = (key, value) => {
     const sync = getActiveURLSync();
     if (sync) {
-      if (pendingUrlWrites.size) {
-        (win ?? window).clearTimeout(urlTimer);
-        urlTimer = undefined;
-        for (const [k, v] of pendingUrlWrites) sync.setParam(k, v);
-        pendingUrlWrites.clear();
-      }
+      commit();
       sync.setParam(key, value);
       return;
     }
-    pendingUrlWrites.set(key, value);
-    (win ?? window).clearTimeout(urlTimer);
-    urlTimer = (win ?? window).setTimeout(commit, URL_FLUSH_DEBOUNCE_MS);
+    const target = win ?? window;
+    let writers = fallbackWriters.get(target);
+    if (!writers) {
+      writers = new Set();
+      fallbackWriters.set(target, writers);
+    }
+    for (const other of writers) if (other !== buffer) other.forget(key);
+    writers.add(buffer);
+    buffer.pending.set(key, value);
+    target.clearTimeout(urlTimer);
+    scheduledWindow = target;
+    urlTimer = target.setTimeout(commit, URL_FLUSH_DEBOUNCE_MS);
   };
-  writer.cancel = () => { (win ?? window).clearTimeout(urlTimer); urlTimer = undefined; pendingUrlWrites.clear(); };
+  writer.cancel = cancel;
   return writer;
 };
 
@@ -99,6 +144,11 @@ export const resetGUI = (excludedKeys = [], win = window) => {
   for (const key of Array.from(params.keys())) {
     if (!excludedKeys.includes(key)) {
       params.delete(key);
+    }
+  }
+  for (const writer of fallbackWriters.get(win) ?? []) {
+    for (const key of writer.pending.keys()) {
+      if (!excludedKeys.includes(key)) writer.forget(key);
     }
   }
   writeUrl(params, win);

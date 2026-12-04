@@ -118,6 +118,7 @@ class StubGUI {
 mock.module('lil-gui', { namedExports: { GUI: StubGUI } });
 
 const { GUI: BaseGUI, makeUrlParamWriter, resetGUI } = await import('../src/ui/gui.js');
+const { getUrlParams } = await import('../src/ui/url_params.js');
 
 // GUI root that registers itself for teardown in afterEach.
 class DeepLinkGUI extends BaseGUI {
@@ -988,5 +989,26 @@ test('sparse enum deep links hydrate numeric IDs and reject ordinal gaps', (t) =
     assert.equal(state.Pattern, value === 2 ? 0 : value);
     assert.deepEqual(replayed, value === 2 ? [] : [value]);
     assert.equal(warnings.length, value === 2 ? 1 : 0);
+  }
+});
+
+test('fallback readers see pending writes and a reset cancels cleared keys', () => {
+  const url = installRecordingWindow({search: '?old=1'});
+  const first = makeUrlParamWriter();
+  const second = makeUrlParamWriter();
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    first('kept', 'value');
+    second('old', null);
+    second('cleared', 3);
+    assert.equal(getUrlParams().toString(), 'kept=value&cleared=3');
+    resetGUI(['kept']);
+    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
+    assert.equal(getUrlParams().toString(), 'kept=value');
+    assert.equal(new URL(url.written(), 'http://x').searchParams.toString(), 'kept=value');
+  } finally {
+    first.cancel();
+    second.cancel();
+    mock.timers.reset();
   }
 });
