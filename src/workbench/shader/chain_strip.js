@@ -178,7 +178,7 @@ export function createChainStrip({
   };
 
   const parameterRows = createChainParamRows({
-    el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, parameterRanges,
+    el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
     onEditParameter, onCommitParameter, beforeEditParameter, render: () => render(), commit, report, pinnedLabels,
   });
 

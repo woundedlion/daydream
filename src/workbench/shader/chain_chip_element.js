@@ -179,9 +179,10 @@ export function createChipElements({
         && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
         && sourceField?.topology === true;
       const active = activePresetId();
-      const currentKind = planarEnabled
-        ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
       if (planarEnabled && sourceField.topology === true) {
+        replacement.dataset.planarSource = entry.label;
+        const currentKind = presetSourceKind(entry.operator, entry.label,
+          store.presetValuesView(active) ?? {}, op);
         const group = optionGroup('Planar sources');
         for (const kind of sourceField.values) {
           const option = el('option', 'chain-chip-replace-option');
@@ -210,6 +211,9 @@ export function createChipElements({
       replacement.addEventListener('change', (/** @type {*} */ event) => {
         event.stopPropagation();
         if (paletteType) return;
+        const active = activePresetId();
+        const currentKind = planarEnabled
+          ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
         if (event.target.value.startsWith('planar:')) {
           const result = store.setSourceKind(entry.label, active, event.target.value.slice('planar:'.length));
           if (!result.ok) {
@@ -247,6 +251,7 @@ export function createChipElements({
           if (kind === null) continue;
           kinds.add(kind);
           const mark = el('span', 'chain-source-kind');
+          mark.dataset.preset = id;
           const kindName = titleCase(kind);
           const isActive = id === active;
           mark.title = presetDisplayName(id, item?.display_name) + ' · ' + kindName;

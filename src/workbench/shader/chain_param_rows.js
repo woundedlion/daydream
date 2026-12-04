@@ -4,7 +4,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {PLANAR_SOURCE} from './chain_planar_source.js';
+import {PLANAR_SOURCE, presetSourceKind} from './chain_planar_source.js';
 import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
 import { createFrameScheduler } from '../../shared/page_lifecycle.js';
@@ -45,6 +45,7 @@ function paintEnumPreview(output, preview) {
  *   chipByLabel: (label: string) => HTMLElement|null,
  *   chipLabel: (entry: ChainEntry, bypassed: boolean) => string,
  *   parameterLive: (id: string) => boolean,
+ *   activePresetId: () => string,
  *   parameterRanges: () => ParameterRange[],
  *   onEditParameter: (id: string, value: number|string) => boolean|void,
  *   onCommitParameter: () => void, beforeEditParameter: () => void,
@@ -54,7 +55,7 @@ function paintEnumPreview(output, preview) {
  *   pinnedLabels: Set<string>}} deps
  */
 export function createChainParamRows({
-  el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, parameterRanges,
+  el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, activePresetId, parameterRanges,
   onEditParameter, onCommitParameter, beforeEditParameter, render, commit, report, pinnedLabels,
 }) {
   /** @type {ParameterDeclaration[]} */
@@ -124,6 +125,20 @@ export function createChainParamRows({
       const id = /** @type {string} */ (control.dataset.parameter);
       control.value = String(values[id]);
       control.disabled = previewPlaying || !parameterLive(id);
+    }
+    for (const control of /** @type {NodeListOf<HTMLSelectElement>} */ (container.querySelectorAll('[data-planar-source]'))) {
+      const entry = chain.find(entry => entry.label === control.dataset.planarSource);
+      if (entry === undefined) continue;
+      const kind = presetSourceKind(entry.operator, entry.label, values, opOf(entry));
+      if (kind !== null) control.value = 'planar:' + kind;
+      control.disabled = previewPlaying;
+    }
+    const active = activePresetId();
+    for (const mark of /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.chain-source-kind'))) {
+      const selected = mark.dataset.preset === active;
+      mark.classList.toggle('chain-source-kind--active', selected);
+      if (selected) mark.setAttribute('aria-current', 'true');
+      else mark.removeAttribute('aria-current');
     }
     for (const [id, row] of rows) {
       const label = labelOf(id);
