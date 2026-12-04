@@ -423,7 +423,7 @@ async function editorWorkbench({
   };
   const win = {
     ...documentEvents(),
-    prompt: (_message, filename) => filename,
+    prompt: (message, filename) => filename,
     location,
     history: {
       replaceState: (state, title, url) => {

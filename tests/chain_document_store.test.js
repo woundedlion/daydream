@@ -113,6 +113,10 @@ const catalogFields = (operatorId) => CATALOG.operators.find((operator) => opera
 const catalogDefault = (operatorId, field) =>
   catalogFields(operatorId).find((param) => param.id === field).default;
 
+const presetValue = (store, presetId, parameterId) => store.document()
+  .preset_bank.presets.find((preset) => preset.preset_id === presetId)
+  .values[parameterId];
+
 test('preset views reuse the current values until a committed edit replaces them', async () => {
   const store = await makeStore();
   const [{preset_id: id}, {preset_id: other, values: otherValues}] = store.document().preset_bank.presets;
@@ -585,10 +589,6 @@ test('a bypassed label reused by a crossing loses its bypass', async () => {
   assert.deepEqual(store.bypassedLabels(), []);
   assert.ok(store.programShape().some((entry) => entry.instance === 'warp2'));
 });
-
-const presetValue = (store, presetId, parameterId) => store.document()
-  .preset_bank.presets.find((preset) => preset.preset_id === presetId)
-  .values[parameterId];
 
 test('a preset value write lands in the document and is validated', async () => {
   const store = await makeStore();

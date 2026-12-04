@@ -190,7 +190,7 @@ test('compiled stage rows share one document-definition read and refresh it afte
     reads += 1;
     return [{resource, id: 'pattern-scale', value: scale, readonly}];
   };
-  engine.setDocumentParameter = (_resource, _id, value) => {
+  engine.setDocumentParameter = (resource, id, value) => {
     scale = value;
     return ParamSetResult.APPLIED;
   };

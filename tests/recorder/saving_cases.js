@@ -156,7 +156,7 @@ for (const mode of ['buffered', 'streaming']) {
       rec.download = () => assert.fail('the streamed session should save directly');
       waitForSave = trackSinkFinish(rec);
     } else {
-      rec.download = (_encoder, chunks) => {
+      rec.download = (encoder, chunks) => {
         saved.push(...chunks);
         finalized += 1;
       };

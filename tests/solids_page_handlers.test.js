@@ -1308,7 +1308,7 @@ test('an asynchronously blocked slot clears the reorder preview without pointer 
   const context = {wasmModule: {}, DRAG_SLOP_PX: 4, dropSlotGen: 0, dropSlotChecks: new Map(),
     createPointerDrag: (options) => { drag = options; },
     getDragTargetIndex: () => 2, reorderPreviewShift: () => -1,
-    checkDropSlot: async (_index, target) => {
+    checkDropSlot: async (index, target) => {
       context.dropSlotChecks.set(target, null);
       await pending;
       context.dropSlotChecks.set(target, {ok: false});

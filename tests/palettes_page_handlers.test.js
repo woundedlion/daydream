@@ -18,6 +18,7 @@ for (const end of ['minimum', 'maximum']) {
   test(`an axis ${end} edit keeps the opposite endpoint and refreshes the controls`, () => {
     const writes = [];
     const context = {
+      targetValue: extractHandler('targetValue', {}),
       recipeModel: {
         axisEndpoints: () => ({minimum: 0.2, maximum: 0.8}),
         setAxisEndpoints: (...args) => writes.push(args),
@@ -63,11 +64,15 @@ test('an engine halt disposes the hue wheel and disables the palette controls on
 test('effect recipe changes retain arrow navigation until blur or pointer selection', () => {
   const select = fakeElement('select');
   const loaded = [];
+  const wheel = {};
   handler('buildEffectRecipePresets', {
     document: {getElementById: () => select, createElement: fakeElement},
     effectPalettePresets: [{name: 'First', recipe: 1}, {name: 'Second', recipe: 2}],
-    loadRecipe: recipe => loaded.push(recipe),
-  })();
+    loadRecipe: (recipe, recipeWheel) => {
+      assert.equal(recipeWheel, wheel);
+      loaded.push(recipe);
+    },
+  })(wheel);
   for (const value of ['0', '1']) {
     select.value = value;
     select.dispatch('change');
@@ -147,16 +152,16 @@ test('tab switches synchronize tab and panel ARIA state', () => {
 test('loading a recipe clears a stale hue-key refusal and renders the loaded recipe', () => {
   const status = { textContent: 'Choose another key.' };
   const recipeModel = new PaletteRecipeModel();
+  const wheel = { clearStatus: () => { status.textContent = ''; } };
   let rendered;
   let scheduled = 0;
   const context = {
-    hueKeyWheel: { clearStatus: () => { status.textContent = ''; } },
     recipeModel, scheduleUpdate: () => { scheduled++; },
     renderRecipeControls: () => { rendered = recipeModel.reading('domain'); },
   };
   const recipe = defaultPaletteRecipe();
   recipe.domain = PaletteV4.domain.MIRROR;
-  handler('loadRecipe', context)(recipe);
+  handler('loadRecipe', context)(recipe, wheel);
   assert.equal(status.textContent, '');
   assert.equal(rendered, 'MIRROR');
   assert.equal(scheduled, 1);

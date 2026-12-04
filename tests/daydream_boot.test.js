@@ -175,7 +175,7 @@ test('an effect rollback preserves buffered view and resolution updates', async 
   t.mock.timers.enable({apis: ['setTimeout']});
   const {win} = app;
   win.location.hash = '#preview';
-  win.history.replaceState = (_state, _title, url) => {
+  win.history.replaceState = (state, title, url) => {
     app.urlWrites.push(url);
     win.location.search = new URL(url, win.location.href).search;
   };

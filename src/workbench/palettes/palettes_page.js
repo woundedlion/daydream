@@ -93,6 +93,12 @@ let hueKeyWheel = null;
 
 const FULL_VIEWPORT = Object.freeze({ start: 0, end: 1 });
 
+const sliders = () => /** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders);
+const generativeRecipe = () => palette instanceof GenerativePalette ? palette.canonicalRecipe : undefined;
+
+/** @param {Event} event @returns {string} The form control value. */
+const targetValue = (event) => (/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value;
+
 function renderRecipeWindow() {
   const offsetSlider = byId(PALETTE_CONTROL_IDS.offset, HTMLInputElement);
   const spanSlider = byId(PALETTE_CONTROL_IDS.span, HTMLInputElement);
@@ -110,7 +116,7 @@ function renderRecipeWindow() {
 
 function visiblePhaseRange() {
   if (activeTab === 'procedural') return paletteViewport.value;
-  const { offset, span } = (/** @type {GenerativePalette|null} */ (palette))?.canonicalRecipe?.input ?? recipeModel.window;
+  const { offset, span } = generativeRecipe()?.input ?? recipeModel.window;
   return { start: offset, end: offset + span };
 }
 
@@ -166,7 +172,7 @@ function renderAxisControls(axisName) {
 
 /** @param {'lightness'|'chroma'} axisName @param {'minimum'|'maximum'} end @param {Event} event */
 function handleAxisEndpointInput(axisName, end, event) {
-  const value = Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value);
+  const value = Number(targetValue(event));
   const { minimum, maximum } = recipeModel.axisEndpoints(axisName);
   if (end === 'minimum') recipeModel.setAxisEndpoints(axisName, value, maximum);
   else recipeModel.setAxisEndpoints(axisName, minimum, value);
@@ -176,7 +182,7 @@ function handleAxisEndpointInput(axisName, end, event) {
 
 /** @param {'lightness'|'chroma'} axisName @param {Event} event */
 function handleAxisCurveChange(axisName, event) {
-  recipeModel.setAxisCurve(axisName, (/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value);
+  recipeModel.setAxisCurve(axisName, targetValue(event));
   renderRecipeControls();
   scheduleUpdate();
 }
@@ -265,20 +271,16 @@ function renderRecipeControls() {
   renderRecipeAvailability();
 }
 
-/** @param {import('./palette_controls.js').PaletteRecipe} recipe */
-function loadRecipe(recipe) {
-  (/** @type {NonNullable<typeof hueKeyWheel>} */ (hueKeyWheel)).clearStatus();
+/** @param {import('./palette_controls.js').PaletteRecipe} recipe @param {ReturnType<typeof createHueKeyWheel>} wheel */
+function loadRecipe(recipe, wheel) {
+  wheel.clearStatus();
   recipeModel.loadRecipe(recipe);
   renderRecipeControls();
   scheduleUpdate();
 }
 
-/** @param {string} name */
-function loadRecipePreset(name) {
-  loadRecipe(PALETTE_RECIPE_PRESETS[name]());
-}
-
-function buildEffectRecipePresets() {
+/** @param {ReturnType<typeof createHueKeyWheel>} wheel */
+function buildEffectRecipePresets(wheel) {
   const select = byId('effect_recipe_preset', HTMLSelectElement);
   for (const [index, preset] of effectPalettePresets.entries()) {
     const option = document.createElement('option');
@@ -290,7 +292,7 @@ function buildEffectRecipePresets() {
   }
   select.addEventListener('change', () => {
     if (select.value === '') return;
-    loadRecipe(effectPalettePresets[Number(select.value)].recipe);
+    loadRecipe(effectPalettePresets[Number(select.value)].recipe, wheel);
   });
   select.addEventListener('blur', () => { select.value = ''; });
   select.addEventListener('pointerdown', () => { select.value = ''; });
@@ -339,7 +341,7 @@ function drawColorStrip(selectionRange = null) {
 function drawPaletteWaveGraph() {
   let plotted = palette;
   if (activeTab === 'procedural') {
-    const view = proceduralParamsForViewport((/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).values(), paletteViewport.value);
+    const view = proceduralParamsForViewport(sliders().values(), paletteViewport.value);
     plotted = ProceduralPalette.fromParams(view);
   }
   if (!plotted) return;
@@ -349,13 +351,18 @@ function drawPaletteWaveGraph() {
   waveGraphCanvas.setAttribute('aria-label', waveGraphLabel(visiblePhaseRange()));
 }
 
+function drawGenerativeHueKeys() {
+  if (activeTab !== 'generative') return;
+  const recipe = generativeRecipe();
+  if (recipe) hueKeyWheel?.draw(recipe);
+}
+
 /** Redraws every view of the palette after its viewport moved. */
 function redrawForViewport() {
   if (engineHalted) return;
   drawColorStrip();
   drawPaletteWaveGraph();
-  if (activeTab === 'generative' && (/** @type {GenerativePalette|null} */ (palette))?.canonicalRecipe)
-    (/** @type {NonNullable<typeof hueKeyWheel>} */ (hueKeyWheel)).draw(/** @type {import('./palette_controls.js').PaletteRecipe} */ ((/** @type {GenerativePalette} */ (palette)).canonicalRecipe));
+  drawGenerativeHueKeys();
   stripController?.updateView();
   updatePaletteCodeOutput();
   stripController?.syncResetZoom();
@@ -369,9 +376,9 @@ function updatePaletteCodeOutput() {
 
   if (activeTab === 'procedural') {
     codeOutput.textContent = proceduralPaletteCpp(
-      proceduralParamsForViewport((/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).values(), paletteViewport.value));
+      proceduralParamsForViewport(sliders().values(), paletteViewport.value));
   } else {
-    const recipe = (/** @type {GenerativePalette|null} */ (palette))?.canonicalRecipe;
+    const recipe = generativeRecipe();
     codeOutput.textContent = recipe ? generativePaletteCpp(recipe) : '';
   }
 }
@@ -382,7 +389,7 @@ function updatePaletteCodeOutput() {
  * @param {{name:string, a:number[], b:number[], c:number[], d:number[]}} entry - The palette to load.
  */
 function loadNamedPalette(entry) {
-  (/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).setAll(proceduralPaletteParams(entry));
+  sliders().setAll(proceduralPaletteParams(entry));
   paletteViewport.reset();
   updatePalette();
 }
@@ -422,7 +429,7 @@ function buildPaletteGallery() {
 function updatePalette() {
   if (engineHalted) return;
   if (activeTab === 'procedural') {
-    const parameters = (/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).values();
+    const parameters = sliders().values();
     palette = ProceduralPalette.fromParams(parameters);
   } else {
     try {
@@ -451,8 +458,7 @@ function updatePalette() {
   colorStripPainter?.invalidate();
 
   drawPaletteWaveGraph();
-  if (activeTab === 'generative')
-    (/** @type {NonNullable<typeof hueKeyWheel>} */ (hueKeyWheel)).draw(/** @type {import('./palette_controls.js').PaletteRecipe} */ ((/** @type {GenerativePalette} */ (palette)).canonicalRecipe));
+  drawGenerativeHueKeys();
   drawColorStrip();
   stripController?.updateView();
   stripController?.syncResetZoom();
@@ -559,8 +565,9 @@ function mountRecipeInputs(wheel) {
   for (const reading of RECIPE_SELECT_READINGS) {
     byId(PALETTE_CONTROL_IDS[reading], HTMLSelectElement).addEventListener('change', (event) => {
       wheel.clearStatus();
-      if (reading === 'hueMode') wheel.onHueModeChange((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value);
-      else recipeModel.setChoice(reading, (/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value);
+      const value = targetValue(event);
+      if (reading === 'hueMode') wheel.onHueModeChange(value);
+      else recipeModel.setChoice(reading, value);
       renderRecipeControls();
       scheduleUpdate();
     });
@@ -574,12 +581,12 @@ function mountRecipeInputs(wheel) {
   }
 
   byId(PALETTE_CONTROL_IDS.offset, HTMLInputElement).addEventListener('input', (event) => {
-    recipeModel.setWindow(Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value), recipeModel.window.span);
+    recipeModel.setWindow(Number(targetValue(event)), recipeModel.window.span);
     renderRecipeWindow();
     scheduleUpdate();
   });
   byId(PALETTE_CONTROL_IDS.span, HTMLInputElement).addEventListener('input', (event) => {
-    recipeModel.setWindow(recipeModel.window.offset, Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value));
+    recipeModel.setWindow(recipeModel.window.offset, Number(targetValue(event)));
     renderRecipeWindow();
     scheduleUpdate();
   });
@@ -587,14 +594,17 @@ function mountRecipeInputs(wheel) {
   for (const { reading, id, scale } of RECIPE_SLIDER_DEFINITIONS) {
     byId(id, HTMLInputElement).addEventListener('input', (event) => {
       wheel.clearStatus();
-      recipeModel.setAmount(reading, Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value) / scale);
+      recipeModel.setAmount(reading, Number(targetValue(event)) / scale);
       renderRecipeControls();
       scheduleUpdate();
     });
   }
 
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-recipe-preset]')).forEach((button) => {
-    button.addEventListener('click', () => loadRecipePreset(/** @type {string} */ (button.dataset.recipePreset)));
+    button.addEventListener('click', () => {
+      const name = /** @type {string} */ (button.dataset.recipePreset);
+      loadRecipe(PALETTE_RECIPE_PRESETS[name](), wheel);
+    });
   });
 
   return baseHueSlider;
@@ -624,11 +634,11 @@ async function init() {
 
   mountPaletteTabs();
 
-  const sliders = mountProceduralSliders({ defaults: DEFAULT_PARAMS, scheduleUpdate });
-  proceduralSliders = sliders;
+  const mountedSliders = mountProceduralSliders({ defaults: DEFAULT_PARAMS, scheduleUpdate });
+  proceduralSliders = mountedSliders;
 
   buildPaletteGallery();
-  buildEffectRecipePresets();
+  buildEffectRecipePresets(wheel);
 
   const baseHueSlider = mountRecipeInputs(wheel);
 
@@ -657,7 +667,7 @@ async function init() {
   onPageTeardown(() => {
     scheduleUpdate.cancel();
     scheduleViewportRedraw.cancel();
-    sliders.dispose();
+    mountedSliders.dispose();
     teardownExportFlyout();
     baseHueSlider.removeEventListener('keydown', wheel.onBaseHueKeyDown);
     window.removeEventListener('resize', scheduleViewportRedraw);
@@ -676,7 +686,7 @@ bootstrapTool(init, 'palette tool');
 /** @param {Event} event */
 function handleBaseHueInput(event) {
   hueKeyWheel?.clearStatus();
-  recipeModel.setBaseHue(Number((/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value) / 360);
+  recipeModel.setBaseHue(Number(targetValue(event)) / 360);
   renderBaseHue();
   scheduleUpdate();
 }
