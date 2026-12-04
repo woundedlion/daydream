@@ -68,8 +68,15 @@ export function createShaderLinkWriter({ canWrite, readState, replace, onError, 
     return writing;
   };
 
+  const discardPending = () => {
+    clearTimers();
+    pending = false;
+    generation += 1;
+  };
+
   return {
     flush,
+    discardPending,
     schedule() {
       if (disposed || preserveOriginal || !canWrite()) return;
       pending = true;
@@ -80,9 +87,7 @@ export function createShaderLinkWriter({ canWrite, readState, replace, onError, 
     invalidate() { generation += 1; },
     refuseLink() {
       preserveOriginal = true;
-      clearTimers();
-      pending = false;
-      generation += 1;
+      discardPending();
     },
     releaseOriginalLink() {
       if (!preserveOriginal) return;

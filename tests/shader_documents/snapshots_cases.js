@@ -456,3 +456,13 @@ test('declined hash navigation restores the kept edits in the session link', asy
   assert.equal(confirmations, 1);
   assert.equal(h.win.location.hash, keptHash);
 });
+
+test('a refused navigation keeps its original hash even with a pending editor write', async () => {
+  const h = await editorWorkbench();
+  stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
+  h.win.location.hash = '#shader=invalid';
+  await h.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await h.controller.flushDeepLink();
+  assert.equal(h.win.location.hash, '#shader=invalid');
+  assert.equal(h.controller.preservesOriginalLink(), true);
+});

@@ -463,6 +463,7 @@ export function createShaderDocumentController({
       state.chainUi?.strip.render();
       presetEditor.render();
       showPreviewStatus();
+      linkWriter.releaseOriginalLink();
       linkWriter.schedule();
     },
     choose: (id) => { presetSelect.value = id; onPresetChange(); },
@@ -809,15 +810,18 @@ export function createShaderDocumentController({
     const hash = win.location?.hash ?? '';
     const request = ++sourceRequest;
     if (!hash.startsWith('#shader=')) return;
+    linkWriter.discardPending();
     try {
       const linked = await decodeShaderStateHash(hash);
       if (!linked || request !== sourceRequest) return;
       const active = state.active;
       const approvedDocument = sourceChangeDocument();
       if (!allowSourceChange(approvedDocument)) {
+        linkWriter.releaseOriginalLink();
         linkWriter.schedule();
         return;
       }
+      linkWriter.discardPending();
       let declined = false;
       const loaded = await loadLinkedSource(linked, () => {
         if (request !== sourceRequest) return false;
@@ -827,10 +831,17 @@ export function createShaderDocumentController({
         return !declined;
       });
       if (request !== sourceRequest) return;
-      if (declined) linkWriter.schedule();
-      else if (!loaded) showLinkError(status.textContent || 'the linked state was refused');
+      if (loaded || declined) {
+        linkWriter.releaseOriginalLink();
+        if (declined) linkWriter.schedule();
+      } else {
+        linkWriter.refuseLink();
+        showLinkError(status.textContent || 'the linked state was refused');
+      }
     } catch (error) {
-      if (request === sourceRequest) showLinkError(errorDetail(error));
+      if (request !== sourceRequest) return;
+      linkWriter.refuseLink();
+      showLinkError(errorDetail(error));
     }
   };
   win.addEventListener?.('hashchange', onHashChange);
