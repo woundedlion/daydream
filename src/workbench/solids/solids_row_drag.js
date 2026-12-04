@@ -4,7 +4,7 @@
  */
 import {dropSlotIndex, dropTargetIndex, reorderPreviewShift, movedOps} from './solid_op_order.js';
 import { createPointerDrag } from '../../shared/pointer_drag.js';
-/** @typedef {{el: HTMLElement, grip: HTMLElement, list: HTMLElement, index: number, originX: number, originY: number, originListTop: number, originListLeft: number}} RowGesture */
+/** @typedef {{el: HTMLElement, grip: HTMLElement, list: HTMLElement, index: number, originX: number, originY: number, originListTop: number, originListLeft: number, lastEvent?: PointerEvent|null}} RowGesture */
 const DRAG_SLOP_PX = 4;
 
 /** Supplies operation and browser services. */
@@ -51,7 +51,18 @@ export function createSolidsRowDrag(page, actions, dependencies = {}) {
     el.style.transform = `translate(${dx}px, ${dy}px)`;
 
     const targetIndex = actions.getDragTargetIndex(e, list);
-    void actions.checkDropSlot(index, targetIndex).catch(env.console.error);
+    gesture.lastEvent = e;
+    if (!page.doc.dropSlotChecks.has(targetIndex)) {
+      const generation = page.doc.dropSlotGen;
+      void actions.checkDropSlot(index, targetIndex).then(() => {
+        const latest = gesture.lastEvent;
+        if (generation !== page.doc.dropSlotGen || !el.classList.contains('dragging')
+            || !page.engine.wasmModule || !latest
+            || page.doc.dropSlotChecks.get(targetIndex)?.ok !== false
+            || actions.getDragTargetIndex(latest, list) !== targetIndex) return;
+        actions.moveRowDragPreview(gesture, latest);
+      }, env.console.error);
+    }
     const items = /** @type {HTMLElement[]} */ ([...list.children]);
     const draggingItem = items[index];
     if (!draggingItem) return;
@@ -85,10 +96,12 @@ export function createSolidsRowDrag(page, actions, dependencies = {}) {
    * @returns {void}
    */
   function wireRowDrag(grip, index, el, list, revision) {
+    /** @type {RowGesture} */
     const gesture = {el, grip, list, index, originX: 0, originY: 0, originListTop: 0, originListLeft: 0};
     let dragging = false;
 
     const clearPreview = () => {
+      gesture.lastEvent = null;
       el.classList.remove('dragging');
       grip.classList.remove('drop-blocked');
       for (const item of /** @type {HTMLCollectionOf<HTMLElement>} */ (list.children)) item.style.transform = '';

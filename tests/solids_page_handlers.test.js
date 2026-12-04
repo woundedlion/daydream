@@ -1300,3 +1300,32 @@ test('invalid input restores the authored warning and resumes a canceled mesh up
   assert.deepEqual(warnings, [0.5, 0.4]);
   assert.equal(state.ops[0].params.t, 0.4);
 });
+
+test('an asynchronously blocked slot clears the reorder preview without pointer motion', async () => {
+  let drag;
+  let finishProbe;
+  const pending = new Promise((resolve) => { finishProbe = resolve; });
+  const context = {wasmModule: {}, DRAG_SLOP_PX: 4, dropSlotGen: 0, dropSlotChecks: new Map(),
+    createPointerDrag: (options) => { drag = options; },
+    getDragTargetIndex: () => 2, reorderPreviewShift: () => -1,
+    checkDropSlot: async (_index, target) => {
+      context.dropSlotChecks.set(target, null);
+      await pending;
+      context.dropSlotChecks.set(target, {ok: false});
+    }};
+  const grip = fakeElement('div');
+  const row = fakeElement('div');
+  const neighbor = fakeElement('div');
+  row.offsetHeight = 10;
+  const list = {children: [row, neighbor], scrollTop: 0, scrollLeft: 0,
+    getBoundingClientRect: () => ({top: 0, left: 0})};
+  rowDrag(context).wireRowDrag(grip, 0, row, list, 1);
+  drag.onStart({clientX: 0, clientY: 0});
+  drag.onMove({clientX: 0, clientY: 30});
+  assert.equal(neighbor.style.transform, 'translateY(-14px)');
+  finishProbe();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(neighbor.style.transform, '');
+  assert.equal(grip.classList.contains('drop-blocked'), true);
+  drag.onCancel();
+});
