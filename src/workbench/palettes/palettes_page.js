@@ -371,8 +371,8 @@ function updatePaletteCodeOutput() {
     codeOutput.textContent = proceduralPaletteCpp(
       proceduralParamsForViewport((/** @type {NonNullable<typeof proceduralSliders>} */ (proceduralSliders)).values(), paletteViewport.value));
   } else {
-    codeOutput.textContent = generativePaletteCpp(
-      (/** @type {GenerativePalette|null} */ (palette))?.canonicalRecipe ?? /** @type {import('./palette_controls.js').PaletteRecipe} */ (recipeModel.recipe()));
+    const recipe = (/** @type {GenerativePalette|null} */ (palette))?.canonicalRecipe;
+    codeOutput.textContent = recipe ? generativePaletteCpp(recipe) : '';
   }
 }
 
@@ -434,6 +434,13 @@ function updatePalette() {
       if (status.textContent !== message) status.textContent = message;
     } catch (error) {
       if (engineTrapped(error)) return;
+      palette = null;
+      colorStripCtx?.clearRect(0, 0, colorStripCanvas.width, colorStripCanvas.height);
+      waveGraphCtx?.clearRect(0, 0, waveGraphCanvas.width, waveGraphCanvas.height);
+      hueKeyWheel?.draw(recipeModel.recipe());
+      stripController?.updateView();
+      stripController?.syncResetZoom();
+      updatePaletteCodeOutput();
       const status = byId('gen_status', HTMLElement);
       status.dataset.status = 'error';
       status.textContent = error instanceof Error ? error.message : String(error);
