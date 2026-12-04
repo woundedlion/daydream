@@ -663,6 +663,7 @@ export class Daydream {
    * @param {number} dotSize - New dot radius in scene units.
    */
   updateResolution(w, h, dotSize) {
+    this.povSweep = null;
     this.W = w;
     this.H = h;
     this.DOT_SIZE = dotSize;

@@ -1340,12 +1340,19 @@ test('stats tolerate absent arena metrics', () => {
   assert.deepEqual(calls, [[12, null], [12, null], [12, null]]);
 });
 
-test('immediate POV reset passes the displayed pixels and tolerates absent history', () => {
-  const pixels = new Uint8Array([1, 2, 3]);
-  const received = [];
-  Daydream.prototype.resetPovNow.call({pixels, povSweep: {reset: value => received.push(value)}});
-  assert.deepEqual(received, [pixels]);
-  assert.doesNotThrow(() => Daydream.prototype.resetPovNow.call({pixels, povSweep: null}));
+test('immediate POV reset seeds matching history and ignores stale pixel views', () => {
+  const pixels = new Uint16Array([1, 2, 3, 4, 5, 6]);
+  const driver = {W: 2, H: 1, pixels, povFidelity: true, povSweep: null,
+    timeAccumulator: 0, frameInterval: 1 / Daydream.FPS};
+  Daydream.prototype.resetPovNow.call(driver);
+  assert.ok(driver.povSweep.visualPixels(0).some((value) => value > 0));
+
+  const sweep = driver.povSweep;
+  driver.W = 4;
+  assert.doesNotThrow(() => Daydream.prototype.resetPovNow.call(driver));
+  assert.equal(driver.povSweep, sweep);
+  structuredClone(pixels, {transfer: [pixels.buffer]});
+  assert.doesNotThrow(() => Daydream.prototype.resetPovNow.call(driver));
 });
 
 // ---------------------------------------------------------------------------

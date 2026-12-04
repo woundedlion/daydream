@@ -32,6 +32,11 @@ export function fakeDriver() {
   return {
     canvas: fakeElement('canvas'),
     frameInterval: 1 / Daydream.FPS,
+    W: Daydream.DEFAULT_W,
+    H: Daydream.DEFAULT_H,
+    timeAccumulator: 0,
+    povSweep: null,
+    povColorVersion: -1,
     presentation: new PresentationClock(),
     resetPresentationTime() { this.presentation.reset(); },
     labelAxes: false,
@@ -71,6 +76,9 @@ export function fakeDriver() {
     setStrobeColumns: Daydream.prototype.setStrobeColumns,
     setDisplayGeometry(geometry) { Object.assign(this, geometry); },
     updateResolution(w, h, dotSize) {
+      this.W = w;
+      this.H = h;
+      this.povSweep = null;
       this.resolution = [w, h, dotSize];
       this.dotMesh = { instanceColor: fakeColorAttribute(null) };
     },

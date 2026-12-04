@@ -12,6 +12,7 @@ function fixture({hydratedView = {}} = {}) {
     invalidate() { this.invalidated = true; },
     stepOnce() { this.steps = (this.steps ?? 0) + 1; },
     setDisplayGeometry(geometry) { Object.assign(this, geometry); },
+    resetPovNow() { this.reset = 'now'; },
     resetPovOnNextFrame() { this.reset = 'next'; },
   };
   const writes = [];

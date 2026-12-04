@@ -1014,6 +1014,9 @@ test('paused fidelity toggles change engine sampling only when playback resumes'
     assert.equal(draws.length, before);
     assert.equal(module.engine.temporalSampling, povFidelity);
     assert.equal(app.driver.pixels[0], 42);
+    if (!povFidelity) {
+      assert.ok(app.driver.dotMesh.instanceColor.array.some(value => value > 0));
+    }
 
     app.driver.paused = false;
     app.driver.renderer.frame();

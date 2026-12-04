@@ -15,7 +15,8 @@ export const sweepFraction = (accumulator, interval) => (accumulator % interval)
 
 /** @param {import('./driver.js').Daydream} driver */
 export function ensurePovSweep(driver) {
-  if (driver.povFidelity && isViewLive(driver.pixels)
+  if (driver.povFidelity && driver.W > 0 && driver.H > 0 && isViewLive(driver.pixels)
+      && driver.pixels.length === driver.W * driver.H * 3
       && (!driver.povSweep || driver.povSweep.width !== driver.W
         || driver.povSweep.height !== driver.H)) {
     driver.povSweep = new PovSweep(driver.W, driver.H, driver.pixels,
@@ -54,7 +55,9 @@ export function updatePovSweep(driver, advanced, captureReady, previousSweepTime
 
 /** @param {import('./driver.js').Daydream} driver */
 export function resetPovNow(driver) {
-  driver.povSweep?.reset(/** @type {Uint16Array} */ (driver.pixels));
+  if (!isViewLive(driver.pixels) || driver.pixels.length !== driver.W * driver.H * 3) return;
+  ensurePovSweep(driver);
+  driver.povSweep?.reset(driver.pixels);
 }
 
 /** @param {import('./driver.js').Daydream} driver */

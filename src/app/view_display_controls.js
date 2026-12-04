@@ -48,6 +48,7 @@ export function createViewDisplayControls({gui, driver, host, segments}) {
     segments.setTemporalSampling(driver.povFidelity);
   };
   povFidelity.onChange(() => {
+    if (deferChanges() && driver.povFidelity) driver.resetPovNow();
     applyOrDefer(applyTemporalSampling);
     syncPovControls();
   });
