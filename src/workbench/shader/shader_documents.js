@@ -575,6 +575,7 @@ export function createShaderDocumentController({
             { catalog: state.operatorCatalog });
           if (compiled.status !== 'VALID')
             throw new Error(`${filename}: ${diagnosticText(compiled)}`);
+          const bank = compiled.document.preset_bank;
           return {
             effectId,
             filename,
@@ -584,8 +585,9 @@ export function createShaderDocumentController({
             presetBankDigest: typeof getEngine()?.getPresetBankDigestForEffect === 'function'
               ? getEngine().getPresetBankDigestForEffect(effectId) : compiled.preset_bank_digest,
             ...composedRoster.SHADER_DOCUMENT_PROMOTION_OPTIONS?.[effectId],
-            presetIds: compiled.document.preset_bank.presets.map(
-              (/** @type {*} */ preset) => preset.preset_id),
+            presetIds: bank.choreography
+              ? [...bank.choreography.generated_order]
+              : bank.presets.map((/** @type {*} */ preset) => preset.preset_id),
           };
         }));
       state.sourceCatalog = new Map(entries.map((entry) => [entry.effectId, entry]));
