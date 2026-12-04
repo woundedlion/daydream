@@ -125,7 +125,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       state.chainUi = previousUi;
       setParamFilter(previousUi ? { external: true } : null);
       if (previous) {
-        populatePresets(previous.compiled);
+        populatePresets(previousUi?.store.compile() ?? previous.compiled);
         presetSelect.value = previous.presetId ?? '';
         showDigest();
         syncParity();
