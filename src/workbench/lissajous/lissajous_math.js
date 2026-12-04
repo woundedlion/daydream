@@ -142,7 +142,7 @@ export const snapToRationalRatio = (activeC, passiveC, maxTerm = MAX_RATIONAL_TE
   // The range reaches ratios the denominator cap alone excludes: a control
   // running to 100 over a passive 5 holds every M/N up to 20·maxTerm.
   const reachable = range
-    ? Math.ceil((Math.abs(range.max) / Math.abs(passiveC)) * maxTerm) : maxTerm;
+    ? Math.ceil((Math.max(Math.abs(range.min), Math.abs(range.max)) / Math.abs(passiveC)) * maxTerm) : maxTerm;
   const maxNumerator = Math.min(MAX_SEARCH_TERM, Math.max(maxTerm, reachable));
   const { M, N } = findBestRationalRatio(targetRatio, maxTerm, accepts, maxNumerator);
 
