@@ -234,6 +234,8 @@ export function customHueTurns(baseTurns, offsets, template = [0, 0, 0, 0],
   return out;
 }
 
+const MAX_CUSTOM_DELTA = 16;
+
 /**
  * The offset a custom hue key takes when moved onto the turn a drag landed on:
  * the representative of `wrappedTurn` nearest where the key already was, so a
@@ -242,12 +244,20 @@ export function customHueTurns(baseTurns, offsets, template = [0, 0, 0, 0],
  * @param {number} baseTurns - The keys' base hue.
  * @param {number} offset - The moved key's current offset from the base.
  * @param {number} wrappedTurn - The pointed-at hue, as read off the wheel.
+ * @param {number[]} [neighbors] - The adjacent key offsets.
  * @returns {number} The key's new offset.
  */
-export function movedHueKeyOffset(baseTurns, offset, wrappedTurn) {
+export function movedHueKeyOffset(baseTurns, offset, wrappedTurn, neighbors = []) {
   const nextTurn = equivalentTurnNear(wrappedTurn, baseTurns + offset);
   const limit = Math.max(2, Math.abs(offset));
-  return Math.max(-limit, Math.min(limit, nextTurn - baseTurns));
+  let low = -limit;
+  let high = limit;
+  for (const neighbor of neighbors) {
+    const span = Math.max(MAX_CUSTOM_DELTA, Math.abs(offset - neighbor));
+    low = Math.max(low, neighbor - span);
+    high = Math.min(high, neighbor + span);
+  }
+  return Math.max(low, Math.min(high, nextTurn - baseTurns));
 }
 
 /**

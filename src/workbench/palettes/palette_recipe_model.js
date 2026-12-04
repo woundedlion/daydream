@@ -296,7 +296,10 @@ export class PaletteRecipeModel {
    */
   moveHueKey(keyIndex, wrappedTurn) {
     const offsets = this.#readings.customHueOffsets;
-    offsets[keyIndex] = movedHueKeyOffset(this.#readings.baseTurns, offsets[keyIndex], wrappedTurn);
+    const neighbors = offsets.slice(Math.max(0, keyIndex - 1), keyIndex + 2)
+      .filter((_, index) => index !== Math.min(keyIndex, 1));
+    offsets[keyIndex] = movedHueKeyOffset(
+      this.#readings.baseTurns, offsets[keyIndex], wrappedTurn, neighbors);
     this.#rebuild();
   }
 
