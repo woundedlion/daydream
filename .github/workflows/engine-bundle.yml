@@ -99,50 +99,58 @@ jobs:
               echo "::warning::Engine CI query failed; retrying within the wait budget."
             }
             queried=true
-            run="$(printf '%s\n' "$runs" | head -n 1)"
+            artifact='' active=false metadata_failed=false terminal='' unavailable=''
             while IFS=$'\t' read -r candidate_id candidate_status candidate_conclusion candidate_sha; do
-              if [ "$candidate_status" != completed ] || [ "$candidate_conclusion" != success ]; then continue; fi
-              valid="$(retry_api "repos/woundedlion/pov/actions/runs/$candidate_id/artifacts?name=holosphere-engine-$PIN&per_page=100" --jq ".artifacts | map(select(.name == \"holosphere-engine-$PIN\" and .expired == false)) | length")" || continue
-              if [ "$valid" -gt 0 ]; then
-                run="$candidate_id"$'\t'"$candidate_status"$'\t'"$candidate_conclusion"$'\t'"$candidate_sha"
+              if [ -z "$candidate_id" ]; then continue; fi
+              test "$candidate_sha" = "$PIN" || { echo "::error::Engine CI returned a different commit"; exit 1; }
+              if [ "$candidate_status" != completed ]; then
+                active=true
+                continue
+              fi
+              if [ "$candidate_conclusion" != success ]; then
+                terminal="${terminal:-$candidate_conclusion}"
+                continue
+              fi
+              if ! candidate="$(retry_api "repos/woundedlion/pov/actions/runs/$candidate_id/artifacts?name=holosphere-engine-$PIN&per_page=100" \
+                --jq ".artifacts | map(select(.name == \"holosphere-engine-$PIN\")) | (map(select(.expired == false))[0] // .[0] // empty) | [.id, .expired, .expires_at] | @tsv")"; then
+                metadata_failed=true
+                continue
+              fi
+              if [ -z "$candidate" ]; then
+                unavailable="${unavailable:-successful POV CI for $PIN published no verified engine bundle, or it expired.}"
+                continue
+              fi
+              read -r artifact_id expired expires_at <<< "$candidate"
+              if [ "$expired" = true ]; then
+                unavailable='Engine bundle expired.'
+                continue
+              fi
+              artifact="$candidate"
+              break
+            done <<< "$runs"
+            if [ -n "$artifact" ]; then
+              read -r artifact_id expired expires_at <<< "$artifact"
+              remaining_days=$(( ($(date -d "$expires_at" +%s) - $(date +%s)) / 86400 ))
+              if [ "$remaining_days" -le 14 ]; then
+                echo "::warning::Engine bundle expires in $remaining_days days. $renew_hint"
+              fi
+              if download_bundle "repos/woundedlion/pov/actions/artifacts/$artifact_id/zip"; then
+                python3 scripts/extract-engine-bundle.py /tmp/engine-bundle.zip engine-bundle
                 break
               fi
-            done <<< "$runs"
-            run_id='' run_status='' run_conclusion='' run_sha=''
-            if [ -n "$run" ]; then
-              IFS=$'\t' read -r run_id run_status run_conclusion run_sha <<< "$run"
-            fi
-            if [ -n "$run_id" ]; then
-              test "$run_sha" = "$PIN" || { echo "::error::Engine CI returned a different commit"; exit 1; }
-              if [ "$run_status" = completed ]; then
-                if [ "$run_conclusion" != success ]; then
-                  echo "::error::POV CI for $PIN concluded $run_conclusion"
-                  exit 1
-                fi
-                if artifact="$(retry_api "repos/woundedlion/pov/actions/runs/$run_id/artifacts?name=holosphere-engine-$PIN&per_page=100" --jq ".artifacts | map(select(.name == \"holosphere-engine-$PIN\")) | .[0] // empty | [.id, .expired, .expires_at] | @tsv")"; then
-                  if [ -z "$artifact" ]; then
-                    echo "::error::successful POV CI for $PIN published no verified engine bundle, or it expired. $renew_hint $rerun_hint"
-                    exit 1
-                  fi
-                  read -r artifact_id expired expires_at <<< "$artifact"
-                  if [ "$expired" = true ]; then
-                    echo "::error::Engine bundle expired. $renew_hint $rerun_hint"
-                    exit 1
-                  fi
-                  remaining_days=$(( ($(date -d "$expires_at" +%s) - $(date +%s)) / 86400 ))
-                  if [ "$remaining_days" -le 14 ]; then
-                    echo "::warning::Engine bundle expires in $remaining_days days. $renew_hint"
-                  fi
-                  if download_bundle "repos/woundedlion/pov/actions/artifacts/$artifact_id/zip"; then
-                    python3 scripts/extract-engine-bundle.py /tmp/engine-bundle.zip engine-bundle
-                    break
-                  fi
-                  pending='artifact ZIP download failed'
-                else
-                  pending='artifact metadata query failed'
-                fi
-                echo "::warning::Engine bundle $pending; retrying within the wait budget."
-              fi
+              pending='artifact ZIP download failed'
+              echo "::warning::Engine bundle $pending; retrying within the wait budget."
+            elif [ "$metadata_failed" = true ]; then
+              pending='artifact metadata query failed'
+              echo "::warning::Engine bundle $pending; retrying within the wait budget."
+            elif [ "$active" = true ]; then
+              pending='engine CI is still active'
+            elif [ -n "$unavailable" ]; then
+              echo "::error::$unavailable $renew_hint $rerun_hint"
+              exit 1
+            elif [ -n "$terminal" ]; then
+              echo "::error::POV CI for $PIN concluded $terminal"
+              exit 1
             fi
             if [ "$SECONDS" -ge "$deadline" ]; then
               echo "::error::no verified engine bundle became available for $PIN ($pending). Run POV CI at this commit, then retry this workflow. $rerun_hint"

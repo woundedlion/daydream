@@ -287,10 +287,7 @@ test('engine bundle polling retries transient queries and artifact calls', (t) =
           printf '13\\tcompleted\\tfailure\\t%s\\n12\\tcompleted\\tsuccess\\t%s\\n' "$PIN" "$PIN" ;;
         artifact)
           if [ "$n" -lt 3 ]; then fail_api; return 1; fi
-          case "$4" in
-            *length) printf '1\\n' ;;
-            *) printf '42\\tfalse\\t2030-01-01\\n' ;;
-          esac ;;
+          printf '42\\tfalse\\t2030-01-01\\n' ;;
         zip)
           if [ "$n" -lt 3 ]; then printf 'partial'; return 1; fi
           printf 'bundle' ;;
@@ -312,7 +309,7 @@ test('engine bundle polling retries transient queries and artifact calls', (t) =
     assert.equal(readFileSync(join(fixture, 'query'), 'utf8'),
       exhausted ? String(retryAttempts(body, 'retry_api')) : '3');
     if (!exhausted) {
-      assert.equal(readFileSync(join(fixture, 'artifact'), 'utf8'), '4');
+      assert.equal(readFileSync(join(fixture, 'artifact'), 'utf8'), '3');
       assert.equal(readFileSync(join(fixture, 'zip'), 'utf8'), '3');
     }
   }
@@ -341,8 +338,13 @@ test('the engine bundle poll recovers after exhausting metadata or ZIP retries',
     }
     gh() {
       case "$2:$4" in
-        *workflows*) printf '12\\tcompleted\\tsuccess\\t%s\\n' "$PIN" ;;
-        *runs/*/artifacts\\?*:*length) printf '1\\n' ;;
+        *workflows*)
+          printf '13\\tcompleted\\tfailure\\t%s\\n' "$PIN"
+          if fail_batch active; then
+            printf '12\\tin_progress\\t-\\t%s\\n' "$PIN"
+          else
+            printf '12\\tcompleted\\tsuccess\\t%s\\n' "$PIN"
+          fi ;;
         *runs/*/artifacts\\?*)
           if fail_batch metadata; then return 1; fi
           printf '42\\tfalse\\t2030-01-01\\n' ;;
@@ -356,6 +358,7 @@ test('the engine bundle poll recovers after exhausting metadata or ZIP retries',
   for (const [phase, message] of [
     ['metadata', 'artifact metadata query failed'],
     ['zip', 'artifact ZIP download failed'],
+    ['active', 'engine CI is still active'],
     ['extract', ''],
   ]) {
     for (const timeout of phase === 'extract' ? [false] : [false, true]) {
@@ -371,10 +374,14 @@ test('the engine bundle poll recovers after exhausting metadata or ZIP retries',
       assert.equal(result.status, phase === 'extract' ? 42 : Number(timeout),
         result.error?.message || result.stderr + result.stdout);
       if (phase === 'extract') continue;
-      assert.match(result.stdout, new RegExp(`::warning::Engine bundle ${message}`));
+      if (phase === 'active') {
+        if (!timeout) assert.match(result.stdout, /Waiting for the engine bundle/);
+      }
+      else assert.match(result.stdout, new RegExp(`::warning::Engine bundle ${message}`));
       assert.equal(result.stdout.includes('::error::'), timeout);
       if (timeout) assert.match(result.stdout, new RegExp(`::error::[^\\n]+${message}`));
-      assert.equal(Number(readFileSync(join(fixture, phase), 'utf8')), timeout ? attempts : attempts + 1);
+      const expectedCalls = timeout ? (phase === 'active' ? 1 : attempts) : attempts + 1;
+      assert.equal(Number(readFileSync(join(fixture, phase), 'utf8')), expectedCalls);
     }
   }
 });
