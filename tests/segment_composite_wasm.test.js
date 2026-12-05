@@ -143,25 +143,29 @@ test('the image check distinguishes colors across pixels', () => {
 });
 
 /**
- * Asserts each worker's readback outside its band differs from the unclipped
- * frame, so a clip reported as narrowed did not draw the whole canvas.
+ * Asserts each worker's clip changes the readback in every other lit band.
  * @param {Uint16Array[]} readbacks - Each worker's full-canvas readback.
  * @param {Array<Object>} rects - Each worker's segment rectangle.
  * @param {Uint16Array} full - The unclipped reference readback.
  * @param {number} width - Canvas width in pixels.
  */
 function assertBandsNarrowed(readbacks, rects, full, width) {
-  readbacks.forEach((pixels, id) => {
-    const { x0, x1, y0, y1 } = rects[id];
-    let differs = false;
-    for (let i = 0; i < pixels.length && !differs; i++) {
-      const p = Math.floor(i / 3);
-      const x = p % width, y = Math.floor(p / width);
-      const inside = x >= x0 && x < x1 && y >= y0 && y < y1;
-      differs = !inside && pixels[i] !== full[i];
+  for (const [worker, pixels] of readbacks.entries()) {
+    for (const [band, { x0, x1, y0, y1 }] of rects.entries()) {
+      if (worker === band) continue;
+      let lit = false;
+      let differs = false;
+      for (let y = y0; y < y1; y++) {
+        const end = (y * width + x1) * 3;
+        for (let i = (y * width + x0) * 3; i < end; i++) {
+          if (full[i] === 0) continue;
+          lit = true;
+          differs ||= pixels[i] !== full[i];
+        }
+      }
+      assert.ok(!lit || differs, `worker ${worker} drew band ${band} of ${rects.length} unclipped`);
     }
-    assert.ok(differs, `segment ${id} of ${rects.length} drew the unclipped frame outside its band`);
-  });
+  }
 }
 
 // One unclipped reference frame shared across cases; building a module is the
@@ -245,8 +249,10 @@ test('four segments stitch flat, column-time and capped flat worker surfaces', a
       const label = `${effect} ${JSON.stringify(options)}`;
       const full = await renderWith(effect, FULL, FRAMES, W, H, options);
       assertImage(full.pixels, W, H, label);
-      const {canvas, clips} = await compositeSegments(effect, 4, FRAMES, W, H, options);
+      const { canvas, clips, rects, readbacks } =
+        await compositeSegments(effect, 4, FRAMES, W, H, options);
       assert.deepEqual(clips, Array(4).fill(effect === CLIPPED_EFFECT ? 'APPLIED' : 'FULL_FRAME_KEPT'), label);
+      if (effect === CLIPPED_EFFECT) assertBandsNarrowed(readbacks, rects, full.pixels, W);
       assertSameFrame(canvas, full.pixels, label);
     }
   }

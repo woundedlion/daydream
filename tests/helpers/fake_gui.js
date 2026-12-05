@@ -1,3 +1,4 @@
+import {roundUrlNumber} from '../../src/app/state.js';
 import {fakeElement} from './fake_dom.js';
 
 // The third add() argument that makes lil-gui build an OptionController: a list
@@ -187,11 +188,12 @@ function buildGui(namespace, optionsReplaces, panel, hydrated, stored) {
       return value == null ? undefined : String(value);
     },
     writeStoredValue(prop, value) {
-      if (value == null || (typeof value === 'number' && !Number.isFinite(value))) {
+      const storedValue = typeof value === 'number' ? roundUrlNumber(value) : value;
+      if (storedValue == null) {
         if (panel) delete stored[prop];
         else gui.stored.delete(prop);
-      } else if (panel) stored[prop] = value;
-      else gui.stored.set(prop, value);
+      } else if (panel) stored[prop] = storedValue;
+      else gui.stored.set(prop, storedValue);
       gui.storedWrites.push([prop, value]);
     },
     close() { return gui.open(false); },

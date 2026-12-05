@@ -33,7 +33,7 @@ test('stored companion writes match DeepLinkGUI pending and flushed URLs', () =>
   const real = new GUI(fakeGui(), 'test', null, win);
   const doubles = [fakeGui(), fakePanelGui()];
   try {
-    for (const value of [3, NaN, 3, Infinity, 3, -Infinity, true, false, 'invalid', null, undefined]) {
+    for (const value of [1.23456789, NaN, 3, Infinity, 3, -Infinity, true, false, 'invalid', null, undefined]) {
       for (const gui of [real, ...doubles]) gui.writeStoredValue('key', value);
       for (const gui of doubles) assert.equal(gui.readStoredString('key'), real.readStoredString('key'));
       sync.flush();

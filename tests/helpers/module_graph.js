@@ -57,19 +57,17 @@ export function staticSpecifiers(source) {
  *   Every module reached, sorted, and every static import found on the way.
  */
 export function staticModuleGraph(entry) {
-  const reached = new Set();
   const edges = [];
-  const walk = (file) => {
-    if (reached.has(file)) return;
-    reached.add(file);
+  const reached = reachableModules([entry], (file) => {
     const source = readFileSync(join(REPO, file), 'utf8');
+    const imports = [];
     for (const specifier of staticSpecifiers(source)) {
       edges.push({ from: file, specifier });
       if (specifier.startsWith('./') || specifier.startsWith('../')) {
-        walk(posix.normalize(posix.join(posix.dirname(file), specifier)));
+        imports.push(posix.normalize(posix.join(posix.dirname(file), specifier)));
       }
     }
-  };
-  walk(entry);
+    return imports;
+  });
   return { modules: [...reached].sort(), edges };
 }
