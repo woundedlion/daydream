@@ -48,8 +48,12 @@ const paletteRecipesListed = () =>
 const solidMeshBuilt = () =>
   (document.getElementById('meshStats')?.textContent ?? '').trim() !== '';
 
+const branchingReady = () =>
+  (document.getElementById('branchStats')?.textContent ?? '').trim() !== '';
+
 const PAGE_READY = {
   'index.html': enginePainted,
+  'tools/branching.html': branchingReady,
   'tools/lissajous.html': null,
   'tools/mobius.html': null,
   'tools/palettes.html': paletteRecipesListed,

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<!--
+ Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
+ Licensed under the Polyform Noncommercial License 1.0.0
+-->
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.183.1/ https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/ 'sha256-CMjIDHfEvsHEdG6q28X5mVbm2VF1hS6cwHAPpRp3xtY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Fractal Branching Workbench — Holosphere</title>
+  <link href="../favicon.svg" rel="icon" type="image/svg+xml">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/","lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js":"sha384-tDnOBR4yGB9V87jI7t3/bA2vGgtDUaOU+poekPUUnV7O3yEhLb4f+gRAXEd6eoCN","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/controls/OrbitControls.js":"sha384-qwbKZfqvfut7iKUj5OTm9S0ZtyKO8qwf6tgArWhWhvjzpRG9qEN88IL6J8gVOZOx","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/renderers/CSS2DRenderer.js":"sha384-z6mvHHI+Qnu2M3bcgZ/iybgTVGXzWGHgPkH8lSvg0AYfVzzQm62z5G1K00co2ncK","https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.core.js":"sha384-T0d5qlOvyPT92JVj73IjXSVeqEuJIXH7hs2dZzcsSyRv/ugCdA1BDA07IZZ1QryO","https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js":"sha384-6d+WSm8Yon/yBd0igp6VIN3j2vn1gYETuplvJw4ARkxsNorY87Y3rVaTkuebZ17j"}}</script>
+  <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="tools.css">
+  <link rel="stylesheet" href="branching.css">
+  <!-- Linked last: utilities must outrank tools.css and branching.css. -->
+  <link rel="stylesheet" href="tailwind.css">
+</head>
+
+<body class="tool-fixed-page">
+  <div id="canvasContainer" class="tool-stage branch-stage" role="main" aria-label="Fractal branching preview">
+    <div id="branchHud" class="branch-hud">
+      <div id="branchStats" class="branch-stats-pill" role="status" aria-live="off"></div>
+      <button id="resetCameraBtn" type="button" class="branch-cam-btn" title="Reset camera orientation">Reset View</button>
+    </div>
+    <canvas id="threeCanvas" class="w-full h-full block" role="group" aria-roledescription="interactive 3D preview"
+      aria-label="Noise-driven fractal branching sphere; drag to orbit, Space pauses, R regrows"></canvas>
+  </div>
+
+  <div id="controls" class="tool-panel branch-panel space-y-4" role="complementary" aria-label="Fractal branching controls">
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <h1 class="text-2xl font-bold text-white">Fractal Branching</h1>
+        <span id="seedReadout" class="font-mono text-xs text-indigo-300">Seed 1337</span>
+      </div>
+      <p class="text-xs text-gray-300 mt-1">
+        Geodesic and volumetric fractal trees steered by an evolving 4D noise field.
+      </p>
+      <div class="grid grid-cols-4 gap-1.5 mt-3" role="group" aria-label="Simulation transport">
+        <button id="playPauseBtn" type="button" class="branch-transport-btn" aria-pressed="false">Pause</button>
+        <button id="stepBtn" type="button" class="branch-transport-btn" title="Advance one simulation step">Step</button>
+        <button id="regrowBtn" type="button" class="branch-transport-btn" title="Clear trails and sprout new roots (R)">Regrow</button>
+        <button id="reseedBtn" type="button" class="branch-transport-btn" title="Roll a new random seed">Reseed</button>
+      </div>
+    </div>
+
+    <section class="param-group space-y-2.5" aria-labelledby="presetsHeading">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="presetsHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Presets</h2>
+        <select id="presetSelect" aria-label="Choose preset" class="branch-select max-w-[190px]">
+          <option value="">Custom…</option>
+        </select>
+      </div>
+      <div id="presetGrid" class="branch-preset-grid" role="group" aria-label="Curated branching presets"></div>
+    </section>
+
+    <section class="param-group space-y-2.5" aria-labelledby="lifecycleHeading">
+      <h2 id="lifecycleHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Growth &amp; Time Fadeout</h2>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="growthModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Growth Mode</label>
+          <select id="growthModeSelect" class="branch-select">
+            <option value="continuous">Continuous</option>
+            <option value="burst">Wave Burst</option>
+            <option value="instant">Instant (Field-Locked)</option>
+          </select>
+        </div>
+        <div>
+          <label for="spaceSelect" class="block text-xs font-medium text-gray-200 mb-1">Domain</label>
+          <select id="spaceSelect" class="branch-select">
+            <option value="surface">Sphere Surface</option>
+            <option value="volume">3D Interior</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="rootLayoutSelect" class="block text-xs font-medium text-gray-200 mb-1">Root Seeding</label>
+          <select id="rootLayoutSelect" class="branch-select">
+            <option value="scatter">Random Scatter</option>
+            <option value="single">Single Pole</option>
+            <option value="bipolar">Bipolar Poles</option>
+            <option value="equator">Equatorial Ring</option>
+            <option value="symmetric">Symmetric Hubs</option>
+          </select>
+        </div>
+        <div>
+          <label for="fadeCurveSelect" class="block text-xs font-medium text-gray-200 mb-1">Fade Curve</label>
+          <select id="fadeCurveSelect" class="branch-select">
+            <option value="smooth">Smooth</option>
+            <option value="linear">Linear</option>
+            <option value="afterglow">Afterglow</option>
+            <option value="crisp">Crisp Tail</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <label id="toggleFadeLabel" for="toggleFade" class="text-xs font-semibold text-white">Time-Based Fadeout</label>
+        <button id="toggleFade" type="button" class="toggle-switch is-on" role="switch" aria-checked="true"
+          aria-labelledby="toggleFadeLabel"><span class="toggle-knob"></span></button>
+      </div>
+
+      <div id="growthSpeed_container" class="flex items-center space-x-2"></div>
+      <div id="spawnRate_container" class="flex items-center space-x-2"></div>
+      <div id="maxActiveTips_container" class="flex items-center space-x-2"></div>
+      <div id="fadeDuration_container" class="flex items-center space-x-2"></div>
+      <div id="depthFadeScale_container" class="flex items-center space-x-2"></div>
+    </section>
+
+    <section class="param-group space-y-2.5" aria-labelledby="noiseHeading">
+      <h2 id="noiseHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Noise Field &amp; Animation</h2>
+
+      <div class="flex items-center justify-between">
+        <label id="toggleAnimateNoiseLabel" for="toggleAnimateNoise" class="text-xs font-semibold text-white">Animate Noise Field</label>
+        <button id="toggleAnimateNoise" type="button" class="toggle-switch is-on" role="switch" aria-checked="true"
+          aria-labelledby="toggleAnimateNoiseLabel"><span class="toggle-knob"></span></button>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <label id="toggleNoiseBackdropLabel" for="toggleNoiseBackdrop" class="text-xs font-semibold text-white">Show Field on Sphere</label>
+        <button id="toggleNoiseBackdrop" type="button" class="toggle-switch" role="switch" aria-checked="false"
+          aria-labelledby="toggleNoiseBackdropLabel"><span class="toggle-knob"></span></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="noiseTypeSelect" class="block text-xs font-medium text-gray-200 mb-1">Noise Basis</label>
+          <select id="noiseTypeSelect" class="branch-select">
+            <option value="curl">Curl Flow</option>
+            <option value="simplex">Simplex FBM</option>
+            <option value="ridged">Ridged Multifractal</option>
+            <option value="warped">Domain Warped</option>
+            <option value="cellular">Cellular Veins</option>
+          </select>
+        </div>
+        <div>
+          <label for="steeringModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Steering</label>
+          <select id="steeringModeSelect" class="branch-select">
+            <option value="deflect">Curvature Pivot</option>
+            <option value="align">Flow Alignment</option>
+            <option value="modulated">Noise-Gated Split</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="noiseSpeed_container" class="flex items-center space-x-2"></div>
+      <div id="noiseDrift_container" class="flex items-center space-x-2"></div>
+      <div id="noiseScale_container" class="flex items-center space-x-2"></div>
+      <div id="noiseStrength_container" class="flex items-center space-x-2"></div>
+      <div id="octaves_container" class="flex items-center space-x-2"></div>
+      <div id="lacunarity_container" class="flex items-center space-x-2"></div>
+      <div id="gain_container" class="flex items-center space-x-2"></div>
+      <div id="smoothing_container" class="flex items-center space-x-2"></div>
+    </section>
+
+    <section class="param-group space-y-2.5" aria-labelledby="fractalHeading">
+      <h2 id="fractalHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Fractal Topology</h2>
+      <div id="rootCount_container" class="flex items-center space-x-2"></div>
+      <div id="maxDepth_container" class="flex items-center space-x-2"></div>
+      <div id="childCount_container" class="flex items-center space-x-2"></div>
+      <div id="branchAngle_container" class="flex items-center space-x-2"></div>
+      <div id="branchAsymmetry_container" class="flex items-center space-x-2"></div>
+      <div id="splitInterval_container" class="flex items-center space-x-2"></div>
+      <div id="lengthDecay_container" class="flex items-center space-x-2"></div>
+      <div id="speedDecay_container" class="flex items-center space-x-2"></div>
+      <div id="lateralChance_container" class="flex items-center space-x-2"></div>
+      <div id="angleJitter_container" class="flex items-center space-x-2"></div>
+      <div id="intervalJitter_container" class="flex items-center space-x-2"></div>
+      <div id="terminationChance_container" class="flex items-center space-x-2"></div>
+      <div id="tropism_container" class="flex items-center space-x-2"></div>
+    </section>
+
+    <section class="param-group space-y-2.5" aria-labelledby="styleHeading">
+      <h2 id="styleHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Appearance &amp; View</h2>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="colorModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Color Mapping</label>
+          <select id="colorModeSelect" class="branch-select">
+            <option value="age">Age / Heat</option>
+            <option value="depth">Generation Depth</option>
+            <option value="noise">Local Noise</option>
+            <option value="lineage">Root Lineage</option>
+          </select>
+        </div>
+        <div>
+          <label for="paletteSelect" class="block text-xs font-medium text-gray-200 mb-1">Palette</label>
+          <select id="paletteSelect" class="branch-select"></select>
+        </div>
+      </div>
+
+      <div id="lineWidth_container" class="flex items-center space-x-2"></div>
+      <div id="widthTaper_container" class="flex items-center space-x-2"></div>
+      <div id="glowIntensity_container" class="flex items-center space-x-2"></div>
+
+      <div class="flex items-center justify-between pt-1">
+        <label id="toggleTipsLabel" for="toggleTips" class="text-xs font-semibold text-white">Glowing Active Tips</label>
+        <button id="toggleTips" type="button" class="toggle-switch is-on" role="switch" aria-checked="true"
+          aria-labelledby="toggleTipsLabel"><span class="toggle-knob"></span></button>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <label id="toggleWireframeLabel" for="toggleWireframe" class="text-xs font-semibold text-white">Reference Wireframe</label>
+        <button id="toggleWireframe" type="button" class="toggle-switch is-on" role="switch" aria-checked="true"
+          aria-labelledby="toggleWireframeLabel"><span class="toggle-knob"></span></button>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <label id="toggleRotateLabel" for="toggleRotate" class="text-xs font-semibold text-white">Auto Rotate</label>
+        <button id="toggleRotate" type="button" class="toggle-switch" role="switch" aria-checked="false"
+          aria-labelledby="toggleRotateLabel"><span class="toggle-knob"></span></button>
+      </div>
+    </section>
+
+    <section class="param-group space-y-2" aria-labelledby="exportHeading">
+      <div class="flex justify-between items-center">
+        <h2 id="exportHeading" class="text-sm uppercase tracking-wider font-semibold text-white">Export Parameters</h2>
+        <button type="button" id="copy_code_button"
+          class="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded-md text-xs font-medium transition-all shadow-lg text-white">
+          Copy Snippet
+        </button>
+      </div>
+      <p class="text-xs text-gray-300">
+        C++ <span class="font-mono text-indigo-300">BranchingParams</span> initializer:
+        <span id="copy_code_prompt" class="ml-2 text-xs text-gray-300 transition-colors duration-300" role="status"></span>
+      </p>
+      <pre class="bg-slate-900 p-3 rounded-lg border border-slate-700 overflow-x-auto cursor-pointer"
+        id="code_pre_block"><code id="branching_code_output" class="font-mono text-xs text-slate-300 whitespace-pre"></code></pre>
+    </section>
+
+    <p class="text-xs text-gray-300 text-center pb-2">
+      Drag to orbit; Space pauses/resumes; R regrows; Period steps while paused.
+    </p>
+  </div>
+
+  <script src="../src/shared/module_load_guard.js"></script>
+  <script type="module" src="../src/workbench/branching/branching_page.js"></script>
+</body>
+
+</html>

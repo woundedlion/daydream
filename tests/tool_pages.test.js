@@ -135,6 +135,7 @@ const CDN_PACKAGES = [
   `https://cdn.jsdelivr.net/npm/lil-gui@${dependencies['lil-gui']}/`,
 ];
 const SCRIPT_SRC = {
+  'tools/branching.html': ["'self'", ...CDN_PACKAGES],
   'tools/lissajous.html': ["'self'", ...CDN_PACKAGES],
   'tools/mobius.html': ["'self'", ...CDN_PACKAGES],
   'tools/palettes.html': ["'self'", "'wasm-unsafe-eval'"],
@@ -492,6 +493,20 @@ const CONTRAST_SURFACES = {
     'body': 'body',
     '.slider-label': '.param-group',
     '.btn-secondary': '.btn-secondary',
+  },
+  'branching.css': {
+    '.branch-stats-pill': '.branch-stats-pill',
+    '.branch-cam-btn': '.branch-cam-btn',
+    '.branch-cam-btn:hover': '.branch-cam-btn:hover',
+    '.branch-transport-btn': '.branch-transport-btn',
+    '.branch-transport-btn:hover': '.branch-transport-btn:hover',
+    '.branch-transport-btn.is-paused': '.branch-transport-btn.is-paused',
+    '.branch-preset-btn': '.branch-preset-btn',
+    '.branch-preset-btn:hover': '.branch-preset-btn:hover',
+    '.branch-preset-btn.active': '.branch-preset-btn.active',
+    '.branch-preset-desc': '.branch-preset-btn',
+    '.branch-preset-btn.active .branch-preset-desc': '.branch-preset-btn.active',
+    '.branch-select': '.branch-select',
   },
   'mobius.css': {
     '.preset-btn': '.preset-btn',

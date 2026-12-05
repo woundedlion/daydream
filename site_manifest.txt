@@ -113,6 +113,13 @@ generated/engine_contract.mjs
 generated/segment_geometry.js
 
 # Tool pages and their shared modules.
+tools/branching.html
+tools/branching.css
+src/workbench/branching/branching_noise.js
+src/workbench/branching/branching_sim.js
+src/workbench/branching/branching_scene.js
+src/workbench/branching/branching_controller.js
+src/workbench/branching/branching_page.js
 tools/lissajous.html
 tools/mobius.html
 tools/mobius.css

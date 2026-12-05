@@ -198,6 +198,11 @@
     "src/workbench/shader/chain_strip_history.js",
     "src/ui/url_params.js",
     "src/ui/url_hydration.js",
-    "src/ui/deep_link_keys.js"
+    "src/ui/deep_link_keys.js",
+    "src/workbench/branching/branching_noise.js",
+    "src/workbench/branching/branching_sim.js",
+    "src/workbench/branching/branching_scene.js",
+    "src/workbench/branching/branching_controller.js",
+    "src/workbench/branching/branching_page.js"
   ]
 }
