@@ -276,9 +276,9 @@ test('an engine row no preset covers is reported, not offered', () => {
     { labels: ['Holosphere (96x20)'], unlabeled: ['64x32'] });
 });
 
-test('a wholly unmatched engine list leaves every preset offered', () => {
+test('a wholly unmatched engine list reports its rows and leaves every preset offered', () => {
   assert.deepEqual(offeredResolutions(PRESETS, [[64, 32]]),
-    { labels: Object.keys(PRESETS), unlabeled: [] });
+    { labels: Object.keys(PRESETS), unlabeled: ['64x32'] });
 });
 
 // resolutionCorrection decides whether syncResolutionOptions() must move the

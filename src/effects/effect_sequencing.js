@@ -524,7 +524,7 @@ export function offeredResolutions(presets, supported) {
   const rows = new Set(Array.from(supported, ([w, h]) => `${w}x${h}`));
   const key = (/** @type {string} */ label) => `${presets[label].w}x${presets[label].h}`;
   const offered = labels.filter((label) => rows.has(key(label)));
-  if (offered.length === 0) return { labels, unlabeled: [] };
+  if (offered.length === 0) return { labels, unlabeled: [...rows] };
   const covered = new Set(offered.map(key));
   return {
     labels: offered,
