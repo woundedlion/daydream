@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
-import { STUDY_CHAIN } from "./fixture.js";
+import { STUDY_CHAIN } from "../helpers/chain_study.js";
 
 test('a dynamic document builds the strip, and edits re-apply through the engine', async () => {
   const harness = await editorWorkbench();

@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
-import { STUDY_CHAIN, optionIndex } from "./fixture.js";
+import { STUDY_CHAIN } from "../helpers/chain_study.js";
+import { optionIndex } from "./fixture.js";
 
 test('each stage renders only its own rows and the source function is directly selectable', async () => {
   const harness = await editorWorkbench();

@@ -2,7 +2,7 @@ import { ENGINE_CATALOG, onChange, CHAIN_STUDY, editorWorkbench, clickPlaneBandE
 import { compileShaderDocument, exportShaderDocumentJson, validateShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STUDY_CHAIN } from "./fixture.js";
+import { STUDY_CHAIN } from "../helpers/chain_study.js";
 
 test('Export copies the canonical v2 serialization', async () => {
   const harness = await editorWorkbench();
