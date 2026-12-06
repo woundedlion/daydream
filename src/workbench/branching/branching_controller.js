@@ -28,11 +28,12 @@ const SWITCH_BINDINGS = [
   { id: 'toggleRotate', key: 'autoRotate' },
 ];
 
-/** @type {Array<{id: string, key: 'growthMode'|'space'|'rootLayout'|'fadeCurve'|'noiseType'|'steeringMode'|'colorMode'|'palette'}>} */
+/** @type {Array<{id: string, key: 'growthMode'|'space'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'steeringMode'|'colorMode'|'palette'}>} */
 const SELECT_BINDINGS = [
   { id: 'growthModeSelect', key: 'growthMode' },
   { id: 'spaceSelect', key: 'space' },
   { id: 'rootLayoutSelect', key: 'rootLayout' },
+  { id: 'midpointModeSelect', key: 'midpointMode' },
   { id: 'fadeCurveSelect', key: 'fadeCurve' },
   { id: 'noiseTypeSelect', key: 'noiseType' },
   { id: 'steeringModeSelect', key: 'steeringMode' },
@@ -68,7 +69,7 @@ export function createBranchingController(sim, deps) {
   } = deps;
 
   let paused = reducedMotion;
-  let activePresetId = 'mycelium';
+  let activePresetId = BRANCHING_PRESETS[0].id;
   let lastStatsUpdateMs = -Infinity;
   let lastStatsText = '';
   let lastCodeText = '';
@@ -88,7 +89,6 @@ export function createBranchingController(sim, deps) {
 
   const sliderHandles = /** @type {Partial<Record<BranchSliderKey, ReturnType<typeof createSlider>>>} */ ({});
 
-  // Populate palette select options from PALETTES so names never drift.
   const paletteSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('paletteSelect'));
   if (paletteSelect && paletteSelect.children.length === 0) {
     for (const [id, entry] of Object.entries(PALETTES)) {
@@ -99,7 +99,6 @@ export function createBranchingController(sim, deps) {
     }
   }
 
-  // Populate preset chips and mobile/compact select.
   const presetGrid = doc.getElementById('presetGrid');
   const presetSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('presetSelect'));
   /** @type {HTMLButtonElement[]} */
@@ -156,7 +155,6 @@ export function createBranchingController(sim, deps) {
     updateStats(true);
   };
 
-  // Mount range sliders.
   for (const key of /** @type {BranchSliderKey[]} */ (Object.keys(SLIDER_SPECS))) {
     const containerId = `${key}_container`;
     if (!doc.getElementById(containerId)) continue;
@@ -178,19 +176,28 @@ export function createBranchingController(sim, deps) {
       const value = spec.integer ? Math.round(scaled) : scaled;
       clearPresetSelection();
       sim.setParams(/** @type {Partial<BranchingParams>} */ ({ [key]: value }));
+      if (key === 'subdivisions' || key === 'rootCount') syncControlAvailability();
       syncScene();
       updateCodeOutput();
       updateStats(true);
     });
   }
 
-  // Wire select menus.
   for (const { id, key } of SELECT_BINDINGS) {
     const select = /** @type {HTMLSelectElement|null} */ (doc.getElementById(id));
     if (!select) continue;
     listen(select, 'change', () => {
       clearPresetSelection();
-      sim.setParams(/** @type {Partial<BranchingParams>} */ ({ [key]: select.value }));
+      /** @type {Partial<BranchingParams>} */
+      const patch = { [key]: /** @type {any} */ (select.value) };
+      if (key === 'midpointMode' && sim.params.subdivisions === 0) {
+        patch.subdivisions = 4;
+      }
+      sim.setParams(patch);
+      if (patch.subdivisions !== undefined) {
+        sliderHandles.subdivisions?.setValue(sim.params.subdivisions);
+        sliderHandles.subdivisions?.setReadout(sim.params.subdivisions);
+      }
       syncControlAvailability();
       syncScene();
       updateCodeOutput();
@@ -198,7 +205,6 @@ export function createBranchingController(sim, deps) {
     });
   }
 
-  // Wire accessible role="switch" buttons.
   for (const { id, key } of SWITCH_BINDINGS) {
     const btn = doc.getElementById(id);
     if (!btn) continue;
@@ -224,13 +230,15 @@ export function createBranchingController(sim, deps) {
   };
 
   /**
-   * Disables sliders/selects that do not participate in the active growth or
-   * fadeout mode so parameter feedback stays unambiguous.
+   * Disables controls that do not participate in the active growth, fadeout,
+   * seed-geometry, or midpoint-subdivision configuration.
    */
   const syncControlAvailability = () => {
     const p = sim.params;
     const isInstant = p.growthMode === 'instant';
     const isContinuous = p.growthMode === 'continuous';
+    const hasMidpoint = p.subdivisions > 0;
+    const isFixedEdgeSeed = p.rootLayout === 'loop' || p.rootLayout === 'cage';
 
     setSliderDisabled('spawnRate', !isContinuous);
     setSliderDisabled('growthSpeed', isInstant);
@@ -239,6 +247,15 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('fadeDuration', !p.fadeEnabled);
     setSliderDisabled('depthFadeScale', !p.fadeEnabled);
     setSliderDisabled('noiseSpeed', !p.animateNoise);
+
+    setSliderDisabled('jaggedness', !hasMidpoint);
+    setSliderDisabled('roughness', !hasMidpoint);
+    setSliderDisabled('midpointForkChance', !hasMidpoint);
+    setSliderDisabled('midpointBias', !hasMidpoint);
+
+    setSliderDisabled('rootCount', p.rootLayout === 'cage');
+    setSliderDisabled('splitInterval', isFixedEdgeSeed);
+    setSliderDisabled('maxDepth', isFixedEdgeSeed);
 
     const fadeCurveSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('fadeCurveSelect'));
     if (fadeCurveSelect) fadeCurveSelect.disabled = !p.fadeEnabled;
@@ -261,7 +278,6 @@ export function createBranchingController(sim, deps) {
     container?.classList.toggle('opacity-50', disabled);
   };
 
-  // Transport buttons.
   const playPauseBtn = doc.getElementById('playPauseBtn');
   const stepBtn = doc.getElementById('stepBtn');
   const regrowBtn = doc.getElementById('regrowBtn');
@@ -310,7 +326,6 @@ export function createBranchingController(sim, deps) {
 
   listen(resetCameraBtn, 'click', () => resetCamera());
 
-  // Keyboard shortcuts when focus is not inside a form widget.
   const onKeyDown = (/** @type {Event} */ rawEvent) => {
     const event = /** @type {KeyboardEvent} */ (rawEvent);
     if (event.altKey || event.ctrlKey || event.metaKey) return;

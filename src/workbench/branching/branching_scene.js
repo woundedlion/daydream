@@ -3,8 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
  * Three.js scene for tools/branching.html: instanced anti-aliased branch
- * ribbons with GPU time-based fadeout, glowing active tip particles, and an
- * inner sphere with optional live 4D noise field visualization.
+ * ribbons with live GPU fade/taper/energy uniforms, glowing active tip
+ * particles, and an inner sphere with optional live 4D noise visualization.
  */
 
 import * as THREE from 'three';
@@ -91,19 +91,26 @@ const RIBBON_VERTEX_SHADER = `
 
   uniform float uTime;
   uniform float uFadeEnabled;
+  uniform float uFadeDuration;
+  uniform float uDepthFadeScale;
+  uniform float uWidthTaper;
   uniform float uBaseWorldWidth;
   uniform float uSurfaceLift;
 
   varying float vAcross;
   varying float vCapCoord;
   varying float vBodyRatio;
+  varying float vHalfW;
   varying float vAge;
+  varying float vEnergy;
   varying float vDepth;
   varying float vHue;
   varying float vNoise;
 
   void main() {
-    float age = (uTime - aMeta.x) * aMeta.y;
+    float gen = max(0.0, aMeta.y);
+    float life = max(0.05, uFadeDuration * pow(uDepthFadeScale, gen));
+    float age = (uTime - aMeta.x) / life;
     if (uFadeEnabled > 0.5 && age >= 1.0) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
@@ -116,8 +123,9 @@ const RIBBON_VERTEX_SHADER = `
     vec3 tangent = segLen > 1e-6 ? delta / segLen : vec3(1.0, 0.0, 0.0);
 
     float clampedAge = clamp(age, 0.0, 1.0);
+    float taper = pow(max(0.12, 1.0 - uWidthTaper * 0.45), gen);
     float fadeShrink = uFadeEnabled > 0.5 ? mix(1.0, 0.45, clampedAge * clampedAge) : 1.0;
-    float halfW = max(0.0012, uBaseWorldWidth * aMeta.z * fadeShrink);
+    float halfW = max(0.0011, uBaseWorldWidth * taper * fadeShrink);
 
     vec3 mid = 0.5 * (p0 + p1);
     vec3 toCam = cameraPosition - mid;
@@ -142,7 +150,9 @@ const RIBBON_VERTEX_SHADER = `
     vAcross = position.y;
     vCapCoord = alongCentered;
     vBodyRatio = 0.5 * segLen;
+    vHalfW = halfW;
     vAge = clampedAge;
+    vEnergy = clamp(aMeta.z, 0.0, 1.0);
     vDepth = aExtra.x;
     vHue = aExtra.y;
     vNoise = aMeta.w;
@@ -156,7 +166,6 @@ const RIBBON_FRAGMENT_SHADER = `
   uniform int uFadeCurve;
   uniform int uColorMode;
   uniform float uGlowIntensity;
-  uniform float uBaseWorldWidth;
   uniform vec3 uStop0;
   uniform vec3 uStop1;
   uniform vec3 uStop2;
@@ -165,7 +174,9 @@ const RIBBON_FRAGMENT_SHADER = `
   varying float vAcross;
   varying float vCapCoord;
   varying float vBodyRatio;
+  varying float vHalfW;
   varying float vAge;
+  varying float vEnergy;
   varying float vDepth;
   varying float vHue;
   varying float vNoise;
@@ -184,24 +195,22 @@ const RIBBON_FRAGMENT_SHADER = `
   }
 
   void main() {
-    float halfW = max(0.0012, uBaseWorldWidth);
-    float capExcess = max(0.0, abs(vCapCoord) - vBodyRatio) / halfW;
+    float capExcess = max(0.0, abs(vCapCoord) - vBodyRatio) / max(0.0008, vHalfW);
     float radial = length(vec2(capExcess, vAcross));
     if (radial > 1.0) discard;
 
-    float crossAlpha = 1.0 - smoothstep(0.32, 1.0, radial);
+    float crossAlpha = 1.0 - smoothstep(0.30, 1.0, radial);
     float fadeAlpha = 1.0;
     float flash = 0.0;
 
     if (uFadeEnabled > 0.5) {
       if (uFadeCurve == 0) {
-        float s = 1.0 - smoothstep(0.0, 1.0, vAge);
-        fadeAlpha = s;
+        fadeAlpha = 1.0 - smoothstep(0.0, 1.0, vAge);
       } else if (uFadeCurve == 1) {
         fadeAlpha = 1.0 - vAge;
       } else if (uFadeCurve == 2) {
         fadeAlpha = pow(max(0.0, 1.0 - vAge), 2.1);
-        flash = exp(-vAge * 12.0) * 0.65;
+        flash = exp(-vAge * 12.0) * (0.4 + 0.5 * vEnergy);
       } else {
         fadeAlpha = 1.0 - smoothstep(0.66, 1.0, vAge);
       }
@@ -218,9 +227,10 @@ const RIBBON_FRAGMENT_SHADER = `
       ? mix(samplePalette(vDepth), hsv2rgb(vec3(fract(vHue + vDepth * 0.16), 0.72, 0.96)), 0.62)
       : samplePalette(colorT);
 
-    float core = exp(-radial * radial * 4.2) * uGlowIntensity;
-    vec3 litColor = baseColor * (0.92 + core * 0.65) + uStop0 * (core * 0.28 + flash * 0.45);
-    float alpha = clamp(crossAlpha * fadeAlpha * 0.96, 0.0, 1.0);
+    float energyBoost = mix(0.72, 1.32, vEnergy);
+    float core = exp(-radial * radial * 4.2) * uGlowIntensity * energyBoost;
+    vec3 litColor = baseColor * (0.9 + core * 0.62) + uStop0 * (core * 0.3 + flash * 0.5);
+    float alpha = clamp(crossAlpha * fadeAlpha * mix(0.82, 0.98, vEnergy), 0.0, 1.0);
     if (alpha < 0.004) discard;
 
     gl_FragColor = vec4(litColor, alpha);
@@ -295,7 +305,6 @@ export function createBranchingScene(sim, opts = {}) {
 
   const { scene, camera, controls, sphere } = sceneHandle;
 
-  // Inner dark/noise sphere for front-vs-back hemisphere separation.
   const backdropGeo = new THREE.SphereGeometry(0.992, 64, 48);
   const initialStops = PALETTES[sim.params.palette].stops;
   const backdropUniforms = {
@@ -323,7 +332,6 @@ export function createBranchingScene(sim, opts = {}) {
   backdropMesh.renderOrder = -1;
   scene.add(backdropMesh);
 
-  // Instanced ribbon geometry for up to MAX_SEGMENTS branch segments.
   const ribbonGeo = new THREE.InstancedBufferGeometry();
   ribbonGeo.setAttribute('position', new THREE.Float32BufferAttribute([
     0, -1, 0,
@@ -351,10 +359,13 @@ export function createBranchingScene(sim, opts = {}) {
   const ribbonUniforms = {
     uTime: { value: sim.simTime },
     uFadeEnabled: { value: sim.params.fadeEnabled ? 1 : 0 },
+    uFadeDuration: { value: sim.params.fadeDuration },
+    uDepthFadeScale: { value: sim.params.depthFadeScale },
+    uWidthTaper: { value: sim.params.widthTaper },
     uFadeCurve: { value: FADE_CURVE_IDS[sim.params.fadeCurve] },
     uColorMode: { value: COLOR_MODE_IDS[sim.params.colorMode] },
     uGlowIntensity: { value: sim.params.glowIntensity },
-    uBaseWorldWidth: { value: sim.params.lineWidth * 0.0045 },
+    uBaseWorldWidth: { value: sim.params.lineWidth * 0.0042 },
     uSurfaceLift: { value: sim.params.space === 'surface' ? 1.004 : 1.0 },
     uStop0: { value: new THREE.Vector3(...initialStops[0]) },
     uStop1: { value: new THREE.Vector3(...initialStops[1]) },
@@ -377,7 +388,6 @@ export function createBranchingScene(sim, opts = {}) {
   segmentMesh.renderOrder = 2;
   scene.add(segmentMesh);
 
-  // Active tip particles.
   const tipGeo = new THREE.BufferGeometry();
   const attrTipPos = new THREE.BufferAttribute(sim.tipPositions, 3);
   const attrTipCol = new THREE.BufferAttribute(sim.tipColors, 3);
@@ -434,6 +444,9 @@ export function createBranchingScene(sim, opts = {}) {
 
     ribbonUniforms.uTime.value = sim.simTime;
     ribbonUniforms.uFadeEnabled.value = p.fadeEnabled ? 1 : 0;
+    ribbonUniforms.uFadeDuration.value = p.fadeDuration;
+    ribbonUniforms.uDepthFadeScale.value = p.depthFadeScale;
+    ribbonUniforms.uWidthTaper.value = p.widthTaper;
     ribbonUniforms.uFadeCurve.value = FADE_CURVE_IDS[p.fadeCurve];
     ribbonUniforms.uColorMode.value = COLOR_MODE_IDS[p.colorMode];
     ribbonUniforms.uGlowIntensity.value = p.glowIntensity;

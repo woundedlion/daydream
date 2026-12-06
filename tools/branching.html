@@ -26,17 +26,17 @@
       <button id="resetCameraBtn" type="button" class="branch-cam-btn" title="Reset camera orientation">Reset View</button>
     </div>
     <canvas id="threeCanvas" class="w-full h-full block" role="group" aria-roledescription="interactive 3D preview"
-      aria-label="Noise-driven fractal branching sphere; drag to orbit, Space pauses, R regrows"></canvas>
+      aria-label="Noise-driven fractal and lightning sphere; drag to orbit, Space pauses, R regrows"></canvas>
   </div>
 
   <div id="controls" class="tool-panel branch-panel space-y-4" role="complementary" aria-label="Fractal branching controls">
     <div>
       <div class="flex items-baseline justify-between gap-2">
-        <h1 class="text-2xl font-bold text-white">Fractal Branching</h1>
+        <h1 class="text-2xl font-bold text-white">Fractal &amp; Lightning</h1>
         <span id="seedReadout" class="font-mono text-xs text-indigo-300">Seed 1337</span>
       </div>
       <p class="text-xs text-gray-300 mt-1">
-        Geodesic and volumetric fractal trees steered by an evolving 4D noise field.
+        Unified midpoint subdivision, lightning forking, self-similar curves, and 4D noise flow.
       </p>
       <div class="grid grid-cols-4 gap-1.5 mt-3" role="group" aria-label="Simulation transport">
         <button id="playPauseBtn" type="button" class="branch-transport-btn" aria-pressed="false">Pause</button>
@@ -53,7 +53,7 @@
           <option value="">Custom…</option>
         </select>
       </div>
-      <div id="presetGrid" class="branch-preset-grid" role="group" aria-label="Curated branching presets"></div>
+      <div id="presetGrid" class="branch-preset-grid" role="group" aria-label="Curated fractal and lightning presets"></div>
     </section>
 
     <section class="param-group space-y-2.5" aria-labelledby="lifecycleHeading">
@@ -79,21 +79,23 @@
 
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label for="rootLayoutSelect" class="block text-xs font-medium text-gray-200 mb-1">Root Seeding</label>
+          <label for="rootLayoutSelect" class="block text-xs font-medium text-gray-200 mb-1">Seed Geometry</label>
           <select id="rootLayoutSelect" class="branch-select">
-            <option value="scatter">Random Scatter</option>
-            <option value="single">Single Pole</option>
             <option value="bipolar">Bipolar Poles</option>
+            <option value="single">Single Origin</option>
             <option value="equator">Equatorial Ring</option>
-            <option value="symmetric">Symmetric Hubs</option>
+            <option value="symmetric">Fibonacci Hubs</option>
+            <option value="loop">Polygon Loop</option>
+            <option value="cage">Polyhedral Cage</option>
+            <option value="scatter">Random Scatter</option>
           </select>
         </div>
         <div>
           <label for="fadeCurveSelect" class="block text-xs font-medium text-gray-200 mb-1">Fade Curve</label>
           <select id="fadeCurveSelect" class="branch-select">
+            <option value="afterglow">Afterglow</option>
             <option value="smooth">Smooth</option>
             <option value="linear">Linear</option>
-            <option value="afterglow">Afterglow</option>
             <option value="crisp">Crisp Tail</option>
           </select>
         </div>
@@ -110,6 +112,42 @@
       <div id="maxActiveTips_container" class="flex items-center space-x-2"></div>
       <div id="fadeDuration_container" class="flex items-center space-x-2"></div>
       <div id="depthFadeScale_container" class="flex items-center space-x-2"></div>
+    </section>
+
+    <section class="param-group space-y-2.5" aria-labelledby="fractalHeading">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="fractalHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Fractal &amp; Midpoint Forking</h2>
+        <select id="midpointModeSelect" aria-label="Midpoint subdivision rule" class="branch-select max-w-[185px]">
+          <option value="lightning">Lightning Bisect</option>
+          <option value="dragon">Dragon Fold</option>
+          <option value="levy">Lévy Canopy</option>
+          <option value="koch">Koch / Cesàro Ridge</option>
+          <option value="flowsnake">Flowsnake Meander</option>
+        </select>
+      </div>
+
+      <div id="subdivisions_container" class="flex items-center space-x-2"></div>
+      <div id="jaggedness_container" class="flex items-center space-x-2"></div>
+      <div id="roughness_container" class="flex items-center space-x-2"></div>
+      <div id="midpointForkChance_container" class="flex items-center space-x-2"></div>
+      <div id="midpointBias_container" class="flex items-center space-x-2"></div>
+
+      <div class="border-t border-slate-600 pt-2 space-y-2.5">
+        <div id="rootCount_container" class="flex items-center space-x-2"></div>
+        <div id="maxDepth_container" class="flex items-center space-x-2"></div>
+        <div id="splitInterval_container" class="flex items-center space-x-2"></div>
+        <div id="lengthDecay_container" class="flex items-center space-x-2"></div>
+        <div id="speedDecay_container" class="flex items-center space-x-2"></div>
+        <div id="childCount_container" class="flex items-center space-x-2"></div>
+        <div id="branchAngle_container" class="flex items-center space-x-2"></div>
+        <div id="branchAsymmetry_container" class="flex items-center space-x-2"></div>
+        <div id="lateralChance_container" class="flex items-center space-x-2"></div>
+        <div id="spiral_container" class="flex items-center space-x-2"></div>
+        <div id="angleJitter_container" class="flex items-center space-x-2"></div>
+        <div id="intervalJitter_container" class="flex items-center space-x-2"></div>
+        <div id="terminationChance_container" class="flex items-center space-x-2"></div>
+        <div id="tropism_container" class="flex items-center space-x-2"></div>
+      </div>
     </section>
 
     <section class="param-group space-y-2.5" aria-labelledby="noiseHeading">
@@ -158,23 +196,6 @@
       <div id="smoothing_container" class="flex items-center space-x-2"></div>
     </section>
 
-    <section class="param-group space-y-2.5" aria-labelledby="fractalHeading">
-      <h2 id="fractalHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Fractal Topology</h2>
-      <div id="rootCount_container" class="flex items-center space-x-2"></div>
-      <div id="maxDepth_container" class="flex items-center space-x-2"></div>
-      <div id="childCount_container" class="flex items-center space-x-2"></div>
-      <div id="branchAngle_container" class="flex items-center space-x-2"></div>
-      <div id="branchAsymmetry_container" class="flex items-center space-x-2"></div>
-      <div id="splitInterval_container" class="flex items-center space-x-2"></div>
-      <div id="lengthDecay_container" class="flex items-center space-x-2"></div>
-      <div id="speedDecay_container" class="flex items-center space-x-2"></div>
-      <div id="lateralChance_container" class="flex items-center space-x-2"></div>
-      <div id="angleJitter_container" class="flex items-center space-x-2"></div>
-      <div id="intervalJitter_container" class="flex items-center space-x-2"></div>
-      <div id="terminationChance_container" class="flex items-center space-x-2"></div>
-      <div id="tropism_container" class="flex items-center space-x-2"></div>
-    </section>
-
     <section class="param-group space-y-2.5" aria-labelledby="styleHeading">
       <h2 id="styleHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Appearance &amp; View</h2>
 
@@ -183,9 +204,9 @@
           <label for="colorModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Color Mapping</label>
           <select id="colorModeSelect" class="branch-select">
             <option value="age">Age / Heat</option>
-            <option value="depth">Generation Depth</option>
+            <option value="depth">Hierarchy Depth</option>
             <option value="noise">Local Noise</option>
-            <option value="lineage">Root Lineage</option>
+            <option value="lineage">Seed Lineage</option>
           </select>
         </div>
         <div>
