@@ -436,9 +436,20 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   winHost.dispatch('keydown', { key: '.', target: doc.body });
   winHost.dispatch('keydown', { key: ' ', target: byId.seedInput });
   assert.equal(controller.isPaused(), true);
-  winHost.dispatch('keydown', { key: ' ', target: doc.body });
+  winHost.dispatch('keydown', { key: ' ', target: byId.playPauseBtn });
+  assert.equal(controller.isPaused(), true);
+  const range = byId.growthSpeed_container.querySelector('input');
+  assert.equal(range.type, 'range');
+  winHost.dispatch('keydown', { key: ' ', target: range });
   assert.equal(controller.isPaused(), false);
-  winHost.dispatch('keydown', { key: 'r', target: doc.body });
+
+  for (const target of [range, byId.playPauseBtn]) {
+    controller.tick(0.04);
+    assert.ok(sim.simTime > 0);
+    winHost.dispatch('keydown', { key: 'r', target });
+    assert.equal(sim.simTime, 0);
+    assert.equal(compareSim.simTime, 0);
+  }
 
   byId.resetDefaultsBtn.dispatch('click');
   assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);

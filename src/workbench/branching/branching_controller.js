@@ -634,12 +634,13 @@ export function createBranchingController(sim, deps) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = /** @type {HTMLElement|null} */ (event.target);
     const tag = target?.tagName ?? '';
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (target?.isContentEditable || tag === 'SELECT' || tag === 'TEXTAREA'
+        || (tag === 'INPUT' && /** @type {HTMLInputElement} */ (target).type !== 'range')) return;
 
     if (event.key === ' ' && tag !== 'BUTTON') {
       event.preventDefault();
       setPaused(!paused);
-    } else if ((event.key === 'r' || event.key === 'R') && tag !== 'BUTTON') {
+    } else if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();
       regrowSynchronized(paused && sim.params.growthMode !== 'instant' ? 0.45 : 0);
       syncScene();
