@@ -15,7 +15,7 @@ on:
         value: ${{ jobs.gate.outputs.pin }}
     secrets:
       POV_TOKEN:
-        description: Optional engine-repository token with Actions read access.
+        description: Token with Actions read access on woundedlion/pov.
         required: false
 
 permissions:
@@ -43,8 +43,12 @@ jobs:
         id: engine
         env:
           SELECTED_PIN: ${{ inputs.engine-sha }}
-          GH_TOKEN: ${{ secrets.POV_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.POV_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::POV_TOKEN (Actions read on woundedlion/pov) is required"
+            exit 1
+          fi
           pin="$SELECTED_PIN"
           if [ -z "$pin" ]; then
             for attempt in 1 2 3 4; do
@@ -60,7 +64,7 @@ jobs:
           echo "pin=$pin" >> "$GITHUB_OUTPUT"
       - name: Download the verified engine bundle
         env:
-          GH_TOKEN: ${{ secrets.POV_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.POV_TOKEN }}
           PIN: ${{ steps.engine.outputs.pin }}
         run: |
           renew_hint="While $PIN is master head, dispatch a fresh run: gh workflow run ci.yml --repo woundedlion/pov --ref master. If master has advanced, select the current verified engine SHA."

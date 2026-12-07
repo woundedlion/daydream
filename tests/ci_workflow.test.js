@@ -161,6 +161,20 @@ test('ci-green runs after failed dependencies', () => {
 
 });
 
+test('engine selection rejects a missing cross-repository token before reading the pin', (t) => {
+  const shell = findBash();
+  if (!shell) { t.skip('Bash is unavailable'); return; }
+  const body = stepScript('engine-bundle.yml', 'Resolve engine pin');
+  const result = spawnSync(shell, ['-e', '-s'], {
+    encoding: 'utf8',
+    input: `gh() { echo 'unexpected API call'; return 1; }\n${body}`,
+    env: { ...process.env, GH_TOKEN: '', SELECTED_PIN: '' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /POV_TOKEN \(Actions read on woundedlion\/pov\) is required/);
+  assert.doesNotMatch(result.stdout, /unexpected API call/);
+});
+
 test('engine selection snapshots current master and preserves an explicit pair', (t) => {
   const body = stepScript('engine-bundle.yml', 'Resolve engine pin');
   const current = 'a'.repeat(40);
@@ -173,7 +187,7 @@ test('engine selection snapshots current master and preserves an explicit pair',
     const result = spawnSync(shell, ['-e', '-s'], {
       encoding: 'utf8',
       input: `gh() {\n  test "$*" = 'api repos/woundedlion/pov/commits/master --jq .sha' || return 1\n  test -z "$SELECTED_PIN" || return 1\n  printf '%s\\n' '${current}'\n}\n${body}`,
-      env: { ...process.env, SELECTED_PIN: pin, GITHUB_OUTPUT: output.replaceAll('\\', '/') },
+      env: { ...process.env, GH_TOKEN: 'fixture-token', SELECTED_PIN: pin, GITHUB_OUTPUT: output.replaceAll('\\', '/') },
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(readFileSync(output, 'utf8').trim(), `pin=${pin || current}`);
@@ -202,7 +216,7 @@ for (const failures of [2, 4]) {
         }
         ${stepScript('engine-bundle.yml', 'Resolve engine pin')}
       `,
-      env: { ...process.env, SELECTED_PIN: '', FAILURES: String(failures),
+      env: { ...process.env, GH_TOKEN: 'fixture-token', SELECTED_PIN: '', FAILURES: String(failures),
         ATTEMPTS: attempts.replaceAll('\\', '/'), GITHUB_OUTPUT: output.replaceAll('\\', '/') },
     });
     assert.equal(readFileSync(attempts, 'utf8'), String(Math.min(failures + 1, 4)));
