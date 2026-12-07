@@ -204,6 +204,11 @@ export class VideoRecorder {
     return this.starting || (this.mediaRecorder !== null && this.mediaRecorder.state !== 'inactive');
   }
 
+  /** Identity of the current capture session. */
+  get captureSession() {
+    return this.mediaRecorder;
+  }
+
   /**
    * Starts recording if idle, or stops it if active.
    * @param {string} effectName - Base name used for the downloaded file when starting.

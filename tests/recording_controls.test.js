@@ -349,15 +349,3 @@ test('a completed recording save failure preserves the current recording control
   assert.equal(rig.canvasEl.classList.contains('recording'), true);
   assert.equal(rig.button.label, '\u25a0 Stop');
 });
-
-test('the record toggle drops held captures', () => {
-  const rig = recordingRig();
-  rig.attach(fakeRecorder());
-  rig.button.object.record();
-  rig.driver.heldCaptures = 3;
-  rig.button.object.record();
-  assert.equal(rig.driver.heldCaptures, 0);
-  rig.driver.heldCaptures = 3;
-  rig.button.object.record();
-  assert.equal(rig.driver.heldCaptures, 0);
-});

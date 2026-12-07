@@ -677,6 +677,7 @@ function renderCtx(colors, log) {
     labelAxes: false,
     recorder: null,
     heldCaptures: 0,
+    heldCaptureSession: null,
     clock: { update: () => {}, getDelta: () => 0 },
     advanceFrameClock: Daydream.prototype.advanceFrameClock,
     controls: { update: () => log.push('controls.update') },
@@ -1116,6 +1117,7 @@ test('render holds the repaint while instanceColor aliases a detached view', () 
 function fakeRecorder(log) {
   return {
     isRecording: true,
+    captureSession: {},
     frames: 0,
     captureFrame() { this.frames++; log?.push('captureFrame'); },
   };
@@ -1260,6 +1262,22 @@ test('an idle recorder does not accrue a held capture', () => {
 
   assert.equal(ctx.recorder.frames, 0);
   assert.equal(ctx.heldCaptures, 0);
+});
+
+test('a repaint drops held captures from an idle or replaced recording session', () => {
+  for (const restart of [false, true]) {
+    const ctx = renderCtx(new Uint16Array(4), []);
+    ctx.recorder = fakeRecorder();
+    ctx.heldCaptures = 3;
+    ctx.heldCaptureSession = ctx.recorder.captureSession;
+    ctx.recorder.isRecording = restart;
+    if (restart) ctx.recorder.captureSession = {};
+
+    Daydream.prototype.render.call(ctx, null);
+
+    assert.equal(ctx.recorder.frames, 0);
+    assert.equal(ctx.heldCaptures, 0);
+  }
 });
 
 test('a paused detached view heals without advancing the simulation', () => {

@@ -209,6 +209,8 @@ export class Daydream {
     this.recorder = null;
     // Captures owed by advanced ticks whose repaint a detached view held.
     this.heldCaptures = 0;
+    /** @type {MediaRecorder|null} */
+    this.heldCaptureSession = null;
 
     this.presentation = new PresentationClock();
     this.clock = new THREE.Timer();
@@ -399,6 +401,11 @@ export class Daydream {
     if (!advanced && !this.needsRender) return;
     this.needsRender = false;
 
+    const captureSession = this.recorder?.captureSession ?? null;
+    if (this.heldCaptures > 0 && this.heldCaptureSession !== captureSession) {
+      this.heldCaptures = 0;
+      this.heldCaptureSession = null;
+    }
     const captureDue = this.recorder?.isRecording === true && captureReady;
 
     // Three throws if an attribute's array byteLength differs from the size it gave
@@ -410,7 +417,10 @@ export class Daydream {
       // The tick advanced and cannot be un-run, and the track is locked one frame
       // per tick. Capturing here would blit a canvas this task never painted (the
       // compositor already cleared it), so carry the frame to the next repaint.
-      if (captureDue) this.heldCaptures++;
+      if (captureDue) {
+        this.heldCaptureSession = captureSession;
+        this.heldCaptures++;
+      }
       this.needsRender = true;
       return;
     }
