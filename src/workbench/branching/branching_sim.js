@@ -1177,19 +1177,29 @@ export function describeBranchingMode(p) {
  * @returns {string} C++ initializer snippet.
  */
 export function branchingCodeString(p) {
-  const f = (/** @type {number} */ v) => formatFloatCpp(v, 3);
+  const f = (/** @type {number} */ v) => formatFloatCpp(v);
   return [
     'BranchingParams{',
+    `  .growth_mode = "${p.growthMode}", .space = "${p.space}", .root_layout = "${p.rootLayout}",`,
     `  .seeds = ${p.rootCount}, .max_depth = ${p.maxDepth}, .branches = ${p.childCount},`,
     `  .branch_angle_rad = ${f(p.branchAngle * DEG_TO_RAD)}, .asymmetry = ${f(p.branchAsymmetry)}, .spiral = ${f(p.spiral)},`,
     `  .span_arc = ${f(p.splitInterval)}, .fork_scale = ${f(p.lengthDecay)}, .speed_scale = ${f(p.speedDecay)},`,
+    `  .angle_jitter = ${f(p.angleJitter)}, .interval_jitter = ${f(p.intervalJitter)}, .termination_chance = ${f(p.terminationChance)},`,
+    `  .midpoint_mode = "${p.midpointMode}",`,
     `  .subdivisions = ${p.subdivisions}, .fork_depth = ${p.forkDepth}, .jaggedness = ${f(p.jaggedness)}, .roughness = ${f(p.roughness)},`,
     `  .midpoint_fork = ${f(p.midpointForkChance)}, .midpoint_bias = ${f(p.midpointBias)},`,
     `  .leader_bias = ${f(p.lateralChance)}, .tropism = ${f(p.tropism)}, .growth_speed = ${f(p.growthSpeed)},`,
-    `  .fade_enabled = ${p.fadeEnabled}, .fade_seconds = ${f(p.fadeDuration)}, .fork_ttl = ${f(p.depthFadeScale)},`,
+    `  .spawn_rate = ${f(p.spawnRate)}, .max_active_tips = ${p.maxActiveTips},`,
+    `  .fade_enabled = ${p.fadeEnabled}, .fade_curve = "${p.fadeCurve}", .fade_seconds = ${f(p.fadeDuration)}, .fork_ttl = ${f(p.depthFadeScale)},`,
+    `  .noise_type = "${p.noiseType}", .compare_noise = "${p.compareNoise}", .steering_mode = "${p.steeringMode}",`,
+    `  .animate_noise = ${p.animateNoise}, .noise_drift = ${f(p.noiseDrift)},`,
     `  .noise_scale = ${f(p.noiseScale)}, .noise_strength = ${f(p.noiseStrength)}, .noise_speed = ${f(p.noiseSpeed)},`,
     `  .octaves = ${p.octaves}, .lacunarity = ${f(p.lacunarity)}, .gain = ${f(p.gain)},`,
     `  .smoothing = ${f(p.smoothing)}, .seed = ${p.seed},`,
+    `  .color_mode = "${p.colorMode}", .palette = "${p.palette}",`,
+    `  .line_width = ${f(p.lineWidth)}, .width_taper = ${f(p.widthTaper)}, .glow_intensity = ${f(p.glowIntensity)},`,
+    `  .show_tips = ${p.showTips}, .show_noise_field = ${p.showNoiseField},`,
+    `  .show_wireframe = ${p.showWireframe}, .auto_rotate = ${p.autoRotate},`,
     '};',
   ].join('\n');
 }

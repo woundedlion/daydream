@@ -63,6 +63,17 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   assert.equal(maxSeed.seed, MAX_SEED);
 });
 
+test('branching export records every setting, including root layout and midpoint rule', () => {
+  const defaults = branchingCodeString(BRANCHING_DEFAULTS);
+  const fields = [...defaults.matchAll(/\.(\w+) = /g)].map((match) => match[1]);
+  assert.equal(fields.length, Object.keys(BRANCHING_DEFAULTS).length);
+  assert.equal(new Set(fields).size, fields.length);
+  assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, rootLayout: 'loop' }),
+    /\.root_layout = "loop"/);
+  assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, midpointMode: 'dragon' }),
+    /\.midpoint_mode = "dragon"/);
+});
+
 test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => {
   const noForkSim = new BranchingSimulator({
     growthMode: 'instant',
