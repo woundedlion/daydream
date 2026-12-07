@@ -10,20 +10,6 @@
 index.html
 favicon.svg
 styles/index.css
-styles/fonts.css
-styles/fonts/inter-cyrillic-ext.woff2
-styles/fonts/inter-cyrillic.woff2
-styles/fonts/inter-greek-ext.woff2
-styles/fonts/inter-greek.woff2
-styles/fonts/inter-latin-ext.woff2
-styles/fonts/inter-latin.woff2
-styles/fonts/inter-vietnamese.woff2
-styles/fonts/jetbrains-mono-cyrillic-ext.woff2
-styles/fonts/jetbrains-mono-cyrillic.woff2
-styles/fonts/jetbrains-mono-greek.woff2
-styles/fonts/jetbrains-mono-latin-ext.woff2
-styles/fonts/jetbrains-mono-latin.woff2
-styles/fonts/jetbrains-mono-vietnamese.woff2
 src/app/main.js
 src/shared/module_load_guard.js
 src/app/bootstrap.js
@@ -113,6 +99,20 @@ generated/engine_contract.mjs
 generated/segment_geometry.js
 
 # Tool pages and their shared modules.
+styles/fonts.css
+styles/fonts/inter-cyrillic-ext.woff2
+styles/fonts/inter-cyrillic.woff2
+styles/fonts/inter-greek-ext.woff2
+styles/fonts/inter-greek.woff2
+styles/fonts/inter-latin-ext.woff2
+styles/fonts/inter-latin.woff2
+styles/fonts/inter-vietnamese.woff2
+styles/fonts/jetbrains-mono-cyrillic-ext.woff2
+styles/fonts/jetbrains-mono-cyrillic.woff2
+styles/fonts/jetbrains-mono-greek.woff2
+styles/fonts/jetbrains-mono-latin-ext.woff2
+styles/fonts/jetbrains-mono-latin.woff2
+styles/fonts/jetbrains-mono-vietnamese.woff2
 tools/branching.html
 tools/branching.css
 src/workbench/branching/branching_noise.js

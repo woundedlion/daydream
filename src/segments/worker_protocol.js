@@ -51,7 +51,8 @@ export const FAULT_RENDER = -2;
 
 /**
  * Bootstrap message: assigns the worker its segment index within the pool and the
- * canvas geometry and required effect, with optional tuned values, pause state
+ * canvas geometry and required effect. Optional state restores tuned parameters
+ * or a chain snapshot, the preset, pause state, temporal sampling, display caps,
  * and Pole LOD. `wasmModule` is an already-compiled binary to instantiate;
  * absent it, the worker takes the glue's own load path.
  * @typedef {{

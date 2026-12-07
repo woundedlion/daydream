@@ -520,8 +520,7 @@ export function sampleSphereTangentField(px, py, pz, hx, hy, hz, cfg, nodeKey = 
 }
 
 /**
- * GLSL fragment helpers mirroring the noise bases for the interactive inner
- * sphere field preview.
+ * GLSL fragment helpers for an approximate sphere field preview.
  */
 export const glslSphereNoisePrelude = `
   float hsHash31(vec3 p, float seed) {
