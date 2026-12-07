@@ -235,8 +235,8 @@ export const SLIDER_SPECS = {
   glowIntensity: { label: 'Glow', min: 0, max: 1.5, step: 0.05, scale: 100, decimals: 2 },
 };
 
-/** @type {BranchingParams} */
-export const BRANCHING_DEFAULTS = {
+/** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'showWireframe'|'autoRotate'>} */
+const STORM_VALUES = {
   growthMode: 'continuous',
   space: 'surface',
   rootLayout: 'bipolar',
@@ -269,7 +269,6 @@ export const BRANCHING_DEFAULTS = {
   fadeCurve: 'afterglow',
   depthFadeScale: 0.56,
   noiseType: 'ridged',
-  compareNoise: 'off',
   steeringMode: 'modulated',
   animateNoise: true,
   noiseSpeed: 1.15,
@@ -280,7 +279,6 @@ export const BRANCHING_DEFAULTS = {
   lacunarity: 2.1,
   gain: 0.55,
   smoothing: 0.25,
-  seed: 1337,
   colorMode: 'age',
   palette: 'plasma',
   lineWidth: 2.4,
@@ -288,6 +286,13 @@ export const BRANCHING_DEFAULTS = {
   glowIntensity: 1.15,
   showTips: true,
   showNoiseField: false,
+};
+
+/** @type {BranchingParams} */
+export const BRANCHING_DEFAULTS = {
+  ...STORM_VALUES,
+  compareNoise: 'off',
+  seed: 1337,
   showWireframe: true,
   autoRotate: false,
 };
@@ -307,57 +312,7 @@ export const BRANCHING_PRESETS = [
     id: 'storm',
     name: 'Stepped Lightning',
     desc: 'Multi-tier midpoint-forked leaders racing pole-to-equator with return-stroke afterglow.',
-    values: {
-      growthMode: 'continuous',
-      space: 'surface',
-      rootLayout: 'bipolar',
-      rootCount: 4,
-      maxDepth: 1,
-      childCount: 2,
-      branchAngle: 34,
-      branchAsymmetry: 0.08,
-      splitInterval: 1.55,
-      lengthDecay: 0.62,
-      speedDecay: 0.82,
-      angleJitter: 0.35,
-      intervalJitter: 0.28,
-      lateralChance: 0.72,
-      terminationChance: 0.1,
-      tropism: 0,
-      spiral: 0,
-      midpointMode: 'lightning',
-      subdivisions: 5,
-      forkDepth: 3,
-      jaggedness: 0.28,
-      roughness: 0.86,
-      midpointForkChance: 0.58,
-      midpointBias: 0,
-      growthSpeed: 2.6,
-      spawnRate: 3.4,
-      maxActiveTips: 320,
-      fadeEnabled: true,
-      fadeDuration: 1.9,
-      fadeCurve: 'afterglow',
-      depthFadeScale: 0.56,
-      noiseType: 'ridged',
-      steeringMode: 'modulated',
-      animateNoise: true,
-      noiseSpeed: 1.15,
-      noiseDrift: 0.3,
-      noiseScale: 3.2,
-      noiseStrength: 1.35,
-      octaves: 3,
-      lacunarity: 2.1,
-      gain: 0.55,
-      smoothing: 0.25,
-      colorMode: 'age',
-      palette: 'plasma',
-      lineWidth: 2.4,
-      widthTaper: 0.78,
-      glowIntensity: 1.15,
-      showTips: true,
-      showNoiseField: false,
-    },
+    values: STORM_VALUES,
   },
   {
     id: 'relay',
@@ -1630,11 +1585,15 @@ export class BranchingSimulator {
     };
   }
 
-  #spawnInitialWave() {
-    const waveCount = this.params.rootLayout === 'cage'
+  /** @param {number} count */
+  #rootCountFor(count) {
+    return this.params.rootLayout === 'cage'
       ? OCTAHEDRON_EDGES.length
-      : Math.max(this.params.rootLayout === 'loop' ? 3 : 1, this.params.rootCount);
-    const roots = this.#buildWaveRoots(waveCount, this.spawnCounter);
+      : Math.max(this.params.rootLayout === 'loop' ? 3 : 1, count);
+  }
+
+  #spawnInitialWave() {
+    const roots = this.#buildWaveRoots(this.params.rootCount, this.spawnCounter);
     this.spawnCounter += roots.length;
     for (const root of roots) {
       if (this.activeTips.length < this.params.maxActiveTips) {
@@ -1647,9 +1606,7 @@ export class BranchingSimulator {
    * @param {number} serial
    */
   #spawnSingleRoot(serial) {
-    const count = this.params.rootLayout === 'cage'
-      ? OCTAHEDRON_EDGES.length
-      : Math.max(this.params.rootLayout === 'loop' ? 3 : 1, this.params.rootCount);
+    const count = this.#rootCountFor(this.params.rootCount);
     const index = serial % count;
     const waveSalt = Math.floor(serial / count);
     const root = this.#createRootTip(index, count, mixSeed(this.params.seed, serial * 7919 + waveSalt * 31 + 17));
@@ -1664,9 +1621,7 @@ export class BranchingSimulator {
   #buildWaveRoots(count, serialOffset) {
     /** @type {BranchTip[]} */
     const out = [];
-    const n = this.params.rootLayout === 'cage'
-      ? OCTAHEDRON_EDGES.length
-      : Math.max(this.params.rootLayout === 'loop' ? 3 : 1, count);
+    const n = this.#rootCountFor(count);
     // In relay mode on dense fixed cages, cap active relay carriers so total runs stay sleek.
     const maxRelayCarriers = this.params.rootLayout === 'cage' ? 4 : n;
     for (let i = 0; i < n; i++) {
