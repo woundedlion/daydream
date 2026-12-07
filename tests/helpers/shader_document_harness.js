@@ -113,10 +113,13 @@ const shaderDocument = ({ digest = 'digest-equator', status = 'VALID',
     effect_id: 'KaleidoscopeFlowers',
     effect_metadata: { display_name: 'Kaleidoscope Flowers' },
     descriptor: { chain: [{ label: 'sample', operator: 'sample.grid.v4' }] },
-    preset_bank: { presets: [
-      { preset_id: 'noon', display_name: 'Noon', values: { 'sample.pattern-freq': 2 } },
-      { preset_id: 'dusk', display_name: 'Dusk', values: { 'sample.pattern-freq': 5 } },
-    ] },
+    preset_bank: {
+      choreography: { generated_order: ['noon', 'dusk'] },
+      presets: [
+        { preset_id: 'noon', display_name: 'Noon', values: { 'sample.pattern-freq': 2 } },
+        { preset_id: 'dusk', display_name: 'Dusk', values: { 'sample.pattern-freq': 5 } },
+      ],
+    },
   },
 });
 

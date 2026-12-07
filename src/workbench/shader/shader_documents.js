@@ -213,11 +213,8 @@ export function createShaderDocumentController({
   const populatePresets = (compiled) => {
     presetSelect.replaceChildren();
     const bank = compiled.document.preset_bank;
-    const order = bank.choreography?.generated_order
-      ?? bank.presets.map((/** @type {*} */ preset) => preset.preset_id);
-    for (const id of order) {
+    for (const id of bank.choreography.generated_order) {
       const preset = bank.presets.find((/** @type {*} */ preset) => preset.preset_id === id);
-      if (!preset) continue;
       const option = doc.createElement('option');
       option.value = preset.preset_id;
       option.textContent = presetDisplayName(preset.preset_id, preset.display_name);
@@ -589,9 +586,7 @@ export function createShaderDocumentController({
             presetBankDigest: typeof getEngine()?.getPresetBankDigestForEffect === 'function'
               ? getEngine().getPresetBankDigestForEffect(effectId) : compiled.preset_bank_digest,
             ...composedRoster.SHADER_DOCUMENT_PROMOTION_OPTIONS?.[effectId],
-            presetIds: bank.choreography
-              ? [...bank.choreography.generated_order]
-              : bank.presets.map((/** @type {*} */ preset) => preset.preset_id),
+            presetIds: [...bank.choreography.generated_order],
           };
         }));
       state.sourceCatalog = new Map(entries.map((entry) => [entry.effectId, entry]));

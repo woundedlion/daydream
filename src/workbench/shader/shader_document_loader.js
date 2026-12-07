@@ -73,14 +73,8 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     }
     // Resolved before anything is built: the strip renders the active preset's values.
     const bank = compiled.document.preset_bank;
-    const presetId = session?.preset
-      ?? bank.choreography?.generated_order?.[0]
-      ?? bank.presets[0]?.preset_id;
-    if (!presetId) {
-      showError('The document is valid, but it carries no preset to preview.');
-      return false;
-    }
-    if (!compiled.document.preset_bank.presets.some(
+    const presetId = session?.preset ?? bank.choreography.generated_order[0];
+    if (!bank.presets.some(
       (/** @type {*} */ preset) => preset.preset_id === presetId)) {
       showError(`The shader link names no document preset "${presetId}".`);
       return false;
