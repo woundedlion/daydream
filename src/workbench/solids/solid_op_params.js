@@ -222,14 +222,15 @@ export function exactHankinDegrees(radians) {
 
 /**
  * Editor ops for a registry solid's authored chain.
- * @param {Array<{op: string, param: number, twist: number}>} steps - The chain
+ * @param {Array<{op: string, param: number, twist: number, bakeIterations?: number}>} steps - The chain
  *   in the engine-native units MeshOps.getRecipe() reports.
  * @returns {ChainOp[]} The chain in editor units: hankin in degrees, every
  *   other param at the shortest decimal of its float32.
  * @throws {Error} When a step names an op the editor does not know.
  * @details Values off the editor's slider grid are kept as authored, so the
- * chain rebuilds the registry mesh. A bake-backed relax step (param 0) takes
- * the editor's maximum iteration count.
+ * chain rebuilds the registry mesh. A bake-backed relax step (param 0) uses
+ * its authored count up to the editor's maximum, which also covers recipes
+ * without a bake count.
  */
 export function opsFromRecipe(steps) {
   return Array.from(steps, (step) => {
@@ -240,7 +241,8 @@ export function opsFromRecipe(steps) {
       return { op: opName, params: { angle: deg ?? float32Decimal(step.param * (180 / Math.PI)) } };
     }
     if (opName === 'relax') {
-      const iter = step.param > 0 ? step.param : OP_DEFS.relax.params.iter.max;
+      const max = OP_DEFS.relax.params.iter.max;
+      const iter = step.param > 0 ? step.param : Math.min(step.bakeIterations || max, max);
       return { op: opName, params: { iter } };
     }
     if (opName === 'snub') {

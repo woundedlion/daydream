@@ -174,7 +174,9 @@ test('opsFromRecipe maps engine-native steps to editor units', () => {
     { op: 'truncate', param: rad(5), twist: 0 },
     { op: 'snub', param: Math.fround(0.5), twist: Math.fround(0.25) },
     { op: 'relax', param: 0, twist: 0 },
-    { op: 'relax', param: 100, twist: 0 },
+    { op: 'relax', param: 0, twist: 0, bakeIterations: 100 },
+    { op: 'relax', param: 0, twist: 0, bakeIterations: 4096 },
+    { op: 'relax', param: 75, twist: 0, bakeIterations: 0 },
   ]);
   assert.deepEqual(ops, [
     { op: 'hankin', params: { angle: 62 } },
@@ -184,6 +186,8 @@ test('opsFromRecipe maps engine-native steps to editor units', () => {
     { op: 'snub', params: { t: 0.5, twist: 0.25 } },
     { op: 'relax', params: { iter: OP_DEFS.relax.params.iter.max } },
     { op: 'relax', params: { iter: 100 } },
+    { op: 'relax', params: { iter: OP_DEFS.relax.params.iter.max } },
+    { op: 'relax', params: { iter: 75 } },
   ]);
   // Off-grid params are kept at the authored float, not snapped.
   assert.equal(Math.fround(ops[3].params.t), rad(5));
