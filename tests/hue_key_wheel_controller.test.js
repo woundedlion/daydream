@@ -155,6 +155,27 @@ test('a hue-key drag grabs a marker, follows the pointer, and lets go', () => {
   assert.deepEqual([...model.customHueOffsets()], settled, 'a press off every marker grabs nothing');
 });
 
+test('pointer jitter selects a harmony marker without editing its palette', () => {
+  const recipe = defaultPaletteRecipe();
+  recipe.hue.harmony = PaletteV4.harmony.SQUARE;
+  const {wheel, model, canvas, draws, status} = setup(recipe);
+  const anchors = hueKeyState(recipe);
+
+  for (const index of [0, 1]) {
+    wheel.draw(model.recipe());
+    const start = pointAt(anchors.baseTurns + anchors.offsets[index]);
+    const jitter = { ...start, clientX: start.clientX + 1 };
+    pointer(canvas, 'pointerdown', start);
+    pointer(canvas, 'pointermove', jitter);
+    pointer(canvas, 'pointerup', jitter);
+    wheel.draw(model.recipe());
+
+    assert.equal(draws.at(-1).selectedKey, index);
+    assert.equal(model.reading('hueMode'), 'HARMONY');
+    assert.equal(status.textContent, '');
+  }
+});
+
 test('a successful harmony drag hands off to CUSTOM and clears an earlier refusal', () => {
   const recipe = defaultPaletteRecipe();
   recipe.hue.harmony = PaletteV4.harmony.SQUARE;

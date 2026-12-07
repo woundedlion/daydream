@@ -169,22 +169,25 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
   };
 
   /**
-   * @param {PointerEvent} event - A pointer event over the wheel.
+   * @param {{x: number, y: number}|null} position - Pointer position on the wheel.
    * @returns {number|null} The marker under it.
    */
-  const markerAt = (event) => {
-    const position = pointerPosition(event);
+  const markerAt = (position) => {
     if (!position) return null;
     return hitTestHueKeyMarker(position.x, position.y, drawnPoints,
       HUE_KEY_GRAB_RADIUS * drawnScale);
   };
 
+  /** @type {{x: number, y: number}|null} */
+  let pressPosition = null;
   const drag = createPointerDrag({
     element: canvas,
     onStart: (event) => {
       if (!enabled) return false;
-      activeKey = markerAt(event);
+      const position = pointerPosition(event);
+      activeKey = markerAt(position);
       if (activeKey === null) return false;
+      pressPosition = position;
       selectedKey = activeKey;
       canvas.style.cursor = 'grabbing';
       scheduleUpdate();
@@ -192,7 +195,14 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
     },
     onMove: (event) => {
       const position = pointerPosition(event);
-      if (!position || !ensureCustomHue()) {
+      if (!position) {
+        drag.stop();
+        return;
+      }
+      if (pressPosition && Math.hypot(position.x - pressPosition.x, position.y - pressPosition.y)
+          <= HUE_KEY_GRAB_RADIUS * drawnScale * 0.25) return;
+      pressPosition = null;
+      if (!ensureCustomHue()) {
         drag.stop();
         return;
       }
@@ -202,9 +212,10 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
       scheduleUpdate();
     },
     onHover: (event) => {
-      canvas.style.cursor = enabled && markerAt(event) !== null ? 'grab' : 'default';
+      canvas.style.cursor = enabled && markerAt(pointerPosition(event)) !== null ? 'grab' : 'default';
     },
     onEnd: () => {
+      pressPosition = null;
       activeKey = null;
       canvas.style.cursor = 'default';
       scheduleUpdate();
