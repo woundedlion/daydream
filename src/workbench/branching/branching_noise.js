@@ -31,7 +31,7 @@ export const NOISE_LABELS = {
   none: 'No Noise',
   white: 'White Noise',
   value: 'Value Noise',
-  simplex: 'Simplex FBM',
+  simplex: 'Gradient FBM',
   curl: 'Curl Flow',
   ridged: 'Ridged Multifractal',
   warped: 'Domain Warped',
@@ -368,6 +368,41 @@ export function cellular4D(x, y, z, w, seed) {
 }
 
 /**
+ * Quintic interpolation of scalar values on a 4D lattice.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {number} w
+ * @param {number} seed
+ * @returns {number} Value in [-1, 1].
+ */
+function valueNoise4D(x, y, z, w, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const iw = Math.floor(w);
+  const tx = fade(x - ix);
+  const ty = fade(y - iy);
+  const tz = fade(z - iz);
+  const tw = fade(w - iw);
+
+  let sum = 0;
+  for (let dw = 0; dw <= 1; dw++) {
+    const weightW = dw === 0 ? 1 - tw : tw;
+    for (let dz = 0; dz <= 1; dz++) {
+      const weightZ = dz === 0 ? 1 - tz : tz;
+      for (let dy = 0; dy <= 1; dy++) {
+        const weightY = dy === 0 ? 1 - ty : ty;
+        const a = hash4(ix, iy + dy, iz + dz, iw + dw, seed) / 0x80000000 - 1;
+        const b = hash4(ix + 1, iy + dy, iz + dz, iw + dw, seed) / 0x80000000 - 1;
+        sum += lerp(a, b, tx) * weightY * weightZ * weightW;
+      }
+    }
+  }
+  return sum;
+}
+
+/**
  * Evaluates the configured scalar noise field at 3D world point (px, py, pz).
  * @param {number} px
  * @param {number} py
@@ -395,7 +430,7 @@ export function sampleNoiseScalar(px, py, pz, cfg, nodeKey = 0, channel = 0) {
   const seed = channel !== 0 ? mixSeed(cfg.seed, channel * 97 + 13) : cfg.seed;
 
   if (cfg.noiseType === 'value') {
-    return gradientNoise4D(x, y, z, w, mixSeed(seed, 7));
+    return valueNoise4D(x, y, z, w, mixSeed(seed, 7));
   }
 
   const oct = Math.max(1, Math.min(6, cfg.octaves | 0));

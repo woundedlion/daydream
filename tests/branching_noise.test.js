@@ -134,6 +134,17 @@ test('sampleNoiseScalar evaluates the full 8-kind noise ladder accurately', () =
   assert.notEqual(drifted, outputs.get('simplex'));
 });
 
+test('value noise interpolates seeded, nonzero lattice values', () => {
+  const config = { noiseType: 'value', noiseScale: 1, noiseTime: 0, noiseDrift: 0, seed: 1337 };
+  const lattice = sampleNoiseScalar(-1, 2, 3, config);
+
+  assert.notEqual(lattice, 0);
+  assert.notEqual(lattice, sampleNoiseScalar(-1, 2, 3, { ...config, seed: 1338 }));
+  for (const offset of [-0.001, 0.001]) {
+    assert.ok(Math.abs(lattice - sampleNoiseScalar(-1 + offset, 2, 3, config)) < 1e-7);
+  }
+});
+
 test('sampleSphereTangentField handles none, white, and coherent curl orthogonality', () => {
   const baseCfg = {
     noiseScale: 2.2,

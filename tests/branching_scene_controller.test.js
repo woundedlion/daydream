@@ -338,7 +338,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(byId.splitDivider.hidden, false);
   assert.equal(byId.splitLabels.hidden, false);
   assert.match(byId.primaryPaneLabel.textContent, /Value Noise/);
-  assert.match(byId.comparePaneLabel.textContent, /Simplex FBM/);
+  assert.match(byId.comparePaneLabel.textContent, /Gradient FBM/);
   assert.match(byId.branchStats.textContent, /2× split/);
   assert.match(byId.threeCanvas.getAttribute('aria-label'), /Split 3D comparison/);
 
