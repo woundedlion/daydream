@@ -7,7 +7,7 @@
 
 import { bootstrapTool } from '../shared.js';
 import { onPageTeardown } from '../../shared/page_lifecycle.js';
-import { BRANCHING_PRESETS, BranchingSimulator } from './branching_sim.js';
+import { BRANCHING_PRESETS, BranchingSimulator, comparisonParams } from './branching_sim.js';
 import { createBranchingScene } from './branching_scene.js';
 import {
   createBranchingController,
@@ -20,11 +20,7 @@ const init = () => {
   const storage = resolveBranchingStorage(window);
   const saved = loadSavedBranchingState(storage);
   const sim = new BranchingSimulator(saved?.params);
-  const compareSim = new BranchingSimulator({
-    ...sim.params,
-    noiseType: sim.params.compareNoise !== 'off' ? sim.params.compareNoise : 'none',
-    compareNoise: 'off',
-  });
+  const compareSim = new BranchingSimulator(comparisonParams(sim.params));
   /** @type {ReturnType<typeof createBranchingController>|null} */
   let controller = null;
 

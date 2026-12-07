@@ -1083,6 +1083,19 @@ export function sanitizeBranchingParams(current, patch) {
 }
 
 /**
+ * Parameters for the synchronized comparison pane.
+ * @param {BranchingParams} params - Primary pane parameters.
+ * @returns {BranchingParams}
+ */
+export function comparisonParams(params) {
+  return {
+    ...params,
+    noiseType: params.compareNoise === 'off' ? 'none' : params.compareNoise,
+    compareNoise: 'off',
+  };
+}
+
+/**
  * Summarizes how the active structural rule, growth lifecycle, and noise basis interact.
  * @param {BranchingParams} p - Current parameters.
  * @returns {string} Human-readable mode note.

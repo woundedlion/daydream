@@ -22,6 +22,7 @@ import {
   PALETTES,
   SLIDER_SPECS,
   branchingCodeString,
+  comparisonParams,
   describeBranchingMode,
   sanitizeBranchingParams,
 } from './branching_sim.js';
@@ -210,24 +211,19 @@ export function createBranchingController(sim, deps) {
     saveBranchingState(storage, sim.params, activePresetId);
   };
 
-  /**
-   * Regrows `sim` and (when comparison mode is active) `compareSim` from the
-   * exact same `noiseTime` and seed so both viewports launch in lockstep.
-   * @param {number} warmupSeconds
-   */
+  /** @param {number} noiseTime @param {number} warmupSeconds */
+  const regrowCompare = (noiseTime, warmupSeconds) => {
+    if (!compareSim || sim.params.compareNoise === 'off') return;
+    compareSim.params = comparisonParams(sim.params);
+    compareSim.noiseTime = noiseTime;
+    compareSim.regrow({ warmupSeconds });
+  };
+
+  /** Regrows both panes from the same clock and seed. @param {number} warmupSeconds */
   const regrowSynchronized = (warmupSeconds) => {
     const baseNoiseTime = sim.noiseTime;
-    sim.noiseTime = baseNoiseTime;
     sim.regrow({ warmupSeconds });
-    if (compareSim && sim.params.compareNoise !== 'off') {
-      compareSim.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {
-        ...sim.params,
-        noiseType: sim.params.compareNoise,
-        compareNoise: 'off',
-      });
-      compareSim.noiseTime = baseNoiseTime;
-      compareSim.regrow({ warmupSeconds });
-    }
+    regrowCompare(baseNoiseTime, warmupSeconds);
   };
 
   /**
@@ -309,15 +305,7 @@ export function createBranchingController(sim, deps) {
   const selectPreset = (id) => {
     const baseNoiseTime = sim.noiseTime;
     if (!sim.applyPreset(id)) return;
-    if (compareSim && sim.params.compareNoise !== 'off') {
-      compareSim.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {
-        ...sim.params,
-        noiseType: sim.params.compareNoise,
-        compareNoise: 'off',
-      });
-      compareSim.noiseTime = baseNoiseTime;
-      compareSim.regrow({ warmupSeconds: sim.params.growthMode === 'instant' ? 0 : 0.45 });
-    }
+    regrowCompare(baseNoiseTime, sim.params.growthMode === 'instant' ? 0 : 0.45);
     activePresetId = id;
     persist();
     syncAllControls();
