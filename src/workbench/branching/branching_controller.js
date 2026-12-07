@@ -461,8 +461,8 @@ export function createBranchingController(sim, deps) {
     const anyMultiOctave = activeKinds.some(usesMultiOctave);
 
     setSliderDisabled('spawnRate', !isContinuous);
-    setSliderDisabled('growthSpeed', isInstant);
-    setSliderDisabled('speedDecay', isInstant);
+    setSliderDisabled('growthSpeed', isInstant && !p.fadeEnabled);
+    setSliderDisabled('speedDecay', isInstant && !p.fadeEnabled);
     setSliderDisabled('maxActiveTips', isInstant);
     setSliderDisabled('fadeDuration', !p.fadeEnabled);
     setSliderDisabled('depthFadeScale', !p.fadeEnabled);
@@ -481,7 +481,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('midpointForkChance', !canSideFork);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
-    setSliderDisabled('splitInterval', isFixedEdgeSeed);
+    setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
     setSliderDisabled('maxDepth', isFixedEdgeSeed);
 
     const fadeCurveSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('fadeCurveSelect'));

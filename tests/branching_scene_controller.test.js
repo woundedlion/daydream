@@ -421,10 +421,28 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(loaded.params.seed, 246813579);
   assert.equal(loaded.params.compareNoise, 'simplex');
 
+  const spanArc = byId.splitInterval_container.querySelector('input');
+  const growthSpeed = byId.growthSpeed_container.querySelector('input');
+  const speedDecay = byId.speedDecay_container.querySelector('input');
+  byId.rootLayoutSelect.value = 'loop';
+  byId.rootLayoutSelect.dispatch('change');
+  byId.growthModeSelect.value = 'instant';
+  byId.growthModeSelect.dispatch('change');
+  assert.equal(spanArc.disabled, true);
+  assert.equal(growthSpeed.disabled, !sim.params.fadeEnabled);
+  assert.equal(speedDecay.disabled, !sim.params.fadeEnabled);
+  byId.toggleFade.dispatch('click');
+  assert.equal(growthSpeed.disabled, !sim.params.fadeEnabled);
+  assert.equal(speedDecay.disabled, !sim.params.fadeEnabled);
+
   // Transport, keyboard shortcuts, and Reset Defaults.
   byId.growthModeSelect.value = 'relay';
   byId.growthModeSelect.dispatch('change');
   assert.equal(sim.params.growthMode, 'relay');
+  assert.equal(spanArc.disabled, false);
+  byId.rootLayoutSelect.value = 'cage';
+  byId.rootLayoutSelect.dispatch('change');
+  assert.equal(spanArc.disabled, false);
 
   byId.playPauseBtn.dispatch('click');
   assert.equal(controller.isPaused(), true);
