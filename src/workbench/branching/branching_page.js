@@ -7,23 +7,38 @@
 
 import { bootstrapTool } from '../shared.js';
 import { onPageTeardown } from '../../shared/page_lifecycle.js';
-import { BranchingSimulator } from './branching_sim.js';
+import { BRANCHING_PRESETS, BranchingSimulator } from './branching_sim.js';
 import { createBranchingScene } from './branching_scene.js';
-import { createBranchingController } from './branching_controller.js';
+import {
+  createBranchingController,
+  loadSavedBranchingState,
+  resolveBranchingStorage,
+} from './branching_controller.js';
 
 const init = () => {
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  const sim = new BranchingSimulator();
+  const storage = resolveBranchingStorage(window);
+  const saved = loadSavedBranchingState(storage);
+  const sim = new BranchingSimulator(saved?.params);
+  const compareSim = new BranchingSimulator({
+    ...sim.params,
+    noiseType: sim.params.compareNoise !== 'off' ? sim.params.compareNoise : 'none',
+    compareNoise: 'off',
+  });
   /** @type {ReturnType<typeof createBranchingController>|null} */
   let controller = null;
 
   const scene = createBranchingScene(sim, {
+    compareSim,
     onFrame: (dt) => controller?.tick(dt),
   });
 
   controller = createBranchingController(sim, {
+    compareSim,
     syncScene: () => scene.syncGpuState(),
     resetCamera: () => scene.resetCamera(),
+    storage,
+    initialPresetId: saved ? saved.activePresetId : BRANCHING_PRESETS[0].id,
     reducedMotion,
   });
 

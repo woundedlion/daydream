@@ -2,12 +2,15 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Deterministic 4D (space + time) noise bases, spherical tangent curl/gradient
- * operators, and the matching GLSL prelude for the optional sphere backdrop.
+ * Deterministic 4D (space + time) noise ladder — zero reference, periodic
+ * time-sliced white noise, single-octave value noise, and multi-octave FBM,
+ * curl, ridged, domain-warped, and cellular Voronoi fields — plus the matching
+ * GLSL prelude for the inner sphere backdrop.
  */
 
 /**
- * @typedef {'simplex'|'curl'|'ridged'|'warped'|'cellular'} NoiseType
+ * @typedef {'none'|'white'|'value'|'simplex'|'curl'|'ridged'|'warped'|'cellular'} NoiseType
+ * @typedef {'off'|NoiseType} CompareNoiseType
  * @typedef {'deflect'|'align'|'modulated'} SteeringMode
  * @typedef {{
  *   noiseType: NoiseType,
@@ -20,6 +23,47 @@
  *   seed: number,
  * }} NoiseFieldConfig
  */
+
+export const NOISE_PERIOD = 8;
+
+/** @type {Record<NoiseType, string>} */
+export const NOISE_LABELS = {
+  none: 'No Noise',
+  white: 'White Noise',
+  value: 'Value Noise',
+  simplex: 'Simplex FBM',
+  curl: 'Curl Flow',
+  ridged: 'Ridged Multifractal',
+  warped: 'Domain Warped',
+  cellular: 'Cellular Veins',
+};
+
+/**
+ * Whether `kind` applies nonzero perturbation.
+ * @param {NoiseType} kind
+ * @returns {boolean}
+ */
+export function usesAnyNoise(kind) {
+  return kind !== 'none';
+}
+
+/**
+ * Whether `kind` varies coherently with spatial frequency (`noiseScale`).
+ * @param {NoiseType} kind
+ * @returns {boolean}
+ */
+export function usesSpatialFrequency(kind) {
+  return kind !== 'none' && kind !== 'white';
+}
+
+/**
+ * Whether `kind` accumulates multiple FBM octaves (`octaves`, `lacunarity`, `gain`).
+ * @param {NoiseType} kind
+ * @returns {boolean}
+ */
+export function usesMultiOctave(kind) {
+  return kind !== 'none' && kind !== 'white' && kind !== 'value';
+}
 
 /**
  * Mixes two 32-bit integers into an avalanche-hashed unsigned 32-bit seed.
@@ -64,6 +108,11 @@ function fade(t) {
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
+/** @param {number} t @returns {number} */
+function smooth3(t) {
+  return t * t * (3 - 2 * t);
+}
+
 /** @param {number} a @param {number} b @param {number} t @returns {number} */
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -88,6 +137,28 @@ function hash4(ix, iy, iz, iw, seed) {
   h = Math.imul(h, 0x2c1b3c6d);
   h ^= h >>> 12;
   return h >>> 0;
+}
+
+/**
+ * Spatially uncorrelated per-node white noise in [-1, 1] that still evolves and
+ * loops smoothly over `NOISE_PERIOD` time slices via Hermite cross-fading.
+ * @param {number} nodeKey - Per-joint or quantized spatial identifier.
+ * @param {number} channel - Independent component stream.
+ * @param {number} w - Time phase.
+ * @param {number} seed - Base seed.
+ * @returns {number} Value in [-1, 1].
+ */
+export function whiteNoisePeriodic(nodeKey, channel, w, seed) {
+  const wf = Math.floor(w);
+  const slice0 = ((wf % NOISE_PERIOD) + NOISE_PERIOD) % NOISE_PERIOD;
+  const slice1 = (slice0 + 1) % NOISE_PERIOD;
+  const blend = smooth3(w - wf);
+  const s0 = slice0 === 0 ? (seed >>> 0) : mixSeed(seed, slice0 * 16 + 0x5bd1);
+  const v0 = seededUnit(mixSeed(s0, nodeKey), channel) * 2 - 1;
+  if (blend === 0) return v0;
+  const s1 = slice1 === 0 ? (seed >>> 0) : mixSeed(seed, slice1 * 16 + 0x5bd1);
+  const v1 = seededUnit(mixSeed(s1, nodeKey), channel) * 2 - 1;
+  return lerp(v0, v1, blend);
 }
 
 /**
@@ -302,26 +373,42 @@ export function cellular4D(x, y, z, w, seed) {
  * @param {number} py
  * @param {number} pz
  * @param {NoiseFieldConfig} cfg
+ * @param {number} [nodeKey=0] - Optional node identifier for uncorrelated white noise.
+ * @param {number} [channel=0] - Optional independent channel salt.
  * @returns {number} Value in [-1, 1].
  */
-export function sampleNoiseScalar(px, py, pz, cfg) {
+export function sampleNoiseScalar(px, py, pz, cfg, nodeKey = 0, channel = 0) {
+  if (cfg.noiseType === 'none') return 0;
+  if (cfg.noiseType === 'white') {
+    const key = nodeKey !== 0
+      ? nodeKey
+      : hash4(Math.round(px * 4096), Math.round(py * 4096), Math.round(pz * 4096), channel, cfg.seed);
+    return whiteNoisePeriodic(key, channel, cfg.noiseTime, cfg.seed);
+  }
+
   const s = cfg.noiseScale;
   const w = cfg.noiseTime;
   const drift = cfg.noiseDrift * w;
   const x = px * s + drift * 0.63;
   const y = py * s + drift * 0.41;
   const z = pz * s - drift * 0.52;
+  const seed = channel !== 0 ? mixSeed(cfg.seed, channel * 97 + 13) : cfg.seed;
+
+  if (cfg.noiseType === 'value') {
+    return gradientNoise4D(x, y, z, w, mixSeed(seed, 7));
+  }
+
   const oct = Math.max(1, Math.min(6, cfg.octaves | 0));
 
   switch (cfg.noiseType) {
     case 'ridged':
-      return ridged4D(x, y, z, w, oct, cfg.lacunarity, cfg.gain, cfg.seed);
+      return ridged4D(x, y, z, w, oct, cfg.lacunarity, cfg.gain, seed);
     case 'warped': {
-      const wx = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(cfg.seed, 503));
-      const wy = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(cfg.seed, 509));
-      const wz = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(cfg.seed, 521));
+      const wx = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(seed, 503));
+      const wy = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(seed, 509));
+      const wz = gradientNoise4D(x * 0.8, y * 0.8, z * 0.8, w * 0.7, mixSeed(seed, 521));
       return fbm4D(x + wx * 1.15, y + wy * 1.15, z + wz * 1.15, w,
-        oct, cfg.lacunarity, cfg.gain, cfg.seed);
+        oct, cfg.lacunarity, cfg.gain, seed);
     }
     case 'cellular': {
       let sum = 0;
@@ -333,7 +420,7 @@ export function sampleNoiseScalar(px, py, pz, cfg) {
       let cw = w;
       const cellOctaves = Math.min(oct, 3);
       for (let i = 0; i < cellOctaves; i++) {
-        sum += amp * cellular4D(cx, cy, cz, cw, mixSeed(cfg.seed, 701 + i * 37));
+        sum += amp * cellular4D(cx, cy, cz, cw, mixSeed(seed, 701 + i * 37));
         norm += amp;
         amp *= cfg.gain;
         cx *= cfg.lacunarity;
@@ -346,7 +433,7 @@ export function sampleNoiseScalar(px, py, pz, cfg) {
     case 'curl':
     case 'simplex':
     default:
-      return fbm4D(x, y, z, w, oct, cfg.lacunarity, cfg.gain, cfg.seed);
+      return fbm4D(x, y, z, w, oct, cfg.lacunarity, cfg.gain, seed);
   }
 }
 
@@ -360,9 +447,23 @@ export function sampleNoiseScalar(px, py, pz, cfg) {
  * @param {number} hy - Unit tangent heading y.
  * @param {number} hz - Unit tangent heading z.
  * @param {NoiseFieldConfig} cfg - Active noise parameters.
+ * @param {number} [nodeKey=0] - Optional node identifier for white noise.
  * @returns {{scalar: number, gradH: number, gradB: number, curlH: number, curlB: number}}
  */
-export function sampleSphereTangentField(px, py, pz, hx, hy, hz, cfg) {
+export function sampleSphereTangentField(px, py, pz, hx, hy, hz, cfg, nodeKey = 0) {
+  if (cfg.noiseType === 'none') {
+    return { scalar: 0, gradH: 0, gradB: 0, curlH: 0, curlB: 0 };
+  }
+  if (cfg.noiseType === 'white') {
+    const key = nodeKey !== 0
+      ? nodeKey
+      : hash4(Math.round(px * 4096), Math.round(py * 4096), Math.round(pz * 4096), 0, cfg.seed);
+    const scalar = whiteNoisePeriodic(key, 0, cfg.noiseTime, cfg.seed);
+    const gradH = whiteNoisePeriodic(key, 1, cfg.noiseTime, cfg.seed);
+    const gradB = whiteNoisePeriodic(key, 2, cfg.noiseTime, cfg.seed);
+    return { scalar, gradH, gradB, curlH: -gradB, curlB: gradH };
+  }
+
   const bx = py * hz - pz * hy;
   const by = pz * hx - px * hz;
   const bz = px * hy - py * hx;
@@ -384,7 +485,7 @@ export function sampleSphereTangentField(px, py, pz, hx, hy, hz, cfg) {
 }
 
 /**
- * GLSL fragment helpers mirroring the 5 noise bases for the interactive inner
+ * GLSL fragment helpers mirroring the noise bases for the interactive inner
  * sphere field preview.
  */
 export const glslSphereNoisePrelude = `
@@ -392,6 +493,18 @@ export const glslSphereNoisePrelude = `
     vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973) + seed * 0.0173);
     q += dot(q, q.yxz + 33.33);
     return fract((q.x + q.y) * q.z) * 2.0 - 1.0;
+  }
+
+  float hsWhitePeriodic(vec3 dir, float w, float seed) {
+    float wf = floor(w);
+    float s0 = mod(wf, 8.0);
+    float s1 = mod(wf + 1.0, 8.0);
+    float blend = fract(w);
+    blend = blend * blend * (3.0 - 2.0 * blend);
+    vec3 cell = floor(dir * 96.0);
+    float a = hsHash31(cell, seed + s0 * 19.37);
+    float b = hsHash31(cell, seed + s1 * 19.37);
+    return mix(a, b, blend);
   }
 
   float hsValueNoise4(vec3 p, float w, float seed) {
@@ -454,7 +567,10 @@ export const glslSphereNoisePrelude = `
   float hsSampleBackdropField(vec3 dir, int noiseType, float scale, float w,
                               float drift, int octaves, float lacunarity,
                               float gain, float seed) {
+    if (noiseType < 0) return 0.0;
+    if (noiseType == 5) return hsWhitePeriodic(dir, w, seed);
     vec3 p = dir * scale + vec3(0.63, 0.41, -0.52) * (drift * w);
+    if (noiseType == 6) return hsValueNoise4(p, w, seed + 29.0);
     if (noiseType == 3) {
       vec3 warp = vec3(
         hsValueNoise4(p * 0.8, w * 0.7, seed + 17.0),

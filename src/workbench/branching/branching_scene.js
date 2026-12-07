@@ -4,7 +4,8 @@
  *
  * Three.js scene for tools/branching.html: instanced anti-aliased branch
  * ribbons with live GPU fade/taper/energy uniforms, glowing active tip
- * particles, and an inner sphere with optional live 4D noise visualization.
+ * particles, inner sphere 4D noise visualization, and synchronized single-WebGL
+ * split-viewport comparison rendering.
  */
 
 import * as THREE from 'three';
@@ -13,11 +14,14 @@ import { glslSphereNoisePrelude } from './branching_noise.js';
 import { MAX_SEGMENTS, MAX_TIP_CAP, PALETTES } from './branching_sim.js';
 
 const NOISE_TYPE_IDS = {
+  none: -1,
   simplex: 0,
   curl: 1,
   ridged: 2,
   warped: 3,
   cellular: 4,
+  white: 5,
+  value: 6,
 };
 
 const FADE_CURVE_IDS = {
@@ -68,7 +72,7 @@ const BACKDROP_FRAGMENT_SHADER = `
     float rim = 1.0 - max(0.0, dot(n, viewDir));
     vec3 baseDark = mix(vec3(0.035, 0.055, 0.105), vec3(0.075, 0.115, 0.20), pow(rim, 1.8));
 
-    if (uShowNoise == 1) {
+    if (uShowNoise == 1 && uNoiseType >= 0) {
       float field = hsSampleBackdropField(
         n, uNoiseType, uNoiseScale, uNoiseTime, uNoiseDrift,
         uOctaves, uLacunarity, uGain, uSeed
@@ -263,60 +267,24 @@ const TIP_FRAGMENT_SHADER = `
 const DEFAULT_CAMERA_POS = /** @type {[number, number, number]} */ ([1.55, 1.15, 2.45]);
 
 /**
- * Mounts the branching 3D viewport and binds GPU buffers to a `BranchingSimulator`.
- * @param {import('./branching_sim.js').BranchingSimulator} sim
- * @param {{
- *   containerId?: string,
- *   canvasId?: string,
- *   onFrame?: (dt: number) => void,
- *   initSceneFn?: typeof initScene,
- * }} [opts]
+ * Builds the GPU backdrop, instanced ribbon mesh, and active-tip point cloud
+ * bound to one `BranchingSimulator` inside `targetScene`.
+ * @param {THREE.Scene} targetScene
+ * @param {import('./branching_sim.js').BranchingSimulator} targetSim
  */
-export function createBranchingScene(sim, opts = {}) {
-  const {
-    containerId = 'canvasContainer',
-    canvasId = 'threeCanvas',
-    onFrame = null,
-    initSceneFn = initScene,
-  } = opts;
-
-  let lastFrameMs = 0;
-  /** @type {(() => void)|null} */
-  let syncGpuState = null;
-
-  const sceneHandle = initSceneFn(containerId, canvasId, {
-    sphereOpacity: 0.14,
-    sphereRadius: 1.0,
-    showSphere: true,
-    cameraPosition: [...DEFAULT_CAMERA_POS],
-    minDistance: 1.45,
-    maxDistance: 8.0,
-    autoRotate: sim.params.autoRotate,
-    autoRotateSpeed: 1.2,
-    onAnimate: () => {
-      if (!syncGpuState) return;
-      const now = performance.now();
-      const dt = lastFrameMs > 0 ? Math.min(0.1, (now - lastFrameMs) / 1000) : 1 / 60;
-      lastFrameMs = now;
-      onFrame?.(dt);
-      syncGpuState();
-    },
-  });
-
-  const { scene, camera, controls, sphere } = sceneHandle;
-
+function createRenderAssembly(targetScene, targetSim) {
   const backdropGeo = new THREE.SphereGeometry(0.992, 64, 48);
-  const initialStops = PALETTES[sim.params.palette].stops;
+  const initialStops = PALETTES[targetSim.params.palette].stops;
   const backdropUniforms = {
-    uShowNoise: { value: sim.params.showNoiseField ? 1 : 0 },
-    uNoiseType: { value: NOISE_TYPE_IDS[sim.params.noiseType] },
-    uNoiseScale: { value: sim.params.noiseScale },
-    uNoiseTime: { value: sim.noiseTime },
-    uNoiseDrift: { value: sim.params.noiseDrift },
-    uOctaves: { value: sim.params.octaves },
-    uLacunarity: { value: sim.params.lacunarity },
-    uGain: { value: sim.params.gain },
-    uSeed: { value: (sim.params.seed % 997) * 0.13 },
+    uShowNoise: { value: targetSim.params.showNoiseField ? 1 : 0 },
+    uNoiseType: { value: NOISE_TYPE_IDS[targetSim.params.noiseType] },
+    uNoiseScale: { value: targetSim.params.noiseScale },
+    uNoiseTime: { value: targetSim.noiseTime },
+    uNoiseDrift: { value: targetSim.params.noiseDrift },
+    uOctaves: { value: targetSim.params.octaves },
+    uLacunarity: { value: targetSim.params.lacunarity },
+    uGain: { value: targetSim.params.gain },
+    uSeed: { value: (targetSim.params.seed % 997) * 0.13 },
     uOpacity: { value: 0.96 },
     uAccentA: { value: new THREE.Vector3(...initialStops[1]) },
     uAccentB: { value: new THREE.Vector3(...initialStops[3]) },
@@ -330,7 +298,7 @@ export function createBranchingScene(sim, opts = {}) {
   });
   const backdropMesh = new THREE.Mesh(backdropGeo, backdropMat);
   backdropMesh.renderOrder = -1;
-  scene.add(backdropMesh);
+  targetScene.add(backdropMesh);
 
   const ribbonGeo = new THREE.InstancedBufferGeometry();
   ribbonGeo.setAttribute('position', new THREE.Float32BufferAttribute([
@@ -341,10 +309,10 @@ export function createBranchingScene(sim, opts = {}) {
   ], 3));
   ribbonGeo.setIndex([0, 1, 2, 2, 1, 3]);
 
-  const attrStart = new THREE.InstancedBufferAttribute(sim.segStart, 3);
-  const attrEnd = new THREE.InstancedBufferAttribute(sim.segEnd, 3);
-  const attrMeta = new THREE.InstancedBufferAttribute(sim.segMeta, 4);
-  const attrExtra = new THREE.InstancedBufferAttribute(sim.segExtra, 2);
+  const attrStart = new THREE.InstancedBufferAttribute(targetSim.segStart, 3);
+  const attrEnd = new THREE.InstancedBufferAttribute(targetSim.segEnd, 3);
+  const attrMeta = new THREE.InstancedBufferAttribute(targetSim.segMeta, 4);
+  const attrExtra = new THREE.InstancedBufferAttribute(targetSim.segExtra, 2);
   attrStart.setUsage(THREE.StreamDrawUsage);
   attrEnd.setUsage(THREE.StreamDrawUsage);
   attrMeta.setUsage(THREE.StreamDrawUsage);
@@ -354,19 +322,19 @@ export function createBranchingScene(sim, opts = {}) {
   ribbonGeo.setAttribute('aEnd', attrEnd);
   ribbonGeo.setAttribute('aMeta', attrMeta);
   ribbonGeo.setAttribute('aExtra', attrExtra);
-  ribbonGeo.instanceCount = sim.segmentTotal;
+  ribbonGeo.instanceCount = targetSim.segmentTotal;
 
   const ribbonUniforms = {
-    uTime: { value: sim.simTime },
-    uFadeEnabled: { value: sim.params.fadeEnabled ? 1 : 0 },
-    uFadeDuration: { value: sim.params.fadeDuration },
-    uDepthFadeScale: { value: sim.params.depthFadeScale },
-    uWidthTaper: { value: sim.params.widthTaper },
-    uFadeCurve: { value: FADE_CURVE_IDS[sim.params.fadeCurve] },
-    uColorMode: { value: COLOR_MODE_IDS[sim.params.colorMode] },
-    uGlowIntensity: { value: sim.params.glowIntensity },
-    uBaseWorldWidth: { value: sim.params.lineWidth * 0.0042 },
-    uSurfaceLift: { value: sim.params.space === 'surface' ? 1.004 : 1.0 },
+    uTime: { value: targetSim.simTime },
+    uFadeEnabled: { value: targetSim.params.fadeEnabled ? 1 : 0 },
+    uFadeDuration: { value: targetSim.params.fadeDuration },
+    uDepthFadeScale: { value: targetSim.params.depthFadeScale },
+    uWidthTaper: { value: targetSim.params.widthTaper },
+    uFadeCurve: { value: FADE_CURVE_IDS[targetSim.params.fadeCurve] },
+    uColorMode: { value: COLOR_MODE_IDS[targetSim.params.colorMode] },
+    uGlowIntensity: { value: targetSim.params.glowIntensity },
+    uBaseWorldWidth: { value: targetSim.params.lineWidth * 0.0042 },
+    uSurfaceLift: { value: targetSim.params.space === 'surface' ? 1.004 : 1.0 },
     uStop0: { value: new THREE.Vector3(...initialStops[0]) },
     uStop1: { value: new THREE.Vector3(...initialStops[1]) },
     uStop2: { value: new THREE.Vector3(...initialStops[2]) },
@@ -386,16 +354,16 @@ export function createBranchingScene(sim, opts = {}) {
   const segmentMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
   segmentMesh.frustumCulled = false;
   segmentMesh.renderOrder = 2;
-  scene.add(segmentMesh);
+  targetScene.add(segmentMesh);
 
   const tipGeo = new THREE.BufferGeometry();
-  const attrTipPos = new THREE.BufferAttribute(sim.tipPositions, 3);
-  const attrTipCol = new THREE.BufferAttribute(sim.tipColors, 3);
+  const attrTipPos = new THREE.BufferAttribute(targetSim.tipPositions, 3);
+  const attrTipCol = new THREE.BufferAttribute(targetSim.tipColors, 3);
   attrTipPos.setUsage(THREE.StreamDrawUsage);
   attrTipCol.setUsage(THREE.StreamDrawUsage);
   tipGeo.setAttribute('position', attrTipPos);
   tipGeo.setAttribute('color', attrTipCol);
-  tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, sim.activeTips.length));
+  tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, targetSim.activeTips.length));
 
   const tipUniforms = {
     uPointSize: { value: 26 },
@@ -412,23 +380,20 @@ export function createBranchingScene(sim, opts = {}) {
   const tipPoints = new THREE.Points(tipGeo, tipMat);
   tipPoints.frustumCulled = false;
   tipPoints.renderOrder = 3;
-  scene.add(tipPoints);
+  targetScene.add(tipPoints);
 
   let uploadedSegVersion = -1;
   let uploadedTipsVersion = -1;
 
-  syncGpuState = () => {
-    const p = sim.params;
+  const sync = () => {
+    const p = targetSim.params;
     const stops = PALETTES[p.palette].stops;
-
-    controls.autoRotate = p.autoRotate;
-    if (sphere) sphere.visible = p.showWireframe;
-
     const isSurface = p.space === 'surface';
+
     backdropUniforms.uShowNoise.value = p.showNoiseField ? 1 : 0;
     backdropUniforms.uNoiseType.value = NOISE_TYPE_IDS[p.noiseType];
     backdropUniforms.uNoiseScale.value = p.noiseScale;
-    backdropUniforms.uNoiseTime.value = sim.noiseTime;
+    backdropUniforms.uNoiseTime.value = targetSim.noiseTime;
     backdropUniforms.uNoiseDrift.value = p.noiseDrift;
     backdropUniforms.uOctaves.value = p.octaves;
     backdropUniforms.uLacunarity.value = p.lacunarity;
@@ -442,7 +407,7 @@ export function createBranchingScene(sim, opts = {}) {
       backdropMat.needsUpdate = true;
     }
 
-    ribbonUniforms.uTime.value = sim.simTime;
+    ribbonUniforms.uTime.value = targetSim.simTime;
     ribbonUniforms.uFadeEnabled.value = p.fadeEnabled ? 1 : 0;
     ribbonUniforms.uFadeDuration.value = p.fadeDuration;
     ribbonUniforms.uDepthFadeScale.value = p.depthFadeScale;
@@ -457,9 +422,9 @@ export function createBranchingScene(sim, opts = {}) {
     ribbonUniforms.uStop2.value.set(stops[2][0], stops[2][1], stops[2][2]);
     ribbonUniforms.uStop3.value.set(stops[3][0], stops[3][1], stops[3][2]);
 
-    if (sim.segmentsVersion !== uploadedSegVersion) {
-      uploadedSegVersion = sim.segmentsVersion;
-      ribbonGeo.instanceCount = Math.min(MAX_SEGMENTS, sim.segmentTotal);
+    if (targetSim.segmentsVersion !== uploadedSegVersion) {
+      uploadedSegVersion = targetSim.segmentsVersion;
+      ribbonGeo.instanceCount = Math.min(MAX_SEGMENTS, targetSim.segmentTotal);
       attrStart.needsUpdate = true;
       attrEnd.needsUpdate = true;
       attrMeta.needsUpdate = true;
@@ -469,11 +434,192 @@ export function createBranchingScene(sim, opts = {}) {
     const showActiveTips = p.showTips && p.growthMode !== 'instant';
     tipPoints.visible = showActiveTips;
     tipUniforms.uPointSize.value = 16 + p.lineWidth * 5.5;
-    if (sim.tipsVersion !== uploadedTipsVersion) {
-      uploadedTipsVersion = sim.tipsVersion;
-      tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, sim.activeTips.length));
+    if (targetSim.tipsVersion !== uploadedTipsVersion) {
+      uploadedTipsVersion = targetSim.tipsVersion;
+      tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, targetSim.activeTips.length));
       attrTipPos.needsUpdate = true;
       attrTipCol.needsUpdate = true;
+    }
+  };
+
+  const dispose = () => {
+    backdropGeo.dispose();
+    backdropMat.dispose();
+    ribbonGeo.dispose();
+    ribbonMat.dispose();
+    tipGeo.dispose();
+    tipMat.dispose();
+  };
+
+  return {
+    rootScene: targetScene,
+    backdropMesh,
+    segmentMesh,
+    tipPoints,
+    sync,
+    dispose,
+  };
+}
+
+/**
+ * Adjusts `camera.aspect` and widens vertical FOV on narrow panes so the unit
+ * sphere never clips horizontally in side-by-side split comparison mode.
+ * @param {THREE.PerspectiveCamera} camera
+ * @param {number} paneW
+ * @param {number} paneH
+ */
+function syncPaneProjection(camera, paneW, paneH) {
+  const aspect = Math.max(1, paneW) / Math.max(1, paneH);
+  const targetFov = aspect < 0.95
+    ? Math.min(72, 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) / Math.max(0.42, aspect / 0.95)) * (180 / Math.PI))
+    : 45;
+  if (Math.abs(camera.aspect - aspect) > 1e-5 || Math.abs(camera.fov - targetFov) > 1e-4) {
+    camera.aspect = aspect;
+    camera.fov = targetFov;
+    camera.updateProjectionMatrix();
+  }
+}
+
+/**
+ * Mounts the branching 3D viewport and binds GPU buffers to `sim` (and an
+ * optional synchronized `compareSim` for split-viewport noise comparison).
+ * @param {import('./branching_sim.js').BranchingSimulator} sim
+ * @param {{
+ *   compareSim?: import('./branching_sim.js').BranchingSimulator | null,
+ *   containerId?: string,
+ *   canvasId?: string,
+ *   doc?: Document,
+ *   onFrame?: (dt: number) => void,
+ *   initSceneFn?: typeof initScene,
+ * }} [opts]
+ */
+export function createBranchingScene(sim, opts = {}) {
+  const {
+    compareSim = null,
+    containerId = 'canvasContainer',
+    canvasId = 'threeCanvas',
+    doc = typeof document !== 'undefined' ? document : null,
+    onFrame = null,
+    initSceneFn = initScene,
+  } = opts;
+
+  let lastFrameMs = 0;
+  let wasSplit = false;
+  /** @type {(() => void)|null} */
+  let syncGpuState = null;
+  /** @type {(() => void)|null} */
+  let preparePrimaryViewport = null;
+  /** @type {(() => void)|null} */
+  let renderCompareViewport = null;
+
+  const onVisibilityChange = () => {
+    if (doc && doc.hidden) lastFrameMs = 0;
+  };
+  if (doc) doc.addEventListener('visibilitychange', onVisibilityChange);
+
+  const sceneHandle = initSceneFn(containerId, canvasId, {
+    sphereOpacity: 0.14,
+    sphereRadius: 1.0,
+    showSphere: true,
+    cameraPosition: [...DEFAULT_CAMERA_POS],
+    minDistance: 1.45,
+    maxDistance: 8.0,
+    autoRotate: sim.params.autoRotate,
+    autoRotateSpeed: 1.2,
+    onAnimate: () => {
+      if (!syncGpuState || !preparePrimaryViewport) return;
+      if (doc && doc.hidden) {
+        lastFrameMs = 0;
+        return;
+      }
+      const now = performance.now();
+      const dt = lastFrameMs > 0 ? Math.min(0.1, (now - lastFrameMs) / 1000) : 1 / 60;
+      lastFrameMs = now;
+      onFrame?.(dt);
+      syncGpuState();
+      preparePrimaryViewport();
+    },
+    onAfterRender: () => {
+      if (renderCompareViewport) renderCompareViewport();
+    },
+    onAfterResize: () => {
+      wasSplit = true;
+    },
+  });
+
+  const { scene, camera, renderer, controls, sphere } = sceneHandle;
+  const hasViewportApi = typeof renderer.setScissorTest === 'function';
+  const primaryAssembly = createRenderAssembly(scene, sim);
+
+  /** @type {ReturnType<typeof createRenderAssembly>|null} */
+  let compareAssembly = null;
+  /** @type {THREE.Mesh|null} */
+  let compareSphere = null;
+
+  if (compareSim) {
+    const compareScene = new THREE.Scene();
+    compareScene.background = scene.background;
+    if (sphere) {
+      compareSphere = new THREE.Mesh(sphere.geometry, sphere.material);
+      compareSphere.renderOrder = 0;
+      compareScene.add(compareSphere);
+    }
+    compareAssembly = createRenderAssembly(compareScene, compareSim);
+  }
+
+  const measureStage = () => {
+    const stageEl = doc ? doc.getElementById(containerId) : null;
+    const w = Math.max(1, stageEl?.clientWidth || 800);
+    const h = Math.max(1, stageEl?.clientHeight || 600);
+    return { w, h };
+  };
+
+  preparePrimaryViewport = () => {
+    const { w, h } = measureStage();
+    const isSplit = Boolean(compareAssembly && sim.params.compareNoise !== 'off');
+    if (isSplit) {
+      const leftW = Math.max(1, Math.floor(w / 2));
+      syncPaneProjection(camera, leftW, h);
+      if (hasViewportApi) {
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, 0, leftW, h);
+        renderer.setScissor(0, 0, leftW, h);
+      }
+      wasSplit = true;
+    } else {
+      syncPaneProjection(camera, w, h);
+      if (wasSplit) {
+        if (hasViewportApi) {
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, w, h);
+        }
+        wasSplit = false;
+      }
+    }
+  };
+
+  renderCompareViewport = () => {
+    if (!compareAssembly || sim.params.compareNoise === 'off') return;
+    const { w, h } = measureStage();
+    const leftW = Math.max(1, Math.floor(w / 2));
+    const rightW = Math.max(1, w - leftW);
+    syncPaneProjection(camera, rightW, h);
+    if (hasViewportApi) {
+      renderer.setViewport(leftW, 0, rightW, h);
+      renderer.setScissor(leftW, 0, rightW, h);
+      renderer.render(compareAssembly.rootScene, camera);
+    }
+  };
+
+  syncGpuState = () => {
+    const p = sim.params;
+    controls.autoRotate = p.autoRotate;
+    if (sphere) sphere.visible = p.showWireframe;
+    if (compareSphere) compareSphere.visible = p.showWireframe;
+
+    primaryAssembly.sync();
+    if (compareAssembly && p.compareNoise !== 'off') {
+      compareAssembly.sync();
     }
   };
 
@@ -488,22 +634,24 @@ export function createBranchingScene(sim, opts = {}) {
   };
 
   const dispose = () => {
-    backdropGeo.dispose();
-    backdropMat.dispose();
-    ribbonGeo.dispose();
-    ribbonMat.dispose();
-    tipGeo.dispose();
-    tipMat.dispose();
+    if (doc) doc.removeEventListener('visibilitychange', onVisibilityChange);
+    primaryAssembly.dispose();
+    if (compareAssembly) {
+      compareAssembly.dispose();
+      compareAssembly.rootScene.clear();
+    }
     sceneHandle.dispose();
   };
 
   return {
     scene,
+    compareScene: compareAssembly?.rootScene ?? null,
     camera,
     controls,
-    backdropMesh,
-    segmentMesh,
-    tipPoints,
+    backdropMesh: primaryAssembly.backdropMesh,
+    segmentMesh: primaryAssembly.segmentMesh,
+    tipPoints: primaryAssembly.tipPoints,
+    compareSegmentMesh: compareAssembly?.segmentMesh ?? null,
     syncGpuState,
     resetCamera,
     dispose,

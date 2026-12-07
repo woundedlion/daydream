@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  NOISE_LABELS,
+  NOISE_PERIOD,
   cellular4D,
   createRng,
   fbm4D,
@@ -11,9 +13,13 @@ import {
   sampleNoiseScalar,
   sampleSphereTangentField,
   seededUnit,
+  usesAnyNoise,
+  usesMultiOctave,
+  usesSpatialFrequency,
+  whiteNoisePeriodic,
 } from '../src/workbench/branching/branching_noise.js';
 
-test('seeded PRNG and hash helpers remain deterministic and bounded in [0, 1)', () => {
+test('seeded PRNG, noise capability predicates, and labels remain deterministic', () => {
   const rngA = createRng(1337);
   const rngB = createRng(1337);
   const rngC = createRng(1338);
@@ -29,6 +35,35 @@ test('seeded PRNG and hash helpers remain deterministic and bounded in [0, 1)', 
     assert.ok(u >= 0 && u < 1);
     assert.ok(seqA[i % seqA.length] >= 0 && seqA[i % seqA.length] < 1);
   }
+
+  assert.equal(Object.keys(NOISE_LABELS).length, 8);
+  assert.equal(usesAnyNoise('none'), false);
+  assert.equal(usesAnyNoise('white'), true);
+  assert.equal(usesSpatialFrequency('none'), false);
+  assert.equal(usesSpatialFrequency('white'), false);
+  assert.equal(usesSpatialFrequency('value'), true);
+  assert.equal(usesMultiOctave('none'), false);
+  assert.equal(usesMultiOctave('white'), false);
+  assert.equal(usesMultiOctave('value'), false);
+  assert.equal(usesMultiOctave('simplex'), true);
+});
+
+test('whiteNoisePeriodic is spatially uncorrelated per node yet smooth and periodic over time', () => {
+  const atZero = whiteNoisePeriodic(101, 0, 0, 24117);
+  const atPeriod = whiteNoisePeriodic(101, 0, NOISE_PERIOD, 24117);
+  const atNegPeriod = whiteNoisePeriodic(101, 0, -NOISE_PERIOD, 24117);
+  assert.equal(atZero, atPeriod);
+  assert.equal(atZero, atNegPeriod);
+
+  const nudge = whiteNoisePeriodic(101, 0, 0.02, 24117);
+  const midSlice = whiteNoisePeriodic(101, 0, 0.5, 24117);
+  assert.ok(Math.abs(atZero - nudge) < 0.01, 'Hermite blend keeps adjacent frames smooth');
+  assert.notEqual(atZero, midSlice);
+
+  const neighborNode = whiteNoisePeriodic(102, 0, 0.35, 24117);
+  const sameNode = whiteNoisePeriodic(101, 0, 0.35, 24117);
+  assert.notEqual(sameNode, neighborNode);
+  assert.ok(neighborNode >= -1 && neighborNode <= 1);
 });
 
 test('4D noise bases stay finite in [-1, 1] and evolve smoothly with time', () => {
@@ -54,7 +89,7 @@ test('4D noise bases stay finite in [-1, 1] and evolve smoothly with time', () =
   assert.equal(ridged4D(1, 2, 3, 0, 0, 2, 0.5, 1), 0);
 });
 
-test('sampleNoiseScalar evaluates every noise basis and responds to drift', () => {
+test('sampleNoiseScalar evaluates the full 8-kind noise ladder accurately', () => {
   const base = {
     noiseScale: 2.5,
     noiseTime: 1.4,
@@ -65,13 +100,28 @@ test('sampleNoiseScalar evaluates every noise basis and responds to drift', () =
     seed: 1337,
   };
 
+  assert.equal(sampleNoiseScalar(0.5, 0.5, 0.5, { ...base, noiseType: 'none' }), 0);
+
+  const whiteKeyedA = sampleNoiseScalar(0.5, 0.5, 0.5, { ...base, noiseType: 'white' }, 77, 0);
+  const whiteKeyedB = sampleNoiseScalar(0.5, 0.5, 0.5, { ...base, noiseType: 'white' }, 78, 0);
+  const whiteSpatial = sampleNoiseScalar(0.5, -0.25, 0.7, { ...base, noiseType: 'white' });
+  assert.notEqual(whiteKeyedA, whiteKeyedB);
+  assert.ok(whiteSpatial >= -1 && whiteSpatial <= 1);
+
+  const valOct1 = sampleNoiseScalar(0.577, 0.577, 0.577, { ...base, noiseType: 'value', octaves: 1 });
+  const valOct5 = sampleNoiseScalar(0.577, 0.577, 0.577, { ...base, noiseType: 'value', octaves: 5 });
+  const valChan2 = sampleNoiseScalar(0.577, 0.577, 0.577, { ...base, noiseType: 'value' }, 0, 2);
+  assert.equal(valOct1, valOct5, 'single-octave value noise ignores FBM octaves');
+  assert.notEqual(valOct1, valChan2);
+
   const outputs = new Map();
-  for (const noiseType of /** @type {const} */ (['simplex', 'curl', 'ridged', 'warped', 'cellular'])) {
+  for (const noiseType of /** @type {const} */ (['value', 'simplex', 'curl', 'ridged', 'warped', 'cellular'])) {
     const v = sampleNoiseScalar(0.577, 0.577, 0.577, { ...base, noiseType });
     assert.ok(Number.isFinite(v) && v >= -1 && v <= 1, noiseType);
     outputs.set(noiseType, v);
   }
   assert.equal(outputs.get('simplex'), outputs.get('curl'));
+  assert.notEqual(outputs.get('value'), outputs.get('simplex'));
   assert.notEqual(outputs.get('simplex'), outputs.get('ridged'));
   assert.notEqual(outputs.get('simplex'), outputs.get('warped'));
   assert.notEqual(outputs.get('simplex'), outputs.get('cellular'));
@@ -84,9 +134,8 @@ test('sampleNoiseScalar evaluates every noise basis and responds to drift', () =
   assert.notEqual(drifted, outputs.get('simplex'));
 });
 
-test('sampleSphereTangentField computes curl orthogonal to the tangent gradient', () => {
-  const field = sampleSphereTangentField(0, 1, 0, 1, 0, 0, {
-    noiseType: 'curl',
+test('sampleSphereTangentField handles none, white, and coherent curl orthogonality', () => {
+  const baseCfg = {
     noiseScale: 2.2,
     noiseTime: 0.6,
     noiseDrift: 0.1,
@@ -94,10 +143,20 @@ test('sampleSphereTangentField computes curl orthogonal to the tangent gradient'
     lacunarity: 2.0,
     gain: 0.5,
     seed: 2026,
-  });
+  };
 
+  const zeroField = sampleSphereTangentField(0, 1, 0, 1, 0, 0, { ...baseCfg, noiseType: 'none' });
+  assert.deepEqual(zeroField, { scalar: 0, gradH: 0, gradB: 0, curlH: 0, curlB: 0 });
+
+  const whiteField = sampleSphereTangentField(0, 1, 0, 1, 0, 0, { ...baseCfg, noiseType: 'white' }, 55);
+  const whiteFallback = sampleSphereTangentField(0, 1, 0, 1, 0, 0, { ...baseCfg, noiseType: 'white' });
+  assert.ok(Math.abs(whiteField.gradH * whiteField.curlH + whiteField.gradB * whiteField.curlB) < 1e-12);
+  assert.ok(Number.isFinite(whiteFallback.scalar));
+
+  const field = sampleSphereTangentField(0, 1, 0, 1, 0, 0, { ...baseCfg, noiseType: 'curl' });
   const dot = field.gradH * field.curlH + field.gradB * field.curlB;
   assert.ok(Math.abs(dot) < 1e-12);
   assert.ok(Math.hypot(field.curlH, field.curlB) > 0);
+  assert.match(glslSphereNoisePrelude, /hsWhitePeriodic/);
   assert.match(glslSphereNoisePrelude, /hsSampleBackdropField/);
 });

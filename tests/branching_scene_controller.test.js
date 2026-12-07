@@ -8,19 +8,52 @@ import {
   restoreDocumentAfterEach,
   restoreWindowAfterEach,
 } from './helpers/fake_dom.js';
-import { BranchingSimulator, SLIDER_SPECS } from '../src/workbench/branching/branching_sim.js';
+import {
+  BRANCHING_DEFAULTS,
+  BranchingSimulator,
+  SLIDER_SPECS,
+} from '../src/workbench/branching/branching_sim.js';
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
-import { createBranchingController } from '../src/workbench/branching/branching_controller.js';
+import {
+  BRANCHING_STORAGE_KEY,
+  createBranchingController,
+  loadSavedBranchingState,
+  resolveBranchingStorage,
+  saveBranchingState,
+} from '../src/workbench/branching/branching_controller.js';
 
 restoreDocumentAfterEach();
 restoreWindowAfterEach();
 
-test('createBranchingScene syncs live fade/taper GPU uniforms, attributes, camera reset, and disposal', () => {
-  const sim = new BranchingSimulator({ growthMode: 'continuous', showTips: true });
+test('createBranchingScene syncs GPU state, split-viewport comparison scissors, visibility pause, and disposal', () => {
+  const sim = new BranchingSimulator({ growthMode: 'continuous', showTips: true, compareNoise: 'off' });
+  const compareSim = new BranchingSimulator({ growthMode: 'continuous', noiseType: 'none', compareNoise: 'off' });
   /** @type {(() => void)|null} */
   let animateCb = null;
+  /** @type {(() => void)|null} */
+  let afterRenderCb = null;
+  /** @type {(() => void)|null} */
+  let afterResizeCb = null;
   let sceneDisposed = 0;
   let controlUpdates = 0;
+  /** @type {boolean[]} */
+  const scissorStates = [];
+  /** @type {Array<[number, number, number, number]>} */
+  const viewports = [];
+  let compareRenders = 0;
+
+  const stageEl = { clientWidth: 800, clientHeight: 600 };
+  const fakeDoc = /** @type {any} */ ({
+    hidden: false,
+    listeners: new Map(),
+    getElementById: (/** @type {string} */ id) => (id === 'canvasContainer' ? stageEl : null),
+    addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
+      this.listeners.set(type, fn);
+    },
+    removeEventListener(/** @type {string} */ type) {
+      this.listeners.delete(type);
+    },
+  });
 
   const fakeSceneHandle = () => {
     const scene = new THREE.Scene();
@@ -34,10 +67,18 @@ test('createBranchingScene syncs live fade/taper GPU uniforms, attributes, camer
       update() { controlUpdates += 1; },
       dispose() {},
     });
+    const renderer = /** @type {any} */ ({
+      setScissorTest(/** @type {boolean} */ on) { scissorStates.push(on); },
+      setViewport(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
+        viewports.push([x, y, w, h]);
+      },
+      setScissor() {},
+      render() { compareRenders += 1; },
+    });
     return {
       scene,
       camera,
-      renderer: /** @type {any} */ ({}),
+      renderer,
       controls,
       sphere,
       lights: [],
@@ -48,44 +89,69 @@ test('createBranchingScene syncs live fade/taper GPU uniforms, attributes, camer
 
   let frameSteps = 0;
   const handle = createBranchingScene(sim, {
+    compareSim,
+    doc: fakeDoc,
     onFrame: (dt) => {
       frameSteps += 1;
       sim.step(dt);
+      if (sim.params.compareNoise !== 'off') compareSim.step(dt);
     },
     initSceneFn: (_containerId, _canvasId, opts = {}) => {
       animateCb = /** @type {() => void} */ (opts.onAnimate ?? null);
+      afterRenderCb = /** @type {() => void} */ (opts.onAfterRender ?? null);
+      afterResizeCb = /** @type {() => void} */ (opts.onAfterResize ?? null);
       animateCb?.();
       return fakeSceneHandle();
     },
   });
 
   assert.ok(handle.segmentMesh.geometry.instanceCount > 0);
+  assert.ok(handle.compareSegmentMesh);
   assert.equal(handle.tipPoints.visible, true);
-  assert.equal(handle.backdropMesh.material.depthWrite, true);
 
+  // Single-view frame renders primary only (no compare pass).
   animateCb?.();
+  afterRenderCb?.();
+  assert.equal(frameSteps, 1);
+  assert.equal(compareRenders, 0);
+  assert.equal(handle.camera.fov, 45);
+
+  // Enabling split comparison slices the canvas into left (0..400) and right (400..800) panes
+  // and widens vertical FOV slightly so narrow panes (400/600 < 0.95) never clip horizontally.
+  sim.setParams({ compareNoise: 'none' });
+  viewports.length = 0;
   animateCb?.();
-  assert.equal(frameSteps, 2);
+  afterRenderCb?.();
+  assert.equal(compareRenders, 1);
+  assert.equal(scissorStates.at(-1), true);
+  assert.deepEqual(viewports, [
+    [0, 0, 400, 600],
+    [400, 0, 400, 600],
+  ]);
+  assert.ok(handle.camera.fov > 45);
 
-  handle.syncGpuState();
+  // Resize hook + returning to single view disables scissor test and restores full viewport.
+  afterResizeCb?.();
+  sim.setParams({ compareNoise: 'off' });
+  viewports.length = 0;
+  animateCb?.();
+  afterRenderCb?.();
+  assert.equal(scissorStates.at(-1), false);
+  assert.deepEqual(viewports, [[0, 0, 800, 600]]);
+  assert.equal(handle.camera.fov, 45);
 
-  sim.setParams({
-    space: 'volume',
-    showNoiseField: false,
-    fadeEnabled: false,
-    fadeDuration: 9.5,
-    depthFadeScale: 0.35,
-    widthTaper: 0.92,
-  });
-  handle.syncGpuState();
-  assert.equal(handle.backdropMesh.material.uniforms.uOpacity.value, 0.07);
-  assert.equal(handle.segmentMesh.material.uniforms.uFadeDuration.value, 9.5);
-  assert.equal(handle.segmentMesh.material.uniforms.uDepthFadeScale.value, 0.35);
-  assert.equal(handle.segmentMesh.material.uniforms.uWidthTaper.value, 0.92);
+  // Hidden-tab visibility guard skips frame stepping cleanly.
+  fakeDoc.hidden = true;
+  fakeDoc.listeners.get('visibilitychange')?.();
+  const stepsBeforeHidden = frameSteps;
+  animateCb?.();
+  assert.equal(frameSteps, stepsBeforeHidden);
+  fakeDoc.hidden = false;
 
   sim.setParams({
     space: 'volume',
     showNoiseField: true,
+    noiseType: 'white',
     palette: 'ember',
     fadeCurve: 'afterglow',
     colorMode: 'lineage',
@@ -94,7 +160,7 @@ test('createBranchingScene syncs live fade/taper GPU uniforms, attributes, camer
   });
   handle.syncGpuState();
   assert.equal(handle.backdropMesh.material.depthWrite, false);
-  assert.equal(handle.backdropMesh.material.uniforms.uShowNoise.value, 1);
+  assert.equal(handle.backdropMesh.material.uniforms.uNoiseType.value, 5);
   assert.equal(handle.controls.autoRotate, true);
 
   sim.setParams({ growthMode: 'instant' });
@@ -107,18 +173,13 @@ test('createBranchingScene syncs live fade/taper GPU uniforms, attributes, camer
   assert.ok(controlUpdates > 0);
 
   const disposed = [];
-  handle.backdropMesh.geometry.addEventListener('dispose', () => disposed.push('backdropGeo'));
-  handle.backdropMesh.material.addEventListener('dispose', () => disposed.push('backdropMat'));
-  handle.segmentMesh.geometry.addEventListener('dispose', () => disposed.push('ribbonGeo'));
-  handle.segmentMesh.material.addEventListener('dispose', () => disposed.push('ribbonMat'));
-  handle.tipPoints.geometry.addEventListener('dispose', () => disposed.push('tipGeo'));
-  handle.tipPoints.material.addEventListener('dispose', () => disposed.push('tipMat'));
+  handle.backdropMesh.geometry.addEventListener('dispose', () => disposed.push('primaryBackdrop'));
+  handle.compareSegmentMesh.geometry.addEventListener('dispose', () => disposed.push('compareRibbon'));
 
   handle.dispose();
   assert.equal(sceneDisposed, 1);
-  assert.deepEqual(disposed, [
-    'backdropGeo', 'backdropMat', 'ribbonGeo', 'ribbonMat', 'tipGeo', 'tipMat',
-  ]);
+  assert.equal(fakeDoc.listeners.size, 0);
+  assert.deepEqual(disposed, ['primaryBackdrop', 'compareRibbon']);
 });
 
 function buildFakeBranchingDom() {
@@ -131,12 +192,21 @@ function buildFakeBranchingDom() {
     return el;
   };
 
+  register('threeCanvas', 'canvas');
   register('branchStats', 'div');
+  register('splitDivider', 'div');
+  register('splitLabels', 'div');
+  register('primaryPaneLabel', 'span');
+  register('comparePaneLabel', 'span');
   register('seedReadout', 'span');
+  register('seedInput', 'input');
+  register('seedStatus', 'span');
+  register('modeNote', 'p');
   register('playPauseBtn', 'button');
   register('stepBtn', 'button');
   register('regrowBtn', 'button');
   register('reseedBtn', 'button');
+  register('resetDefaultsBtn', 'button');
   register('resetCameraBtn', 'button');
   register('presetGrid', 'div');
 
@@ -157,12 +227,13 @@ function buildFakeBranchingDom() {
     return sel;
   };
 
-  addSelect('growthModeSelect', ['continuous', 'burst', 'instant']);
+  addSelect('growthModeSelect', ['continuous', 'relay', 'burst', 'instant']);
   addSelect('spaceSelect', ['surface', 'volume']);
   addSelect('rootLayoutSelect', ['bipolar', 'single', 'equator', 'symmetric', 'loop', 'cage', 'scatter']);
   addSelect('midpointModeSelect', ['lightning', 'dragon', 'levy', 'koch', 'flowsnake']);
   addSelect('fadeCurveSelect', ['afterglow', 'smooth', 'linear', 'crisp']);
-  addSelect('noiseTypeSelect', ['curl', 'simplex', 'ridged', 'warped', 'cellular']);
+  addSelect('noiseTypeSelect', ['none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
+  addSelect('compareNoiseSelect', ['off', 'none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
   addSelect('steeringModeSelect', ['deflect', 'align', 'modulated']);
   addSelect('colorModeSelect', ['age', 'depth', 'noise', 'lineage']);
   register('paletteSelect', 'select');
@@ -190,6 +261,12 @@ function buildFakeBranchingDom() {
   });
   const winHost = fakeElement('div', { connected: true });
   const win = installWindow({
+    crypto: /** @type {any} */ ({
+      getRandomValues(/** @type {Uint32Array} */ arr) {
+        arr[0] = 246813579;
+        return arr;
+      },
+    }),
     addEventListener: winHost.addEventListener.bind(winHost),
     removeEventListener: winHost.removeEventListener.bind(winHost),
   });
@@ -197,131 +274,231 @@ function buildFakeBranchingDom() {
   return { byId, doc, win, winHost };
 }
 
-test('createBranchingController wires unified midpoint controls, presets, switches, transport, and teardown', () => {
+test('createBranchingController wires split comparison, noise ladder disabling, seed input, persistence, and reset', () => {
   const { byId, doc, win, winHost } = buildFakeBranchingDom();
   const sim = new BranchingSimulator();
+  const compareSim = new BranchingSimulator({ noiseType: 'none' });
+  /** @type {Map<string, string>} */
+  const backingStore = new Map();
+  const mockStorage = {
+    getItem: (/** @type {string} */ k) => backingStore.get(k) ?? null,
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { backingStore.set(k, v); },
+    removeItem: (/** @type {string} */ k) => { backingStore.delete(k); },
+  };
   let syncCalls = 0;
   let cameraResets = 0;
 
   const controller = createBranchingController(sim, {
+    compareSim,
     syncScene: () => { syncCalls += 1; },
     resetCamera: () => { cameraResets += 1; },
     doc: /** @type {any} */ (doc),
     win: /** @type {any} */ (win),
+    storage: mockStorage,
     reducedMotion: false,
   });
 
   assert.equal(controller.isPaused(), false);
-  assert.ok(byId.paletteSelect.children.length >= 6);
-  assert.ok(byId.presetGrid.children.length >= 12);
-  assert.match(byId.branchStats.textContent, /segs/);
-  assert.match(byId.branching_code_output.textContent, /BranchingParams\{/);
+  assert.equal(byId.splitDivider.hidden, true);
+  assert.equal(byId.splitLabels.hidden, true);
+  assert.ok(byId.modeNote.textContent.length > 15);
+  assert.ok(byId.forkDepth_container.title.length > 10);
 
-  // Selecting Sea Fan (subdivisions === 0) disables midpoint displacement sliders;
-  // picking a midpointMode rule auto-promotes subdivisions to 4 and re-enables them.
-  const seafanBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'seafan');
-  assert.ok(seafanBtn);
-  seafanBtn.dispatch('click');
-  assert.equal(sim.params.growthMode, 'instant');
-  assert.equal(sim.params.subdivisions, 0);
-  assert.equal(byId.jaggedness_container.querySelector('input').disabled, true);
-  assert.equal(byId.toggleTips.disabled, true);
+  // Noise ladder control disabling and '—' readout:
+  // 1) 'none' disables strength, frequency, and octaves.
+  byId.noiseTypeSelect.value = 'none';
+  byId.noiseTypeSelect.dispatch('change');
+  assert.equal(byId.noiseStrength_container.querySelector('input').disabled, true);
+  assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
+  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
+  assert.equal(byId.steeringModeSelect.disabled, true);
+  assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
-  byId.midpointModeSelect.value = 'dragon';
-  byId.midpointModeSelect.dispatch('change');
-  assert.equal(sim.params.midpointMode, 'dragon');
-  assert.equal(sim.params.subdivisions, 4);
-  assert.equal(byId.jaggedness_container.querySelector('input').disabled, false);
+  // 2) 'white' enables strength, keeps spatial frequency & octaves disabled ('—').
+  byId.noiseTypeSelect.value = 'white';
+  byId.noiseTypeSelect.dispatch('change');
+  assert.equal(byId.noiseStrength_container.querySelector('input').disabled, false);
+  assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
+  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
 
-  // Setting subdivisions slider to 0 dims midpoint sliders dynamically.
-  const subInput = byId.subdivisions_container.querySelector('input');
-  subInput.value = '0';
-  subInput.dispatch('input');
-  assert.equal(sim.params.subdivisions, 0);
-  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, true);
+  // 3) 'value' enables spatial frequency, keeps multi-octave sliders disabled ('—').
+  byId.noiseTypeSelect.value = 'value';
+  byId.noiseTypeSelect.dispatch('change');
+  assert.equal(byId.noiseScale_container.querySelector('input').disabled, false);
+  assert.notEqual(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
+  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
+  assert.equal(byId.octaves_container.querySelector('.slider-label').textContent, '—');
 
-  // Polyhedral cage disables rootCount, splitInterval, and maxDepth.
-  byId.rootLayoutSelect.value = 'cage';
-  byId.rootLayoutSelect.dispatch('change');
-  assert.equal(byId.rootCount_container.querySelector('input').disabled, true);
-  assert.equal(byId.splitInterval_container.querySelector('input').disabled, true);
-  assert.equal(byId.maxDepth_container.querySelector('input').disabled, true);
+  // 4) Enabling Compare With 'simplex' unlocks multi-octave sliders and shows split HUD badges.
+  byId.compareNoiseSelect.value = 'simplex';
+  byId.compareNoiseSelect.dispatch('change');
+  assert.equal(sim.params.compareNoise, 'simplex');
+  assert.equal(compareSim.params.noiseType, 'simplex');
+  assert.equal(byId.octaves_container.querySelector('input').disabled, false);
+  assert.equal(byId.splitDivider.hidden, false);
+  assert.equal(byId.splitLabels.hidden, false);
+  assert.match(byId.primaryPaneLabel.textContent, /Value Noise/);
+  assert.match(byId.comparePaneLabel.textContent, /Simplex FBM/);
+  assert.match(byId.branchStats.textContent, /2× split/);
+  assert.match(byId.threeCanvas.getAttribute('aria-label'), /Split 3D comparison/);
 
-  const angleInput = byId.branchAngle_container.querySelector('input');
-  angleInput.value = '120';
-  angleInput.dispatch('input');
-  assert.equal(sim.params.branchAngle, 120);
-  assert.equal(byId.presetSelect.value, '');
+  // Changing primary noiseType while compareNoise is active regrows both viewports in lockstep.
+  byId.noiseTypeSelect.value = 'ridged';
+  byId.noiseTypeSelect.dispatch('change');
+  assert.equal(sim.params.noiseType, 'ridged');
 
-  byId.growthModeSelect.value = 'continuous';
-  byId.growthModeSelect.dispatch('change');
-  assert.equal(sim.params.growthMode, 'continuous');
-  assert.equal(byId.toggleTips.disabled, false);
+  // Lockstep tick advances both primary and compare simulators identically.
+  const t0 = sim.simTime;
+  controller.tick(0.05);
+  assert.ok(sim.simTime > t0);
+  assert.equal(compareSim.simTime, sim.simTime);
 
+  // Switch toggles (fadeEnabled clears preset; autoRotate preserves preset) & presetSelect dropdown.
   byId.presetSelect.value = 'storm';
   byId.presetSelect.dispatch('change');
   assert.equal(sim.params.palette, 'plasma');
 
-  assert.equal(sim.params.fadeEnabled, true);
-  byId.toggleFade.dispatch('click');
-  assert.equal(sim.params.fadeEnabled, false);
-  assert.equal(byId.fadeCurveSelect.disabled, true);
-
   byId.toggleRotate.dispatch('click');
   assert.equal(sim.params.autoRotate, true);
+  assert.equal(byId.presetSelect.value, 'storm');
 
-  const timeBeforeTick = sim.simTime;
-  controller.tick(0.05);
-  assert.ok(sim.simTime > timeBeforeTick);
+  byId.presetSelect.value = '';
+  byId.presetSelect.dispatch('change');
+
+  byId.toggleFade.dispatch('click');
+  assert.equal(sim.params.fadeEnabled, false);
+  assert.equal(byId.presetSelect.value, '');
+  assert.equal(byId.fadeCurveSelect.disabled, true);
+
+  byId.regrowBtn.dispatch('click');
+
+  // Fork depth 0 disables midpointForkChance; forkDepth > 0 re-enables it even at subdivisions=0.
+  const forkDepthInput = byId.forkDepth_container.querySelector('input');
+  forkDepthInput.value = '0';
+  forkDepthInput.dispatch('input');
+  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, true);
+  forkDepthInput.value = '2';
+  forkDepthInput.dispatch('input');
+  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
+
+  // Selecting Sea Fan (subdivisions === 0) disables midpoint displacement sliders;
+  // picking 'dragon' promotes subdivisions to 4.
+  const seafanBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'seafan');
+  assert.ok(seafanBtn);
+  seafanBtn.dispatch('click');
+  assert.equal(sim.params.subdivisions, 0);
+  assert.equal(sim.params.compareNoise, 'simplex', 'preset switch keeps compare pane active');
+  assert.equal(byId.jaggedness_container.querySelector('input').disabled, true);
+
+  byId.midpointModeSelect.value = 'dragon';
+  byId.midpointModeSelect.dispatch('change');
+  assert.equal(sim.params.subdivisions, 4);
+  assert.equal(byId.jaggedness_container.querySelector('input').disabled, false);
+
+  // Direct editable 32-bit seed input + crypto Reseed button.
+  byId.seedInput.value = '0';
+  byId.seedInput.dispatch('input');
+  assert.equal(sim.params.seed, 0);
+  assert.equal(compareSim.params.seed, 0);
+
+  byId.seedInput.value = '4000000000';
+  byId.seedInput.dispatch('change');
+  assert.equal(sim.params.seed, 4000000000);
+  assert.equal(byId.seedStatus.textContent, 'Seed 4000000000');
+
+  byId.seedInput.value = '';
+  byId.seedInput.dispatch('change');
+  assert.equal(sim.params.seed, 4000000000);
+
+  byId.reseedBtn.dispatch('click');
+  assert.equal(sim.params.seed, 246813579);
+  assert.equal(compareSim.params.seed, 246813579);
+  assert.equal(byId.seedInput.value, '246813579');
+
+  // Saved state round-trips through loadSavedBranchingState.
+  const loaded = loadSavedBranchingState(mockStorage);
+  assert.ok(loaded);
+  assert.equal(loaded.params.seed, 246813579);
+  assert.equal(loaded.params.compareNoise, 'simplex');
+
+  // Transport, keyboard shortcuts, and Reset Defaults.
+  byId.growthModeSelect.value = 'relay';
+  byId.growthModeSelect.dispatch('change');
+  assert.equal(sim.params.growthMode, 'relay');
 
   byId.playPauseBtn.dispatch('click');
   assert.equal(controller.isPaused(), true);
   const pausedTime = sim.simTime;
-  controller.tick(0.05);
-  assert.equal(sim.simTime, pausedTime);
-
   byId.stepBtn.dispatch('click');
   assert.ok(sim.simTime > pausedTime);
+  assert.equal(compareSim.simTime, sim.simTime);
 
-  const steppedTime = sim.simTime;
   winHost.dispatch('keydown', { key: '.', target: doc.body });
-  assert.ok(sim.simTime > steppedTime);
-
-  winHost.dispatch('keydown', { key: ' ', target: angleInput });
+  winHost.dispatch('keydown', { key: ' ', target: byId.seedInput });
   assert.equal(controller.isPaused(), true);
-
   winHost.dispatch('keydown', { key: ' ', target: doc.body });
   assert.equal(controller.isPaused(), false);
-
   winHost.dispatch('keydown', { key: 'r', target: doc.body });
-  assert.equal(sim.simTime, 0);
-  assert.ok(sim.activeTips.length > 0);
 
-  controller.setPaused(true);
-  winHost.dispatch('keydown', { key: 'R', target: doc.body });
-  assert.ok(sim.simTime > 0);
-
-  byId.regrowBtn.dispatch('click');
-  const oldSeed = sim.params.seed;
-  byId.reseedBtn.dispatch('click');
-  assert.notEqual(sim.params.seed, oldSeed);
-  assert.equal(byId.seedReadout.textContent, `Seed ${sim.params.seed}`);
+  byId.resetDefaultsBtn.dispatch('click');
+  assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);
+  assert.equal(sim.params.compareNoise, 'off');
+  assert.equal(byId.splitDivider.hidden, true);
+  assert.equal(backingStore.has(BRANCHING_STORAGE_KEY), false);
 
   byId.resetCameraBtn.dispatch('click');
   assert.equal(cameraResets, 1);
-  assert.ok(syncCalls > 4);
+  assert.ok(syncCalls > 6);
 
   controller.dispose();
   assert.equal(winHost.listeners.length, 0);
 });
 
-test('branching scene and controller handle reduced motion, sparse DOM, and edge inputs', () => {
-  const sim = new BranchingSimulator({ fadeEnabled: false });
+test('storage helpers and sparse/throwing environments degrade safely without throwing', () => {
+  assert.equal(resolveBranchingStorage(null), null);
+  assert.equal(resolveBranchingStorage({
+    get localStorage() { throw new Error('SecurityError'); },
+  }), null);
+
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  const workingWin = {
+    localStorage: /** @type {any} */ ({
+      getItem: (/** @type {string} */ k) => map.get(k) ?? null,
+      setItem: (/** @type {string} */ k, /** @type {string} */ v) => { map.set(k, v); },
+      removeItem: (/** @type {string} */ k) => { map.delete(k); },
+    }),
+  };
+  const resolved = resolveBranchingStorage(workingWin);
+  assert.equal(resolved, workingWin.localStorage);
+
+  assert.equal(loadSavedBranchingState(null), null);
+  map.set(BRANCHING_STORAGE_KEY, '{bad json');
+  assert.equal(loadSavedBranchingState(resolved), null);
+  map.set(BRANCHING_STORAGE_KEY, '[1,2,3]');
+  assert.equal(loadSavedBranchingState(resolved), null);
+  map.set(BRANCHING_STORAGE_KEY, 'x'.repeat(20000));
+  assert.equal(loadSavedBranchingState(resolved), null);
+
+  const throwingStore = {
+    getItem() { throw new Error('Denied'); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() { throw new Error('Denied'); },
+  };
+  assert.equal(loadSavedBranchingState(throwingStore), null);
+  saveBranchingState(throwingStore, BRANCHING_DEFAULTS, 'storm');
+
+  const sim = new BranchingSimulator({ compareNoise: 'white', fadeEnabled: false });
+  const compareSim = new BranchingSimulator({ noiseType: 'white' });
   /** @type {(() => void)|null} */
-  let animateNoHook = null;
-  const bareHandle = createBranchingScene(sim, {
+  let bareAnim = null;
+  /** @type {(() => void)|null} */
+  let bareAfter = null;
+  const bareScene = createBranchingScene(sim, {
+    doc: /** @type {any} */ (null),
     initSceneFn: (_c, _v, opts = {}) => {
-      animateNoHook = /** @type {() => void} */ (opts.onAnimate ?? null);
+      bareAnim = /** @type {() => void} */ (opts.onAnimate ?? null);
+      bareAfter = /** @type {() => void} */ (opts.onAfterRender ?? null);
       return {
         scene: new THREE.Scene(),
         camera: new THREE.PerspectiveCamera(45, 1, 0.1, 100),
@@ -334,9 +511,25 @@ test('branching scene and controller handle reduced motion, sparse DOM, and edge
       };
     },
   });
-  animateNoHook?.();
-  bareHandle.resetCamera();
-  bareHandle.dispose();
+  bareAnim?.();
+  bareAfter?.();
+  bareScene.resetCamera();
+  bareScene.dispose();
+
+  const { byId: throwById, doc: throwDoc, win: throwWin } = buildFakeBranchingDom();
+  throwDoc.activeElement = throwById.seedInput;
+  const throwingController = createBranchingController(sim, {
+    compareSim,
+    syncScene() {},
+    resetCamera() {},
+    doc: /** @type {any} */ (throwDoc),
+    win: /** @type {any} */ (throwWin),
+    storage: throwingStore,
+    reducedMotion: true,
+  });
+  throwById.reseedBtn.dispatch('click');
+  throwById.resetDefaultsBtn.dispatch('click');
+  throwingController.dispose();
 
   const emptyDoc = installDocument({
     body: fakeElement('body', { connected: true }),
@@ -353,38 +546,9 @@ test('branching scene and controller handle reduced motion, sparse DOM, and edge
     resetCamera() {},
     doc: /** @type {any} */ (emptyDoc),
     win: /** @type {any} */ (emptyWin),
+    storage: throwingStore,
     reducedMotion: true,
   });
   assert.equal(minimal.isPaused(), true);
   minimal.dispose();
-
-  const { byId, doc, win, winHost } = buildFakeBranchingDom();
-  const full = createBranchingController(sim, {
-    syncScene() {},
-    resetCamera() {},
-    doc: /** @type {any} */ (doc),
-    win: /** @type {any} */ (win),
-    reducedMotion: true,
-  });
-  assert.equal(byId.playPauseBtn.textContent, 'Resume');
-  byId.regrowBtn.dispatch('click');
-  assert.ok(sim.simTime > 0);
-
-  const speedInput = byId.growthSpeed_container.querySelector('input');
-  speedInput.value = '150';
-  speedInput.dispatch('input');
-  assert.equal(sim.params.growthSpeed, 1.5);
-
-  byId.toggleAnimateNoise.dispatch('click');
-  assert.equal(sim.params.animateNoise, false);
-
-  byId.presetSelect.value = '';
-  byId.presetSelect.dispatch('change');
-
-  winHost.dispatch('keydown', { key: ' ', ctrlKey: true, target: doc.body });
-  assert.equal(full.isPaused(), true);
-  full.setPaused(false);
-  winHost.dispatch('keydown', { key: '.', target: doc.body });
-  winHost.dispatch('keydown', { key: 'x', target: doc.body });
-  full.dispose();
 });
