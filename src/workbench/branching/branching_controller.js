@@ -461,6 +461,7 @@ export function createBranchingController(sim, deps) {
     const anyNoise = activeKinds.some(usesAnyNoise);
     const anySpatial = activeKinds.some(usesSpatialFrequency);
     const anyMultiOctave = activeKinds.some(usesMultiOctave);
+    const usesLacunarity = anyMultiOctave || (p.subdivisions > 1 && anySpatial);
 
     setSliderDisabled('spawnRate', !isContinuous);
     setSliderDisabled('growthSpeed', isInstant && !p.fadeEnabled);
@@ -474,7 +475,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('noiseDrift', !anySpatial, !anySpatial);
     setSliderDisabled('noiseScale', !anySpatial, !anySpatial);
     setSliderDisabled('octaves', !anyMultiOctave, !anyMultiOctave);
-    setSliderDisabled('lacunarity', !anyMultiOctave, !anyMultiOctave);
+    setSliderDisabled('lacunarity', !usesLacunarity, !usesLacunarity);
     setSliderDisabled('gain', !anyMultiOctave, !anyMultiOctave);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
@@ -490,7 +491,7 @@ export function createBranchingController(sim, deps) {
     if (fadeCurveSelect) fadeCurveSelect.disabled = !p.fadeEnabled;
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
-    if (steeringSelect) steeringSelect.disabled = !anyNoise;
+    if (steeringSelect) steeringSelect.disabled = !anyNoise && p.steeringMode !== 'modulated';
 
     const toggleTips = doc.getElementById('toggleTips');
     if (toggleTips && 'disabled' in toggleTips) {

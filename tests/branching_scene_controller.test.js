@@ -275,6 +275,53 @@ function buildFakeBranchingDom() {
   return { byId, doc, win, winHost };
 }
 
+test('branching steering and lacunarity follow the active noise and midpoint modes', () => {
+  const { byId, doc, win } = buildFakeBranchingDom();
+  const sim = new BranchingSimulator({
+    growthMode: 'instant', rootCount: 1, subdivisions: 2,
+    noiseType: 'none', compareNoise: 'none', steeringMode: 'modulated',
+  });
+  const compareSim = new BranchingSimulator({ noiseType: 'none' });
+  const controller = createBranchingController(sim, {
+    compareSim,
+    syncScene() {},
+    resetCamera() {},
+    doc: /** @type {any} */ (doc),
+    win: /** @type {any} */ (win),
+    storage: null,
+  });
+  const steering = byId.steeringModeSelect;
+  const compare = byId.compareNoiseSelect;
+  const lacunarity = byId.lacunarity_container.querySelector('input');
+  const subdivisions = byId.subdivisions_container.querySelector('input');
+
+  assert.equal(steering.disabled, false);
+  steering.value = 'deflect';
+  steering.dispatch('change');
+  assert.equal(sim.params.steeringMode, 'deflect');
+  assert.equal(compareSim.params.steeringMode, 'deflect');
+  assert.equal(steering.disabled, true);
+  assert.equal(lacunarity.disabled, true);
+
+  compare.value = 'value';
+  compare.dispatch('change');
+  assert.equal(steering.disabled, false);
+  assert.equal(lacunarity.disabled, false);
+
+  subdivisions.value = '1';
+  subdivisions.dispatch('input');
+  assert.equal(lacunarity.disabled, true);
+
+  subdivisions.value = '0';
+  subdivisions.dispatch('input');
+  assert.equal(lacunarity.disabled, true);
+
+  compare.value = 'simplex';
+  compare.dispatch('change');
+  assert.equal(lacunarity.disabled, false);
+  controller.dispose();
+});
+
 test('createBranchingController wires split comparison, noise ladder disabling, seed input, persistence, and reset', () => {
   const { byId, doc, win, winHost } = buildFakeBranchingDom();
   const sim = new BranchingSimulator();
@@ -312,7 +359,6 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(byId.noiseStrength_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
   assert.equal(byId.octaves_container.querySelector('input').disabled, true);
-  assert.equal(byId.steeringModeSelect.disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
   // 2) 'white' enables strength, keeps spatial frequency & octaves disabled ('—').
