@@ -50,6 +50,26 @@ test('a scrubbed modulation toggle inverts the authored preset value', async () 
   assert.equal(h.store.presetValuesView(preset)[id], 'disabled');
 });
 
+test('an enum control shows the committed option after stopping a preview', async () => {
+  const h = await makeStrip({
+    writeThrough: true,
+    beforeEditParameter: () => h.strip.showTransitionValues(h.store.presetValuesView(preset), null, false),
+  });
+  const id = 'modulation.modulation-source';
+  const preset = h.store.presetBankView().choreography.generated_order[0];
+  const select = controlIn(rowFor(h, 'modulation', id));
+  const stored = h.store.presetValuesView(preset)[id];
+  const [preview, edited] = [...select.options].map((option) => option.value).filter((value) => value !== stored);
+  assert.ok(edited);
+  h.strip.showTransitionValues({[id]: preview}, null, true);
+
+  select.value = edited;
+  select.dispatch('change');
+
+  assert.equal(h.store.presetValuesView(preset)[id], edited);
+  assert.equal(select.value, edited);
+});
+
 test('Color stages reveal their selected source and retain settings while disabled', async () => {
   const h = await makeStrip({ writeThrough: true });
   const edit = (field, value) => {

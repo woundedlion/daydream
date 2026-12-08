@@ -24,18 +24,19 @@ restoreDocumentAfterEach();
  * A strip over a fresh store on a fresh fixture copy, plus its spies.
  * @param {{presetId?: string|null, bypassAvailable?: () => boolean,
  *   writeThrough?: boolean, parameterLive?: (parameterId: string) => boolean,
- *   acceptParameter?: () => boolean, parameterRanges?: () => Object[], source?: Object,
+ *   acceptParameter?: () => boolean, beforeEditParameter?: () => void,
+ *   parameterRanges?: () => Object[], source?: Object,
  *   catalog?: Object}} [seams] - The preset the inline controls read,
  *   omitted the strip falls back to the first in the generated order; whether a bypass
  *   reaches what is rendering; and whether inline edits reach the store as the
  *   page writes them; whether a parameter is live in the active build; whether
- *   the page accepts an inline edit (false models a refused write); the
- *   current parameter ranges; the document the store opens on; and its catalog.
+ *   the page accepts an inline edit; the pre-edit callback; the current
+ *   parameter ranges; the document the store opens on; and its catalog.
  * @returns {Promise<Object>} The harness.
  */
 async function makeStrip({
   presetId = null, bypassAvailable = () => true, writeThrough = false, parameterLive = () => true,
-  acceptParameter = () => true,
+  acceptParameter = () => true, beforeEditParameter = () => {},
   parameterRanges = () => [],
   source = structuredClone(BASE.document), catalog = CATALOG,
 } = {}) {
@@ -69,7 +70,7 @@ async function makeStrip({
       assert.equal(store.setPresetValue(target, parameterId, value).ok, true);
     },
     onCommitParameter: () => commits.push(edits.length),
-    bypassAvailable, parameterLive,
+    bypassAvailable, parameterLive, beforeEditParameter,
     parameterRanges,
   });
   return {

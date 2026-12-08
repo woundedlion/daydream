@@ -295,8 +295,10 @@ export function createChainParamRows({
       option.selected = value === values[declaration.id];
       select.appendChild(option);
     }
-    select.addEventListener('change', (/** @type {*} */ event) => {
-      if (!editParameter(declaration.id, event.target.value)) return;
+    select.addEventListener('change', () => {
+      const accepted = editParameter(declaration.id, select.value);
+      select.value = String(values[declaration.id]);
+      if (!accepted) return;
       store.endValueRun();
       commitParameter();
     });
