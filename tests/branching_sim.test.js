@@ -378,6 +378,35 @@ test('instant field-locked mode morphs structures with animated white and cohere
   }
 });
 
+test('instant mode leaves static trees and segment ages steady until parameters change', () => {
+  for (const patch of /** @type {const} */ ([
+    { animateNoise: false },
+    { noiseSpeed: 0 },
+    { noiseType: 'none' },
+  ])) {
+    const sim = new BranchingSimulator({
+      growthMode: 'instant',
+      rootCount: 3,
+      maxDepth: 2,
+      noiseType: 'value',
+      animateNoise: true,
+      noiseSpeed: 1,
+      ...patch,
+    });
+    const version = sim.segmentsVersion;
+    const simTime = sim.simTime;
+    const noiseTime = sim.noiseTime;
+    sim.step(0.05);
+    assert.equal(sim.segmentsVersion, version);
+    assert.equal(sim.simTime, simTime);
+    assert.equal(sim.noiseTime, 'noiseType' in patch ? noiseTime + 0.05 : noiseTime);
+
+    sim.setParams({ rootCount: 5 });
+    assert.ok(sim.segmentsVersion > version);
+    assert.ok(sim.segmentTotal > 0);
+  }
+});
+
 test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', () => {
   const sim = new BranchingSimulator({ compareNoise: 'none' });
   assert.ok(BRANCHING_PRESETS.length >= 14);

@@ -1482,17 +1482,21 @@ export class BranchingSimulator {
   step(dt) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     const clampedDt = Math.min(0.1, dt);
-    this.simTime += clampedDt;
-    if (this.params.animateNoise) {
-      this.noiseTime += clampedDt * this.params.noiseSpeed;
+    const { animateNoise, growthMode, noiseSpeed, noiseType } = this.params;
+    const noiseAdvances = animateNoise && noiseSpeed > 0;
+    if (noiseAdvances) {
+      this.noiseTime += clampedDt * noiseSpeed;
     }
 
-    if (this.params.growthMode === 'instant') {
+    if (growthMode === 'instant' && (!noiseAdvances || noiseType === 'none')) return;
+
+    this.simTime += clampedDt;
+    if (growthMode === 'instant') {
       this.rebuildInstantTree();
       return;
     }
 
-    if (this.params.growthMode === 'continuous') {
+    if (growthMode === 'continuous') {
       this.spawnCarry += clampedDt * this.params.spawnRate;
       while (this.spawnCarry >= 1) {
         this.spawnCarry -= 1;
@@ -1503,11 +1507,11 @@ export class BranchingSimulator {
       if (this.activeTips.length === 0) {
         this.#spawnSingleRoot(this.spawnCounter++);
       }
-    } else if (this.params.growthMode === 'relay') {
+    } else if (growthMode === 'relay') {
       if (this.activeTips.length === 0) {
         this.#spawnInitialWave();
       }
-    } else if (this.params.growthMode === 'burst') {
+    } else if (growthMode === 'burst') {
       if (this.activeTips.length === 0 && this.params.fadeEnabled) {
         this.burstCooldown += clampedDt;
         if (this.burstCooldown >= this.params.fadeDuration * 0.92) {
