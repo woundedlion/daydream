@@ -184,23 +184,20 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   fakeDoc.hidden = false;
 
   sim.setParams({
-    space: 'volume',
     showNoiseField: true,
-    noiseType: 'white',
+    noiseType: 'curl',
     palette: 'ember',
     fadeCurve: 'afterglow',
     colorMode: 'lineage',
     showWireframe: false,
     autoRotate: true,
+    lineWidth: 3.0,
   });
   handle.syncGpuState();
-  assert.equal(handle.backdropMesh.material.depthWrite, false);
-  assert.equal(handle.backdropMesh.material.uniforms.uNoiseType.value, 5);
+  assert.equal(handle.backdropMesh.material.depthWrite, true);
+  assert.equal(handle.backdropMesh.material.uniforms.uNoiseType.value, 1);
+  assert.ok(Math.abs(handle.segmentMesh.material.uniforms.uBaseWorldWidth.value - 3.0 * Math.PI / 144) < 1e-6);
   assert.equal(handle.controls.autoRotate, true);
-
-  sim.setParams({ growthMode: 'instant' });
-  handle.syncGpuState();
-  assert.equal(handle.tipPoints.visible, false);
 
   handle.resetCamera();
   assert.ok(Math.abs(handle.camera.position.x - 1.55) < 1e-6);
@@ -288,10 +285,6 @@ test('ribbon uploads retain pending writes and cover ring wraps and resets', (t)
   handle.syncGpuState();
   assertRanges([{ start: 0, count: sim.segmentTotal }]);
   recordUpload();
-
-  sim.setParams({ growthMode: 'instant', maxDepth: 2 });
-  handle.syncGpuState();
-  assertRanges([{ start: 0, count: sim.segmentTotal }]);
 });
 
 test('Phantasm converts captured ribbon colors to linear light before integrating emissions', () => {
@@ -362,7 +355,7 @@ function buildFakeBranchingDom() {
   }
 
   for (const id of [
-    'toggleFade', 'toggleAnimateNoise', 'toggleNoiseBackdrop',
+    'toggleAnimateNoise', 'toggleNoiseBackdrop',
     'toggleTips', 'toggleWireframe', 'toggleRotate',
   ]) {
     register(id, 'button');
@@ -400,7 +393,7 @@ function buildFakeBranchingDom() {
 test('branching steering and lacunarity follow the active noise and midpoint modes', () => {
   const { byId, doc, win } = buildFakeBranchingDom();
   const sim = new BranchingSimulator({
-    growthMode: 'instant', rootCount: 1, subdivisions: 2,
+    growthMode: 'burst', rootCount: 1, subdivisions: 2,
     noiseType: 'none', compareNoise: 'none', steeringMode: 'modulated',
   });
   const compareSim = new BranchingSimulator({ noiseType: 'none' });
@@ -425,13 +418,17 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
   assert.equal(steering.disabled, true);
   assert.equal(lacunarity.disabled, true);
 
-  compare.value = 'value';
+  compare.value = 'simplex';
   compare.dispatch('change');
   assert.equal(steering.disabled, false);
   assert.equal(lacunarity.disabled, false);
 
   subdivisions.value = '1';
   subdivisions.dispatch('input');
+  assert.equal(lacunarity.disabled, false);
+
+  compare.value = 'off';
+  compare.dispatch('change');
   assert.equal(lacunarity.disabled, true);
 
   subdivisions.value = '0';
@@ -483,22 +480,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(byId.octaves_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
-  // 2) 'white' enables strength, keeps spatial frequency & octaves disabled ('—').
-  byId.noiseTypeSelect.value = 'white';
-  byId.noiseTypeSelect.dispatch('change');
-  assert.equal(byId.noiseStrength_container.querySelector('input').disabled, false);
-  assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
-  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
-
-  // 3) 'value' enables spatial frequency, keeps multi-octave sliders disabled ('—').
-  byId.noiseTypeSelect.value = 'value';
-  byId.noiseTypeSelect.dispatch('change');
-  assert.equal(byId.noiseScale_container.querySelector('input').disabled, false);
-  assert.notEqual(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
-  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
-  assert.equal(byId.octaves_container.querySelector('.slider-label').textContent, '—');
-
-  // 4) Enabling Compare With 'simplex' unlocks multi-octave sliders and shows split HUD badges.
+  // 2) Enabling Compare With 'simplex' unlocks multi-octave sliders and shows split HUD badges.
   byId.compareNoiseSelect.value = 'simplex';
   byId.compareNoiseSelect.dispatch('change');
   assert.equal(sim.params.compareNoise, 'simplex');
@@ -506,7 +488,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(byId.octaves_container.querySelector('input').disabled, false);
   assert.equal(byId.splitDivider.hidden, false);
   assert.equal(byId.splitLabels.hidden, false);
-  assert.match(byId.primaryPaneLabel.textContent, /Value Noise/);
+  assert.match(byId.primaryPaneLabel.textContent, /No Noise/);
   assert.match(byId.comparePaneLabel.textContent, /Gradient FBM/);
   assert.match(byId.branchStats.textContent, /2× split/);
   assert.match(byId.threeCanvas.getAttribute('aria-label'), /Split 3D comparison/);
@@ -522,7 +504,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.ok(sim.simTime > t0);
   assert.equal(compareSim.simTime, sim.simTime);
 
-  // Switch toggles (fadeEnabled clears preset; autoRotate preserves preset) & presetSelect dropdown.
+  // Switch toggles (animateNoise clears preset; autoRotate preserves preset) & presetSelect dropdown.
   byId.presetSelect.value = 'storm';
   byId.presetSelect.dispatch('change');
   assert.equal(sim.params.palette, 'plasma');
@@ -534,10 +516,9 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   byId.presetSelect.value = '';
   byId.presetSelect.dispatch('change');
 
-  byId.toggleFade.dispatch('click');
-  assert.equal(sim.params.fadeEnabled, false);
+  byId.toggleAnimateNoise.dispatch('click');
+  assert.equal(sim.params.animateNoise, false);
   assert.equal(byId.presetSelect.value, '');
-  assert.equal(byId.fadeCurveSelect.disabled, true);
 
   byId.regrowBtn.dispatch('click');
 
@@ -550,11 +531,11 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   forkDepthInput.dispatch('input');
   assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
 
-  // Selecting Sea Fan (subdivisions === 0) disables midpoint displacement sliders;
+  // Selecting Flow Tendrils (subdivisions === 0) disables midpoint displacement sliders;
   // picking 'dragon' promotes subdivisions to 4.
-  const seafanBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'seafan');
-  assert.ok(seafanBtn);
-  seafanBtn.dispatch('click');
+  const tendrilsBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'tendrils');
+  assert.ok(tendrilsBtn);
+  tendrilsBtn.dispatch('click');
   assert.equal(sim.params.subdivisions, 0);
   assert.equal(sim.params.compareNoise, 'simplex', 'preset switch keeps compare pane active');
   assert.equal(byId.jaggedness_container.querySelector('input').disabled, true);
@@ -602,18 +583,11 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(loaded.params.compareNoise, 'simplex');
 
   const spanArc = byId.splitInterval_container.querySelector('input');
-  const growthSpeed = byId.growthSpeed_container.querySelector('input');
-  const speedDecay = byId.speedDecay_container.querySelector('input');
+  byId.growthModeSelect.value = 'continuous';
+  byId.growthModeSelect.dispatch('change');
   byId.rootLayoutSelect.value = 'loop';
   byId.rootLayoutSelect.dispatch('change');
-  byId.growthModeSelect.value = 'instant';
-  byId.growthModeSelect.dispatch('change');
   assert.equal(spanArc.disabled, true);
-  assert.equal(growthSpeed.disabled, !sim.params.fadeEnabled);
-  assert.equal(speedDecay.disabled, !sim.params.fadeEnabled);
-  byId.toggleFade.dispatch('click');
-  assert.equal(growthSpeed.disabled, !sim.params.fadeEnabled);
-  assert.equal(speedDecay.disabled, !sim.params.fadeEnabled);
 
   // Transport, keyboard shortcuts, and Reset Defaults.
   byId.growthModeSelect.value = 'relay';
@@ -677,7 +651,7 @@ test('render model stays a shared view setting across presets and storage', () =
     compareSim, doc, win, storage, syncScene: () => {}, resetCamera: () => {},
   });
 
-  byId.presetGrid.children.find((button) => button.dataset.preset === 'dragon').dispatch('click');
+  byId.presetGrid.children.find((button) => button.dataset.preset === 'cesaro').dispatch('click');
   assert.equal(byId.renderModeSelect.value, 'ribbons');
   const versions = [sim.segmentsVersion, compareSim.segmentsVersion];
   const exported = byId.branching_code_output.textContent;
@@ -688,7 +662,7 @@ test('render model stays a shared view setting across presets and storage', () =
   assert.equal(compareSim.params.renderMode, 'phantasm');
   assert.deepEqual([sim.segmentsVersion, compareSim.segmentsVersion], versions);
   assert.equal(byId.branching_code_output.textContent, exported);
-  assert.equal(byId.presetSelect.value, 'dragon');
+  assert.equal(byId.presetSelect.value, 'cesaro');
   assert.match(byId.threeCanvas.getAttribute('aria-label'), /Phantasm LED preview/);
 
   byId.presetGrid.children.find((button) => button.dataset.preset === 'storm').dispatch('click');
@@ -738,8 +712,8 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   assert.equal(loadSavedBranchingState(throwingStore), null);
   saveBranchingState(throwingStore, BRANCHING_DEFAULTS, 'storm');
 
-  const sim = new BranchingSimulator({ compareNoise: 'white', fadeEnabled: false });
-  const compareSim = new BranchingSimulator({ noiseType: 'white' });
+  const sim = new BranchingSimulator({ compareNoise: 'curl' });
+  const compareSim = new BranchingSimulator({ noiseType: 'curl' });
   /** @type {(() => void)|null} */
   let bareAnim = null;
   /** @type {(() => void)|null} */

@@ -406,8 +406,8 @@ Parameter keys remain in the `fx` namespace.
 | `tests/url_hydration.test.js` | Table tests for numeric, boolean and enum hydration |
 | `tests/deep_link_keys.test.js` | Table tests for namespaces and duplicate folder paths |
 | `tests/solids_scene.test.js` | Scene teardown, label projection, thumbnail lifecycle and engine halt tests |
-| `src/workbench/branching/branching_noise.js` | Seeded PRNG, 4D gradient/FBM/ridged/warped/cellular noise, spherical tangent curl, and GLSL backdrop prelude |
-| `src/workbench/branching/branching_sim.js` | Continuous, burst and instant fractal branching simulator, presets, palettes, and C++ export |
+| `src/workbench/branching/branching_noise.js` | Seeded PRNG, 4D gradient/FBM/ridged/warped noise, spherical tangent curl, and GLSL backdrop prelude |
+| `src/workbench/branching/branching_sim.js` | Continuous, relay, and burst fractal branching simulator, presets, palettes, and C++ export |
 | `src/workbench/branching/branching_scene.js` | Instanced anti-aliased branch ribbons, active tip particles, and live sphere noise backdrop |
 | `src/workbench/branching/branching_phantasm.js` | Phantasm lattice sampling and 16 Hz POV presentation |
 | `src/workbench/branching/branching_controller.js` | Preset, transport, parameter, switch, shortcut, and export wiring for the branching tool |

@@ -20,10 +20,9 @@ const NOISE_TYPE_IDS = {
   curl: 1,
   ridged: 2,
   warped: 3,
-  cellular: 4,
-  white: 5,
-  value: 6,
 };
+
+const PIXEL_RAD = Math.PI / 144;
 
 const FADE_CURVE_IDS = {
   smooth: 0,
@@ -95,12 +94,10 @@ const RIBBON_VERTEX_SHADER = `
   attribute vec2 aExtra;
 
   uniform float uTime;
-  uniform float uFadeEnabled;
   uniform float uFadeDuration;
   uniform float uDepthFadeScale;
   uniform float uWidthTaper;
   uniform float uBaseWorldWidth;
-  uniform float uSurfaceLift;
 
   varying float vAcross;
   varying float vCapCoord;
@@ -116,20 +113,20 @@ const RIBBON_VERTEX_SHADER = `
     float gen = max(0.0, aMeta.y);
     float life = max(0.05, uFadeDuration * pow(uDepthFadeScale, gen));
     float age = (uTime - aMeta.x) / life;
-    if (uFadeEnabled > 0.5 && age >= 1.0) {
+    if (age >= 1.0) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
 
-    vec3 p0 = aStart * uSurfaceLift;
-    vec3 p1 = aEnd * uSurfaceLift;
+    vec3 p0 = aStart * 1.004;
+    vec3 p1 = aEnd * 1.004;
     vec3 delta = p1 - p0;
     float segLen = length(delta);
     vec3 tangent = segLen > 1e-6 ? delta / segLen : vec3(1.0, 0.0, 0.0);
 
     float clampedAge = clamp(age, 0.0, 1.0);
     float taper = pow(max(0.12, 1.0 - uWidthTaper * 0.45), gen);
-    float fadeShrink = uFadeEnabled > 0.5 ? mix(1.0, 0.45, clampedAge * clampedAge) : 1.0;
+    float fadeShrink = mix(1.0, 0.45, clampedAge * clampedAge);
     float halfW = max(0.0011, uBaseWorldWidth * taper * fadeShrink);
 
     vec3 mid = 0.5 * (p0 + p1);
@@ -167,7 +164,6 @@ const RIBBON_VERTEX_SHADER = `
 `;
 
 const RIBBON_FRAGMENT_SHADER = `
-  uniform float uFadeEnabled;
   uniform int uFadeCurve;
   uniform int uColorMode;
   uniform float uGlowIntensity;
@@ -208,22 +204,20 @@ const RIBBON_FRAGMENT_SHADER = `
     float fadeAlpha = 1.0;
     float flash = 0.0;
 
-    if (uFadeEnabled > 0.5) {
-      if (uFadeCurve == 0) {
-        fadeAlpha = 1.0 - smoothstep(0.0, 1.0, vAge);
-      } else if (uFadeCurve == 1) {
-        fadeAlpha = 1.0 - vAge;
-      } else if (uFadeCurve == 2) {
-        fadeAlpha = pow(max(0.0, 1.0 - vAge), 2.1);
-        flash = exp(-vAge * 12.0) * (0.4 + 0.5 * vEnergy);
-      } else {
-        fadeAlpha = 1.0 - smoothstep(0.66, 1.0, vAge);
-      }
+    if (uFadeCurve == 0) {
+      fadeAlpha = 1.0 - smoothstep(0.0, 1.0, vAge);
+    } else if (uFadeCurve == 1) {
+      fadeAlpha = 1.0 - vAge;
+    } else if (uFadeCurve == 2) {
+      fadeAlpha = pow(max(0.0, 1.0 - vAge), 2.1);
+      flash = exp(-vAge * 12.0) * (0.4 + 0.5 * vEnergy);
+    } else {
+      fadeAlpha = 1.0 - smoothstep(0.66, 1.0, vAge);
     }
 
     float colorT = vDepth;
     if (uColorMode == 1) {
-      colorT = uFadeEnabled > 0.5 ? vAge : vDepth;
+      colorT = vAge;
     } else if (uColorMode == 2) {
       colorT = clamp(vNoise, 0.0, 1.0);
     }
@@ -338,15 +332,13 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
   const ribbonUniforms = {
     uTime: { value: targetSim.simTime },
-    uFadeEnabled: { value: targetSim.params.fadeEnabled ? 1 : 0 },
     uFadeDuration: { value: targetSim.params.fadeDuration },
     uDepthFadeScale: { value: targetSim.params.depthFadeScale },
     uWidthTaper: { value: targetSim.params.widthTaper },
     uFadeCurve: { value: FADE_CURVE_IDS[targetSim.params.fadeCurve] },
     uColorMode: { value: COLOR_MODE_IDS[targetSim.params.colorMode] },
     uGlowIntensity: { value: targetSim.params.glowIntensity },
-    uBaseWorldWidth: { value: targetSim.params.lineWidth * 0.0042 },
-    uSurfaceLift: { value: targetSim.params.space === 'surface' ? 1.004 : 1.0 },
+    uBaseWorldWidth: { value: targetSim.params.lineWidth * PIXEL_RAD },
     uStop0: { value: new THREE.Vector3(...initialStops[0]) },
     uStop1: { value: new THREE.Vector3(...initialStops[1]) },
     uStop2: { value: new THREE.Vector3(...initialStops[2]) },
@@ -438,7 +430,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     let lastNoiseTime = -1;
     syncCapture = (force) => {
       const p = targetSim.params;
-      const fadeTime = p.fadeEnabled ? targetSim.simTime : 0;
+      const fadeTime = targetSim.segmentTotal > 0 ? targetSim.simTime : 0;
       const noiseTime = p.showNoiseField ? targetSim.noiseTime : 0;
       const tips = p.showTips ? targetSim.tipsVersion : 0;
       const changed = force || lastParams !== p || lastSegments !== targetSim.segmentsVersion
@@ -449,7 +441,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
       lastFadeTime = fadeTime;
       lastNoiseTime = noiseTime;
       captureBackdrop.visible = p.showNoiseField;
-      captureTips.visible = p.showTips && p.growthMode !== 'instant';
+      captureTips.visible = p.showTips;
       if (captureTipMaterial) captureTipMaterial.uniforms.uPointSize.value = tipUniforms.uPointSize.value / 5;
       return changed;
     };
@@ -463,7 +455,6 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   const sync = (displayTime, refresh) => {
     const p = targetSim.params;
     const stops = PALETTES[p.palette].stops;
-    const isSurface = p.space === 'surface';
 
     backdropUniforms.uShowNoise.value = p.showNoiseField ? 1 : 0;
     backdropUniforms.uNoiseType.value = NOISE_TYPE_IDS[p.noiseType];
@@ -474,24 +465,18 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     backdropUniforms.uLacunarity.value = p.lacunarity;
     backdropUniforms.uGain.value = p.gain;
     backdropUniforms.uSeed.value = (p.seed % 997) * 0.13;
-    backdropUniforms.uOpacity.value = isSurface ? 0.97 : (p.showNoiseField ? 0.24 : 0.07);
+    backdropUniforms.uOpacity.value = 0.97;
     backdropUniforms.uAccentA.value.set(stops[1][0], stops[1][1], stops[1][2]);
     backdropUniforms.uAccentB.value.set(stops[3][0], stops[3][1], stops[3][2]);
-    if (backdropMat.depthWrite !== isSurface) {
-      backdropMat.depthWrite = isSurface;
-      backdropMat.needsUpdate = true;
-    }
 
     ribbonUniforms.uTime.value = targetSim.simTime;
-    ribbonUniforms.uFadeEnabled.value = p.fadeEnabled ? 1 : 0;
     ribbonUniforms.uFadeDuration.value = p.fadeDuration;
     ribbonUniforms.uDepthFadeScale.value = p.depthFadeScale;
     ribbonUniforms.uWidthTaper.value = p.widthTaper;
     ribbonUniforms.uFadeCurve.value = FADE_CURVE_IDS[p.fadeCurve];
     ribbonUniforms.uColorMode.value = COLOR_MODE_IDS[p.colorMode];
     ribbonUniforms.uGlowIntensity.value = p.glowIntensity;
-    ribbonUniforms.uBaseWorldWidth.value = p.lineWidth * 0.0042;
-    ribbonUniforms.uSurfaceLift.value = isSurface ? 1.004 : 1.0;
+    ribbonUniforms.uBaseWorldWidth.value = p.lineWidth * PIXEL_RAD;
     ribbonUniforms.uStop0.value.set(stops[0][0], stops[0][1], stops[0][2]);
     ribbonUniforms.uStop1.value.set(stops[1][0], stops[1][1], stops[1][2]);
     ribbonUniforms.uStop2.value.set(stops[2][0], stops[2][1], stops[2][2]);
@@ -519,7 +504,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
       }
     }
 
-    const showActiveTips = p.showTips && p.growthMode !== 'instant';
+    const showActiveTips = p.showTips;
     tipUniforms.uPointSize.value = 16 + p.lineWidth * 5.5;
     if (targetSim.tipsVersion !== uploadedTipsVersion) {
       uploadedTipsVersion = targetSim.tipsVersion;

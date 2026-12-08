@@ -5,6 +5,7 @@ import {
   BRANCHING_PRESETS,
   BranchingSimulator,
   MAX_SEED,
+  MAX_TIP_CAP,
   PALETTES,
   branchingCodeString,
   describeBranchingMode,
@@ -15,11 +16,11 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   const clean = sanitizeBranchingParams(BRANCHING_DEFAULTS, {
     growthMode: /** @type {any} */ ('bogus'),
     midpointMode: /** @type {any} */ ('invalid-rule'),
-    compareNoise: 'white',
-    space: 'volume',
+    compareNoise: 'curl',
     rootLayout: 'cage',
     rootCount: 99,
     maxDepth: 0,
+    maxActiveTips: 900,
     childCount: 2.7,
     branchAngle: 200,
     subdivisions: 12,
@@ -31,17 +32,17 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
     fadeDuration: -5,
     noiseStrength: Number.NaN,
     seed: -42.6,
-    fadeEnabled: false,
     palette: 'plasma',
   });
 
+  assert.equal(MAX_TIP_CAP, 512);
   assert.equal(clean.growthMode, BRANCHING_DEFAULTS.growthMode);
   assert.equal(clean.midpointMode, BRANCHING_DEFAULTS.midpointMode);
-  assert.equal(clean.compareNoise, 'white');
-  assert.equal(clean.space, 'volume');
+  assert.equal(clean.compareNoise, 'curl');
   assert.equal(clean.rootLayout, 'cage');
   assert.equal(clean.rootCount, 16);
   assert.equal(clean.maxDepth, 1);
+  assert.equal(clean.maxActiveTips, 512);
   assert.equal(clean.childCount, 3);
   assert.equal(clean.branchAngle, 160);
   assert.equal(clean.subdivisions, 8);
@@ -53,7 +54,6 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   assert.equal(clean.fadeDuration, 0.4);
   assert.equal(clean.noiseStrength, BRANCHING_DEFAULTS.noiseStrength);
   assert.equal(clean.seed, 43);
-  assert.equal(clean.fadeEnabled, false);
   assert.equal(clean.palette, 'plasma');
   assert.ok(Object.keys(PALETTES).length >= 6);
 
@@ -88,34 +88,29 @@ test('changing the palette refreshes active tips without advancing growth', () =
   assert.equal(sim.simTime, simTime);
 });
 
-test('coarse surface plan ribbons stay above the backdrop in instant and continuous growth', () => {
-  for (const growthMode of /** @type {const} */ (['instant', 'continuous'])) {
-    const sim = new BranchingSimulator({
-      growthMode,
-      space: 'surface',
-      rootLayout: 'loop',
-      rootCount: 3,
-      subdivisions: 0,
-      growthSpeed: 4,
-    });
-    if (growthMode === 'continuous') {
-      for (let i = 0; i < 8; i++) sim.step(0.1);
-    }
-    assert.ok(sim.segmentTotal > 3, growthMode);
-    for (let i = 0; i < sim.segmentTotal * 3; i += 3) {
-      const midpointRadius = 1.004 * Math.hypot(
-        (sim.segStart[i] + sim.segEnd[i]) / 2,
-        (sim.segStart[i + 1] + sim.segEnd[i + 1]) / 2,
-        (sim.segStart[i + 2] + sim.segEnd[i + 2]) / 2,
-      );
-      assert.ok(midpointRadius > 0.992, `${growthMode} segment ${i / 3} clears the backdrop`);
-    }
+test('coarse surface plan ribbons stay above the backdrop in continuous growth', () => {
+  const sim = new BranchingSimulator({
+    growthMode: 'continuous',
+    rootLayout: 'loop',
+    rootCount: 3,
+    subdivisions: 0,
+    growthSpeed: 4,
+  });
+  for (let i = 0; i < 8; i++) sim.step(0.1);
+  assert.ok(sim.segmentTotal > 3);
+  for (let i = 0; i < sim.segmentTotal * 3; i += 3) {
+    const midpointRadius = 1.004 * Math.hypot(
+      (sim.segStart[i] + sim.segEnd[i]) / 2,
+      (sim.segStart[i + 1] + sim.segEnd[i + 1]) / 2,
+      (sim.segStart[i + 2] + sim.segEnd[i + 2]) / 2,
+    );
+    assert.ok(midpointRadius > 0.992, `segment ${i / 3} clears the backdrop`);
   }
 });
 
 test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => {
   const noForkSim = new BranchingSimulator({
-    growthMode: 'instant',
+    growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -124,12 +119,14 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
     midpointMode: 'lightning',
     midpointForkChance: 1.0,
     splitInterval: 1.4,
+    growthSpeed: 4.0,
   });
+  for (let i = 0; i < 40; i++) noForkSim.step(0.05);
   assert.equal(noForkSim.maxGenerationReached, 0, 'forkDepth=0 suppresses midpoint side-bolts');
-  assert.equal(noForkSim.segmentTotal, 32, 'main bolt keeps all 2^5 segments without truncation');
+  assert.ok(noForkSim.segmentTotal >= 32, 'main bolt emits at least its 2^5 plan segments');
 
   const shallowForkSim = new BranchingSimulator({
-    growthMode: 'instant',
+    growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -139,9 +136,10 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
     midpointForkChance: 1.0,
     terminationChance: 0,
     splitInterval: 1.4,
+    growthSpeed: 4.0,
   });
   const deepForkSim = new BranchingSimulator({
-    growthMode: 'instant',
+    growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -151,14 +149,18 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
     midpointForkChance: 1.0,
     terminationChance: 0,
     splitInterval: 1.4,
+    growthSpeed: 4.0,
   });
+  for (let i = 0; i < 60; i++) {
+    shallowForkSim.step(0.05);
+    deepForkSim.step(0.05);
+  }
   assert.equal(shallowForkSim.maxGenerationReached, 1);
   assert.ok(deepForkSim.maxGenerationReached >= 3, 'higher forkDepth unlocks multi-tier side bolts');
   assert.ok(deepForkSim.segmentTotal > shallowForkSim.segmentTotal);
 
   const progressive = new BranchingSimulator({
     growthMode: 'burst',
-    space: 'surface',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -170,7 +172,6 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
     midpointForkChance: 1.0,
     splitInterval: 1.4,
     growthSpeed: 1.5,
-    fadeEnabled: true,
     fadeDuration: 2.0,
     depthFadeScale: 0.4,
     animateNoise: true,
@@ -185,49 +186,40 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
   assert.equal(progressive.getStats().liveSegments, 0);
 });
 
-test('relay growth grafts continuations onto terminal tips in surface and volume domains', () => {
-  for (const space of /** @type {const} */ (['surface', 'volume'])) {
-    const sim = new BranchingSimulator({
-      growthMode: 'relay',
-      space,
-      rootLayout: 'single',
-      rootCount: 1,
-      maxDepth: 1,
-      subdivisions: space === 'surface' ? 4 : 0,
-      forkDepth: 2,
-      midpointForkChance: 0.85,
-      splitInterval: 0.55,
-      growthSpeed: 2.6,
-      fadeEnabled: true,
-      fadeDuration: 1.5,
-    });
+test('relay growth grafts continuations onto terminal tips on the sphere surface', () => {
+  const sim = new BranchingSimulator({
+    growthMode: 'relay',
+    rootLayout: 'single',
+    rootCount: 1,
+    maxDepth: 1,
+    subdivisions: 4,
+    forkDepth: 2,
+    midpointForkChance: 0.85,
+    splitInterval: 0.55,
+    growthSpeed: 2.6,
+    fadeDuration: 1.5,
+  });
 
-    const initialSpawns = sim.spawnCounter;
-    for (let i = 0; i < 40; i++) sim.step(0.05);
+  const initialSpawns = sim.spawnCounter;
+  for (let i = 0; i < 40; i++) sim.step(0.05);
 
-    assert.ok(sim.spawnCounter > initialSpawns + 1, `${space} relay grafted successive generations`);
-    assert.ok(sim.activeTips.length > 0, `${space} relay maintains active wavefronts`);
-    assert.ok(sim.activeTips.some((t) => t.relayGen >= 1), `${space} relay tips advance relayGen`);
+  assert.ok(sim.spawnCounter > initialSpawns + 1, 'relay grafted successive generations');
+  assert.ok(sim.activeTips.length > 0, 'relay maintains active wavefronts');
+  assert.ok(sim.activeTips.some((t) => t.relayGen >= 1), 'relay tips advance relayGen');
 
-    for (let i = 0; i < sim.segmentTotal; i++) {
-      const r = Math.hypot(sim.segEnd[i * 3], sim.segEnd[i * 3 + 1], sim.segEnd[i * 3 + 2]);
-      if (space === 'surface') {
-        assert.ok(Math.abs(r - 1) < 1e-4);
-      } else {
-        assert.ok(r <= 1.021, 'volumetric relay rebounds inward near sphere wall');
-      }
-    }
-
-    sim.activeTips.length = 0;
-    sim.step(0.02);
-    assert.ok(sim.activeTips.length > 0, `${space} relay recovers if activeTips empties`);
+  for (let i = 0; i < sim.segmentTotal; i++) {
+    const r = Math.hypot(sim.segEnd[i * 3], sim.segEnd[i * 3 + 1], sim.segEnd[i * 3 + 2]);
+    assert.ok(Math.abs(r - 1) < 1e-4);
   }
+
+  sim.activeTips.length = 0;
+  sim.step(0.02);
+  assert.ok(sim.activeTips.length > 0, 'relay recovers if activeTips empties');
 });
 
 test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpointForkChance > 0', () => {
   const unbranched = new BranchingSimulator({
-    growthMode: 'instant',
-    space: 'surface',
+    growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -235,10 +227,10 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
     forkDepth: 0,
     midpointForkChance: 1.0,
     splitInterval: 1.2,
+    growthSpeed: 3.0,
   });
   const branched = new BranchingSimulator({
-    growthMode: 'instant',
-    space: 'surface',
+    growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
@@ -246,7 +238,12 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
     forkDepth: 2,
     midpointForkChance: 1.0,
     splitInterval: 1.2,
+    growthSpeed: 3.0,
   });
+  for (let i = 0; i < 40; i++) {
+    unbranched.step(0.05);
+    branched.step(0.05);
+  }
   assert.equal(unbranched.maxGenerationReached, 0);
   assert.ok(branched.maxGenerationReached >= 1);
   assert.ok(branched.segmentTotal > unbranched.segmentTotal);
@@ -265,7 +262,6 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
     growthSpeed: 1.8,
     spawnRate: 4.0,
     spiral: 0.6,
-    fadeEnabled: true,
     fadeDuration: 0.8,
     depthFadeScale: 0.65,
     animateNoise: true,
@@ -293,7 +289,6 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
     midpointForkChance: 0.3,
     splitInterval: 0.12,
     growthSpeed: 2.8,
-    fadeEnabled: true,
     fadeDuration: 0.6,
   });
 
@@ -312,14 +307,13 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
   assert.equal(sawNextWave, true);
 });
 
-test('midpoint fractal motifs and noise bases (none, white, value, fbm) produce valid distinct geometries', () => {
+test('midpoint fractal motifs produce valid distinct surface geometries', () => {
   /** @type {Map<string, number[]>} */
   const signatures = new Map();
 
   for (const midpointMode of /** @type {const} */ (['lightning', 'dragon', 'levy', 'koch', 'flowsnake'])) {
     const surfaceSim = new BranchingSimulator({
-      growthMode: 'instant',
-      space: 'surface',
+      growthMode: 'burst',
       rootLayout: 'loop',
       rootCount: 3,
       maxDepth: 1,
@@ -333,110 +327,20 @@ test('midpoint fractal motifs and noise bases (none, white, value, fbm) produce 
       noiseStrength: 1.2,
       intervalJitter: 0,
       smoothing: 1,
+      growthSpeed: 4.0,
     });
+    for (let i = 0; i < 40; i++) surfaceSim.step(0.05);
     assert.ok(surfaceSim.segmentTotal > 6, `surface ${midpointMode}`);
     signatures.set(midpointMode, [...surfaceSim.segEnd.slice(0, surfaceSim.segmentTotal * 3)]);
-
-    const volSim = new BranchingSimulator({
-      growthMode: 'instant',
-      space: 'volume',
-      rootLayout: midpointMode === 'koch' ? 'cage' : 'loop',
-      rootCount: 4,
-      maxDepth: 1,
-      subdivisions: 3,
-      forkDepth: 2,
-      midpointMode,
-      jaggedness: 0.35,
-      roughness: 0.95,
-      midpointForkChance: 0.4,
-      noiseType: midpointMode === 'lightning' ? 'white' : 'value',
-      steeringMode: midpointMode === 'flowsnake' ? 'align' : 'modulated',
-      terminationChance: 0.2,
-    });
-    assert.ok(volSim.segmentTotal > 6, `volume ${midpointMode}`);
   }
 
   assert.notDeepEqual(signatures.get('dragon'), signatures.get('levy'));
   assert.notDeepEqual(signatures.get('koch'), signatures.get('flowsnake'));
 });
 
-test('instant field-locked mode morphs structures with animated white and coherent noise', () => {
-  for (const noiseType of /** @type {const} */ (['white', 'simplex'])) {
-    const sim = new BranchingSimulator({
-      growthMode: 'instant',
-      rootLayout: 'equator',
-      rootCount: 3,
-      maxDepth: 2,
-      subdivisions: 4,
-      forkDepth: 2,
-      midpointMode: 'dragon',
-      jaggedness: 0.35,
-      midpointForkChance: 0.3,
-      splitInterval: 0.35,
-      noiseType,
-      noiseStrength: 1.6,
-      animateNoise: true,
-      noiseSpeed: 1.2,
-    });
-
-    const snapshotBefore = sim.segEnd.slice(0, 30);
-    sim.step(0.25);
-    const snapshotAfter = sim.segEnd.slice(0, 30);
-    assert.notDeepEqual([...snapshotAfter], [...snapshotBefore], noiseType);
-
-    sim.setParams({ animateNoise: false });
-    const frozen = sim.segEnd.slice(0, 30);
-    sim.step(0.25);
-    assert.deepEqual([...sim.segEnd.slice(0, 30)], [...frozen]);
-  }
-});
-
-test('instant mode leaves static trees and segment ages steady until parameters change', () => {
-  for (const patch of /** @type {const} */ ([
-    { animateNoise: false },
-    { noiseSpeed: 0 },
-    { noiseType: 'none' },
-  ])) {
-    const sim = new BranchingSimulator({
-      growthMode: 'instant',
-      rootCount: 3,
-      maxDepth: 2,
-      noiseType: 'value',
-      animateNoise: true,
-      noiseSpeed: 1,
-      ...patch,
-    });
-    const version = sim.segmentsVersion;
-    const simTime = sim.simTime;
-    const noiseTime = sim.noiseTime;
-    sim.step(0.05);
-    assert.equal(sim.segmentsVersion, version);
-    assert.equal(sim.simTime, simTime);
-    assert.equal(sim.noiseTime, 'noiseType' in patch ? noiseTime + 0.05 : noiseTime);
-
-    sim.setParams({ rootCount: 5 });
-    assert.ok(sim.segmentsVersion > version);
-    assert.ok(sim.segmentTotal > 0);
-  }
-});
-
-test('instant mode rebuilds only for changed growth parameters', () => {
-  const sim = new BranchingSimulator({ growthMode: 'instant', rootCount: 3, maxDepth: 2 });
-  const version = sim.segmentsVersion;
-  sim.setParams({
-    rootCount: 3, palette: 'glacier', colorMode: 'lineage', fadeCurve: 'crisp',
-    noiseSpeed: 1.7, lineWidth: 2.8, renderMode: 'phantasm',
-  });
-  assert.equal(sim.segmentsVersion, version);
-  assert.equal(sim.params.palette, 'glacier');
-  assert.equal(sim.params.renderMode, 'phantasm');
-  sim.setParams({ rootCount: 4, palette: 'ember' });
-  assert.ok(sim.segmentsVersion > version);
-});
-
 test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', () => {
   const sim = new BranchingSimulator({ compareNoise: 'none' });
-  assert.ok(BRANCHING_PRESETS.length >= 14);
+  assert.equal(BRANCHING_PRESETS.length, 9);
   for (const preset of BRANCHING_PRESETS) {
     assert.equal(sim.applyPreset(preset.id), true, preset.id);
     assert.equal(sim.params.compareNoise, 'none', 'applyPreset preserves active compareNoise');
@@ -465,12 +369,9 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
     forkDepth: 2,
     midpointForkChance: 1,
   };
-  const surfaceNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'loop', space: 'surface' });
+  const surfaceNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'loop' });
   assert.match(surfaceNote, /great-circle edges/);
   assert.doesNotMatch(surfaceNote, /flow-steered|side-shoots/);
-  const volumeNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'cage', space: 'volume' });
-  assert.match(volumeNote, /straight edges/);
-  assert.doesNotMatch(volumeNote, /flow-steered|side-shoots/);
 
   const prevTime = sim.simTime;
   sim.step(0);

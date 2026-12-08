@@ -75,13 +75,10 @@
           <label for="noiseTypeSelect" class="block text-xs font-medium text-gray-200 mb-1">Noise Basis</label>
           <select id="noiseTypeSelect" class="branch-select">
             <option value="none">No Noise</option>
-            <option value="white">White Noise</option>
-            <option value="value">Value Noise (1-Oct)</option>
             <option value="simplex">Gradient FBM</option>
             <option value="curl">Curl Flow</option>
             <option value="ridged">Ridged Multifractal</option>
             <option value="warped">Domain Warped</option>
-            <option value="cellular">Cellular Veins</option>
           </select>
         </div>
         <div title="Split the 3D viewport to compare the exact same seed and topology against a reference noise basis">
@@ -89,13 +86,10 @@
           <select id="compareNoiseSelect" class="branch-select">
             <option value="off">Single View</option>
             <option value="none">No Noise</option>
-            <option value="white">White Noise</option>
-            <option value="value">Value Noise (1-Oct)</option>
             <option value="simplex">Gradient FBM</option>
             <option value="curl">Curl Flow</option>
             <option value="ridged">Ridged Multifractal</option>
             <option value="warped">Domain Warped</option>
-            <option value="cellular">Cellular Veins</option>
           </select>
         </div>
       </div>
@@ -134,23 +128,13 @@
     <section class="param-group space-y-2.5" aria-labelledby="lifecycleHeading">
       <h2 id="lifecycleHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Growth &amp; Time Fadeout</h2>
 
-      <div class="grid grid-cols-2 gap-2">
-        <div title="How structures sprout, cascade tip-to-root, or lock live to the noise field">
-          <label for="growthModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Growth Mode</label>
-          <select id="growthModeSelect" class="branch-select">
-            <option value="continuous">Continuous Roots</option>
-            <option value="relay">Relay Graft (Tip-to-Root)</option>
-            <option value="burst">Wave Burst</option>
-            <option value="instant">Noise Only (Field-Locked)</option>
-          </select>
-        </div>
-        <div title="Geodesic arcs on the unit sphere or volumetric 3D paths inside it">
-          <label for="spaceSelect" class="block text-xs font-medium text-gray-200 mb-1">Domain</label>
-          <select id="spaceSelect" class="branch-select">
-            <option value="surface">Sphere Surface</option>
-            <option value="volume">3D Interior</option>
-          </select>
-        </div>
+      <div title="How structures sprout or cascade tip-to-root">
+        <label for="growthModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Growth Mode</label>
+        <select id="growthModeSelect" class="branch-select">
+          <option value="continuous">Continuous Roots</option>
+          <option value="relay">Relay Graft (Tip-to-Root)</option>
+          <option value="burst">Wave Burst</option>
+        </select>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -175,12 +159,6 @@
             <option value="crisp">Crisp Tail</option>
           </select>
         </div>
-      </div>
-
-      <div class="flex items-center justify-between pt-1">
-        <label id="toggleFadeLabel" for="toggleFade" class="text-xs font-semibold text-white">Time-Based Fadeout</label>
-        <button id="toggleFade" type="button" class="toggle-switch is-on" role="switch" aria-checked="true"
-          aria-labelledby="toggleFadeLabel"><span class="toggle-knob"></span></button>
       </div>
 
       <div id="growthSpeed_container" class="flex items-center space-x-2"></div>

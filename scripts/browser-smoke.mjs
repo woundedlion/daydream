@@ -189,7 +189,7 @@ async function smokeTwistParameters(tab, setPhase) {
 
 /** @param {import('puppeteer-core').Page} tab */
 async function smokeBranchingPhantasm(tab) {
-  await tab.select('#presetSelect', 'dragon');
+  await tab.select('#presetSelect', 'storm');
   await tab.evaluate(async (timeoutMs) => {
     const prototype = WebGL2RenderingContext.prototype;
     const readPixels = prototype.readPixels;
@@ -197,7 +197,7 @@ async function smokeBranchingPhantasm(tab) {
     if (!mode) throw new Error('Branching render model control is missing');
     try {
       await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('The Phantasm lattice never lit Dragon Whorls')), timeoutMs);
+        const timeout = setTimeout(() => reject(new Error('The Phantasm lattice never lit Stepped Lightning')), timeoutMs);
         prototype.readPixels = function (...args) {
           Reflect.apply(readPixels, this, args);
           const [, , width, height, , , pixels] = args;

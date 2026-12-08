@@ -2,12 +2,12 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Unified spherical and 3D volumetric fractal branching simulation driven by a
- * 4D noise ladder. Combines apical splitting, spiral curvature, flow-tendril
- * lateral budding, closed polygon and polyhedral cage seeds, multi-tier
- * midpoint subdivision/forking across lightning, Heighway dragon, Lévy C,
- * Koch/Cesàro, and flowsnake motifs, and continuous, tip-grafted relay, wave
- * burst, and field-locked instant evaluation.
+ * Surface spherical fractal branching simulation driven by a 4D noise ladder.
+ * Combines apical splitting, spiral curvature, flow-tendril lateral budding,
+ * closed polygon and polyhedral cage seeds, multi-tier midpoint
+ * subdivision/forking across lightning, Heighway dragon, Lévy C, Koch/Cesàro,
+ * and flowsnake motifs, and continuous, tip-grafted relay, and wave burst
+ * modes.
  */
 
 import { formatFloatCpp } from '../../shared/cpp_format.js';
@@ -21,7 +21,7 @@ import {
 } from './branching_noise.js';
 
 export const MAX_SEGMENTS = 16384;
-export const MAX_TIP_CAP = 1024;
+export const MAX_TIP_CAP = 512;
 export const MAX_SEED = 0xffffffff;
 const MAX_ARC_STEP = 0.024;
 const MAX_SURFACE_CHORD_ARC = 0.1;
@@ -29,13 +29,6 @@ const MIN_SURFACE_CHORD_DOT = Math.cos(MAX_SURFACE_CHORD_ARC);
 const MAX_KOCH_LEVELS = 5;
 const DEG_TO_RAD = Math.PI / 180;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
-/** @type {ReadonlySet<keyof BranchingParams>} */
-const VIEW_ONLY_KEYS = new Set([
-  'compareNoise', 'noiseSpeed', 'fadeCurve', 'colorMode', 'palette', 'renderMode',
-  'lineWidth', 'widthTaper', 'glowIntensity', 'showTips', 'showNoiseField',
-  'showWireframe', 'autoRotate',
-]);
 
 /** @type {Array<[[number, number, number], [number, number, number]]>} */
 const OCTAHEDRON_EDGES = [
@@ -54,8 +47,7 @@ const OCTAHEDRON_EDGES = [
 ];
 
 /**
- * @typedef {'continuous'|'relay'|'burst'|'instant'} GrowthMode
- * @typedef {'surface'|'volume'} GeometrySpace
+ * @typedef {'continuous'|'relay'|'burst'} GrowthMode
  * @typedef {'scatter'|'single'|'bipolar'|'equator'|'symmetric'|'loop'|'cage'} RootLayout
  * @typedef {'lightning'|'dragon'|'levy'|'koch'|'flowsnake'} MidpointMode
  * @typedef {'smooth'|'linear'|'afterglow'|'crisp'} FadeCurve
@@ -70,7 +62,6 @@ const OCTAHEDRON_EDGES = [
 /**
  * @typedef {{
  *   growthMode: GrowthMode,
- *   space: GeometrySpace,
  *   rootLayout: RootLayout,
  *   rootCount: number,
  *   maxDepth: number,
@@ -96,7 +87,6 @@ const OCTAHEDRON_EDGES = [
  *   growthSpeed: number,
  *   spawnRate: number,
  *   maxActiveTips: number,
- *   fadeEnabled: boolean,
  *   fadeDuration: number,
  *   fadeCurve: FadeCurve,
  *   depthFadeScale: number,
@@ -249,7 +239,6 @@ export const SLIDER_SPECS = {
 /** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'renderMode'|'showWireframe'|'autoRotate'>} */
 const STORM_VALUES = {
   growthMode: 'continuous',
-  space: 'surface',
   rootLayout: 'bipolar',
   rootCount: 4,
   maxDepth: 1,
@@ -275,7 +264,6 @@ const STORM_VALUES = {
   growthSpeed: 2.6,
   spawnRate: 3.4,
   maxActiveTips: 320,
-  fadeEnabled: true,
   fadeDuration: 1.9,
   fadeCurve: 'afterglow',
   depthFadeScale: 0.56,
@@ -332,7 +320,6 @@ export const BRANCHING_PRESETS = [
     desc: 'End-to-end tip-grafted bolts chaining continuously around the sphere as older trails fade.',
     values: {
       growthMode: 'relay',
-      space: 'surface',
       rootLayout: 'single',
       rootCount: 2,
       maxDepth: 1,
@@ -358,7 +345,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 2.2,
       spawnRate: 2.5,
       maxActiveTips: 384,
-      fadeEnabled: true,
       fadeDuration: 3.4,
       fadeCurve: 'afterglow',
       depthFadeScale: 0.62,
@@ -383,65 +369,11 @@ export const BRANCHING_PRESETS = [
     },
   },
   {
-    id: 'tesla',
-    name: 'Plasma Globe',
-    desc: '3D interior Tesla filaments whose midpoint kinks and forks writhe live in curl noise.',
-    values: {
-      growthMode: 'instant',
-      space: 'volume',
-      rootLayout: 'single',
-      rootCount: 10,
-      maxDepth: 1,
-      childCount: 2,
-      branchAngle: 32,
-      branchAsymmetry: 0,
-      splitInterval: 0.94,
-      lengthDecay: 0.58,
-      speedDecay: 0.85,
-      angleJitter: 0.28,
-      intervalJitter: 0.2,
-      lateralChance: 0.75,
-      terminationChance: 0.12,
-      tropism: 0,
-      spiral: 0.18,
-      midpointMode: 'lightning',
-      subdivisions: 5,
-      forkDepth: 3,
-      jaggedness: 0.3,
-      roughness: 0.88,
-      midpointForkChance: 0.5,
-      midpointBias: 0.06,
-      fadeEnabled: false,
-      fadeDuration: 2.5,
-      fadeCurve: 'afterglow',
-      depthFadeScale: 0.6,
-      noiseType: 'curl',
-      steeringMode: 'deflect',
-      animateNoise: true,
-      noiseSpeed: 1.25,
-      noiseDrift: 0.25,
-      noiseScale: 2.6,
-      noiseStrength: 1.9,
-      octaves: 3,
-      lacunarity: 2.05,
-      gain: 0.52,
-      smoothing: 0.62,
-      colorMode: 'depth',
-      palette: 'plasma',
-      lineWidth: 2.5,
-      widthTaper: 0.82,
-      glowIntensity: 1.25,
-      showTips: false,
-      showNoiseField: false,
-    },
-  },
-  {
     id: 'tendrils',
     name: 'Flow Tendrils',
     desc: 'Smooth curl-steered tendrils budding lateral side-shoots and relaying tip-to-root.',
     values: {
       growthMode: 'relay',
-      space: 'surface',
       rootLayout: 'equator',
       rootCount: 3,
       maxDepth: 1,
@@ -467,7 +399,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 1.2,
       spawnRate: 2.0,
       maxActiveTips: 320,
-      fadeEnabled: true,
       fadeDuration: 5.2,
       fadeCurve: 'smooth',
       depthFadeScale: 0.74,
@@ -492,171 +423,11 @@ export const BRANCHING_PRESETS = [
     },
   },
   {
-    id: 'dragon',
-    name: 'Dragon Whorls',
-    desc: 'Closed Heighway Twin-Dragon curve folding across the sphere and breathing in 4D noise.',
-    values: {
-      growthMode: 'instant',
-      space: 'surface',
-      rootLayout: 'loop',
-      rootCount: 4,
-      maxDepth: 1,
-      childCount: 2,
-      branchAngle: 45,
-      branchAsymmetry: 0,
-      splitInterval: 1.57,
-      lengthDecay: 0.55,
-      speedDecay: 0.9,
-      angleJitter: 0,
-      intervalJitter: 0,
-      lateralChance: 0.8,
-      terminationChance: 0,
-      tropism: 0,
-      spiral: 0,
-      midpointMode: 'dragon',
-      subdivisions: 8,
-      forkDepth: 0,
-      jaggedness: 0.48,
-      roughness: 1.0,
-      midpointForkChance: 0,
-      midpointBias: 0,
-      fadeEnabled: false,
-      fadeDuration: 5.0,
-      fadeCurve: 'smooth',
-      depthFadeScale: 0.85,
-      noiseType: 'simplex',
-      steeringMode: 'deflect',
-      animateNoise: true,
-      noiseSpeed: 0.65,
-      noiseDrift: 0.15,
-      noiseScale: 1.8,
-      noiseStrength: 0.42,
-      octaves: 2,
-      lacunarity: 2.0,
-      gain: 0.5,
-      smoothing: 0.9,
-      colorMode: 'lineage',
-      palette: 'bioluminescent',
-      lineWidth: 2.1,
-      widthTaper: 0.35,
-      glowIntensity: 0.75,
-      showTips: false,
-      showNoiseField: false,
-    },
-  },
-  {
-    id: 'koch',
-    name: 'Koch Tectonics',
-    desc: 'Octahedral spherical Koch snowflake cage with crystalline peak forks flexing in gradient-noise flow.',
-    values: {
-      growthMode: 'instant',
-      space: 'surface',
-      rootLayout: 'cage',
-      rootCount: 12,
-      maxDepth: 1,
-      childCount: 2,
-      branchAngle: 60,
-      branchAsymmetry: 0,
-      splitInterval: 1.57,
-      lengthDecay: 0.45,
-      speedDecay: 0.85,
-      angleJitter: 0.04,
-      intervalJitter: 0,
-      lateralChance: 0.85,
-      terminationChance: 0,
-      tropism: 0,
-      spiral: 0,
-      midpointMode: 'koch',
-      subdivisions: 4,
-      forkDepth: 2,
-      jaggedness: 0.29,
-      roughness: 1.0,
-      midpointForkChance: 0.18,
-      midpointBias: 0,
-      fadeEnabled: false,
-      fadeDuration: 6.0,
-      fadeCurve: 'crisp',
-      depthFadeScale: 0.75,
-      noiseType: 'simplex',
-      steeringMode: 'deflect',
-      animateNoise: true,
-      noiseSpeed: 0.55,
-      noiseDrift: 0.12,
-      noiseScale: 2.0,
-      noiseStrength: 0.5,
-      octaves: 3,
-      lacunarity: 2.0,
-      gain: 0.5,
-      smoothing: 0.88,
-      colorMode: 'noise',
-      palette: 'glacier',
-      lineWidth: 1.9,
-      widthTaper: 0.72,
-      glowIntensity: 0.85,
-      showTips: false,
-      showNoiseField: true,
-    },
-  },
-  {
-    id: 'levy',
-    name: 'Lévy Lace Canopy',
-    desc: 'Self-similar Lévy C fractal filigree unfurling around an equatorial triangle.',
-    values: {
-      growthMode: 'instant',
-      space: 'surface',
-      rootLayout: 'loop',
-      rootCount: 3,
-      maxDepth: 1,
-      childCount: 2,
-      branchAngle: 45,
-      branchAsymmetry: 0,
-      splitInterval: 2.09,
-      lengthDecay: 0.5,
-      speedDecay: 0.9,
-      angleJitter: 0,
-      intervalJitter: 0,
-      lateralChance: 0.8,
-      terminationChance: 0,
-      tropism: 0,
-      spiral: 0,
-      midpointMode: 'levy',
-      subdivisions: 8,
-      forkDepth: 0,
-      jaggedness: 0.45,
-      roughness: 0.98,
-      midpointForkChance: 0,
-      midpointBias: 0,
-      fadeEnabled: false,
-      fadeDuration: 5.0,
-      fadeCurve: 'smooth',
-      depthFadeScale: 0.85,
-      noiseType: 'warped',
-      steeringMode: 'deflect',
-      animateNoise: true,
-      noiseSpeed: 0.5,
-      noiseDrift: 0.18,
-      noiseScale: 1.6,
-      noiseStrength: 0.36,
-      octaves: 3,
-      lacunarity: 2.0,
-      gain: 0.5,
-      smoothing: 0.9,
-      colorMode: 'noise',
-      palette: 'coral',
-      lineWidth: 1.8,
-      widthTaper: 0.3,
-      glowIntensity: 0.7,
-      showTips: false,
-      showNoiseField: false,
-    },
-  },
-  {
     id: 'cesaro',
     name: 'Cesàro Crystal',
     desc: 'Deep-slotted Cesàro torn-square loop growing and fading in synchronized crystalline waves.',
     values: {
       growthMode: 'burst',
-      space: 'surface',
       rootLayout: 'loop',
       rootCount: 4,
       maxDepth: 1,
@@ -682,11 +453,10 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 1.35,
       spawnRate: 1.2,
       maxActiveTips: 384,
-      fadeEnabled: true,
       fadeDuration: 5.5,
       fadeCurve: 'crisp',
       depthFadeScale: 0.78,
-      noiseType: 'cellular',
+      noiseType: 'ridged',
       steeringMode: 'deflect',
       animateNoise: true,
       noiseSpeed: 0.4,
@@ -712,7 +482,6 @@ export const BRANCHING_PRESETS = [
     desc: 'Gosper-inspired 3-segment S-curve meanders tracing a spherical cage with curl drift.',
     values: {
       growthMode: 'continuous',
-      space: 'surface',
       rootLayout: 'cage',
       rootCount: 8,
       maxDepth: 1,
@@ -738,7 +507,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 1.15,
       spawnRate: 2.2,
       maxActiveTips: 384,
-      fadeEnabled: true,
       fadeDuration: 6.2,
       fadeCurve: 'smooth',
       depthFadeScale: 0.72,
@@ -765,10 +533,9 @@ export const BRANCHING_PRESETS = [
   {
     id: 'vicsek',
     name: 'Snowflake Mandala',
-    desc: '6-fold radial dendrite star combining hexagonal splits, Koch ridges, and Voronoi veins.',
+    desc: '6-fold radial dendrite star combining hexagonal splits and Koch ridges.',
     values: {
       growthMode: 'burst',
-      space: 'surface',
       rootLayout: 'single',
       rootCount: 6,
       maxDepth: 4,
@@ -794,11 +561,10 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 0.85,
       spawnRate: 1.5,
       maxActiveTips: 512,
-      fadeEnabled: true,
       fadeDuration: 6.8,
       fadeCurve: 'crisp',
       depthFadeScale: 0.8,
-      noiseType: 'cellular',
+      noiseType: 'ridged',
       steeringMode: 'modulated',
       animateNoise: true,
       noiseSpeed: 0.3,
@@ -824,7 +590,6 @@ export const BRANCHING_PRESETS = [
     desc: 'Logarithmic spiral arms shedding miniature counter-spirals with continuous trail fadeout.',
     values: {
       growthMode: 'continuous',
-      space: 'surface',
       rootLayout: 'symmetric',
       rootCount: 5,
       maxDepth: 7,
@@ -850,7 +615,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 1.05,
       spawnRate: 2.0,
       maxActiveTips: 320,
-      fadeEnabled: true,
       fadeDuration: 6.4,
       fadeCurve: 'smooth',
       depthFadeScale: 0.68,
@@ -880,7 +644,6 @@ export const BRANCHING_PRESETS = [
     desc: 'Hybrid apical and deep-forked high-voltage figures etching along ridged noise.',
     values: {
       growthMode: 'continuous',
-      space: 'surface',
       rootLayout: 'scatter',
       rootCount: 3,
       maxDepth: 4,
@@ -906,7 +669,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 1.25,
       spawnRate: 2.4,
       maxActiveTips: 384,
-      fadeEnabled: true,
       fadeDuration: 4.8,
       fadeCurve: 'afterglow',
       depthFadeScale: 0.52,
@@ -936,7 +698,6 @@ export const BRANCHING_PRESETS = [
     desc: 'Smooth curl-steered filaments with lateral budding and slow bioluminescent decay.',
     values: {
       growthMode: 'continuous',
-      space: 'surface',
       rootLayout: 'scatter',
       rootCount: 4,
       maxDepth: 6,
@@ -962,7 +723,6 @@ export const BRANCHING_PRESETS = [
       growthSpeed: 0.92,
       spawnRate: 2.2,
       maxActiveTips: 256,
-      fadeEnabled: true,
       fadeDuration: 5.5,
       fadeCurve: 'smooth',
       depthFadeScale: 0.76,
@@ -986,71 +746,14 @@ export const BRANCHING_PRESETS = [
       showNoiseField: false,
     },
   },
-  {
-    id: 'seafan',
-    name: 'Swaying Sea Fan',
-    desc: 'Field-locked 7-generation coral canopy waving live in an animated FBM current.',
-    values: {
-      growthMode: 'instant',
-      space: 'surface',
-      rootLayout: 'equator',
-      rootCount: 4,
-      maxDepth: 7,
-      childCount: 2,
-      branchAngle: 26,
-      branchAsymmetry: 0.08,
-      splitInterval: 0.25,
-      lengthDecay: 0.79,
-      speedDecay: 0.92,
-      angleJitter: 0.1,
-      intervalJitter: 0.08,
-      lateralChance: 0,
-      terminationChance: 0,
-      tropism: 0.42,
-      spiral: 0,
-      midpointMode: 'lightning',
-      subdivisions: 0,
-      forkDepth: 0,
-      jaggedness: 0.22,
-      roughness: 0.9,
-      midpointForkChance: 0,
-      midpointBias: 0,
-      growthSpeed: 1.0,
-      spawnRate: 2.0,
-      maxActiveTips: 512,
-      fadeEnabled: false,
-      fadeDuration: 6.0,
-      fadeCurve: 'smooth',
-      depthFadeScale: 0.85,
-      noiseType: 'simplex',
-      steeringMode: 'deflect',
-      animateNoise: true,
-      noiseSpeed: 0.68,
-      noiseDrift: 0.3,
-      noiseScale: 1.9,
-      noiseStrength: 1.55,
-      octaves: 3,
-      lacunarity: 2.0,
-      gain: 0.5,
-      smoothing: 0.78,
-      colorMode: 'depth',
-      palette: 'coral',
-      lineWidth: 2.5,
-      widthTaper: 0.76,
-      glowIntensity: 0.65,
-      showTips: false,
-      showNoiseField: false,
-    },
-  },
 ];
 
-const GROWTH_MODES = new Set(['continuous', 'relay', 'burst', 'instant']);
-const SPACES = new Set(['surface', 'volume']);
+const GROWTH_MODES = new Set(['continuous', 'relay', 'burst']);
 const ROOT_LAYOUTS = new Set(['scatter', 'single', 'bipolar', 'equator', 'symmetric', 'loop', 'cage']);
 const MIDPOINT_MODES = new Set(['lightning', 'dragon', 'levy', 'koch', 'flowsnake']);
 const FADE_CURVES = new Set(['smooth', 'linear', 'afterglow', 'crisp']);
-const NOISE_TYPES = new Set(['none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
-const COMPARE_NOISE_TYPES = new Set(['off', 'none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
+const NOISE_TYPES = new Set(['none', 'simplex', 'curl', 'ridged', 'warped']);
+const COMPARE_NOISE_TYPES = new Set(['off', 'none', 'simplex', 'curl', 'ridged', 'warped']);
 const STEERING_MODES = new Set(['deflect', 'align', 'modulated']);
 const COLOR_MODES = new Set(['depth', 'age', 'noise', 'lineage']);
 
@@ -1064,7 +767,6 @@ export function sanitizeBranchingParams(current, patch) {
   const next = { ...current };
 
   if (patch.growthMode && GROWTH_MODES.has(patch.growthMode)) next.growthMode = patch.growthMode;
-  if (patch.space && SPACES.has(patch.space)) next.space = patch.space;
   if (patch.rootLayout && ROOT_LAYOUTS.has(patch.rootLayout)) next.rootLayout = patch.rootLayout;
   if (patch.midpointMode && MIDPOINT_MODES.has(patch.midpointMode)) next.midpointMode = patch.midpointMode;
   if (patch.fadeCurve && FADE_CURVES.has(patch.fadeCurve)) next.fadeCurve = patch.fadeCurve;
@@ -1076,7 +778,7 @@ export function sanitizeBranchingParams(current, patch) {
   if (patch.renderMode === 'ribbons' || patch.renderMode === 'phantasm') next.renderMode = patch.renderMode;
 
   for (const key of /** @type {const} */ ([
-    'fadeEnabled', 'animateNoise', 'showTips', 'showNoiseField', 'showWireframe', 'autoRotate',
+    'animateNoise', 'showTips', 'showNoiseField', 'showWireframe', 'autoRotate',
   ])) {
     if (typeof patch[key] === 'boolean') next[key] = patch[key];
   }
@@ -1118,9 +820,7 @@ export function describeBranchingMode(p) {
   let motifSummary;
   const fixedEdges = p.subdivisions === 0 && (p.rootLayout === 'loop' || p.rootLayout === 'cage');
   if (fixedEdges) {
-    motifSummary = p.space === 'surface'
-      ? 'Traces unsubdivided great-circle edges between the seed vertices'
-      : 'Traces unsubdivided straight edges between the seed vertices';
+    motifSummary = 'Traces unsubdivided great-circle edges between the seed vertices';
   } else if (p.subdivisions === 0) {
     motifSummary = p.maxDepth > 1
       ? `Integrates smooth ${p.maxDepth}-generation limbs along the field`
@@ -1142,16 +842,11 @@ export function describeBranchingMode(p) {
     }
   }
 
-  const instantSummary = fixedEdges
-    ? 'drawing the full seed shape immediately'
-    : 'rebuilding field-locked geometry live as the noise evolves';
-  const lifecycleSummary = p.growthMode === 'instant'
-    ? instantSummary
-    : p.growthMode === 'relay'
-      ? 'grafting new runs onto dominant terminal tips while older trails fade'
-      : p.growthMode === 'burst'
-        ? 'firing synchronized waves that fade before respawning'
-        : 'spawning fresh roots continuously against fading trails';
+  const lifecycleSummary = p.growthMode === 'relay'
+    ? 'grafting new runs onto dominant terminal tips while older trails fade'
+    : p.growthMode === 'burst'
+      ? 'firing synchronized waves that fade before respawning'
+      : 'spawning fresh roots continuously against fading trails';
 
   const compareSuffix = p.compareNoise !== 'off'
     ? ` (comparing ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]})`
@@ -1169,7 +864,7 @@ export function branchingCodeString(p) {
   const f = (/** @type {number} */ v) => formatFloatCpp(v);
   return [
     'BranchingParams{',
-    `  .growth_mode = "${p.growthMode}", .space = "${p.space}", .root_layout = "${p.rootLayout}",`,
+    `  .growth_mode = "${p.growthMode}", .root_layout = "${p.rootLayout}",`,
     `  .seeds = ${p.rootCount}, .max_depth = ${p.maxDepth}, .branches = ${p.childCount},`,
     `  .branch_angle_rad = ${f(p.branchAngle * DEG_TO_RAD)}, .asymmetry = ${f(p.branchAsymmetry)}, .spiral = ${f(p.spiral)},`,
     `  .span_arc = ${f(p.splitInterval)}, .fork_scale = ${f(p.lengthDecay)}, .speed_scale = ${f(p.speedDecay)},`,
@@ -1179,7 +874,7 @@ export function branchingCodeString(p) {
     `  .midpoint_fork = ${f(p.midpointForkChance)}, .midpoint_bias = ${f(p.midpointBias)},`,
     `  .leader_bias = ${f(p.lateralChance)}, .tropism = ${f(p.tropism)}, .growth_speed = ${f(p.growthSpeed)},`,
     `  .spawn_rate = ${f(p.spawnRate)}, .max_active_tips = ${p.maxActiveTips},`,
-    `  .fade_enabled = ${p.fadeEnabled}, .fade_curve = "${p.fadeCurve}", .fade_seconds = ${f(p.fadeDuration)}, .fork_ttl = ${f(p.depthFadeScale)},`,
+    `  .fade_curve = "${p.fadeCurve}", .fade_seconds = ${f(p.fadeDuration)}, .fork_ttl = ${f(p.depthFadeScale)},`,
     `  .noise_type = "${p.noiseType}", .compare_noise = "${p.compareNoise}", .steering_mode = "${p.steeringMode}",`,
     `  .animate_noise = ${p.animateNoise}, .noise_drift = ${f(p.noiseDrift)},`,
     `  .noise_scale = ${f(p.noiseScale)}, .noise_strength = ${f(p.noiseStrength)}, .noise_speed = ${f(p.noiseSpeed)},`,
@@ -1380,16 +1075,14 @@ export class BranchingSimulator {
     this.maxGenerationReached = 0;
     this.rng = createRng(this.params.seed);
 
-    this.regrow({ warmupSeconds: this.params.growthMode === 'instant' ? 0 : 0.45 });
+    this.regrow({ warmupSeconds: 0.45 });
   }
 
   /**
-   * Applies validated parameter updates. Structural changes in instant mode
-   * rebuild immediately so scrubbed sliders show live feedback even while paused.
+   * Applies validated parameter updates.
    * @param {Partial<BranchingParams>} patch
-   * @param {{rebuildInstant?: boolean}} [opts]
    */
-  setParams(patch, opts = {}) {
+  setParams(patch) {
     const prev = this.params;
     this.params = sanitizeBranchingParams(prev, patch);
 
@@ -1399,19 +1092,14 @@ export class BranchingSimulator {
 
     if (
       this.params.growthMode !== prev.growthMode
-      || this.params.space !== prev.space
       || this.params.rootLayout !== prev.rootLayout
       || this.params.midpointMode !== prev.midpointMode
     ) {
-      this.regrow({ warmupSeconds: this.params.growthMode === 'instant' ? 0 : 0.35 });
+      this.regrow({ warmupSeconds: 0.35 });
       return;
     }
 
-    const changedGeometry = /** @type {(keyof BranchingParams)[]} */ (Object.keys(patch))
-      .some((key) => !VIEW_ONLY_KEYS.has(key) && this.params[key] !== prev[key]);
-    if (changedGeometry && this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
-      this.rebuildInstantTree();
-    } else if (this.params.palette !== prev.palette) {
+    if (this.params.palette !== prev.palette) {
       this.#syncTipBuffers();
     }
   }
@@ -1432,7 +1120,7 @@ export class BranchingSimulator {
       autoRotate: this.params.autoRotate,
       showWireframe: this.params.showWireframe,
     });
-    this.regrow({ warmupSeconds: this.params.growthMode === 'instant' ? 0 : 0.45 });
+    this.regrow({ warmupSeconds: 0.45 });
     return true;
   }
 
@@ -1447,7 +1135,7 @@ export class BranchingSimulator {
       : (Math.floor(this.rng() * 0x100000000) >>> 0);
     this.params.seed = next;
     this.rng = createRng(next);
-    this.regrow({ warmupSeconds: this.params.growthMode === 'instant' ? 0 : 0.45 });
+    this.regrow({ warmupSeconds: 0.45 });
     return next;
   }
 
@@ -1463,11 +1151,6 @@ export class BranchingSimulator {
     this.burstCooldown = 0;
     this.maxGenerationReached = 0;
     this.rng = createRng(this.params.seed);
-
-    if (this.params.growthMode === 'instant') {
-      this.rebuildInstantTree();
-      return;
-    }
 
     this.#resetSegments();
     this.#spawnInitialWave();
@@ -1488,19 +1171,12 @@ export class BranchingSimulator {
   step(dt) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     const clampedDt = Math.min(0.1, dt);
-    const { animateNoise, growthMode, noiseSpeed, noiseType } = this.params;
-    const noiseAdvances = animateNoise && noiseSpeed > 0;
-    if (noiseAdvances) {
+    const { animateNoise, growthMode, noiseSpeed } = this.params;
+    if (animateNoise && noiseSpeed > 0) {
       this.noiseTime += clampedDt * noiseSpeed;
     }
 
-    if (growthMode === 'instant' && (!noiseAdvances || noiseType === 'none')) return;
-
     this.simTime += clampedDt;
-    if (growthMode === 'instant') {
-      this.rebuildInstantTree();
-      return;
-    }
 
     if (growthMode === 'continuous') {
       this.spawnCarry += clampedDt * this.params.spawnRate;
@@ -1518,7 +1194,7 @@ export class BranchingSimulator {
         this.#spawnInitialWave();
       }
     } else if (growthMode === 'burst') {
-      if (this.activeTips.length === 0 && this.params.fadeEnabled) {
+      if (this.activeTips.length === 0) {
         this.burstCooldown += clampedDt;
         if (this.burstCooldown >= this.params.fadeDuration * 0.92) {
           this.burstCooldown = 0;
@@ -1539,75 +1215,12 @@ export class BranchingSimulator {
   }
 
   /**
-   * Deterministically evaluates the full multi-generation and midpoint-subdivided
-   * fractal structure for the current `noiseTime` without incremental drift.
-   */
-  rebuildInstantTree() {
-    this.activeTips.length = 0;
-    this.#resetSegments();
-    this.maxGenerationReached = 0;
-    this.spawnCounter = 0;
-
-    const roots = this.#buildWaveRoots(this.params.rootCount, 0);
-    /** @type {BranchTip[]} */
-    const queue = [...roots];
-    const maxBudget = MAX_SEGMENTS;
-
-    while (queue.length > 0 && this.segmentTotal < maxBudget) {
-      const tip = /** @type {BranchTip} */ (queue.shift());
-      if (tip.depth > this.maxGenerationReached) this.maxGenerationReached = tip.depth;
-
-      if (tip.plan) {
-        for (let w = tip.planIndex; w < tip.plan.length && this.segmentTotal < maxBudget; w++) {
-          const wp = tip.plan[w];
-          const segDist = Math.hypot(wp.x - tip.px, wp.y - tip.py, wp.z - tip.pz);
-          if (w + 1 === tip.plan.length && segDist > 1e-6) {
-            this.#updateTipHeadingFromStep(tip, wp.x, wp.y, wp.z);
-          }
-          tip.pathTime += segDist / Math.max(0.1, this.params.growthSpeed * tip.speedScale);
-          this.#emitPlanHop(tip, wp.x, wp.y, wp.z, wp.noiseUnit, true);
-          tip.px = wp.x;
-          tip.py = wp.y;
-          tip.pz = wp.z;
-          if (wp.forks) {
-            for (const fork of wp.forks) {
-              if (queue.length < MAX_TIP_CAP * 4) {
-                fork.pathTime = tip.pathTime;
-                queue.push(fork);
-              }
-            }
-          }
-        }
-      } else {
-        let remaining = tip.targetSplitArc;
-        let guard = 0;
-        while (remaining > 1e-5 && this.segmentTotal < maxBudget && guard++ < 256) {
-          const arc = Math.min(MAX_ARC_STEP, remaining);
-          const sideShoot = this.#stepTipSmoothByArc(tip, arc, remaining - arc, true);
-          if (sideShoot && queue.length < MAX_TIP_CAP * 2) {
-            queue.push(sideShoot);
-          }
-          remaining -= arc;
-        }
-      }
-
-      if (tip.canApicalSplit && tip.depth + 1 < this.params.maxDepth && queue.length < MAX_TIP_CAP * 2) {
-        const children = this.#splitTip(tip, MAX_TIP_CAP * 2 - queue.length);
-        for (const child of children) queue.push(child);
-      }
-    }
-
-    this.#syncTipBuffers();
-  }
-
-  /**
    * Computes live telemetry counts at the current `simTime`.
    * @returns {{activeTips: number, liveSegments: number, maxGenerationReached: number, simTime: number, noiseTime: number}}
    */
   getStats() {
-    let liveSegments = this.segmentTotal;
-    if (this.params.fadeEnabled && this.segmentTotal > 0) {
-      liveSegments = 0;
+    let liveSegments = 0;
+    if (this.segmentTotal > 0) {
       const now = this.simTime;
       const baseFade = this.params.fadeDuration;
       const depthScale = this.params.depthFadeScale;
@@ -1739,52 +1352,24 @@ export class BranchingSimulator {
         const lat = p.tropism * 0.55;
         const cosLat = Math.cos(lat);
         const sinLat = Math.sin(lat);
-        const rad = p.space === 'volume' ? 0.68 : 1.0;
         const a0 = (i0 / n) * Math.PI * 2;
         const a1 = (i1 / n) * Math.PI * 2;
-        px = rad * cosLat * Math.cos(a0);
-        py = rad * sinLat;
-        pz = rad * cosLat * Math.sin(a0);
+        px = cosLat * Math.cos(a0);
+        py = sinLat;
+        pz = cosLat * Math.sin(a0);
         fixedEndpoint = [
-          rad * cosLat * Math.cos(a1),
-          rad * sinLat,
-          rad * cosLat * Math.sin(a1),
+          cosLat * Math.cos(a1),
+          sinLat,
+          cosLat * Math.sin(a1),
         ];
       } else {
         const edge = OCTAHEDRON_EDGES[index % OCTAHEDRON_EDGES.length];
-        const rad = p.space === 'volume' ? 0.78 : 1.0;
-        px = edge[0][0] * rad;
-        py = edge[0][1] * rad;
-        pz = edge[0][2] * rad;
-        fixedEndpoint = [edge[1][0] * rad, edge[1][1] * rad, edge[1][2] * rad];
+        px = edge[0][0];
+        py = edge[0][1];
+        pz = edge[0][2];
+        fixedEndpoint = [edge[1][0], edge[1][1], edge[1][2]];
       }
-      if (p.space === 'surface') {
-        [hx, hy, hz] = sphereTangentToward(px, py, pz, fixedEndpoint[0], fixedEndpoint[1], fixedEndpoint[2]);
-      } else {
-        const dx = fixedEndpoint[0] - px;
-        const dy = fixedEndpoint[1] - py;
-        const dz = fixedEndpoint[2] - pz;
-        const dl = Math.hypot(dx, dy, dz) || 1;
-        hx = dx / dl; hy = dy / dl; hz = dz / dl;
-      }
-    } else if (p.space === 'volume') {
-      const phi = u0 * Math.PI * 2;
-      const cosTheta = p.rootLayout === 'single'
-        ? 1 - 2 * ((index + 0.5) / Math.max(1, total))
-        : p.rootLayout === 'bipolar' ? (index % 2 === 0 ? 1 : -1)
-          : p.rootLayout === 'equator' ? 0
-            : 1 - 2 * ((index + 0.5) / Math.max(1, total));
-      const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta));
-      const az = p.rootLayout === 'scatter'
-        ? phi
-        : index * GOLDEN_ANGLE;
-      hx = sinTheta * Math.cos(az);
-      hy = cosTheta;
-      hz = sinTheta * Math.sin(az);
-      const r0 = p.rootLayout === 'single' ? 0.04 : 0.1;
-      px = hx * r0;
-      py = hy * r0;
-      pz = hz * r0;
+      [hx, hy, hz] = sphereTangentToward(px, py, pz, fixedEndpoint[0], fixedEndpoint[1], fixedEndpoint[2]);
     } else {
       switch (p.rootLayout) {
         case 'single': {
@@ -1855,9 +1440,7 @@ export class BranchingSimulator {
 
     const jitterFactor = 1 + (seededUnit(nodeSeed, 4) * 2 - 1) * p.intervalJitter * 0.6;
     const baseArc = fixedEndpoint
-      ? (p.space === 'surface'
-        ? Math.acos(Math.max(-1, Math.min(1, px * fixedEndpoint[0] + py * fixedEndpoint[1] + pz * fixedEndpoint[2])))
-        : Math.hypot(fixedEndpoint[0] - px, fixedEndpoint[1] - py, fixedEndpoint[2] - pz))
+      ? Math.acos(Math.max(-1, Math.min(1, px * fixedEndpoint[0] + py * fixedEndpoint[1] + pz * fixedEndpoint[2])))
       : Math.max(0.03, p.splitInterval);
     const targetSplitArc = fixedEndpoint ? baseArc : Math.max(0.025, baseArc * jitterFactor);
     const rootHue = (index / Math.max(1, total) + seededUnit(nodeSeed, 5) * 0.08) % 1;
@@ -1887,8 +1470,8 @@ export class BranchingSimulator {
     };
 
     if (p.subdivisions > 0 || fixedEndpoint) {
-      const endpoint = fixedEndpoint ?? this.#projectSpanEndpoint(px, py, pz, hx, hy, hz, targetSplitArc, nodeSeed);
-      const budget = this.#createForkBudget(p.subdivisions, p.growthMode === 'instant' ? 4096 : 2048);
+      const endpoint = fixedEndpoint ?? this.#projectSpanEndpoint(px, py, pz, hx, hy, hz, targetSplitArc);
+      const budget = this.#createForkBudget(p.subdivisions, 2048);
       tip.plan = this.#buildMidpointSpanPlan(
         px, py, pz,
         endpoint[0], endpoint[1], endpoint[2],
@@ -1930,38 +1513,18 @@ export class BranchingSimulator {
     const swing = (seededUnit(graftSeed, 2) * 2 - 1) * p.branchAngle * DEG_TO_RAD * 0.45
       + p.branchAsymmetry * 0.2;
 
-    if (p.space === 'surface') {
-      const pLen = Math.hypot(px, py, pz) || 1;
-      px /= pLen; py /= pLen; pz /= pLen;
-      const [rhx, rhy, rhz] = rotateAroundAxis(hx, hy, hz, px, py, pz, swing);
-      const dot = rhx * px + rhy * py + rhz * pz;
-      const tx = rhx - dot * px;
-      const ty = rhy - dot * py;
-      const tz = rhz - dot * pz;
-      const tLen = Math.hypot(tx, ty, tz);
-      if (tLen > 1e-6) {
-        hx = tx / tLen; hy = ty / tLen; hz = tz / tLen;
-      } else {
-        [hx, hy, hz] = perpendicularUnit(px, py, pz);
-      }
+    const pLen = Math.hypot(px, py, pz) || 1;
+    px /= pLen; py /= pLen; pz /= pLen;
+    const [rhx, rhy, rhz] = rotateAroundAxis(hx, hy, hz, px, py, pz, swing);
+    const dot = rhx * px + rhy * py + rhz * pz;
+    const tx = rhx - dot * px;
+    const ty = rhy - dot * py;
+    const tz = rhz - dot * pz;
+    const tLen = Math.hypot(tx, ty, tz);
+    if (tLen > 1e-6) {
+      hx = tx / tLen; hy = ty / tLen; hz = tz / tLen;
     } else {
-      const [u1x, u1y, u1z] = perpendicularUnit(hx, hy, hz);
-      const roll = seededUnit(graftSeed, 6) * Math.PI * 2;
-      const [ax, ay, az] = rotateAroundAxis(u1x, u1y, u1z, hx, hy, hz, roll);
-      const [rhx, rhy, rhz] = rotateAroundAxis(hx, hy, hz, ax, ay, az, swing);
-      hx = rhx; hy = rhy; hz = rhz;
-
-      // Steer volumetric relays smoothly back inward as they approach the outer sphere wall.
-      const rad = Math.hypot(px, py, pz);
-      if (rad > 0.48) {
-        const t = Math.min(1, Math.max(0, (rad - 0.48) / 0.46));
-        const edgeInfluence = t * t * (3 - 2 * t) * 0.84;
-        hx = hx * (1 - edgeInfluence) - (px / rad) * edgeInfluence;
-        hy = hy * (1 - edgeInfluence) - (py / rad) * edgeInfluence;
-        hz = hz * (1 - edgeInfluence) - (pz / rad) * edgeInfluence;
-      }
-      const hLen = Math.hypot(hx, hy, hz) || 1;
-      hx /= hLen; hy /= hLen; hz /= hLen;
+      [hx, hy, hz] = perpendicularUnit(px, py, pz);
     }
 
     const graftScale = 0.72 + 0.28 * seededUnit(graftSeed, 3);
@@ -1972,7 +1535,7 @@ export class BranchingSimulator {
     /** @type {SpanWaypoint[]|null} */
     let plan = null;
     if (graftSubdivisions > 0) {
-      const endpoint = this.#projectSpanEndpoint(px, py, pz, hx, hy, hz, baseArc, graftSeed);
+      const endpoint = this.#projectSpanEndpoint(px, py, pz, hx, hy, hz, baseArc);
       const budget = this.#createForkBudget(graftSubdivisions, 1024);
       plan = this.#buildMidpointSpanPlan(
         px, py, pz,
@@ -2024,51 +1587,31 @@ export class BranchingSimulator {
    * @param {number} hy
    * @param {number} hz
    * @param {number} arc
-   * @param {number} nodeSeed
    * @returns {[number, number, number]}
    */
-  #projectSpanEndpoint(px, py, pz, hx, hy, hz, arc, nodeSeed) {
+  #projectSpanEndpoint(px, py, pz, hx, hy, hz, arc) {
     const p = this.params;
     const noiseCfg = this.#noiseConfig();
-    const macroN = sampleNoiseScalar(px, py, pz, noiseCfg, mixSeed(nodeSeed, 97), 0);
-    const clampedArc = p.space === 'surface' ? Math.min(2.75, Math.max(0.02, arc)) : Math.max(0.02, arc);
+    const macroN = sampleNoiseScalar(px, py, pz, noiseCfg, 0);
+    const clampedArc = Math.min(2.75, Math.max(0.02, arc));
 
-    if (p.space === 'surface') {
-      const by = pz * hx - px * hz;
-      const bend = (p.spiral * 0.55 + macroN * p.noiseStrength * 0.22 + by * p.tropism * 0.65) * clampedArc;
-      const [shx, shy, shz] = Math.abs(bend) > 1e-6
-        ? rotateAroundAxis(hx, hy, hz, px, py, pz, bend)
-        : [hx, hy, hz];
-      let wx = py * shz - pz * shy;
-      let wy = pz * shx - px * shz;
-      let wz = px * shy - py * shx;
-      const wLen = Math.hypot(wx, wy, wz);
-      if (wLen > 1e-7) {
-        wx /= wLen; wy /= wLen; wz /= wLen;
-      } else {
-        [wx, wy, wz] = perpendicularUnit(px, py, pz);
-      }
-      const [qx, qy, qz] = rotateAroundAxis(px, py, pz, wx, wy, wz, clampedArc);
-      const qLen = Math.hypot(qx, qy, qz) || 1;
-      return [qx / qLen, qy / qLen, qz / qLen];
+    const by = pz * hx - px * hz;
+    const bend = (p.spiral * 0.55 + macroN * p.noiseStrength * 0.22 + by * p.tropism * 0.65) * clampedArc;
+    const [shx, shy, shz] = Math.abs(bend) > 1e-6
+      ? rotateAroundAxis(hx, hy, hz, px, py, pz, bend)
+      : [hx, hy, hz];
+    let wx = py * shz - pz * shy;
+    let wy = pz * shx - px * shz;
+    let wz = px * shy - py * shx;
+    const wLen = Math.hypot(wx, wy, wz);
+    if (wLen > 1e-7) {
+      wx /= wLen; wy /= wLen; wz /= wLen;
+    } else {
+      [wx, wy, wz] = perpendicularUnit(px, py, pz);
     }
-
-    const [u1x, u1y, u1z] = perpendicularUnit(hx, hy, hz);
-    const bend = (p.spiral * 0.45 + macroN * p.noiseStrength * 0.25) * clampedArc;
-    let dx = hx + u1x * bend;
-    let dy = hy + u1y * bend + p.tropism * 0.45 * clampedArc;
-    let dz = hz + u1z * bend;
-    const dLen = Math.hypot(dx, dy, dz) || 1;
-    dx /= dLen; dy /= dLen; dz /= dLen;
-    let qx = px + dx * clampedArc;
-    let qy = py + dy * clampedArc;
-    let qz = pz + dz * clampedArc;
-    const qRad = Math.hypot(qx, qy, qz);
-    if (qRad > 0.98) {
-      const s = 0.98 / qRad;
-      qx *= s; qy *= s; qz *= s;
-    }
-    return [qx, qy, qz];
+    const [qx, qy, qz] = rotateAroundAxis(px, py, pz, wx, wy, wz, clampedArc);
+    const qLen = Math.hypot(qx, qy, qz) || 1;
+    return [qx / qLen, qy / qLen, qz / qLen];
   }
 
   /**
@@ -2102,17 +1645,14 @@ export class BranchingSimulator {
     const noiseCfg = this.#noiseConfig();
 
     if (level >= effectiveMax) {
-      const n = sampleNoiseScalar(qx, qy, qz, noiseCfg, mixSeed(spanSeed, 3), 0);
+      const n = sampleNoiseScalar(qx, qy, qz, noiseCfg, 0);
       return [{ x: qx, y: qy, z: qz, noiseUnit: 0.5 + 0.5 * n, forks: null }];
     }
 
-    const isSurface = p.space === 'surface';
-    const spanExtent = isSurface
-      ? Math.acos(Math.max(-1, Math.min(1, px * qx + py * qy + pz * qz)))
-      : Math.hypot(qx - px, qy - py, qz - pz);
+    const spanExtent = Math.acos(Math.max(-1, Math.min(1, px * qx + py * qy + pz * qz)));
 
     if (spanExtent < 0.0035) {
-      const n = sampleNoiseScalar(qx, qy, qz, noiseCfg, mixSeed(spanSeed, 5), 0);
+      const n = sampleNoiseScalar(qx, qy, qz, noiseCfg, 0);
       return [{ x: qx, y: qy, z: qz, noiseUnit: 0.5 + 0.5 * n, forks: null }];
     }
 
@@ -2129,79 +1669,36 @@ export class BranchingSimulator {
      * @returns {{x: number, y: number, z: number, delta: number, localMag: number}}
      */
     const displacedPointAt = (frac, signRule, salt) => {
-      const jointKey = mixSeed(spanSeed, salt * 31 + level + 1);
-      if (isSurface) {
-        const [m0x, m0y, m0z] = slerpUnit(px, py, pz, qx, qy, qz, frac);
-        const [tx, ty, tz] = sphereTangentToward(m0x, m0y, m0z, qx, qy, qz);
-        const bx = m0y * tz - m0z * ty;
-        const by = m0z * tx - m0x * tz;
-        const bz = m0x * ty - m0y * tx;
-        const field = sampleSphereTangentField(m0x, m0y, m0z, tx, ty, tz, levelNoiseCfg, jointKey);
-        const localMag = Math.min(1, Math.abs(field.scalar));
-        const noiseDriver = p.steeringMode === 'align'
-          ? Math.max(-1.4, Math.min(1.4, (p.noiseType === 'curl' ? field.curlB : field.gradB) * 0.6))
-          : (p.noiseType === 'curl' ? Math.max(-1.4, Math.min(1.4, field.curlB * 0.5)) : field.scalar);
-        const modAmp = p.steeringMode === 'modulated' ? (0.55 + 0.9 * localMag) : 1;
-        const amp = p.jaggedness * spanExtent * Math.pow(p.roughness, level) * modAmp;
-
-        /** @type {number} */
-        let delta;
-        if (p.midpointMode === 'lightning') {
-          const crackle = (seededUnit(spanSeed, salt) * 2 - 1) * (1 - p.smoothing * 0.85);
-          delta = amp * (crackle + noiseDriver * p.noiseStrength * 0.55);
-        } else {
-          const microJit = (seededUnit(spanSeed, salt) * 2 - 1) * (1 - p.smoothing) * 0.25;
-          delta = amp * (signRule * (1 + noiseDriver * p.noiseStrength * 0.45) + microJit);
-        }
-        delta = Math.max(-0.85 * spanExtent, Math.min(0.85 * spanExtent, delta));
-        const cd = Math.cos(delta);
-        const sd = Math.sin(delta);
-        const mx = m0x * cd + bx * sd;
-        const my = m0y * cd + by * sd;
-        const mz = m0z * cd + bz * sd;
-        const mLen = Math.hypot(mx, my, mz) || 1;
-        return { x: mx / mLen, y: my / mLen, z: mz / mLen, delta, localMag };
-      }
-
-      const m0x = px + (qx - px) * frac;
-      const m0y = py + (qy - py) * frac;
-      const m0z = pz + (qz - pz) * frac;
-      const tx = (qx - px) / spanExtent;
-      const ty = (qy - py) / spanExtent;
-      const tz = (qz - pz) / spanExtent;
-      const [b1x, b1y, b1z] = perpendicularUnit(tx, ty, tz);
-      const b2x = ty * b1z - tz * b1y;
-      const b2y = tz * b1x - tx * b1z;
-      const b2z = tx * b1y - ty * b1x;
-      const n1 = sampleNoiseScalar(m0x, m0y, m0z, levelNoiseCfg, jointKey, 0);
-      const n2 = sampleNoiseScalar(m0x + 4.1, m0y - 2.7, m0z + 3.3,
-        { ...levelNoiseCfg, seed: mixSeed(p.seed, 613 + level * 17) }, jointKey, 1);
-      const localMag = Math.min(1, Math.abs(n1));
+      const [m0x, m0y, m0z] = slerpUnit(px, py, pz, qx, qy, qz, frac);
+      const [tx, ty, tz] = sphereTangentToward(m0x, m0y, m0z, qx, qy, qz);
+      const bx = m0y * tz - m0z * ty;
+      const by = m0z * tx - m0x * tz;
+      const bz = m0x * ty - m0y * tx;
+      const field = sampleSphereTangentField(m0x, m0y, m0z, tx, ty, tz, levelNoiseCfg);
+      const localMag = Math.min(1, Math.abs(field.scalar));
+      const noiseDriver = p.steeringMode === 'align'
+        ? Math.max(-1.4, Math.min(1.4, (p.noiseType === 'curl' ? field.curlB : field.gradB) * 0.6))
+        : (p.noiseType === 'curl' ? Math.max(-1.4, Math.min(1.4, field.curlB * 0.5)) : field.scalar);
       const modAmp = p.steeringMode === 'modulated' ? (0.55 + 0.9 * localMag) : 1;
       const amp = p.jaggedness * spanExtent * Math.pow(p.roughness, level) * modAmp;
 
       /** @type {number} */
-      let d1;
-      /** @type {number} */
-      let d2;
+      let delta;
       if (p.midpointMode === 'lightning') {
-        const c1 = (seededUnit(spanSeed, salt) * 2 - 1) * (1 - p.smoothing * 0.85);
-        const c2 = (seededUnit(spanSeed, salt + 1) * 2 - 1) * (1 - p.smoothing * 0.85);
-        d1 = amp * (c1 + n1 * p.noiseStrength * 0.55);
-        d2 = amp * (c2 + n2 * p.noiseStrength * 0.55);
+        const crackle = (seededUnit(spanSeed, salt) * 2 - 1) * (1 - p.smoothing * 0.85);
+        delta = amp * (crackle + noiseDriver * p.noiseStrength * 0.55);
       } else {
-        d1 = amp * signRule * (1 + n1 * p.noiseStrength * 0.45);
-        d2 = amp * n2 * p.noiseStrength * 0.25 * (1 - p.smoothing * 0.5);
+        const microJit = (seededUnit(spanSeed, salt) * 2 - 1) * (1 - p.smoothing) * 0.25;
+        delta = amp * (signRule * (1 + noiseDriver * p.noiseStrength * 0.45) + microJit);
       }
-      let mx = m0x + b1x * d1 + b2x * d2;
-      let my = m0y + b1y * d1 + b2y * d2;
-      let mz = m0z + b1z * d1 + b2z * d2;
-      const rad = Math.hypot(mx, my, mz);
-      if (rad > 1.02) {
-        const s = 1.02 / rad;
-        mx *= s; my *= s; mz *= s;
-      }
-      return { x: mx, y: my, z: mz, delta: d1, localMag };
+      delta = Math.max(-0.85 * spanExtent, Math.min(0.85 * spanExtent, delta));
+      const cd = Math.cos(delta);
+      const sd = Math.sin(delta);
+      const mx = m0x * cd + bx * sd;
+      const my = m0y * cd + by * sd;
+      const mz = m0z * cd + bz * sd;
+      const mLen = Math.hypot(mx, my, mz) || 1;
+      return { x: mx / mLen, y: my / mLen, z: mz / mLen, delta, localMag };
     };
 
     /**
@@ -2237,9 +1734,7 @@ export class BranchingSimulator {
       if (seededUnit(spanSeed, 7) >= effProb) return;
 
       const forkSlots = Math.max(1, p.childCount - 1);
-      const remExtent = isSurface
-        ? Math.acos(Math.max(-1, Math.min(1, mx * qx + my * qy + mz * qz)))
-        : Math.hypot(qx - mx, qy - my, qz - mz);
+      const remExtent = Math.acos(Math.max(-1, Math.min(1, mx * qx + my * qy + mz * qz)));
       if (remExtent < 0.012) return;
 
       const outwardSign = delta >= 0 ? 1 : -1;
@@ -2247,23 +1742,8 @@ export class BranchingSimulator {
       const energyFalloff = 0.58 + 0.2 * emphasis;
       const prominentReach = prominent ? (1.14 + 0.22 * emphasis) : 1.0;
 
-      /** @type {[number, number, number]} */
-      let fwd;
-      /** @type {[number, number, number]} */
-      let rotAxis;
-      if (isSurface) {
-        fwd = sphereTangentToward(mx, my, mz, qx, qy, qz);
-        rotAxis = [mx, my, mz];
-      } else {
-        const dx = qx - mx;
-        const dy = qy - my;
-        const dz = qz - mz;
-        const dl = Math.hypot(dx, dy, dz) || 1;
-        fwd = [dx / dl, dy / dl, dz / dl];
-        const [u1x, u1y, u1z] = perpendicularUnit(fwd[0], fwd[1], fwd[2]);
-        const roll = seededUnit(spanSeed, 8) * Math.PI * 2;
-        rotAxis = rotateAroundAxis(u1x, u1y, u1z, fwd[0], fwd[1], fwd[2], roll);
-      }
+      const fwd = sphereTangentToward(mx, my, mz, qx, qy, qz);
+      const rotAxis = [mx, my, mz];
 
       /** @type {BranchTip[]} */
       const forks = [];
@@ -2280,7 +1760,7 @@ export class BranchingSimulator {
         const [fhx, fhy, fhz] = rotateAroundAxis(fwd[0], fwd[1], fwd[2], rotAxis[0], rotAxis[1], rotAxis[2], angle);
         const forkLen = Math.max(0.02, remExtent * p.lengthDecay * prominentReach
           * (1 + (seededUnit(fSeed, 3) * 2 - 1) * p.intervalJitter * 0.4));
-        const forkEnd = this.#projectSpanEndpoint(mx, my, mz, fhx, fhy, fhz, forkLen, fSeed);
+        const forkEnd = this.#projectSpanEndpoint(mx, my, mz, fhx, fhy, fhz, forkLen);
         const nextOrder = forkOrder + 1;
         const nextTreeDepth = treeDepth + 1;
         const nextEnergy = energy * energyFalloff;
@@ -2328,12 +1808,8 @@ export class BranchingSimulator {
       const halfGap = Math.max(0.03, Math.min(0.38, 1 / 6 + p.midpointBias * 0.36));
       const uA = Math.max(0.08, 0.5 - halfGap);
       const uB = Math.min(0.92, 0.5 + halfGap);
-      const [ax, ay, az] = isSurface
-        ? slerpUnit(px, py, pz, qx, qy, qz, uA)
-        : [px + (qx - px) * uA, py + (qy - py) * uA, pz + (qz - pz) * uA];
-      const [bx, by, bz] = isSurface
-        ? slerpUnit(px, py, pz, qx, qy, qz, uB)
-        : [px + (qx - px) * uB, py + (qy - py) * uB, pz + (qz - pz) * uB];
+      const [ax, ay, az] = slerpUnit(px, py, pz, qx, qy, qz, uA);
+      const [bx, by, bz] = slerpUnit(px, py, pz, qx, qy, qz, uB);
       const peak = displacedPointAt(0.5, chirality, 2);
 
       const s1 = this.#buildMidpointSpanPlan(px, py, pz, ax, ay, az, level + 1, maxLevels, forkOrder, treeDepth, energy, speedScale, rootHue, chirality, mixSeed(spanSeed, 11), budget);
@@ -2425,7 +1901,7 @@ export class BranchingSimulator {
               if (tip.planIndex + 1 === tip.plan.length) {
                 this.#updateTipHeadingFromStep(tip, wp.x, wp.y, wp.z);
               }
-              this.#emitPlanHop(tip, wp.x, wp.y, wp.z, wp.noiseUnit, false);
+              this.#emitPlanHop(tip, wp.x, wp.y, wp.z, wp.noiseUnit);
               wroteSegments = true;
             }
             tip.px = wp.x;
@@ -2450,11 +1926,9 @@ export class BranchingSimulator {
             let nx = tip.px + dx * frac;
             let ny = tip.py + dy * frac;
             let nz = tip.pz + dz * frac;
-            if (this.params.space === 'surface') {
-              const nLen = Math.hypot(nx, ny, nz) || 1;
-              nx /= nLen; ny /= nLen; nz /= nLen;
-            }
-            this.#emitPlanHop(tip, nx, ny, nz, wp.noiseUnit, false);
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            nx /= nLen; ny /= nLen; nz /= nLen;
+            this.#emitPlanHop(tip, nx, ny, nz, wp.noiseUnit);
             tip.px = nx;
             tip.py = ny;
             tip.pz = nz;
@@ -2466,7 +1940,7 @@ export class BranchingSimulator {
         while (distBudget > 1e-6 && alive && guard++ < 64) {
           const remToSplit = Math.max(0, tip.targetSplitArc - tip.arcSinceSplit);
           const stepArc = Math.min(MAX_ARC_STEP, distBudget, remToSplit > 1e-6 ? remToSplit : MAX_ARC_STEP);
-          const sideShoot = this.#stepTipSmoothByArc(tip, stepArc, remToSplit - stepArc, false);
+          const sideShoot = this.#stepTipSmoothByArc(tip, stepArc, remToSplit - stepArc);
           if (sideShoot && nextTips.length + remainingActive < this.params.maxActiveTips) {
             nextTips.push(sideShoot);
           }
@@ -2495,28 +1969,19 @@ export class BranchingSimulator {
    * @param {number} qz
    */
   #updateTipHeadingFromStep(tip, qx, qy, qz) {
-    if (this.params.space === 'surface') {
-      const [tx, ty, tz] = sphereTangentToward(qx, qy, qz, qx + (qx - tip.px), qy + (qy - tip.py), qz + (qz - tip.pz));
-      tip.hx = tx; tip.hy = ty; tip.hz = tz;
-    } else {
-      const dx = qx - tip.px;
-      const dy = qy - tip.py;
-      const dz = qz - tip.pz;
-      const dl = Math.hypot(dx, dy, dz) || 1;
-      tip.hx = dx / dl; tip.hy = dy / dl; tip.hz = dz / dl;
-    }
+    const [tx, ty, tz] = sphereTangentToward(qx, qy, qz, qx + (qx - tip.px), qy + (qy - tip.py), qz + (qz - tip.pz));
+    tip.hx = tx; tip.hy = ty; tip.hz = tz;
   }
 
   /**
-   * Advances `tip` smoothly by `arc` radians/units when `subdivisions === 0`, and
+   * Advances `tip` smoothly by `arc` radians when `subdivisions === 0`, and
    * optionally buds a lateral side-tendril when `forkDepth > 0 && midpointForkChance > 0`.
    * @param {BranchTip} tip
    * @param {number} arc
    * @param {number} remArcAfter
-   * @param {boolean} instantMode
    * @returns {BranchTip|null}
    */
-  #stepTipSmoothByArc(tip, arc, remArcAfter, instantMode) {
+  #stepTipSmoothByArc(tip, arc, remArcAfter) {
     const p = this.params;
     const x0 = tip.px;
     const y0 = tip.py;
@@ -2524,118 +1989,73 @@ export class BranchingSimulator {
     const stepKey = mixSeed(tip.nodeSeed, tip.stepCount + 1);
     const noiseCfg = this.#noiseConfig();
 
-    /** @type {number} */
-    let localScalar;
+    const field = sampleSphereTangentField(tip.px, tip.py, tip.pz, tip.hx, tip.hy, tip.hz, noiseCfg);
+    const localScalar = field.scalar;
+    let targetTurn = p.spiral * 2.5;
 
-    if (p.space === 'surface') {
-      const field = sampleSphereTangentField(tip.px, tip.py, tip.pz, tip.hx, tip.hy, tip.hz, noiseCfg, stepKey);
-      localScalar = field.scalar;
-      let targetTurn = p.spiral * 2.5;
-
-      if (p.steeringMode === 'align') {
-        const flowH = p.noiseType === 'curl' ? field.curlH : field.gradH;
-        const flowB = p.noiseType === 'curl' ? field.curlB : field.gradB;
-        const mag = Math.hypot(flowH, flowB);
-        if (mag > 1e-4) {
-          const angleErr = Math.atan2(flowB / mag, flowH / mag);
-          targetTurn += angleErr * p.noiseStrength * 2.2;
-        }
-      } else {
-        const driver = p.noiseType === 'curl'
-          ? Math.max(-1.5, Math.min(1.5, field.curlB * 0.55))
-          : field.scalar;
-        targetTurn += driver * p.noiseStrength * 3.4;
-      }
-
-      if (p.tropism !== 0) {
-        const by = tip.pz * tip.hx - tip.px * tip.hz;
-        targetTurn += by * p.tropism * 2.4;
-      }
-
-      const alpha = 1 - p.smoothing * 0.92;
-      tip.angVel1 = tip.angVel1 * (1 - alpha) + targetTurn * alpha;
-      const turnAngle = tip.angVel1 * arc;
-
-      if (Math.abs(turnAngle) > 1e-7) {
-        const [rhx, rhy, rhz] = rotateAroundAxis(tip.hx, tip.hy, tip.hz, tip.px, tip.py, tip.pz, turnAngle);
-        tip.hx = rhx; tip.hy = rhy; tip.hz = rhz;
-      }
-
-      let wx = tip.py * tip.hz - tip.pz * tip.hy;
-      let wy = tip.pz * tip.hx - tip.px * tip.hz;
-      let wz = tip.px * tip.hy - tip.py * tip.hx;
-      const wLen = Math.hypot(wx, wy, wz);
-      if (wLen > 1e-7) {
-        wx /= wLen; wy /= wLen; wz /= wLen;
-      } else {
-        [wx, wy, wz] = perpendicularUnit(tip.px, tip.py, tip.pz);
-      }
-
-      const [npx, npy, npz] = rotateAroundAxis(tip.px, tip.py, tip.pz, wx, wy, wz, arc);
-      const [nhx, nhy, nhz] = rotateAroundAxis(tip.hx, tip.hy, tip.hz, wx, wy, wz, arc);
-      const pLen = Math.hypot(npx, npy, npz) || 1;
-      tip.px = npx / pLen;
-      tip.py = npy / pLen;
-      tip.pz = npz / pLen;
-
-      const proj = tip.hx * tip.px + tip.hy * tip.py + tip.hz * tip.pz;
-      const thx = nhx - proj * tip.px;
-      const thy = nhy - proj * tip.py;
-      const thz = nhz - proj * tip.pz;
-      const hLen = Math.hypot(thx, thy, thz);
-      if (hLen > 1e-7) {
-        tip.hx = thx / hLen;
-        tip.hy = thy / hLen;
-        tip.hz = thz / hLen;
-      } else {
-        [tip.hx, tip.hy, tip.hz] = perpendicularUnit(tip.px, tip.py, tip.pz);
+    if (p.steeringMode === 'align') {
+      const flowH = p.noiseType === 'curl' ? field.curlH : field.gradH;
+      const flowB = p.noiseType === 'curl' ? field.curlB : field.gradB;
+      const mag = Math.hypot(flowH, flowB);
+      if (mag > 1e-4) {
+        const angleErr = Math.atan2(flowB / mag, flowH / mag);
+        targetTurn += angleErr * p.noiseStrength * 2.2;
       }
     } else {
-      localScalar = sampleNoiseScalar(tip.px, tip.py, tip.pz, noiseCfg, stepKey, 0);
-      const pitchSample = sampleNoiseScalar(
-        tip.px + 3.7, tip.py - 2.3, tip.pz + 5.1,
-        { ...noiseCfg, seed: mixSeed(p.seed, 911) }, stepKey, 1,
-      );
-      const [u1x, u1y, u1z] = perpendicularUnit(tip.hx, tip.hy, tip.hz);
-      const u2x = tip.hy * u1z - tip.hz * u1y;
-      const u2y = tip.hz * u1x - tip.hx * u1z;
-      const u2z = tip.hx * u1y - tip.hy * u1x;
+      const driver = p.noiseType === 'curl'
+        ? Math.max(-1.5, Math.min(1.5, field.curlB * 0.55))
+        : field.scalar;
+      targetTurn += driver * p.noiseStrength * 3.4;
+    }
 
-      const alpha = 1 - p.smoothing * 0.92;
-      tip.angVel1 = tip.angVel1 * (1 - alpha) + (p.spiral * 2.2 + localScalar * p.noiseStrength * 3.0) * alpha;
-      tip.angVel2 = tip.angVel2 * (1 - alpha) + pitchSample * p.noiseStrength * 3.0 * alpha;
+    if (p.tropism !== 0) {
+      const by = tip.pz * tip.hx - tip.px * tip.hz;
+      targetTurn += by * p.tropism * 2.4;
+    }
 
-      let nhx = tip.hx + (u1x * tip.angVel1 + u2x * tip.angVel2) * arc;
-      let nhy = tip.hy + (u1y * tip.angVel1 + u2y * tip.angVel2 + p.tropism * 1.4) * arc;
-      let nhz = tip.hz + (u1z * tip.angVel1 + u2z * tip.angVel2) * arc;
+    const alpha = 1 - p.smoothing * 0.92;
+    tip.angVel1 = tip.angVel1 * (1 - alpha) + targetTurn * alpha;
+    const turnAngle = tip.angVel1 * arc;
 
-      const rad = Math.hypot(tip.px, tip.py, tip.pz);
-      if (rad > 0.88) {
-        const pull = (rad - 0.88) * 3.2 * arc;
-        nhx -= (tip.px / rad) * pull;
-        nhy -= (tip.py / rad) * pull;
-        nhz -= (tip.pz / rad) * pull;
-      }
-      const hLen = Math.hypot(nhx, nhy, nhz) || 1;
-      tip.hx = nhx / hLen;
-      tip.hy = nhy / hLen;
-      tip.hz = nhz / hLen;
-      tip.px += tip.hx * arc;
-      tip.py += tip.hy * arc;
-      tip.pz += tip.hz * arc;
-      const newRad = Math.hypot(tip.px, tip.py, tip.pz);
-      if (newRad > 1.02) {
-        const clampScale = 1.02 / newRad;
-        tip.px *= clampScale;
-        tip.py *= clampScale;
-        tip.pz *= clampScale;
-      }
+    if (Math.abs(turnAngle) > 1e-7) {
+      const [rhx, rhy, rhz] = rotateAroundAxis(tip.hx, tip.hy, tip.hz, tip.px, tip.py, tip.pz, turnAngle);
+      tip.hx = rhx; tip.hy = rhy; tip.hz = rhz;
+    }
+
+    let wx = tip.py * tip.hz - tip.pz * tip.hy;
+    let wy = tip.pz * tip.hx - tip.px * tip.hz;
+    let wz = tip.px * tip.hy - tip.py * tip.hx;
+    const wLen = Math.hypot(wx, wy, wz);
+    if (wLen > 1e-7) {
+      wx /= wLen; wy /= wLen; wz /= wLen;
+    } else {
+      [wx, wy, wz] = perpendicularUnit(tip.px, tip.py, tip.pz);
+    }
+
+    const [npx, npy, npz] = rotateAroundAxis(tip.px, tip.py, tip.pz, wx, wy, wz, arc);
+    const [nhx, nhy, nhz] = rotateAroundAxis(tip.hx, tip.hy, tip.hz, wx, wy, wz, arc);
+    const pLen = Math.hypot(npx, npy, npz) || 1;
+    tip.px = npx / pLen;
+    tip.py = npy / pLen;
+    tip.pz = npz / pLen;
+
+    const proj = tip.hx * tip.px + tip.hy * tip.py + tip.hz * tip.pz;
+    const thx = nhx - proj * tip.px;
+    const thy = nhy - proj * tip.py;
+    const thz = nhz - proj * tip.pz;
+    const hLen = Math.hypot(thx, thy, thz);
+    if (hLen > 1e-7) {
+      tip.hx = thx / hLen;
+      tip.hy = thy / hLen;
+      tip.hz = thz / hLen;
+    } else {
+      [tip.hx, tip.hy, tip.hz] = perpendicularUnit(tip.px, tip.py, tip.pz);
     }
 
     tip.arcSinceSplit += arc;
     tip.stepCount += 1;
     tip.pathTime += arc / Math.max(0.1, p.growthSpeed * tip.speedScale);
-    this.#emitTipSegment(tip, x0, y0, z0, tip.px, tip.py, tip.pz, 0.5 + 0.5 * localScalar, instantMode);
+    this.#emitTipSegment(tip, x0, y0, z0, tip.px, tip.py, tip.pz, 0.5 + 0.5 * localScalar);
 
     if (
       p.forkDepth > 0
@@ -2649,14 +2069,7 @@ export class BranchingSimulator {
       if (seededUnit(stepKey, 12) < shootChance) {
         const side = seededUnit(stepKey, 13) < 0.5 ? -1 : 1;
         const spread = side * p.branchAngle * DEG_TO_RAD * (0.75 + 0.5 * seededUnit(stepKey, 14));
-        /** @type {[number, number, number]} */
-        let rotAxis;
-        if (p.space === 'surface') {
-          rotAxis = [tip.px, tip.py, tip.pz];
-        } else {
-          const [u1x, u1y, u1z] = perpendicularUnit(tip.hx, tip.hy, tip.hz);
-          rotAxis = rotateAroundAxis(u1x, u1y, u1z, tip.hx, tip.hy, tip.hz, seededUnit(stepKey, 15) * Math.PI * 2);
-        }
+        const rotAxis = [tip.px, tip.py, tip.pz];
         const [shx, shy, shz] = rotateAroundAxis(tip.hx, tip.hy, tip.hz, rotAxis[0], rotAxis[1], rotAxis[2], spread);
         const shootArc = Math.max(MAX_ARC_STEP * 3, remArcAfter * p.lengthDecay);
         return {
@@ -2702,7 +2115,7 @@ export class BranchingSimulator {
 
     let localMod = 0;
     if (p.steeringMode === 'modulated') {
-      localMod = sampleNoiseScalar(parent.px, parent.py, parent.pz, this.#noiseConfig(), parent.nodeSeed, 0);
+      localMod = sampleNoiseScalar(parent.px, parent.py, parent.pz, this.#noiseConfig(), 0);
     }
 
     const baseAngle = p.branchAngle * DEG_TO_RAD * (p.steeringMode === 'modulated'
@@ -2713,18 +2126,10 @@ export class BranchingSimulator {
     const nextSpeed = parent.speedScale * p.speedDecay;
     const isLateral = count > 1 && seededUnit(parent.nodeSeed, 11) < p.lateralChance;
 
-    let ax = parent.px;
-    let ay = parent.py;
-    let az = parent.pz;
-    if (p.space === 'volume') {
-      const [u1x, u1y, u1z] = perpendicularUnit(parent.hx, parent.hy, parent.hz);
-      const roll = seededUnit(parent.nodeSeed, 12) * Math.PI * 2;
-      const [rx, ry, rz] = rotateAroundAxis(u1x, u1y, u1z, parent.hx, parent.hy, parent.hz, roll);
-      ax = rx; ay = ry; az = rz;
-    } else {
-      const aLen = Math.hypot(ax, ay, az) || 1;
-      ax /= aLen; ay /= aLen; az /= aLen;
-    }
+    const aLen = Math.hypot(parent.px, parent.py, parent.pz) || 1;
+    const ax = parent.px / aLen;
+    const ay = parent.py / aLen;
+    const az = parent.pz / aLen;
 
     for (let k = 0; k < count; k++) {
       const childSeed = mixSeed(parent.nodeSeed, 100 + k * 37);
@@ -2776,8 +2181,8 @@ export class BranchingSimulator {
       /** @type {SpanWaypoint[]|null} */
       let childPlan = null;
       if (p.subdivisions > 0) {
-        const endpoint = this.#projectSpanEndpoint(parent.px, parent.py, parent.pz, nhx, nhy, nhz, targetArc, childSeed);
-        const budget = this.#createForkBudget(p.subdivisions, p.growthMode === 'instant' ? 2048 : 768);
+        const endpoint = this.#projectSpanEndpoint(parent.px, parent.py, parent.pz, nhx, nhy, nhz, targetArc);
+        const budget = this.#createForkBudget(p.subdivisions, 768);
         childPlan = this.#buildMidpointSpanPlan(
           parent.px, parent.py, parent.pz,
           endpoint[0], endpoint[1], endpoint[2],
@@ -2832,23 +2237,20 @@ export class BranchingSimulator {
    * @param {number} y1
    * @param {number} z1
    * @param {number} noiseUnit
-   * @param {boolean} instantMode
    */
-  #emitPlanHop(tip, x1, y1, z1, noiseUnit, instantMode) {
-    const {px, py, pz} = tip;
+  #emitPlanHop(tip, x1, y1, z1, noiseUnit) {
+    const { px, py, pz } = tip;
     const dot = px * x1 + py * y1 + pz * z1;
     let ax = px, ay = py, az = pz;
-    if (this.params.space === 'surface' && dot < MIN_SURFACE_CHORD_DOT) {
+    if (dot < MIN_SURFACE_CHORD_DOT) {
       const pieces = Math.ceil(Math.acos(Math.max(-1, dot)) / MAX_SURFACE_CHORD_ARC);
       for (let i = 1; i < pieces; i++) {
-        if (instantMode && this.segmentTotal === MAX_SEGMENTS) return;
         const [bx, by, bz] = slerpUnit(px, py, pz, x1, y1, z1, i / pieces);
-        this.#emitTipSegment(tip, ax, ay, az, bx, by, bz, noiseUnit, instantMode);
+        this.#emitTipSegment(tip, ax, ay, az, bx, by, bz, noiseUnit);
         ax = bx; ay = by; az = bz;
       }
     }
-    if (instantMode && this.segmentTotal === MAX_SEGMENTS) return;
-    this.#emitTipSegment(tip, ax, ay, az, x1, y1, z1, noiseUnit, instantMode);
+    this.#emitTipSegment(tip, ax, ay, az, x1, y1, z1, noiseUnit);
   }
 
   /**
@@ -2860,16 +2262,12 @@ export class BranchingSimulator {
    * @param {number} y1
    * @param {number} z1
    * @param {number} noiseUnit
-   * @param {boolean} instantMode
    */
-  #emitTipSegment(tip, x0, y0, z0, x1, y1, z1, noiseUnit, instantMode) {
+  #emitTipSegment(tip, x0, y0, z0, x1, y1, z1, noiseUnit) {
     const p = this.params;
     const totalHierarchy = Math.max(1, p.maxDepth - 1 + (p.midpointForkChance > 0 ? p.forkDepth : 0));
     const depthNorm = Math.min(1, tip.depth / totalHierarchy);
-    const lifetime = Math.max(0.05, p.fadeDuration * Math.pow(p.depthFadeScale, tip.depth));
-    const birthTime = instantMode
-      ? this.simTime - Math.min(lifetime * 0.92, tip.pathTime * 0.65)
-      : this.simTime;
+    const birthTime = this.simTime;
 
     const slot = this.segmentWrites % MAX_SEGMENTS;
     const i3 = slot * 3;
@@ -2902,7 +2300,7 @@ export class BranchingSimulator {
     for (let i = 0; i < count; i++) {
       const tip = this.activeTips[i];
       const i3 = i * 3;
-      const lift = this.params.space === 'surface' ? 1.006 : 1;
+      const lift = 1.006;
       this.tipPositions[i3] = tip.px * lift;
       this.tipPositions[i3 + 1] = tip.py * lift;
       this.tipPositions[i3 + 2] = tip.pz * lift;

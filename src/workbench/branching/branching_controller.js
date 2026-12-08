@@ -67,14 +67,13 @@ const SLIDER_TOOLTIPS = {
   lacunarity: 'Frequency multiplier for FBM octaves and midpoint subdivision levels',
   gain: 'Amplitude persistence between successive FBM octaves',
   smoothing: 'Steering inertia and stochastic crackle damping',
-  lineWidth: 'Base world-space ribbon width',
+  lineWidth: 'Ribbon half-width in pixels (pi/144 rad per pixel)',
   widthTaper: 'Ribbon thinning across deeper branch and fork generations',
   glowIntensity: 'Incandescent core brightness boost',
 };
 
-/** @type {Array<{id: string, key: 'fadeEnabled'|'animateNoise'|'showNoiseField'|'showTips'|'showWireframe'|'autoRotate'}>} */
+/** @type {Array<{id: string, key: 'animateNoise'|'showNoiseField'|'showTips'|'showWireframe'|'autoRotate'}>} */
 const SWITCH_BINDINGS = [
-  { id: 'toggleFade', key: 'fadeEnabled' },
   { id: 'toggleAnimateNoise', key: 'animateNoise' },
   { id: 'toggleNoiseBackdrop', key: 'showNoiseField' },
   { id: 'toggleTips', key: 'showTips' },
@@ -82,10 +81,9 @@ const SWITCH_BINDINGS = [
   { id: 'toggleRotate', key: 'autoRotate' },
 ];
 
-/** @type {Array<{id: string, key: 'growthMode'|'space'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'renderMode'}>} */
+/** @type {Array<{id: string, key: 'growthMode'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'renderMode'}>} */
 const SELECT_BINDINGS = [
   { id: 'growthModeSelect', key: 'growthMode' },
-  { id: 'spaceSelect', key: 'space' },
   { id: 'rootLayoutSelect', key: 'rootLayout' },
   { id: 'midpointModeSelect', key: 'midpointMode' },
   { id: 'fadeCurveSelect', key: 'fadeCurve' },
@@ -306,7 +304,7 @@ export function createBranchingController(sim, deps) {
   const selectPreset = (id) => {
     const baseNoiseTime = sim.noiseTime;
     if (!sim.applyPreset(id)) return;
-    regrowCompare(baseNoiseTime, sim.params.growthMode === 'instant' ? 0 : 0.45);
+    regrowCompare(baseNoiseTime, 0.45);
     activePresetId = id;
     persist();
     syncAllControls();
@@ -381,9 +379,9 @@ export function createBranchingController(sim, deps) {
       sim.setParams(patch);
 
       if (key === 'compareNoise' && sim.params.compareNoise !== 'off' && sim.params.compareNoise !== prevCompare) {
-        regrowSynchronized(sim.params.growthMode === 'instant' ? 0 : 0.35);
+        regrowSynchronized(0.35);
       } else if (key === 'noiseType' && sim.params.compareNoise !== 'off') {
-        regrowSynchronized(sim.params.growthMode === 'instant' ? 0 : 0.35);
+        regrowSynchronized(0.35);
       } else {
         syncComparePatch(patch, preNoiseTime);
       }
@@ -444,7 +442,6 @@ export function createBranchingController(sim, deps) {
    */
   const syncControlAvailability = () => {
     const p = sim.params;
-    const isInstant = p.growthMode === 'instant';
     const isContinuous = p.growthMode === 'continuous';
     const hasMidpoint = p.subdivisions > 0;
     const canSideFork = p.forkDepth > 0;
@@ -458,11 +455,11 @@ export function createBranchingController(sim, deps) {
     const usesLacunarity = anyMultiOctave || (p.subdivisions > 1 && anySpatial);
 
     setSliderDisabled('spawnRate', !isContinuous);
-    setSliderDisabled('growthSpeed', isInstant && !p.fadeEnabled);
-    setSliderDisabled('speedDecay', isInstant && !p.fadeEnabled);
-    setSliderDisabled('maxActiveTips', isInstant);
-    setSliderDisabled('fadeDuration', !p.fadeEnabled);
-    setSliderDisabled('depthFadeScale', !p.fadeEnabled);
+    setSliderDisabled('growthSpeed', false);
+    setSliderDisabled('speedDecay', false);
+    setSliderDisabled('maxActiveTips', false);
+    setSliderDisabled('fadeDuration', false);
+    setSliderDisabled('depthFadeScale', false);
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise, !anyNoise);
@@ -481,16 +478,8 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
     setSliderDisabled('maxDepth', isFixedEdgeSeed);
 
-    const fadeCurveSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('fadeCurveSelect'));
-    if (fadeCurveSelect) fadeCurveSelect.disabled = !p.fadeEnabled;
-
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
     if (steeringSelect) steeringSelect.disabled = !anyNoise && p.steeringMode !== 'modulated';
-
-    const toggleTips = doc.getElementById('toggleTips');
-    if (toggleTips && 'disabled' in toggleTips) {
-      /** @type {HTMLButtonElement} */ (toggleTips).disabled = isInstant;
-    }
   };
 
   const modeNoteEl = doc.getElementById('modeNote');
@@ -560,7 +549,7 @@ export function createBranchingController(sim, deps) {
   });
 
   listen(regrowBtn, 'click', () => {
-    regrowSynchronized(paused && sim.params.growthMode !== 'instant' ? 0.45 : 0);
+    regrowSynchronized(paused ? 0.45 : 0);
     syncScene();
     updateStats(true);
   });
@@ -642,7 +631,7 @@ export function createBranchingController(sim, deps) {
       setPaused(!paused);
     } else if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();
-      regrowSynchronized(paused && sim.params.growthMode !== 'instant' ? 0.45 : 0);
+      regrowSynchronized(paused ? 0.45 : 0);
       syncScene();
       updateStats(true);
     } else if (event.key === '.' && paused) {
@@ -682,9 +671,7 @@ export function createBranchingController(sim, deps) {
     if (!force && now - lastStatsUpdateMs < 120) return;
     lastStatsUpdateMs = now;
     const s = sim.getStats();
-    const modeLabel = sim.params.growthMode === 'instant'
-      ? 'Field-Locked'
-      : `${s.activeTips} tips`;
+    const modeLabel = `${s.activeTips} tips`;
     const splitSuffix = compareSim && sim.params.compareNoise !== 'off' ? ' · 2× split' : '';
     const text = `${modeLabel} · ${s.liveSegments.toLocaleString('en-US')} segs · depth ${s.maxGenerationReached} · field ${s.noiseTime.toFixed(1)}${splitSuffix}`;
     if (text !== lastStatsText) {
@@ -731,7 +718,7 @@ export function createBranchingController(sim, deps) {
   cleanups.push(removeCopy);
 
   if (compareSim && sim.params.compareNoise !== 'off') {
-    regrowSynchronized(sim.params.growthMode === 'instant' ? 0 : 0.45);
+    regrowSynchronized(0.45);
   }
   syncAllControls();
   updateStats(true);
