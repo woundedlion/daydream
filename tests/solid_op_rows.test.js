@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildOpRow, formatParamValue, syncSweepWarning } from '../src/workbench/solids/solid_op_rows.js';
-import { authoredParamRange, OP_DEFS, seedOpParams, snapToStep } from '../src/workbench/solids/solid_op_params.js';
+import { authoredParamRange, OP_DEFS, snapToStep } from '../src/workbench/solids/solid_op_params.js';
 import { unsweepableReason } from '../src/workbench/solids/solid_validation.js';
 import { MORPH_SWEEP } from '../generated/engine_contract.mjs';
 import { fakeElement } from './helpers/fake_dom.js';
@@ -190,14 +190,13 @@ test('the drag grip is built as namespaced SVG nodes, not markup', () => {
   assert.equal(path.namespaceURI, 'http://www.w3.org/2000/svg');
 });
 
-const [unswept] = MORPH_SWEEP.unswept;
-
-test('a row marks an op the engine morph path declines', { skip: !unswept && 'every op is swept' }, () => {
-  const swept = build({ op: 'chamfer', params: { t: MORPH_SWEEP.bands.chamfer.t.min } }).el.querySelector('.op-unsweepable');
+test('a row marks an op with an out-of-band sweep parameter', () => {
+  const band = MORPH_SWEEP.bands.chamfer.t;
+  const swept = build({ op: 'chamfer', params: { t: band.min } }).el.querySelector('.op-unsweepable');
   assert.equal(swept.textContent, '', 'a swept op carries no marker');
   assert.equal(swept.hidden, true);
 
-  const op = { op: unswept, params: seedOpParams(unswept, null) };
+  const op = { op: 'chamfer', params: { t: band.max + OP_DEFS.chamfer.params.t.step } };
   const { el, calls } = build(op);
   const flag = el.querySelector('.op-unsweepable');
   assert.equal(flag.tagName, 'BUTTON');

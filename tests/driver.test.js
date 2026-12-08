@@ -1751,13 +1751,14 @@ test('horizontal arrow keys orbit and request a repaint', () => {
 
 });
 
-test('paused horizontal arrows remain available for frame stepping', () => {
+test('a paused right arrow stays free for frame stepping and left still orbits', () => {
   const {ctx, keydown} = keyboardOrbitRig();
   ctx.paused = true;
   const beforeStep = ctx.camera.position.clone();
   assert.deepEqual(keydown('ArrowRight'), { prevented: false, stopped: false });
   assert.deepEqual(ctx.camera.position, beforeStep);
-
+  assert.deepEqual(keydown('ArrowLeft'), { prevented: true, stopped: true });
+  assert.ok(ctx.camera.position.x < beforeStep.x);
 });
 
 test('shifted horizontal arrows orbit while paused', () => {

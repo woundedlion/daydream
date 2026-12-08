@@ -143,7 +143,7 @@ test('a chip selects by click', async () => {
   assert.deepEqual(h.applied, [], 'a selection is no structural edit');
 });
 
-test('endomorphism headers are drag surfaces; crossings are not', async () => {
+test('stage headers drag only beside a band neighbor and never across bands', async () => {
   const h = await makeStrip();
   for (const label of ['camera', 'lens']) {
     assert.equal(chipByLabel(h, label).querySelector('.chain-chip-header')

@@ -757,7 +757,11 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     reducedMotion: true,
   });
   throwById.reseedBtn.dispatch('click');
+  assert.equal(sim.params.seed, 246813579);
+  assert.equal(compareSim.params.seed, 246813579);
   throwById.resetDefaultsBtn.dispatch('click');
+  assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);
+  assert.equal(sim.params.compareNoise, 'off');
   throwingController.dispose();
 
   const emptyDoc = installDocument({
