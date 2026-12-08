@@ -234,9 +234,9 @@ function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf
  * getAnimationsPaused: () => boolean|null,
  * engineControlName: (id: string, definitions: ParameterDefinition[]) => {name: string|null, refusal: string|null},
  * restoreAnimationsPaused: (paused: boolean|null) => void, invalidate: () => void,
- * announce: (message: string) => void, syncParity: () => boolean,
+ * announce: (message: string) => void, syncParity: (values: Record<string, *>) => boolean,
  * applyPreset: (preset: string) => boolean, showParityDropStatus: () => void,
- * showPreviewStatus: () => void, status: HTMLOutputElement,
+ * showPreviewStatus: (values: Record<string, *>) => void, status: HTMLOutputElement,
  * markHalted: (error: unknown) => void, showError: (message: string) => void}} dependencies */
 export function createShaderStageEditor({state, linkWriter, parameterLive, getEngine, getModule,
   getAnimationsPaused, engineControlName, restoreAnimationsPaused, invalidate, announce,
@@ -325,7 +325,7 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
       }
       linkWriter.releaseOriginalLink();
       let applied = true;
-      const dropped = syncParity();
+      const dropped = syncParity(values);
       if (addsDeclaration || dropped) {
         applied = applyPreset(state.active.presetId);
         if (dropped && applied) {
@@ -335,7 +335,7 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
       }
       if (Object.keys(values).length > 1) state.chainUi.strip.syncParameterValues(values);
       state.chainUi.strip.syncHistory();
-      if (applied && status.dataset.status === 'error') showPreviewStatus();
+      if (applied && status.dataset.status === 'error') showPreviewStatus(values);
       linkWriter.schedule();
       return true;
     } catch (error) {

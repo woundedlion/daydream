@@ -104,6 +104,38 @@ test('parity requires the bank digest and re-arms after undo', async () => {
   assert.equal(toggle.disabled, true);
 });
 
+test('catalog slider frames skip compilation until the value returns to parity', async () => {
+  const compiler = await import('../../generated/shader/shader_workbench.mjs');
+  let compiles = 0;
+  const harness = await editorWorkbench({
+    patternCatalog: STUDY_PATTERN_CATALOG,
+    withPresetRail: true,
+    importCompiler: async () => ({
+      ...compiler,
+      compileShaderDocument(...args) {
+        compiles += 1;
+        return compiler.compileShaderDocument(...args);
+      },
+    }),
+  });
+  const toggle = harness.elements.get('shader-parity-toggle');
+  assert.equal(toggle.disabled, false);
+  const edit = stageEditor(harness, 'sample');
+  const id = 'sample.pattern-freq';
+  const original = JSON.parse(CHAIN_STUDY).preset_bank.presets[0].values[id];
+  const before = compiles;
+  for (const value of [7, 8, 9, 8, 7]) {
+    edit(id, value);
+    assert.equal(toggle.disabled, true);
+    assert.deepEqual(harness.engine.writes.at(-1), [id, value]);
+  }
+  assert.equal(compiles, before);
+
+  edit(id, original);
+  assert.equal(toggle.disabled, false);
+  assert.equal(compiles, before + 1);
+});
+
 test('compiled stage edits reach stages bypassed in the interpreter', async () => {
   const harness = await editorWorkbench({ patternCatalog: STUDY_PATTERN_CATALOG });
   stripChip(harness, 'warp2')

@@ -24,7 +24,7 @@ import {
   decodeShaderStateHash,
 } from './shader_deeplink.js';
 
-import {createShaderStageEditor, compiledControlFor, documentControlFor, applyFixedShaderDocument} from './shader_document_edits.js';
+import {createShaderStageEditor, compiledControlFor, documentControlFor, applyFixedShaderDocument, snapshotValueEqual} from './shader_document_edits.js';
 import {CHAIN_EFFECT, SCRATCH_FILENAME, createShaderDocumentLoader, createShaderDocumentLinks, diagnosticText} from './shader_document_loader.js';
 import {createShaderDocumentPersistence} from './shader_document_persistence.js';
 import {createShaderPresetEditor} from './shader_preset_editor.js';
@@ -160,12 +160,21 @@ export function createShaderDocumentController({
 
   const liveCompile = () => state.chainUi?.store.compile() ?? state.active?.compiled;
   const liveDigest = () => liveCompile()?.descriptor_digest;
-  const parityArmed = () => {
-    if (state.active?.official == null) return false;
-    const official = state.active.official;
+  /** @param {Record<string, *>} [editedValues] Accepted values in the active preset. */
+  const parityArmed = (editedValues) => {
+    const official = state.active?.official;
+    if (official?.presetBankDigest === undefined) return false;
+    if (editedValues) {
+      const reference = state.sourceCatalog.get(official.effectId)?.compiled;
+      if (reference?.preset_bank_digest === official.presetBankDigest) {
+        const bank = /** @type {import('./chain_preset_bank.js').Bank} */ (reference.document.preset_bank);
+        const preset = bank.presets.find(({preset_id}) => preset_id === state.active?.presetId);
+        if (!preset || Object.entries(editedValues).some(([id, value]) => !snapshotValueEqual(preset.values[id], value)))
+          return false;
+      }
+    }
     const compiled = liveCompile();
-    return official.presetBankDigest !== undefined
-      && compiled?.descriptor_digest === official.descriptorDigest
+    return compiled?.descriptor_digest === official.descriptorDigest
       && compiled?.preset_bank_digest === official.presetBankDigest;
   };
 
@@ -173,10 +182,11 @@ export function createShaderDocumentController({
    * Repaints the parity toggle and, once a descriptor edit has broken the
    * match, returns the preview to the interpreter so the render is the document
    * being edited.
+   * @param {Record<string, *>} [editedValues] Accepted values in the active preset.
    * @returns {boolean} Whether the compiled build was dropped.
    */
-  const syncParity = () => {
-    const armed = parityArmed();
+  const syncParity = (editedValues) => {
+    const armed = parityArmed(editedValues);
     const dropped = !armed && state.active?.compiledSide === true;
     if (dropped && state.active) {
       state.active.compiledSide = false;
@@ -223,12 +233,13 @@ export function createShaderDocumentController({
     presetSelect.disabled = presetSelect.options.length === 0;
   };
 
-  const showPreviewStatus = () => {
+  /** @param {Record<string, *>} [editedValues] Accepted values in the active preset. */
+  const showPreviewStatus = (editedValues) => {
     if (!state.active) return;
     const title = state.active.compiled.document.effect_metadata?.display_name
       ?? state.active.compiled.document.document_id;
     const preset = presetSelect.selectedOptions[0]?.textContent ?? state.active.presetId;
-    const side = !parityArmed() ? ''
+    const side = !parityArmed(editedValues) ? ''
       : state.active.compiledSide ? ' · compiled build' : ' · interpreter';
     showStatus(`${title} · ${preset}${side}`);
   };
