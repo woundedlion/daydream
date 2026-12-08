@@ -758,6 +758,15 @@ const STEERING_MODES = new Set(['deflect', 'align', 'modulated']);
 const COLOR_MODES = new Set(['depth', 'age', 'noise', 'lineage']);
 
 /**
+ * Normalizes a finite seed to an unsigned 32-bit integer.
+ * @param {number} value - Seed to normalize.
+ * @returns {number} The rounded, clamped seed magnitude.
+ */
+export function clampBranchingSeed(value) {
+  return Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(value))));
+}
+
+/**
  * Clamps and validates a candidate parameter patch onto an existing parameter set.
  * @param {BranchingParams} current - Base parameters.
  * @param {Partial<BranchingParams>} patch - Requested updates.
@@ -792,7 +801,7 @@ export function sanitizeBranchingParams(current, patch) {
   }
 
   if (typeof patch.seed === 'number' && Number.isFinite(patch.seed)) {
-    next.seed = Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(patch.seed))));
+    next.seed = clampBranchingSeed(patch.seed);
   }
   return next;
 }
@@ -1131,7 +1140,7 @@ export class BranchingSimulator {
    */
   reseed(newSeed) {
     const next = typeof newSeed === 'number' && Number.isFinite(newSeed)
-      ? Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(newSeed))))
+      ? clampBranchingSeed(newSeed)
       : (Math.floor(this.rng() * 0x100000000) >>> 0);
     this.params.seed = next;
     this.rng = createRng(next);

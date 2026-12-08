@@ -18,10 +18,10 @@ import {
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
-  MAX_SEED,
   PALETTES,
   SLIDER_SPECS,
   branchingCodeString,
+  clampBranchingSeed,
   comparisonParams,
   describeBranchingMode,
   sanitizeBranchingParams,
@@ -584,13 +584,12 @@ export function createBranchingController(sim, deps) {
     listen(seedInput, 'input', () => {
       const parsed = Number(seedInput.value);
       if (!Number.isFinite(parsed) || seedInput.value.trim() === '') return;
-      const clamped = Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(parsed))));
-      applySeed(clamped, false);
+      applySeed(clampBranchingSeed(parsed), false);
     });
     listen(seedInput, 'change', () => {
       const parsed = Number(seedInput.value);
       const clamped = Number.isFinite(parsed) && seedInput.value.trim() !== ''
-        ? Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(parsed))))
+        ? clampBranchingSeed(parsed)
         : sim.params.seed;
       if (clamped === sim.params.seed) {
         syncSeedControls(true);
