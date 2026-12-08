@@ -6,7 +6,7 @@
 
 import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
-import {addParameter, refusal, staggerGroupOf} from './chain_document_edits.js';
+import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
 
 export {PLANAR_SOURCE, sourceFamily};
 export const LEGACY_PLANAR_SOURCES = Object.freeze({
@@ -60,54 +60,6 @@ function compoundValues(kind) {
   }
   if (family === 'projected-noise') return {basis: kind.slice(family.length + 1)};
   return {};
-}
-
-/** @param {*} candidate @param {string} label
- * @param {(id: string) => string|null} rename @param {ParameterDeclaration[]} appended */
-function rewriteDeclarations(candidate, label, rename, appended) {
-  const descriptor = candidate.descriptor;
-  const prefix = label + '.';
-  /** @param {string} id */
-  const rewrite = (id) => id.startsWith(prefix) ? rename(id) : id;
-  /** @type {Map<string, string|null>} */
-  const groupNames = new Map();
-  const authored = [];
-  for (const parameter of /** @type {ParameterDeclaration[]} */ (descriptor.parameters)) {
-    const oldGroup = staggerGroupOf(parameter);
-    const id = rewrite(parameter.id);
-    if (id === null) {
-      if (!groupNames.has(oldGroup)) groupNames.set(oldGroup, null);
-      continue;
-    }
-    const group = parameter.interpolation.group;
-    parameter.id = id;
-    if (typeof group === 'string') parameter.interpolation.group = rewrite(group) ?? group;
-    groupNames.set(oldGroup, staggerGroupOf(parameter));
-    authored.push(parameter);
-  }
-  descriptor.parameters = [...authored, ...appended];
-  descriptor.serialization.fields = [
-    ...descriptor.serialization.fields.map(rewrite).filter(Boolean),
-    ...appended.map((parameter) => parameter.id),
-  ];
-  for (const policy of descriptor.path_policies) {
-    if (policy.kind !== 'STAGGERED_ORDERED') continue;
-    policy.groups = [...new Set([
-      ...policy.groups.map((/** @type {string} */ group) =>
-        groupNames.has(group) ? groupNames.get(group) : group).filter(Boolean),
-      ...appended.map(staggerGroupOf),
-    ])];
-  }
-  for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
-    /** @type {Record<string, *>} */
-    const values = {};
-    for (const [key, value] of Object.entries(preset.values)) {
-      const id = rewrite(key);
-      if (id !== null) values[id] = value;
-    }
-    for (const parameter of appended) values[parameter.id] = parameter.default;
-    preset.values = values;
-  }
 }
 
 /** @param {*} candidate @param {string} label @param {CatalogOperator} legacy @param {CatalogOperator} planar */

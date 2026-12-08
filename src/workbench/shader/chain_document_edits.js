@@ -12,6 +12,7 @@ import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField} from '
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 /** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('./chain_preset_bank.js').Bank} Bank */
 
 /** @typedef {{state: import('./chain_document_history.js').ChainSession,
  * operators: Map<string, CatalogOperator>, declarationTemplates: Map<string, {label: string, parameter: ParameterDeclaration}[]>,
@@ -40,6 +41,61 @@ export const refusal = (code, path, message) => ({
  * @returns {string} The group name.
  */
 export const staggerGroupOf = (parameter) => parameter.interpolation?.group ?? parameter.id;
+
+/**
+ * Rewrites a label's declarations and their serialization, policy and preset references.
+ * @param {*} candidate - Document being reconciled.
+ * @param {string} label - Instance whose declarations are changing.
+ * @param {(id: string) => string|null} rename - New ID or null to remove a declaration.
+ * @param {ParameterDeclaration[]} appended - New declarations with default preset values.
+ * @param {{mergeGroups?: boolean}} [options] - Whether rewritten groups may coalesce.
+ */
+export function rewriteDeclarations(candidate, label, rename, appended, {mergeGroups = true} = {}) {
+  const descriptor = candidate.descriptor;
+  const prefix = label + '.';
+  /** @param {string} id */
+  const rewrite = (id) => id.startsWith(prefix) ? rename(id) : id;
+  /** @type {Map<string, string|null>} */
+  const groupNames = new Map();
+  const authored = [];
+  for (const parameter of /** @type {ParameterDeclaration[]} */ (descriptor.parameters)) {
+    const oldGroup = staggerGroupOf(parameter);
+    const id = rewrite(parameter.id);
+    if (id === null) {
+      if (!groupNames.has(oldGroup)) groupNames.set(oldGroup, null);
+      continue;
+    }
+    const group = parameter.interpolation.group;
+    parameter.id = id;
+    if (typeof group === 'string') parameter.interpolation.group = rewrite(group) ?? group;
+    groupNames.set(oldGroup, staggerGroupOf(parameter));
+    authored.push(parameter);
+  }
+  descriptor.parameters = [...authored, ...appended];
+  descriptor.serialization.fields = [
+    ...descriptor.serialization.fields.map(rewrite).filter(Boolean),
+    ...appended.map((parameter) => parameter.id),
+  ];
+  for (const policy of descriptor.path_policies) {
+    if (policy.kind !== 'STAGGERED_ORDERED') continue;
+    const groups = [
+      ...policy.groups.map((/** @type {string} */ group) =>
+        groupNames.has(group) ? groupNames.get(group) : group).filter(Boolean),
+      ...appended.map(staggerGroupOf),
+    ];
+    policy.groups = mergeGroups ? [...new Set(groups)] : groups;
+  }
+  for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
+    /** @type {Record<string, *>} */
+    const values = {};
+    for (const [key, value] of Object.entries(preset.values)) {
+      const id = rewrite(key);
+      if (id !== null) values[id] = value;
+    }
+    for (const parameter of appended) values[parameter.id] = parameter.default;
+    preset.values = values;
+  }
+}
 
 /**
  * Strips the removed instances from parameters, serialization fields,
@@ -216,28 +272,11 @@ function relabel(context, oldLabel, newLabel) {
   if (chain().some((entry) => entry.label === newLabel))
     return refusal('DUPLICATE_LABEL', '$.descriptor.chain',
         `the chain already carries an instance labeled "${newLabel}"`);
-  const prefix = `${oldLabel}.`;
-  /** @param {string} id */
-  const rewrite = (id) =>
-    id.startsWith(prefix) ? `${newLabel}.${id.slice(prefix.length)}` : id;
   const candidate = structuredClone(state.doc);
   for (const entry of candidate.descriptor.chain)
     if (entry.label === oldLabel) entry.label = newLabel;
-  for (const parameter of candidate.descriptor.parameters) {
-    parameter.id = rewrite(parameter.id);
-    if (typeof parameter.interpolation.group === 'string')
-      parameter.interpolation.group = rewrite(parameter.interpolation.group);
-  }
-  candidate.descriptor.serialization.fields =
-      candidate.descriptor.serialization.fields.map(rewrite);
-  for (const policy of candidate.descriptor.path_policies) {
-    if (policy.kind === 'STAGGERED_ORDERED')
-      policy.groups = policy.groups.map(rewrite);
-  }
-  for (const preset of candidate.preset_bank.presets) {
-    preset.values = Object.fromEntries(Object.entries(preset.values)
-      .map(([id, value]) => [rewrite(id), value]));
-  }
+  rewriteDeclarations(candidate, oldLabel, (id) => newLabel + id.slice(oldLabel.length), [],
+    {mergeGroups: false});
   reconcilePresetEdges(candidate, state.doc.preset_bank);
   const followBypass = state.bypassed.has(oldLabel);
   const followSelection = state.selected === oldLabel;

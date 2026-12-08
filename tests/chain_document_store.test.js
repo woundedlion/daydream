@@ -510,6 +510,22 @@ test('relabel refuses collisions, unknown labels and malformed labels', async ()
   assert.equal(store.canUndo(), false);
 });
 
+test('relabel refuses to merge two scheduled interpolation groups', async () => {
+  const store = await makeStore({ mutate: (document) => {
+    const parameters = document.descriptor.parameters;
+    parameters.find((parameter) => parameter.id === 'warp2.rotation').interpolation.group = 'warp2.spin';
+    parameters.find((parameter) => parameter.id === 'camera.wander').interpolation.group = 'mirror.spin';
+    addStaggered(document);
+  } });
+  const before = store.document();
+
+  const result = store.relabel('warp2', 'mirror');
+
+  assert.equal(result.ok, false);
+  assert.ok(result.diagnostics.some(({ code }) => code === 'INVALID_PATH_GROUP'));
+  assert.deepEqual(store.document(), before);
+});
+
 test('undo reverts a whole structural edit atomically', async () => {
   const store = await makeStore({ mutate: addStaggered });
   const before = store.document();
