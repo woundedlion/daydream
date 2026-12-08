@@ -340,7 +340,6 @@ function buildFakeBranchingDom() {
   register('splitLabels', 'div');
   register('primaryPaneLabel', 'span');
   register('comparePaneLabel', 'span');
-  register('seedReadout', 'span');
   register('seedInput', 'input');
   register('seedStatus', 'span');
   register('modeNote', 'p');

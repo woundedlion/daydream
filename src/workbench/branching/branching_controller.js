@@ -528,7 +528,6 @@ export function createBranchingController(sim, deps) {
   const reseedBtn = doc.getElementById('reseedBtn');
   const resetDefaultsBtn = doc.getElementById('resetDefaultsBtn');
   const resetCameraBtn = doc.getElementById('resetCameraBtn');
-  const seedReadout = doc.getElementById('seedReadout');
   const seedInput = /** @type {HTMLInputElement|null} */ (doc.getElementById('seedInput'));
   const seedStatus = doc.getElementById('seedStatus');
 
@@ -655,7 +654,6 @@ export function createBranchingController(sim, deps) {
 
   /** @param {boolean} [announce=false] */
   const syncSeedControls = (announce = false) => {
-    if (seedReadout) seedReadout.textContent = `Seed ${sim.params.seed}`;
     if (seedInput && doc.activeElement !== seedInput) {
       seedInput.value = String(sim.params.seed);
     } else if (seedInput && announce) {

@@ -608,11 +608,9 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
       });
     } catch (error) {
       if (moduleDead(error)) throw error;
-      if (rebuildFailureGeneration !== generation) {
-        logWarn('Effect GUI: parameter-schema rebuild failed', error);
-        showConfigImportNotice('Effect controls could not be rebuilt and may be out of date. Reload the page.');
-        rebuildFailureGeneration = generation;
-      }
+      logWarn('Effect GUI: parameter-schema rebuild failed', error);
+      showConfigImportNotice('Effect controls could not be rebuilt and may be out of date. Reload the page.');
+      rebuildFailureGeneration = generation;
       return false;
     }
 
