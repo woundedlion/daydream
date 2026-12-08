@@ -46,7 +46,7 @@ test('dotDetailFor is monotonically non-increasing', () => {
 // fitDistance
 // ---------------------------------------------------------------------------
 
-// Half-angle the sphere must subtend for the fit to be correct.
+// Camera vertical half field of view, in radians.
 const halfFovRad = THREE.MathUtils.degToRad(Daydream.CAMERA_FOV / 2);
 
 for (const aspect of [16 / 9, 0.5]) test(`fitDistance frames the sphere silhouette at aspect ${aspect}`, () => {

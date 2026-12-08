@@ -189,10 +189,7 @@ for (const closeFails of [true, false]) test(`a rejected streaming write reports
   assert.equal(rec.stream, null);
 });
 
-/**
- * The write chain is serialized, so a link that rejects rejects every link
- * queued behind it and finish()'s close along with them.
- */
+/** A rejected link would skip the queued writes and the close in finish(). */
 test('a host hook that throws does not poison the streaming write chain', async (t) => {
   t.after(installRecorderEnv());
   const writes = [];
