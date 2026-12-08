@@ -201,9 +201,9 @@ export class Daydream {
     this.scene.background = new THREE.Color(Daydream.SCENE_BACKGROUND_COLOR);
     this.paused = false;
     this.stepFrames = 0;
-    // Injected video capture sink; null disables capture. Must expose
-    // captureFrame(), abort(message), and an isRecording flag (which also
-    // suppresses the PiP corner).
+    // The capture sink exposes captureFrame(), abort(message), isRecording,
+    // and captureSession for identifying the active session. Null disables capture.
+    // The isRecording flag also suppresses the PiP corner.
     /** @type {import('../recording/recorder.js').VideoRecorder|null} */
     this.recorder = null;
     // Captures owed by advanced ticks whose repaint a detached view held.
