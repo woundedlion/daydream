@@ -520,7 +520,6 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     }
 
     const showActiveTips = p.showTips && p.growthMode !== 'instant';
-    tipPoints.visible = showActiveTips;
     tipUniforms.uPointSize.value = 16 + p.lineWidth * 5.5;
     if (targetSim.tipsVersion !== uploadedTipsVersion) {
       uploadedTipsVersion = targetSim.tipsVersion;
