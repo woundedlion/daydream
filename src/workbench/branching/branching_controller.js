@@ -523,7 +523,6 @@ export function createBranchingController(sim, deps) {
   const syncPlayPauseButton = () => {
     if (!playPauseBtn) return;
     playPauseBtn.textContent = paused ? 'Resume' : 'Pause';
-    playPauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     playPauseBtn.classList.toggle('is-paused', paused);
   };
 
