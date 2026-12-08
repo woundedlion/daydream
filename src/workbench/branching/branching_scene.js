@@ -315,10 +315,20 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   const attrEnd = new THREE.InstancedBufferAttribute(targetSim.segEnd, 3);
   const attrMeta = new THREE.InstancedBufferAttribute(targetSim.segMeta, 4);
   const attrExtra = new THREE.InstancedBufferAttribute(targetSim.segExtra, 2);
-  attrStart.setUsage(THREE.StreamDrawUsage);
-  attrEnd.setUsage(THREE.StreamDrawUsage);
-  attrMeta.setUsage(THREE.StreamDrawUsage);
-  attrExtra.setUsage(THREE.StreamDrawUsage);
+  const segmentAttributes = [attrStart, attrEnd, attrMeta, attrExtra];
+  let queuedResetCount = -1;
+  let queuedWrites = 0;
+  let uploadedResetCount = -1;
+  let uploadedWrites = 0;
+  for (const attr of segmentAttributes) {
+    attr.setUsage(THREE.StreamDrawUsage);
+    attr.onUpload(() => {
+      // All four attributes upload together. Initial buffer creation leaves ranges queued.
+      uploadedResetCount = queuedResetCount;
+      uploadedWrites = queuedWrites;
+      attr.clearUpdateRanges();
+    });
+  }
 
   ribbonGeo.setAttribute('aStart', attrStart);
   ribbonGeo.setAttribute('aEnd', attrEnd);
@@ -384,7 +394,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   tipPoints.renderOrder = 3;
   targetScene.add(tipPoints);
 
-  let uploadedSegVersion = -1;
+  let syncedSegVersion = -1;
   let uploadedTipsVersion = -1;
 
   const ribbonBackground = targetScene.background;
@@ -487,13 +497,26 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     ribbonUniforms.uStop2.value.set(stops[2][0], stops[2][1], stops[2][2]);
     ribbonUniforms.uStop3.value.set(stops[3][0], stops[3][1], stops[3][2]);
 
-    if (targetSim.segmentsVersion !== uploadedSegVersion) {
-      uploadedSegVersion = targetSim.segmentsVersion;
-      ribbonGeo.instanceCount = Math.min(MAX_SEGMENTS, targetSim.segmentTotal);
-      attrStart.needsUpdate = true;
-      attrEnd.needsUpdate = true;
-      attrMeta.needsUpdate = true;
-      attrExtra.needsUpdate = true;
+    if (targetSim.segmentsVersion !== syncedSegVersion) {
+      syncedSegVersion = targetSim.segmentsVersion;
+      ribbonGeo.instanceCount = targetSim.segmentTotal;
+      const { segmentResetCount, segmentWrites } = targetSim;
+      const firstWrite = segmentResetCount === uploadedResetCount ? uploadedWrites : 0;
+      const count = segmentWrites - firstWrite;
+      if (count > 0) {
+        const start = count >= MAX_SEGMENTS ? 0 : firstWrite % MAX_SEGMENTS;
+        const firstCount = Math.min(count, MAX_SEGMENTS - start);
+        const wrapCount = Math.min(count, MAX_SEGMENTS) - firstCount;
+        queuedResetCount = segmentResetCount;
+        queuedWrites = segmentWrites;
+        for (const attr of segmentAttributes) {
+          const size = attr.itemSize;
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(start * size, firstCount * size);
+          if (wrapCount > 0) attr.addUpdateRange(0, wrapCount * size);
+          attr.needsUpdate = true;
+        }
+      }
     }
 
     const showActiveTips = p.showTips && p.growthMode !== 'instant';

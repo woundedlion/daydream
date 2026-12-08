@@ -11,6 +11,7 @@ import {
 import {
   BRANCHING_DEFAULTS,
   BranchingSimulator,
+  MAX_SEGMENTS,
   SLIDER_SPECS,
 } from '../src/workbench/branching/branching_sim.js';
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
@@ -184,6 +185,83 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   assert.equal(sceneDisposed, 1);
   assert.equal(fakeDoc.listeners.size, 0);
   assert.deepEqual(disposed, ['primaryBackdrop', 'compareRibbon']);
+});
+
+test('ribbon uploads retain pending writes and cover ring wraps and resets', (t) => {
+  const sim = new BranchingSimulator({
+    noiseType: 'none', growthMode: 'continuous', growthSpeed: 4,
+    rootCount: 32, maxDepth: 6, subdivisions: 0, spawnRate: 16,
+  });
+  const handle = createBranchingScene(sim, {
+    doc: /** @type {any} */ (null),
+    initSceneFn: () => ({
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      renderer: /** @type {any} */ ({}),
+      controls: /** @type {any} */ ({}),
+      sphere: null,
+      lights: [],
+      resize() {},
+      dispose() {},
+    }),
+  });
+  t.after(handle.dispose);
+  const geometry = handle.segmentMesh.geometry;
+  const attrs = ['aStart', 'aEnd', 'aMeta', 'aExtra'].map((name) =>
+    /** @type {THREE.InstancedBufferAttribute} */ (geometry.getAttribute(name)));
+  /** @param {{start: number, count: number}[]} ranges Ranges in segment slots. */
+  const assertRanges = (ranges) => {
+    for (const { itemSize, updateRanges } of attrs) {
+      assert.deepEqual(updateRanges, ranges.map(({start, count}) => ({
+        start: start * itemSize, count: count * itemSize,
+      })));
+    }
+    assert.equal(geometry.instanceCount, sim.segmentTotal);
+  };
+  const recordUpload = () => {
+    for (const attr of attrs) attr.onUploadCallback();
+    return sim.segmentWrites;
+  };
+
+  assertRanges([{ start: 0, count: sim.segmentTotal }]);
+  let uploaded = recordUpload();
+
+  sim.step(0.1);
+  handle.syncGpuState();
+  sim.step(0.1);
+  handle.syncGpuState();
+  assertRanges([{ start: uploaded, count: sim.segmentWrites - uploaded }]);
+
+  for (let i = 0; i < 5; i++) sim.step(0.1);
+  handle.syncGpuState();
+  uploaded = recordUpload();
+  assert.ok(uploaded < MAX_SEGMENTS);
+  sim.step(0.1);
+  handle.syncGpuState();
+  assert.ok(sim.segmentWrites > MAX_SEGMENTS);
+  assertRanges([
+    { start: uploaded, count: MAX_SEGMENTS - uploaded },
+    { start: 0, count: sim.segmentWrites - MAX_SEGMENTS },
+  ]);
+  uploaded = recordUpload();
+
+  for (let i = 0; i < 16; i++) sim.step(0.1);
+  assert.ok(sim.segmentWrites - uploaded >= MAX_SEGMENTS);
+  handle.syncGpuState();
+  assertRanges([{ start: 0, count: MAX_SEGMENTS }]);
+  recordUpload();
+
+  sim.regrow();
+  handle.syncGpuState();
+  assertRanges([]);
+  sim.step(0.1);
+  handle.syncGpuState();
+  assertRanges([{ start: 0, count: sim.segmentTotal }]);
+  recordUpload();
+
+  sim.setParams({ growthMode: 'instant', maxDepth: 2 });
+  handle.syncGpuState();
+  assertRanges([{ start: 0, count: sim.segmentTotal }]);
 });
 
 test('Phantasm converts captured ribbon colors to linear light before integrating emissions', () => {

@@ -1360,8 +1360,9 @@ export class BranchingSimulator {
 
     /** @type {BranchTip[]} */
     this.activeTips = [];
-    this.segmentCursor = 0;
+    this.segmentWrites = 0;
     this.segmentTotal = 0;
+    this.segmentResetCount = 0;
     this.segmentsVersion = 0;
     this.tipsVersion = 0;
     this.simTime = 0;
@@ -1450,8 +1451,6 @@ export class BranchingSimulator {
    */
   regrow(opts = {}) {
     this.activeTips.length = 0;
-    this.segmentCursor = 0;
-    this.segmentTotal = 0;
     this.simTime = 0;
     this.spawnCarry = 0;
     this.spawnCounter = 0;
@@ -1464,6 +1463,7 @@ export class BranchingSimulator {
       return;
     }
 
+    this.#resetSegments();
     this.#spawnInitialWave();
     const warmup = opts.warmupSeconds ?? 0;
     if (warmup > 0) {
@@ -1472,7 +1472,6 @@ export class BranchingSimulator {
       for (let i = 0; i < steps; i++) this.step(dt);
     } else {
       this.#syncTipBuffers();
-      this.segmentsVersion += 1;
     }
   }
 
@@ -1522,14 +1521,20 @@ export class BranchingSimulator {
     this.#syncTipBuffers();
   }
 
+  #resetSegments() {
+    this.segmentWrites = 0;
+    this.segmentTotal = 0;
+    this.segmentResetCount += 1;
+    this.segmentsVersion += 1;
+  }
+
   /**
    * Deterministically evaluates the full multi-generation and midpoint-subdivided
    * fractal structure for the current `noiseTime` without incremental drift.
    */
   rebuildInstantTree() {
     this.activeTips.length = 0;
-    this.segmentCursor = 0;
-    this.segmentTotal = 0;
+    this.#resetSegments();
     this.maxGenerationReached = 0;
     this.spawnCounter = 0;
 
@@ -1583,7 +1588,6 @@ export class BranchingSimulator {
     }
 
     this.#syncTipBuffers();
-    this.segmentsVersion += 1;
   }
 
   /**
@@ -2864,7 +2868,7 @@ export class BranchingSimulator {
       ? this.simTime - Math.min(lifetime * 0.92, tip.pathTime * 0.65)
       : this.simTime;
 
-    const slot = this.segmentCursor;
+    const slot = this.segmentWrites % MAX_SEGMENTS;
     const i3 = slot * 3;
     const i4 = slot * 4;
     const i2 = slot * 2;
@@ -2885,7 +2889,7 @@ export class BranchingSimulator {
     this.segExtra[i2] = depthNorm;
     this.segExtra[i2 + 1] = tip.rootHue;
 
-    this.segmentCursor = (slot + 1) % MAX_SEGMENTS;
+    this.segmentWrites += 1;
     if (this.segmentTotal < MAX_SEGMENTS) this.segmentTotal += 1;
   }
 
