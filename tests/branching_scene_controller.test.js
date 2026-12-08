@@ -96,7 +96,7 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
       sim.step(dt);
       if (sim.params.compareNoise !== 'off') compareSim.step(dt);
     },
-    initSceneFn: (_containerId, _canvasId, opts = {}) => {
+    initSceneFn: (containerId, canvasId, opts = {}) => {
       animateCb = /** @type {() => void} */ (opts.onAnimate ?? null);
       afterRenderCb = /** @type {() => void} */ (opts.onAfterRender ?? null);
       afterResizeCb = /** @type {() => void} */ (opts.onAfterResize ?? null);
@@ -525,7 +525,7 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   let bareAfter = null;
   const bareScene = createBranchingScene(sim, {
     doc: /** @type {any} */ (null),
-    initSceneFn: (_c, _v, opts = {}) => {
+    initSceneFn: (containerId, canvasId, opts = {}) => {
       bareAnim = /** @type {() => void} */ (opts.onAnimate ?? null);
       bareAfter = /** @type {() => void} */ (opts.onAfterRender ?? null);
       return {
