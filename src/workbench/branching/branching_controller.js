@@ -4,7 +4,7 @@
  *
  * Interactive controls, presets, split-viewport comparison sync, editable 32-bit
  * seed, contextual mode notes, safe localStorage persistence, keyboard shortcuts,
- * telemetry readout, and C++ export wiring for tools/branching.html.
+ * telemetry readout, and parameter-record export for tools/branching.html.
  */
 
 import { wireCopyBlock } from '../../shared/clipboard.js';
@@ -40,7 +40,7 @@ const SLIDER_TOOLTIPS = {
   fadeDuration: 'Seconds each emitted segment takes to fade out',
   depthFadeScale: 'Lifetime multiplier per branch/fork generation (< 1 fades fine twigs faster)',
   rootCount: 'Independent starting structures grown under the current seed',
-  maxDepth: 'Maximum apical branching generations after the trunk',
+  maxDepth: 'Generations including the trunk. Depth 1 has no apical splits',
   splitInterval: 'Arc length of each primary span before splitting or relaying',
   lengthDecay: 'Child or side-bolt length relative to its parent span',
   speedDecay: 'Propagation speed multiplier per branch generation',
@@ -58,13 +58,13 @@ const SLIDER_TOOLTIPS = {
   angleJitter: 'Seeded random spread variation at splits and joints',
   intervalJitter: 'Seeded random span-length variation',
   terminationChance: 'Probability of pruning secondary branches at deeper generations',
-  tropism: 'Latitudinal / vertical pull toward poles (+1) or equator (-1)',
+  tropism: 'Vertical pull toward the north pole (+1) or south pole (-1)',
   noiseSpeed: 'How rapidly the 4D noise field evolves over time',
   noiseDrift: 'Directional advection wind carrying coherent noise across the sphere',
   noiseScale: 'Spatial frequency — higher values make coherent noise vary over shorter distances',
   noiseStrength: 'How strongly the noise field bends tendrils or displaces midpoints',
   octaves: 'Number of FBM harmonic layers accumulated in multi-octave fields',
-  lacunarity: 'Frequency multiplier between successive FBM octaves',
+  lacunarity: 'Frequency multiplier for FBM octaves and midpoint subdivision levels',
   gain: 'Amplitude persistence between successive FBM octaves',
   smoothing: 'Steering inertia and stochastic crackle damping',
   lineWidth: 'Base world-space ribbon width',
