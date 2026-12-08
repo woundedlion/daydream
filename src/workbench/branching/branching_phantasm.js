@@ -8,11 +8,14 @@ import { createDotGeometry, createDotMaterial } from '../../renderer/led_dots.js
 import { FPS, PHANTASM_DISPLAY } from '../../renderer/frame_constants.js';
 import { DISPLAY_SPHERE_RADIUS, sphereDotMatrices } from '../../renderer/geometry.js';
 import { PovSweep } from '../../renderer/pov_sweep.js';
+import { srgbToLinearFloat } from '../../shared/color.js';
 
 const { w: W, h: H, dotSize } = PHANTASM_DISPLAY;
 const DOT_RADIUS = dotSize / DISPLAY_SPHERE_RADIUS;
 const LATTICE = { W, H, DISPLAY_NORTH_PHI: 0, DISPLAY_SOUTH_PHI: Math.PI };
 const COUNT = W * H;
+const RIBBON_TO_LINEAR16 = Uint16Array.from({ length: 256 },
+  (_, byte) => Math.round(srgbToLinearFloat(byte / 255) * 65535));
 
 const LATTICE_FRAGMENT_SHADER = `
   uniform samplerCube uBranchImage;
@@ -82,10 +85,11 @@ export function createBranchingPhantasm(renderer, captureScene, displayScene) {
       renderer.setRenderTarget(previous, cubeFace, mipLevel);
     }
 
+    // The capture shaders write display-referred sRGB values.
     for (let i = 0; i < COUNT; i++) {
-      pixels[i * 3] = rgba[i * 4] * 257;
-      pixels[i * 3 + 1] = rgba[i * 4 + 1] * 257;
-      pixels[i * 3 + 2] = rgba[i * 4 + 2] * 257;
+      pixels[i * 3] = RIBBON_TO_LINEAR16[rgba[i * 4]];
+      pixels[i * 3 + 1] = RIBBON_TO_LINEAR16[rgba[i * 4 + 1]];
+      pixels[i * 3 + 2] = RIBBON_TO_LINEAR16[rgba[i * 4 + 2]];
     }
   };
 
