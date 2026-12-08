@@ -7,7 +7,8 @@
 
 import { bootstrapTool } from '../shared.js';
 import { onPageTeardown } from '../../shared/page_lifecycle.js';
-import { BRANCHING_PRESETS, BranchingSimulator, comparisonParams } from './branching_sim.js';
+import { BranchingSimulator } from './branching_sim.js';
+import { BRANCHING_PRESETS, comparisonParams } from './branching_params.js';
 import { createBranchingScene } from './branching_scene.js';
 import {
   createBranchingController,

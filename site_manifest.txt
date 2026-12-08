@@ -117,6 +117,7 @@ styles/fonts/jetbrains-mono-vietnamese.woff2
 tools/branching.html
 tools/branching.css
 src/workbench/branching/branching_noise.js
+src/workbench/branching/branching_params.js
 src/workbench/branching/branching_sim.js
 src/workbench/branching/branching_scene.js
 src/workbench/branching/branching_phantasm.js

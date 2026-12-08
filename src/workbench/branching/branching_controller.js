@@ -25,10 +25,10 @@ import {
   comparisonParams,
   describeBranchingMode,
   sanitizeBranchingParams,
-} from './branching_sim.js';
+} from './branching_params.js';
 
-/** @typedef {import('./branching_sim.js').BranchingParams} BranchingParams */
-/** @typedef {import('./branching_sim.js').BranchSliderKey} BranchSliderKey */
+/** @typedef {import('./branching_params.js').BranchingParams} BranchingParams */
+/** @typedef {import('./branching_params.js').BranchSliderKey} BranchSliderKey */
 
 export const BRANCHING_STORAGE_KEY = 'daydream:branching:v1';
 
@@ -81,7 +81,7 @@ const SWITCH_BINDINGS = [
   { id: 'toggleRotate', key: 'autoRotate' },
 ];
 
-/** @type {Array<{id: string, key: 'growthMode'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'renderMode'}>} */
+/** @type {Array<{id: string, key: 'growthMode'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'stroke'|'renderMode'}>} */
 const SELECT_BINDINGS = [
   { id: 'growthModeSelect', key: 'growthMode' },
   { id: 'rootLayoutSelect', key: 'rootLayout' },
@@ -92,6 +92,7 @@ const SELECT_BINDINGS = [
   { id: 'steeringModeSelect', key: 'steeringMode' },
   { id: 'colorModeSelect', key: 'colorMode' },
   { id: 'paletteSelect', key: 'palette' },
+  { id: 'strokeSelect', key: 'stroke' },
   { id: 'renderModeSelect', key: 'renderMode' },
 ];
 
@@ -737,6 +738,8 @@ export function createBranchingController(sim, deps) {
       const fn = cleanups.pop();
       fn?.();
     }
+    sim.dispose?.();
+    compareSim?.dispose?.();
   };
 
   return {

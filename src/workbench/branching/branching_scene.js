@@ -11,8 +11,7 @@
 import * as THREE from 'three';
 import { initScene } from '../shared.js';
 import { createBranchingPhantasm } from './branching_phantasm.js';
-import { glslSphereNoisePrelude } from './branching_noise.js';
-import { MAX_SEGMENTS, MAX_TIP_CAP, PALETTES } from './branching_sim.js';
+import { MAX_SEGMENTS, MAX_TIP_CAP, PALETTES } from './branching_params.js';
 
 const NOISE_TYPE_IDS = {
   none: -1,
@@ -23,13 +22,6 @@ const NOISE_TYPE_IDS = {
 };
 
 const PIXEL_RAD = Math.PI / 144;
-
-const FADE_CURVE_IDS = {
-  smooth: 0,
-  linear: 1,
-  afterglow: 2,
-  crisp: 3,
-};
 
 const COLOR_MODE_IDS = {
   depth: 0,
@@ -49,17 +41,13 @@ const BACKDROP_VERTEX_SHADER = `
   }
 `;
 
+const BACKDROP_TEX_W = 64;
+const BACKDROP_TEX_H = 32;
+
 const BACKDROP_FRAGMENT_SHADER = `
-  ${glslSphereNoisePrelude}
   uniform int uShowNoise;
   uniform int uNoiseType;
-  uniform float uNoiseScale;
-  uniform float uNoiseTime;
-  uniform float uNoiseDrift;
-  uniform int uOctaves;
-  uniform float uLacunarity;
-  uniform float uGain;
-  uniform float uSeed;
+  uniform sampler2D uNoiseTex;
   uniform float uOpacity;
   uniform vec3 uAccentA;
   uniform vec3 uAccentB;
@@ -73,11 +61,10 @@ const BACKDROP_FRAGMENT_SHADER = `
     vec3 baseDark = mix(vec3(0.035, 0.055, 0.105), vec3(0.075, 0.115, 0.20), pow(rim, 1.8));
 
     if (uShowNoise == 1 && uNoiseType >= 0) {
-      float field = hsSampleBackdropField(
-        n, uNoiseType, uNoiseScale, uNoiseTime, uNoiseDrift,
-        uOctaves, uLacunarity, uGain, uSeed
-      );
-      float unitField = clamp(0.5 + 0.5 * field, 0.0, 1.0);
+      float lon = atan(n.z, n.x);
+      float lat = asin(clamp(n.y, -1.0, 1.0));
+      vec2 eqUv = vec2(lon / 6.28318530718 + 0.5, 0.5 - lat / 3.14159265359);
+      float unitField = clamp(texture2D(uNoiseTex, eqUv).r, 0.0, 1.0);
       float contour = 1.0 - smoothstep(0.0, 0.08, abs(fract(unitField * 6.0 + 0.5) - 0.5));
       vec3 tint = mix(uAccentB * 0.28, uAccentA * 0.42, unitField);
       baseDark = mix(baseDark, tint, 0.48) + uAccentA * (contour * 0.09);
@@ -91,11 +78,10 @@ const RIBBON_VERTEX_SHADER = `
   attribute vec3 aStart;
   attribute vec3 aEnd;
   attribute vec4 aMeta;
+  attribute vec4 aTiming;
   attribute vec2 aExtra;
 
   uniform float uTime;
-  uniform float uFadeDuration;
-  uniform float uDepthFadeScale;
   uniform float uWidthTaper;
   uniform float uBaseWorldWidth;
 
@@ -104,6 +90,7 @@ const RIBBON_VERTEX_SHADER = `
   varying float vBodyRatio;
   varying float vHalfW;
   varying float vAge;
+  varying float vFadeCurve;
   varying float vEnergy;
   varying float vDepth;
   varying float vHue;
@@ -111,8 +98,9 @@ const RIBBON_VERTEX_SHADER = `
 
   void main() {
     float gen = max(0.0, aMeta.y);
-    float life = max(0.05, uFadeDuration * pow(uDepthFadeScale, gen));
-    float age = (uTime - aMeta.x) / life;
+    float birth = mix(aTiming.x, aTiming.y, position.x);
+    float life = max(0.05, aTiming.z);
+    float age = (uTime - birth) / life;
     if (age >= 1.0) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
@@ -154,6 +142,7 @@ const RIBBON_VERTEX_SHADER = `
     vBodyRatio = 0.5 * segLen;
     vHalfW = halfW;
     vAge = clampedAge;
+    vFadeCurve = aTiming.w;
     vEnergy = clamp(aMeta.z, 0.0, 1.0);
     vDepth = aExtra.x;
     vHue = aExtra.y;
@@ -164,7 +153,6 @@ const RIBBON_VERTEX_SHADER = `
 `;
 
 const RIBBON_FRAGMENT_SHADER = `
-  uniform int uFadeCurve;
   uniform int uColorMode;
   uniform float uGlowIntensity;
   uniform vec3 uStop0;
@@ -177,6 +165,7 @@ const RIBBON_FRAGMENT_SHADER = `
   varying float vBodyRatio;
   varying float vHalfW;
   varying float vAge;
+  varying float vFadeCurve;
   varying float vEnergy;
   varying float vDepth;
   varying float vHue;
@@ -203,12 +192,13 @@ const RIBBON_FRAGMENT_SHADER = `
     float crossAlpha = 1.0 - smoothstep(0.30, 1.0, radial);
     float fadeAlpha = 1.0;
     float flash = 0.0;
+    int fadeCurve = int(floor(vFadeCurve + 0.5));
 
-    if (uFadeCurve == 0) {
+    if (fadeCurve == 0) {
       fadeAlpha = 1.0 - smoothstep(0.0, 1.0, vAge);
-    } else if (uFadeCurve == 1) {
+    } else if (fadeCurve == 1) {
       fadeAlpha = 1.0 - vAge;
-    } else if (uFadeCurve == 2) {
+    } else if (fadeCurve == 2) {
       fadeAlpha = pow(max(0.0, 1.0 - vAge), 2.1);
       flash = exp(-vAge * 12.0) * (0.4 + 0.5 * vEnergy);
     } else {
@@ -271,16 +261,25 @@ const DEFAULT_CAMERA_POS = /** @type {[number, number, number]} */ ([1.55, 1.15,
 function createRenderAssembly(targetScene, targetSim, renderer) {
   const backdropGeo = new THREE.SphereGeometry(0.992, 64, 48);
   const initialStops = PALETTES[targetSim.params.palette].stops;
+  const noiseTexData = new Uint8Array(BACKDROP_TEX_W * BACKDROP_TEX_H * 4);
+  const noiseTex = new THREE.DataTexture(
+    noiseTexData,
+    BACKDROP_TEX_W,
+    BACKDROP_TEX_H,
+    THREE.RGBAFormat,
+    THREE.UnsignedByteType,
+  );
+  noiseTex.wrapS = THREE.RepeatWrapping;
+  noiseTex.wrapT = THREE.ClampToEdgeWrapping;
+  noiseTex.magFilter = THREE.LinearFilter;
+  noiseTex.minFilter = THREE.LinearFilter;
+  noiseTex.generateMipmaps = false;
+  noiseTex.needsUpdate = true;
+
   const backdropUniforms = {
     uShowNoise: { value: targetSim.params.showNoiseField ? 1 : 0 },
     uNoiseType: { value: NOISE_TYPE_IDS[targetSim.params.noiseType] },
-    uNoiseScale: { value: targetSim.params.noiseScale },
-    uNoiseTime: { value: targetSim.noiseTime },
-    uNoiseDrift: { value: targetSim.params.noiseDrift },
-    uOctaves: { value: targetSim.params.octaves },
-    uLacunarity: { value: targetSim.params.lacunarity },
-    uGain: { value: targetSim.params.gain },
-    uSeed: { value: (targetSim.params.seed % 997) * 0.13 },
+    uNoiseTex: { value: noiseTex },
     uOpacity: { value: 0.96 },
     uAccentA: { value: new THREE.Vector3(...initialStops[1]) },
     uAccentB: { value: new THREE.Vector3(...initialStops[3]) },
@@ -308,8 +307,9 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   const attrStart = new THREE.InstancedBufferAttribute(targetSim.segStart, 3);
   const attrEnd = new THREE.InstancedBufferAttribute(targetSim.segEnd, 3);
   const attrMeta = new THREE.InstancedBufferAttribute(targetSim.segMeta, 4);
+  const attrTiming = new THREE.InstancedBufferAttribute(targetSim.segTiming, 4);
   const attrExtra = new THREE.InstancedBufferAttribute(targetSim.segExtra, 2);
-  const segmentAttributes = [attrStart, attrEnd, attrMeta, attrExtra];
+  const segmentAttributes = [attrStart, attrEnd, attrMeta, attrTiming, attrExtra];
   let queuedResetCount = -1;
   let queuedWrites = 0;
   let uploadedResetCount = -1;
@@ -317,7 +317,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   for (const attr of segmentAttributes) {
     attr.setUsage(THREE.StreamDrawUsage);
     attr.onUpload(() => {
-      // All four attributes upload together. Initial buffer creation leaves ranges queued.
+      // All five attributes upload together. Initial buffer creation leaves ranges queued.
       uploadedResetCount = queuedResetCount;
       uploadedWrites = queuedWrites;
       attr.clearUpdateRanges();
@@ -327,15 +327,13 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   ribbonGeo.setAttribute('aStart', attrStart);
   ribbonGeo.setAttribute('aEnd', attrEnd);
   ribbonGeo.setAttribute('aMeta', attrMeta);
+  ribbonGeo.setAttribute('aTiming', attrTiming);
   ribbonGeo.setAttribute('aExtra', attrExtra);
   ribbonGeo.instanceCount = targetSim.segmentTotal;
 
   const ribbonUniforms = {
     uTime: { value: targetSim.simTime },
-    uFadeDuration: { value: targetSim.params.fadeDuration },
-    uDepthFadeScale: { value: targetSim.params.depthFadeScale },
     uWidthTaper: { value: targetSim.params.widthTaper },
-    uFadeCurve: { value: FADE_CURVE_IDS[targetSim.params.fadeCurve] },
     uColorMode: { value: COLOR_MODE_IDS[targetSim.params.colorMode] },
     uGlowIntensity: { value: targetSim.params.glowIntensity },
     uBaseWorldWidth: { value: targetSim.params.lineWidth * PIXEL_RAD },
@@ -388,6 +386,8 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
   let syncedSegVersion = -1;
   let uploadedTipsVersion = -1;
+  let lastBackdropKey = '';
+  let lastBackdropNoiseTime = NaN;
 
   const ribbonBackground = targetScene.background;
   const phantasmBackground = new THREE.Color(0x000000);
@@ -458,22 +458,25 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
     backdropUniforms.uShowNoise.value = p.showNoiseField ? 1 : 0;
     backdropUniforms.uNoiseType.value = NOISE_TYPE_IDS[p.noiseType];
-    backdropUniforms.uNoiseScale.value = p.noiseScale;
-    backdropUniforms.uNoiseTime.value = targetSim.noiseTime;
-    backdropUniforms.uNoiseDrift.value = p.noiseDrift;
-    backdropUniforms.uOctaves.value = p.octaves;
-    backdropUniforms.uLacunarity.value = p.lacunarity;
-    backdropUniforms.uGain.value = p.gain;
-    backdropUniforms.uSeed.value = (p.seed % 997) * 0.13;
     backdropUniforms.uOpacity.value = 0.97;
     backdropUniforms.uAccentA.value.set(stops[1][0], stops[1][1], stops[1][2]);
     backdropUniforms.uAccentB.value.set(stops[3][0], stops[3][1], stops[3][2]);
 
+    if (p.showNoiseField && p.noiseType !== 'none') {
+      const backdropKey = `${p.noiseType}|${p.noiseScale}|${p.noiseDrift}|${p.octaves}|${p.lacunarity}|${p.gain}|${p.seed}`;
+      if (backdropKey !== lastBackdropKey || targetSim.noiseTime !== lastBackdropNoiseTime) {
+        const view = targetSim.fillBackdropField?.(BACKDROP_TEX_W, BACKDROP_TEX_H);
+        if (view && view.length === noiseTexData.length) {
+          noiseTexData.set(view);
+          noiseTex.needsUpdate = true;
+        }
+        lastBackdropKey = backdropKey;
+        lastBackdropNoiseTime = targetSim.noiseTime;
+      }
+    }
+
     ribbonUniforms.uTime.value = targetSim.simTime;
-    ribbonUniforms.uFadeDuration.value = p.fadeDuration;
-    ribbonUniforms.uDepthFadeScale.value = p.depthFadeScale;
     ribbonUniforms.uWidthTaper.value = p.widthTaper;
-    ribbonUniforms.uFadeCurve.value = FADE_CURVE_IDS[p.fadeCurve];
     ribbonUniforms.uColorMode.value = COLOR_MODE_IDS[p.colorMode];
     ribbonUniforms.uGlowIntensity.value = p.glowIntensity;
     ribbonUniforms.uBaseWorldWidth.value = p.lineWidth * PIXEL_RAD;
@@ -530,6 +533,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     phantasm?.dispose();
     captureBackdropMaterial?.dispose();
     captureTipMaterial?.dispose();
+    noiseTex.dispose();
     backdropGeo.dispose();
     backdropMat.dispose();
     ribbonGeo.dispose();

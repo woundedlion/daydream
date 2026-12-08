@@ -135,7 +135,7 @@ const CDN_PACKAGES = [
   `https://cdn.jsdelivr.net/npm/lil-gui@${dependencies['lil-gui']}/`,
 ];
 const SCRIPT_SRC = {
-  'tools/branching.html': ["'self'", ...CDN_PACKAGES],
+  'tools/branching.html': ["'self'", "'wasm-unsafe-eval'", ...CDN_PACKAGES],
   'tools/lissajous.html': ["'self'", ...CDN_PACKAGES],
   'tools/mobius.html': ["'self'", ...CDN_PACKAGES],
   'tools/palettes.html': ["'self'", "'wasm-unsafe-eval'"],
