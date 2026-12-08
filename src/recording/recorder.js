@@ -725,19 +725,10 @@ export class VideoRecorder {
           session.handle = handle;
           return;
         }
-        // The picker can leave an empty file before returning its handle.
-        if (this.mediaRecorder) return;
-        let detail = 'the recording was cancelled, so nothing was saved.';
-        try {
-          if (handle.remove && (await handle.getFile()).size === 0 && !this.mediaRecorder) {
-            await handle.remove();
-          } else if (!handle.remove) {
-            detail += ' The selected file may be empty.';
-          }
-        } catch {
-          detail += ' The selected file may be empty.';
+        const detail = await this.discardEmptyPick(handle, recorder);
+        if (this.lastRecorder === recorder && !this.mediaRecorder) {
+          notifyHost(() => this.reportFailure('the recording was cancelled, so nothing was saved.' + detail));
         }
-        if (!this.mediaRecorder) notifyHost(() => this.reportFailure(detail));
       })
       .catch((err) => {
         if (err?.name === 'AbortError') {
@@ -751,6 +742,25 @@ export class VideoRecorder {
         }
       });
     return session;
+  }
+
+  /**
+   * Removes an empty file left by a pick for a recording that never started.
+   * @param {FileSystemFileHandle & {remove?: () => Promise<void>}} handle - The selected file.
+   * @param {MediaRecorder} recorder - The encoder that owned the pick.
+   * @returns {Promise<string>} A notice suffix when removal could not be verified.
+   */
+  async discardEmptyPick(handle, recorder) {
+    const canDiscard = () => this.lastRecorder === recorder && !this.mediaRecorder;
+    if (!canDiscard()) return '';
+    const notice = ' The selected file may be empty.';
+    try {
+      if (typeof handle.remove !== 'function') return notice;
+      if ((await handle.getFile()).size === 0 && canDiscard()) await handle.remove();
+      return '';
+    } catch {
+      return notice;
+    }
   }
 
   /** @param {StreamingSession} session @param {Blob} data */
@@ -816,7 +826,14 @@ export class VideoRecorder {
           return;
         }
         if (!session.writable) {
-          if (!reportEmpty || this.lastRecorder !== session.recorder) return;
+          if (!reportEmpty) {
+            const detail = await this.discardEmptyPick(session.handle, session.recorder);
+            if (detail && this.lastRecorder === session.recorder && !this.mediaRecorder) {
+              notifyHost(() => session.saveFailure('the encoder failed to start.' + detail, undefined));
+            }
+            return;
+          }
+          if (this.lastRecorder !== session.recorder) return;
           const message = 'no frames were captured. The selected file may be empty.';
           console.warn(`VideoRecorder: ${message}`);
           const filename = session.handle.name ?? session.filename;

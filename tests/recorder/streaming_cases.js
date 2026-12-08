@@ -2,7 +2,31 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installConsoleCapture } from "../helpers/fake_console.js";
 import { DEFAULT_BITRATE_MBPS, MEMORY_BUFFER_LIMIT_BYTES, WRITE_BACKLOG_SECONDS, VideoRecorder } from "../../src/recording/recorder.js";
-import { SAVE_CLOCK, expectEmptySessionWarnings, captureSessionBuffers, recordableCanvas, installRecorderEnv, drainSink, trackSinkFinish } from "./fixture.js";
+import { FakeMediaRecorder, SAVE_CLOCK, expectEmptySessionWarnings, captureSessionBuffers, recordableCanvas, installRecorderEnv, drainSink, trackSinkFinish } from "./fixture.js";
+
+test('a streaming encoder start failure removes the empty selected file', async (t) => {
+  t.after(installRecorderEnv());
+  t.after(installConsoleCapture('error').restore);
+  const failure = new Error('encoder start rejected');
+  FakeMediaRecorder.startError = failure;
+  let removed = false;
+  globalThis.showSaveFilePicker = async () => ({
+    getFile: async () => new Blob(),
+    remove: async () => { removed = true; },
+    createWritable: () => assert.fail('opened a writable after encoder start failed'),
+  });
+  const rec = new VideoRecorder(recordableCanvas());
+  const finished = trackSinkFinish(rec);
+  const errors = [];
+  rec.onError = (error) => errors.push(error);
+
+  rec.start('failed');
+  await drainSink();
+  await finished();
+
+  assert.equal(removed, true);
+  assert.deepEqual(errors, [failure]);
+});
 
 /**
  * With the File System Access API present, chunks are queued for ordered writes
