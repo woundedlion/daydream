@@ -141,25 +141,34 @@ export function setOps(page, next) {
 /**
  * @param {SolidsPage} page
  * @param {SolidsActions['showGateMsg']} showGateMsg
+ * @param {() => void} refreshOpGating
  * @returns {Pick<SolidsActions, 'checkChain'|'queueCommit'>}
  */
-export function initializeSolidsState(page, showGateMsg) {
+export function initializeSolidsState(page, showGateMsg, refreshOpGating) {
   page.doc.savedStorage = loadSavedSolids(page.doc.savedStore.storage);
   page.doc.savedSolids = page.doc.savedStorage.entries;
   page.doc.savedStorageStatus = document.getElementById('savedStorageStatus');
   if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
     [page.doc.savedStore.notice, page.doc.savedStorage.notice, page.doc.savedStorage.backupNotice].filter(Boolean).join(' ');
-  page.engine.validator = createChainValidator(() => {
+  const validator = page.engine.validator = createChainValidator(() => {
     if (!page.engine.createHolosphereModule) throw new Error('Solids engine is not initialized');
     return page.engine.createHolosphereModule();
   });
-  page.engine.opGate = createOpGate(page.engine.validator);
+  const opGate = page.engine.opGate = createOpGate(validator);
   const commit = createCommitQueue(error => {
     console.error(error);
     showGateMsg(`Operation failed: ${error instanceof Error ? error.message : error}`);
   });
   return {
-    checkChain: page.engine.validator.checkChain,
+    checkChain(base, ops) {
+      const check = validator.checkChain(base, ops);
+      if (opGate.cancel()) {
+        // The edit can update the displayed chain before the next gate refresh.
+        const restartGate = () => setTimeout(refreshOpGating, 0);
+        void check.then(restartGate, restartGate);
+      }
+      return check;
+    },
     queueCommit: fn => commit(() => page.engine.wasmModule ? fn() : undefined),
   };
 }

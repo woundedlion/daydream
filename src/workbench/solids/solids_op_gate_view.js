@@ -72,5 +72,11 @@ export function createSolidsOpGateView(page, actions, dependencies = {}) {
       actions.setOpBlocked(btn, blocked ? (/** @type {HTMLElement} */ (env.document.getElementById('opBlockedReason'))).textContent : null);
     }
   }
-  return { showGateMsg, setOpBlocked, openOpGate, refreshOpGating };
+  return {
+    showGateMsg, setOpBlocked, openOpGate,
+    refreshOpGating: () => refreshOpGating().catch((/** @type {unknown} */ error) => {
+      console.error(error);
+      actions.openOpGate('the gate sweep failed');
+    }),
+  };
 }

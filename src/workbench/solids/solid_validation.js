@@ -501,7 +501,7 @@ export function createChainValidator(createModule) {
  * repeat the last complete one is skipped.
  * @param {ChainValidator} validator - A createChainValidator handle.
  * @param {number} [retries=3] - Consecutive incomplete passes after which probing stops.
- * @returns {{refresh: (base: string, ops: ChainOp[], candidates: string[], mesh?: ?SolidMesh) => Promise<?OpGateVerdict>}} The gate.
+ * @returns {{cancel: () => boolean, refresh: (base: string, ops: ChainOp[], candidates: string[], mesh?: ?SolidMesh) => Promise<?OpGateVerdict>}} The gate.
  */
 export function createOpGate(validator, retries = 3) {
   let generation = 0;
@@ -661,5 +661,12 @@ export function createOpGate(validator, retries = 3) {
     }
   }
 
-  return { refresh };
+  /** Cancels a pending sweep. @returns {boolean} Whether a sweep was interrupted. */
+  function cancel() {
+    if (pending?.started !== generation) return false;
+    ++generation;
+    return true;
+  }
+
+  return { cancel, refresh };
 }

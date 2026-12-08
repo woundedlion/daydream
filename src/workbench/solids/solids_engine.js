@@ -144,10 +144,7 @@ export function createSolidsEngine(page, actions, dependencies = {}) {
     actions.renderMesh();
     if (page.mesh.currentClassifyFailure) env.console.error(page.mesh.currentClassifyFailure);
 
-    actions.refreshOpGating().catch((/** @type {unknown} */ e) => {
-      env.console.error(e);
-      actions.openOpGate('the gate sweep failed');
-    });
+    void actions.refreshOpGating();
   }
   return { initializeSolidEngine, updateArenaMetrics, standDown, freezeEditing, engineTrapped, showMeshError, showThumbnailError, buildContext, update };
 }

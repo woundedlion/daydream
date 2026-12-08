@@ -27,7 +27,9 @@ const parts = /** @satisfies {import('./solids_state.js').SolidsActions} */ ({
   ...createSolidsBasePicker(page, actions),
   setOps: next => setOps(page, next),
   scheduleUpdate: createFrameScheduler(() => actions.update()),
-  ...initializeSolidsState(page, message => actions.showGateMsg(message)),
+  ...initializeSolidsState(page, message => actions.showGateMsg(message), () => {
+    if (page.engine.wasmModule) void actions.refreshOpGating();
+  }),
 });
 Object.assign(actions, parts);
 

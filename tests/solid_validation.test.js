@@ -128,7 +128,7 @@ test('solids validator resolves the module factory after async initialization', 
   installDocument({ getElementById: () => null });
   try {
     const page = createSolidsPage(undefined);
-    initializeSolidsState(page, assert.fail);
+    initializeSolidsState(page, assert.fail, assert.fail);
     const { Mod } = fakeModule();
     let calls = 0;
     await Promise.resolve();
@@ -144,7 +144,7 @@ test('solids validator resolves the module factory after async initialization', 
 
 /** Verifies page gates test the verdict's ok field. */
 test('the solids page gates on each checkChain verdict field', () => {
-  const calls = [...SOLIDS_GATES.matchAll(/\bcheckChain\(/g)].length;
+  const calls = [...SOLIDS_GATES.matchAll(/\bactions\.checkChain\(/g)].length;
   assert.ok(calls >= 7, `expected the page's gates to call checkChain, found ${calls}`);
   assert.equal([...SOLIDS_GATES.matchAll(/const \w+ = await actions\.checkChain\(/g)].length, calls,
     'every call must bind its verdict; an unbound one is truthy and gates nothing');
@@ -524,6 +524,28 @@ test('a gate task yield preserves validator ordering and frees a cancelled stand
   ]);
   assert.equal(state.live, 0);
   assert.equal(closed, posted * 2);
+});
+
+test('an edit interrupts an in-flight availability sweep and schedules a refresh', async (t) => {
+  t.after(stashGlobals('document'));
+  installDocument({ getElementById: () => null });
+  const page = createSolidsPage(undefined);
+  const refreshed = Promise.withResolvers();
+  const actions = initializeSolidsState(page, assert.fail, refreshed.resolve);
+  let edit;
+  const { Mod, state } = fakeModule({ onOp(token) {
+    if (token === 'kis') edit = actions.checkChain('tetrahedron', ['dual']);
+  } });
+  page.engine.createHolosphereModule = async () => Mod;
+
+  assert.equal(await page.engine.opGate.refresh('cube', [], ['kis', 'ambo']), null);
+  assert.equal((await edit).ok, true);
+  assert.deepEqual(state.calls, [
+    'base:cube', 'kis', 'classifyFaces',
+    'base:tetrahedron', 'dual', 'classifyFaces',
+  ]);
+  assert.equal(state.live, 0);
+  await refreshed.promise;
 });
 
 /** A pass the chain outran reports nothing. */
