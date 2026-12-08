@@ -79,41 +79,33 @@ export class ModuleWarmer {
     /** @type {Promise<void>} */
     let settled;
     try {
-      const workerJs = drain('./segment_worker.js');
       const glueJs = drain('../../generated/holosphere_wasm.js');
-      const layoutJs = drain('./segment_layout.js');
-      const geometryJs = drain('../../generated/segment_geometry.js');
-      const protocolJs = drain('./worker_protocol.js');
-      const haltJs = drain('../shared/engine_halt.js');
-      const bindingsJs = drain('../engine/workbench_bindings.js');
-      const paramsJs = drain('../effects/param_sync.js');
+      const modules = [
+        './segment_worker.js',
+        './segment_layout.js',
+        '../../generated/segment_geometry.js',
+        './worker_protocol.js',
+        '../shared/engine_halt.js',
+        '../engine/workbench_bindings.js',
+        '../effects/param_sync.js',
+        '../renderer/presentation_clock.js',
+      ].map(drain);
       const binary = glueJs.then((bytes) => {
         const source = new TextDecoder().decode(bytes);
         const path = source.match(/new URL\(["'](holosphere_wasm\.wasm\?v=[a-f0-9]+)["']/)?.[1];
         if (!path) throw new Error('WASM glue has no versioned binary URL');
         return drain(new URL(path, probe).href);
       });
-      settled = Promise.allSettled([
-        workerJs,
-        drain('../renderer/presentation_clock.js'),
-        glueJs,
-        layoutJs,
-        geometryJs,
-        protocolJs,
-        haltJs,
-        bindingsJs,
-        paramsJs,
-        binary,
-        binary.then((bytes) => WebAssembly.compile(bytes).then(
-          publish,
-          (error) => {
-            console.warn('[Segmented] shared WASM compile failed; each worker '
-              + 'will compile its own', error);
-            if (this.warmEpoch === epoch) this.lastWarmAt = -Infinity;
-            publish(null);
-          }),
-        () => { publish(null); }),
-      ]).then((results) => {
+      const compile = binary.then((bytes) => WebAssembly.compile(bytes).then(
+        publish,
+        (error) => {
+          console.warn('[Segmented] shared WASM compile failed; each worker '
+            + 'will compile its own', error);
+          if (this.warmEpoch === epoch) this.lastWarmAt = -Infinity;
+          publish(null);
+        }),
+      () => { publish(null); });
+      settled = Promise.allSettled([...modules, glueJs, binary, compile]).then((results) => {
         const failed = results.find((result) => result.status === 'rejected');
         if (failed && this.warmEpoch === epoch) {
           this.lastWarmAt = -Infinity;

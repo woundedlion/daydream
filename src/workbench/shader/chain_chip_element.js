@@ -153,7 +153,7 @@ export function createChipElements({
       && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
       && sourceField?.topology === true;
     const active = activePresetId();
-    if (planarEnabled && sourceField.topology === true) {
+    if (planarEnabled) {
       replacement.dataset.planarSource = entry.label;
       const currentKind = presetSourceKind(entry.operator, entry.label,
         store.presetValuesView(active) ?? {}, op);
