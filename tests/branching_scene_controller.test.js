@@ -513,12 +513,14 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.autoRotate, true);
   assert.equal(byId.presetSelect.value, 'storm');
 
-  byId.presetSelect.value = '';
-  byId.presetSelect.dispatch('change');
+  const stormBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'storm');
+  assert.equal(stormBtn.getAttribute('aria-pressed'), 'true');
 
   byId.toggleAnimateNoise.dispatch('click');
   assert.equal(sim.params.animateNoise, false);
   assert.equal(byId.presetSelect.value, '');
+  assert.equal(stormBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(loadSavedBranchingState(mockStorage).activePresetId, '');
 
   byId.regrowBtn.dispatch('click');
 

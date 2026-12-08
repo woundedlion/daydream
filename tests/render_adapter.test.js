@@ -11,7 +11,8 @@ import { createRenderAdapter } from '../src/app/render_adapter.js';
  * @returns {Object} The adapter plus its doubles and sinks.
  */
 function makeAdapter({ ownsDisplay = false, active = false,
-                       frameComposited = false, metrics = { stack: 1 } } = {}) {
+                       frameComposited = false, metrics = { stack: 1 },
+                       beforeFrame = false } = {}) {
   const calls = [];
   const errors = [];
   const view = new Uint16Array(4);
@@ -45,6 +46,7 @@ function makeAdapter({ ownsDisplay = false, active = false,
     host,
     driver,
     segments,
+    ...(beforeFrame && { beforeFrame: () => calls.push('beforeFrame') }),
     syncEffectGui: (advanced) => calls.push(['effectGui.sync', advanced]),
     aliasGuard: createDriverAliasGuard(driver, 'drawFrame', (message) => errors.push(message)),
   });
@@ -60,6 +62,14 @@ test('a single-engine frame renders and republishes the view', () => {
   assert.equal(a.driver.pixels, a.view);
   // The re-point raises the flag once.
   assert.equal(a.driver.dotMesh.instanceColor.version, 1);
+});
+
+test('the before-frame hook runs before a single-engine draw', () => {
+  const { adapter, calls } = makeAdapter({ beforeFrame: true });
+
+  adapter.drawFrame();
+
+  assert.deepEqual(calls, ['beforeFrame', 'engine.drawFrame', 'host.refresh']);
 });
 
 test('the adapter retains the main frame until the first healthy segmented publication', () => {

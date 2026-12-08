@@ -81,10 +81,7 @@ export const recordableCanvas = (w = 64, h = 32) => ({
   captureStream: (fps) => makeFakeStream(fps),
 });
 
-/**
- * Minimal MediaRecorder stand-in. start()/stop() flip state synchronously like
- * the spec; the test fires onstop manually to model the async stop->start window.
- */
+/** MediaRecorder state transitions with manually dispatched stop events. */
 export class FakeMediaRecorder {
   static instances = [];
   static constructError = null;
@@ -109,6 +106,8 @@ export class FakeMediaRecorder {
     FakeMediaRecorder.instances.push(this);
   }
   start(timesliceMs) {
+    if (this.state !== 'inactive')
+      throw new DOMException(`start() while ${this.state}`, 'InvalidStateError');
     // Without a timeslice the encoder buffers the whole recording until stop(),
     // so a start that omits it is a fault rather than a session.
     if (!Number.isFinite(timesliceMs) || timesliceMs <= 0) {
@@ -134,6 +133,7 @@ export class FakeMediaRecorder {
     this.state = 'recording';
   }
   stop() {
+    if (this.state === 'inactive') return;
     // Spec order: the state goes inactive at once, then whatever the encoder
     // still holds is flushed as a last dataavailable ahead of the stop event.
     this.state = 'inactive';
