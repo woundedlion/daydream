@@ -20,7 +20,13 @@ import { DEFAULT_EFFECT, resolutionPresets } from '../src/effects/effect_roster.
 import { paletteControlsFromRecipe, paletteRecipeFromControls, PaletteV4 } from '../src/workbench/palettes/palette_controls.js';
 import { paletteAdjustmentSummary } from '../src/workbench/palettes/palette_math.js';
 import { stageGrouping } from '../src/effects/shader_stages.js';
+import { DEFAULT_CHAIN } from './helpers/fake_engine.js';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
+
+const SYMMETRIC_CHAIN = [
+  { instance: 'field', operator: 'sphere.displace.symmetric.v2' },
+  ...DEFAULT_CHAIN.slice(1),
+];
 
 // Capture the bridge's diagnostics for clamped MeshOps arguments.
 const moduleLogs = [];
@@ -396,12 +402,7 @@ test('Symmetric Strength spans its full range without changing the unit-field fo
   engine.setEffect('ShaderChain');
   const bindings = engine.getShaderChainBindings();
   try {
-    assert.equal(bindings.setShaderChain([
-      { instance: 'field', operator: 'sphere.displace.symmetric.v2' },
-      { instance: 'project', operator: 'project.stereographic.v2' },
-      { instance: 'sample', operator: 'sample.grid.v4' },
-      { instance: 'colorize', operator: 'colorize.generated-palette.v4' },
-    ]).code, 'APPLIED');
+    assert.equal(bindings.setShaderChain(SYMMETRIC_CHAIN).code, 'APPLIED');
     const advisory = () => engine.getParameterAdvisories()
       .find(({name}) => name === 'field.strength');
     const initial = advisory();
@@ -422,12 +423,7 @@ test('Symmetric snapshot restore requires current controls and rotation state in
   engine.setEffect('ShaderChain');
   const bindings = engine.getShaderChainBindings();
   try {
-    assert.equal(bindings.setShaderChain([
-      {instance: 'field', operator: 'sphere.displace.symmetric.v2'},
-      {instance: 'project', operator: 'project.stereographic.v2'},
-      {instance: 'sample', operator: 'sample.grid.v4'},
-      {instance: 'colorize', operator: 'colorize.generated-palette.v4'},
-    ]).code, 'APPLIED');
+    assert.equal(bindings.setShaderChain(SYMMETRIC_CHAIN).code, 'APPLIED');
     const current = bindings.getSnapshot();
     current.parameters.find(({name}) => name === 'field.strength').value = -0.5;
     current.runtime.find(({instance}) => instance === 'field').state.primary = -1.25;

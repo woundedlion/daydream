@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installEngineBundle, RUNTIME_PATHS } from '../scripts/install-engine-bundle.mjs';
-import { sitePaths, stageSite, verifiedEnginePaths } from '../scripts/stage-site.mjs';
+import { sitePaths, stageSite } from '../scripts/stage-site.mjs';
 import { isolatedGitEnv, scratchDir, writeEngineBundle, writeFileAt } from './helpers/fixture_repo.js';
 
 beforeEach(() => { delete process.env.HOLOSPHERE_BUNDLE_PIN; });
@@ -81,14 +81,18 @@ test('source-only site paths discover installed patterns without manifest entrie
   assert.ok(paths.includes('generated/shader/patterns/added.shader.json'));
 });
 
-test('staging refuses modified frontend, manifest, or engine bytes', (t) => {
+test('staging refuses modified frontend or manifest bytes', (t) => {
   const f = fixture(t);
   writeFileAt(f.root, 'src/app/daydream.js', 'tampered');
   assert.throws(() => stageSite(f.root, f.bundle, f.site, f.pair), /Site source differs/);
   writeFileAt(f.root, 'site_manifest.txt', 'src/app/daydream.js');
   assert.throws(() => stageSite(f.root, f.bundle, f.site, f.pair), /Site manifest differs/);
+});
+
+test('staging refuses modified engine bytes', (t) => {
+  const f = fixture(t);
   writeFileAt(f.root, 'generated/holosphere_wasm.js', 'tampered');
-  assert.throws(() => verifiedEnginePaths(f.root, f.bundle), /Installed engine asset differs/);
+  assert.throws(() => stageSite(f.root, f.bundle, f.site, f.pair), /Installed engine asset differs/);
 });
 
 test('staging rejects unsafe committed paths and untracked source entries', (t) => {

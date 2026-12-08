@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import createModule from '../generated/holosphere_wasm.js';
 import { createEffectGui } from '../src/ui/effect_gui.js';
 import { GUI } from '../src/ui/gui.js';
 import { AppState, URLSync, roundUrlNumber } from '../src/app/state.js';
@@ -7,9 +9,19 @@ import { selectorControlValue } from '../src/effects/param_sync.js';
 import { fakeGui } from './helpers/fake_gui.js';
 import { fakeElement, urlWindow } from './helpers/fake_dom.js';
 
-async function loadEngineModule() {
-  const {default: createModule} = await import('../generated/holosphere_wasm.js');
-  return createModule({print: () => {}});
+const compiled = await WebAssembly.compile(
+  readFileSync(new URL('../generated/holosphere_wasm.wasm', import.meta.url)),
+);
+
+function loadEngineModule() {
+  return createModule({
+    print: () => {},
+    instantiateWasm(imports, onInstance) {
+      const instance = new WebAssembly.Instance(compiled, imports);
+      onInstance(instance, compiled);
+      return instance.exports;
+    },
+  });
 }
 
 function realEngineDeps(module, engine, win, { onWrite = () => {}, warnings }) {
