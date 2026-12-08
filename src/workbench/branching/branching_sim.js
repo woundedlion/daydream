@@ -1725,40 +1725,33 @@ export class BranchingSimulator {
     /** @type {[number, number, number]|null} */
     let fixedEndpoint = null;
 
-    if (p.rootLayout === 'loop') {
-      const n = Math.max(3, total);
-      const i0 = index % n;
-      const i1 = (i0 + 1) % n;
-      const lat = p.tropism * 0.55;
-      const cosLat = Math.cos(lat);
-      const sinLat = Math.sin(lat);
-      const rad = p.space === 'volume' ? 0.68 : 1.0;
-      const a0 = (i0 / n) * Math.PI * 2;
-      const a1 = (i1 / n) * Math.PI * 2;
-      px = rad * cosLat * Math.cos(a0);
-      py = rad * sinLat;
-      pz = rad * cosLat * Math.sin(a0);
-      fixedEndpoint = [
-        rad * cosLat * Math.cos(a1),
-        rad * sinLat,
-        rad * cosLat * Math.sin(a1),
-      ];
-      if (p.space === 'surface') {
-        [hx, hy, hz] = sphereTangentToward(px, py, pz, fixedEndpoint[0], fixedEndpoint[1], fixedEndpoint[2]);
+    if (p.rootLayout === 'loop' || p.rootLayout === 'cage') {
+      if (p.rootLayout === 'loop') {
+        const n = Math.max(3, total);
+        const i0 = index % n;
+        const i1 = (i0 + 1) % n;
+        const lat = p.tropism * 0.55;
+        const cosLat = Math.cos(lat);
+        const sinLat = Math.sin(lat);
+        const rad = p.space === 'volume' ? 0.68 : 1.0;
+        const a0 = (i0 / n) * Math.PI * 2;
+        const a1 = (i1 / n) * Math.PI * 2;
+        px = rad * cosLat * Math.cos(a0);
+        py = rad * sinLat;
+        pz = rad * cosLat * Math.sin(a0);
+        fixedEndpoint = [
+          rad * cosLat * Math.cos(a1),
+          rad * sinLat,
+          rad * cosLat * Math.sin(a1),
+        ];
       } else {
-        const dx = fixedEndpoint[0] - px;
-        const dy = fixedEndpoint[1] - py;
-        const dz = fixedEndpoint[2] - pz;
-        const dl = Math.hypot(dx, dy, dz) || 1;
-        hx = dx / dl; hy = dy / dl; hz = dz / dl;
+        const edge = OCTAHEDRON_EDGES[index % OCTAHEDRON_EDGES.length];
+        const rad = p.space === 'volume' ? 0.78 : 1.0;
+        px = edge[0][0] * rad;
+        py = edge[0][1] * rad;
+        pz = edge[0][2] * rad;
+        fixedEndpoint = [edge[1][0] * rad, edge[1][1] * rad, edge[1][2] * rad];
       }
-    } else if (p.rootLayout === 'cage') {
-      const edge = OCTAHEDRON_EDGES[index % OCTAHEDRON_EDGES.length];
-      const rad = p.space === 'volume' ? 0.78 : 1.0;
-      px = edge[0][0] * rad;
-      py = edge[0][1] * rad;
-      pz = edge[0][2] * rad;
-      fixedEndpoint = [edge[1][0] * rad, edge[1][1] * rad, edge[1][2] * rad];
       if (p.space === 'surface') {
         [hx, hy, hz] = sphereTangentToward(px, py, pz, fixedEndpoint[0], fixedEndpoint[1], fixedEndpoint[2]);
       } else {
