@@ -30,6 +30,13 @@ const MAX_KOCH_LEVELS = 5;
 const DEG_TO_RAD = Math.PI / 180;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
+/** @type {ReadonlySet<keyof BranchingParams>} */
+const VIEW_ONLY_KEYS = new Set([
+  'compareNoise', 'noiseSpeed', 'fadeCurve', 'colorMode', 'palette', 'renderMode',
+  'lineWidth', 'widthTaper', 'glowIntensity', 'showTips', 'showNoiseField',
+  'showWireframe', 'autoRotate',
+]);
+
 /** @type {Array<[[number, number, number], [number, number, number]]>} */
 const OCTAHEDRON_EDGES = [
   [[0, 1, 0], [1, 0, 0]],
@@ -1383,32 +1390,28 @@ export class BranchingSimulator {
    * @param {{rebuildInstant?: boolean}} [opts]
    */
   setParams(patch, opts = {}) {
-    const prevMode = this.params.growthMode;
-    const prevSpace = this.params.space;
-    const currentRootLayout = this.params.rootLayout;
-    const currentMidpointMode = this.params.midpointMode;
-    const prevSeed = this.params.seed;
-    const prevPalette = this.params.palette;
-    this.params = sanitizeBranchingParams(this.params, patch);
+    const prev = this.params;
+    this.params = sanitizeBranchingParams(prev, patch);
 
-    if (this.params.seed !== prevSeed) {
+    if (this.params.seed !== prev.seed) {
       this.rng = createRng(this.params.seed);
     }
 
     if (
-      this.params.growthMode !== prevMode
-      || this.params.space !== prevSpace
-      || patch.rootLayout !== undefined && this.params.rootLayout !== currentRootLayout
-      || patch.midpointMode !== undefined && this.params.midpointMode !== currentMidpointMode
+      this.params.growthMode !== prev.growthMode
+      || this.params.space !== prev.space
+      || this.params.rootLayout !== prev.rootLayout
+      || this.params.midpointMode !== prev.midpointMode
     ) {
       this.regrow({ warmupSeconds: this.params.growthMode === 'instant' ? 0 : 0.35 });
       return;
     }
 
-    const renderModeOnly = Object.hasOwn(patch, 'renderMode') && Object.keys(patch).length === 1;
-    if (!renderModeOnly && this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
+    const changedGeometry = /** @type {(keyof BranchingParams)[]} */ (Object.keys(patch))
+      .some((key) => !VIEW_ONLY_KEYS.has(key) && this.params[key] !== prev[key]);
+    if (changedGeometry && this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
       this.rebuildInstantTree();
-    } else if (this.params.palette !== prevPalette) {
+    } else if (this.params.palette !== prev.palette) {
       this.#syncTipBuffers();
     }
   }

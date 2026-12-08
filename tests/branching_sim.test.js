@@ -420,6 +420,20 @@ test('instant mode leaves static trees and segment ages steady until parameters 
   }
 });
 
+test('instant mode rebuilds only for changed growth parameters', () => {
+  const sim = new BranchingSimulator({ growthMode: 'instant', rootCount: 3, maxDepth: 2 });
+  const version = sim.segmentsVersion;
+  sim.setParams({
+    rootCount: 3, palette: 'glacier', colorMode: 'lineage', fadeCurve: 'crisp',
+    noiseSpeed: 1.7, lineWidth: 2.8, renderMode: 'phantasm',
+  });
+  assert.equal(sim.segmentsVersion, version);
+  assert.equal(sim.params.palette, 'glacier');
+  assert.equal(sim.params.renderMode, 'phantasm');
+  sim.setParams({ rootCount: 4, palette: 'ember' });
+  assert.ok(sim.segmentsVersion > version);
+});
+
 test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', () => {
   const sim = new BranchingSimulator({ compareNoise: 'none' });
   assert.ok(BRANCHING_PRESETS.length >= 14);
