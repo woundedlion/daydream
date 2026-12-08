@@ -314,6 +314,15 @@ export function createBranchingController(sim, deps) {
     updateStats(true);
   };
 
+  const commitParamChange = () => {
+    syncControlAvailability();
+    syncViewportChrome();
+    persist();
+    syncScene();
+    updateCodeOutput();
+    updateStats(true);
+  };
+
   for (const key of /** @type {BranchSliderKey[]} */ (Object.keys(SLIDER_SPECS))) {
     const containerId = `${key}_container`;
     const containerEl = doc.getElementById(containerId);
@@ -340,12 +349,7 @@ export function createBranchingController(sim, deps) {
       const patch = /** @type {Partial<BranchingParams>} */ ({ [key]: value });
       sim.setParams(patch);
       syncComparePatch(patch, preNoiseTime);
-      syncControlAvailability();
-      syncViewportChrome();
-      persist();
-      syncScene();
-      updateCodeOutput();
-      updateStats(true);
+      commitParamChange();
     });
   }
 
@@ -387,12 +391,7 @@ export function createBranchingController(sim, deps) {
       if (patch.subdivisions !== undefined) {
         sliderHandles.subdivisions?.setValue(sim.params.subdivisions);
       }
-      syncControlAvailability();
-      syncViewportChrome();
-      persist();
-      syncScene();
-      updateCodeOutput();
-      updateStats(true);
+      commitParamChange();
     });
   }
 
@@ -407,12 +406,7 @@ export function createBranchingController(sim, deps) {
       sim.setParams(patch);
       syncComparePatch(patch, preNoiseTime);
       syncSwitchState(btn, sim.params[key]);
-      syncControlAvailability();
-      syncViewportChrome();
-      persist();
-      syncScene();
-      updateCodeOutput();
-      updateStats(true);
+      commitParamChange();
     });
   }
 
