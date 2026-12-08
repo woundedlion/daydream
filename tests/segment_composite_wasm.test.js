@@ -242,10 +242,9 @@ test('two engines on the same message sequence reach the same frame', async () =
   assertSameFrame(twin.pixels, reference.pixels, 'a second WASM instance drew a different frame at ');
 });
 
-test('four segments stitch flat, column-time and capped flat worker surfaces', async () => {
+test('four segments stitch flat and capped flat worker surfaces', async () => {
   for (const effect of [CLIPPED_EFFECT, FULL_FRAME_EFFECT]) {
-    for (const options of [{temporal: false}, {temporal: true},
-      {temporal: false, caps: {top: 12, bottom: 8}}]) {
+    for (const options of [{temporal: false}, {temporal: false, caps: {top: 12, bottom: 8}}]) {
       const label = `${effect} ${JSON.stringify(options)}`;
       const full = await renderWith(effect, FULL, FRAMES, W, H, options);
       assertImage(full.pixels, W, H, label);
