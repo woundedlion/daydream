@@ -23,8 +23,18 @@ const primaryName = (id, descriptor) => engineControlNames(id, descriptor)[0];
 const ownedEditors = new Set();
 
 afterEach(async () => {
-  for (const controller of ownedEditors) await controller.dispose();
+  const editors = [...ownedEditors];
   ownedEditors.clear();
+  const errors = [];
+  for (const controller of editors) {
+    try {
+      await controller.dispose();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, 'Shader editor teardown failed.');
 });
 
 const INDEX = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
