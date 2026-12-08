@@ -1,4 +1,4 @@
-import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, exportedValues } from "../helpers/shader_document_harness.js";
+import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
 import { DEFAULT_LIMITS } from "../../generated/shader/shader_workbench.mjs";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -276,7 +276,7 @@ for (const compiled of [false, true]) {
       name === 'sample.edge-width' && value === 0.25));
     assert.equal((await exportedValues(harness))['sample.edge-width'], 0.25);
     assert.notEqual(harness.elements.get('shader-document-digest').dataset.digest, digest);
-    harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+    undo(harness);
     assert.equal(toggle.disabled, false);
     await exportedValues(harness);
     assert.deepEqual(JSON.parse(harness.copied.at(-1)), before);

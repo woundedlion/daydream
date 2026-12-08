@@ -556,6 +556,9 @@ function stageEditor(harness, label) {
   };
 }
 
+const undo = (harness) => stripRoot(harness).querySelector('.chain-undo').dispatch('click');
+const redo = (harness) => stripRoot(harness).querySelector('.chain-redo').dispatch('click');
+
 /**
  * Flushes the pending deep link and decodes the location hash.
  * @param {Object} harness - A workbench harness.
@@ -623,7 +626,7 @@ export {
   withoutEmbeddedModulation, CHAIN_STUDY,
   KALEIDOSCOPE_STAINED_GLASS, EMPTY_PATTERN_CATALOG, STUDY_PATTERN_CATALOG, compiledBuildEngine,
   editorWorkbench, clickPlaneBandEntry, stripChips, displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
+  expectStageAbsent, stageEditor, undo, redo, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
   applyFixed,
 };
 

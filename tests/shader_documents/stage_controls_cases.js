@@ -1,4 +1,4 @@
-import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, paramRow, displayedParameter, stageEditor, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
@@ -100,7 +100,7 @@ test('a card reset applies defaults to the preview, export and link with one und
   const linked = await linkState(harness);
   assert.deepEqual(Object.fromEntries(Object.entries(linked.document.preset_bank.presets[0].values)
     .map(([id, value]) => [id, typeof value === 'number' ? Math.fround(value) : value])), after);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(await exportedValues(harness), before);
 });
 
@@ -130,7 +130,7 @@ test('Grid Space switches to a source above the baked band with direct sampling 
   const linked = await linkState(harness);
   assert.equal(linked.document.preset_bank.presets[0].values['modulation.modulation-source'],
     'sphere-interference');
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
 });
 
@@ -187,7 +187,7 @@ test('lightness lift preserves the noise recipe and clamps only strength in one 
   assert.equal(values['modulation.pattern-noise-variant'], 'octave-contour');
   assert.equal(values['modulation.pattern-noise-basis'], 'fbm3');
   assert.equal(values['modulation.pattern-contrast'], 2);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
 });
 
@@ -211,7 +211,7 @@ test('configured-single resets its coupled noise fields in one admitted batch an
   assert.equal(values['modulation.pattern-noise-variant'], 'configured-single');
   assert.equal(values['modulation.pattern-noise-basis'], 'simplex');
   assert.equal(values['modulation.pattern-contrast'], 0);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
 });
 
@@ -224,7 +224,7 @@ test('baked sampling clamps an existing direct Noise scale in the same edit', as
   assert.equal((await exportedValues(harness))['modulation.pattern-scale'], BAKED_MODULATION_SCALE_MAX);
   assert.equal(displayedParameter(harness, 'modulation', 'modulation.pattern-scale'),
     String(BAKED_MODULATION_SCALE_MAX));
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   const values = await exportedValues(harness);
   assert.equal(values['modulation.pattern-scale'], 32);
   assert.equal(values['modulation.modulation-evaluation'], 'direct');
@@ -251,7 +251,7 @@ for (const [source, edits, clamped] of [
       assert.equal(values[`modulation.${field}`], value, field);
       assert.equal(displayedParameter(harness, 'modulation', `modulation.${field}`), String(value), field);
     }
-    harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+    undo(harness);
     assert.deepEqual(await exportedValues(harness), original);
   });
 }
@@ -314,7 +314,7 @@ test('chip ranges remain fixed during edits and refresh on commit and undo', asy
   assert.equal(Number(slider.max), 12);
   edit('sample.pattern-freq', 10);
   assert.equal((await exportedValues(harness))['sample.pattern-freq'], 10);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   const restored = paramControl(harness, 'sample', 'sample.pattern-freq');
   assert.equal(Number(restored.max), 12);
   assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
@@ -347,7 +347,7 @@ test('a native refusal preserves saved values, links and coalesced undo history'
   assert.equal(Number(displayedParameter(harness, 'sample', 'sample.pattern-freq')), 6);
   const shared = await linkState(harness);
   assert.equal(shared.document.preset_bank.presets[0].values['sample.pattern-freq'], 6);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.equal((await exportedValues(harness))['sample.pattern-freq'], before);
 });
 
@@ -366,7 +366,7 @@ test('a chip control edit joins the structural history and coalesces per control
     'the write that opens the run enables the strip Undo');
 
   const mark = harness.engine.writes.length;
-  strip.querySelector('.chain-undo').dispatch('click');
+  undo(harness);
 
   assert.equal((await exportedValues(harness))['sample.pattern-freq'], opening);
   assert.equal(strip.querySelector('.chain-undo').disabled, true);

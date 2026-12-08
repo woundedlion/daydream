@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { pixelToSpherical } from '../src/renderer/geometry.js';
 
 const makeDaydream = (north = 0, south = Math.PI) => ({
   W: 288, H: 144, DISPLAY_NORTH_PHI: north, DISPLAY_SOUTH_PHI: south,
 });
-
-const { pixelToSpherical } = await import('../src/renderer/geometry.js');
 
 const W = 288, H = 144;
 

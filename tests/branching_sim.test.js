@@ -166,8 +166,8 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
   assert.ok(progressive.maxGenerationReached >= 1);
   progressive.activeTips.length = 0;
   progressive.simTime += 1.1;
-  const liveAtTwoSec = progressive.getStats().liveSegments;
-  assert.ok(liveAtTwoSec > 0 && liveAtTwoSec < progressive.segmentTotal);
+  const liveMidFade = progressive.getStats().liveSegments;
+  assert.ok(liveMidFade > 0 && liveMidFade < progressive.segmentTotal);
   progressive.setParams({ fadeDuration: 0.5 });
   assert.equal(progressive.getStats().liveSegments, 0);
 });

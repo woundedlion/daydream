@@ -1,4 +1,4 @@
-import { singlePatternCatalog, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, displayedParameter, stageEditor, exportedValues } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, displayedParameter, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import { engineControlNames, compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
@@ -96,7 +96,7 @@ test('parity requires the bank digest and re-arms after undo', async () => {
   stageEditor(harness, 'sample')('sample.pattern-freq', 7);
   assert.equal(harness.elements.get('shader-document-digest').dataset.digest, digest);
   assert.equal(toggle.disabled, true);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.equal(toggle.disabled, false);
 
   clickPlaneBandEntry(harness, 'warp.wave-shear.v2');

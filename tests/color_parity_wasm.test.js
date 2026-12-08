@@ -299,7 +299,6 @@ function inspectColumns(ops, recipe) {
   };
 }
 
-const within = (a, b, eps) => Math.abs(a - b) <= eps;
 /** @param {number[]} values @param {number} t - Position in [0, 1]. @returns {number} The value at t. */
 const sampleAt = (values, t) => {
   const x = t * 255;
@@ -343,14 +342,14 @@ const assertCurve = (values, axis, member, label) => {
   const at = (t) => sampleAt(values, t);
   const eps = 0.005;
   const shapes = {
-    CONSTANT: () => values.every((v) => within(v, axis.center, eps)),
-    ASCENDING: () => monotone(values, 1) && within(at(0), low(axis), eps) && within(at(1), high(axis), eps),
-    DESCENDING: () => monotone(values, -1) && within(at(0), high(axis), eps) && within(at(1), low(axis), eps),
-    BELL: () => within(at(0), low(axis), eps) && within(at(1), low(axis), eps)
-      && within(at(0.5), high(axis), eps),
-    CUP: () => within(at(0), high(axis), eps) && within(at(1), high(axis), eps)
-      && within(at(0.5), low(axis), eps),
-    CUSTOM: () => [0, 0.5, 1].every((t, i) => within(at(t), axis.custom[i], eps)),
+    CONSTANT: () => values.every((v) => near(v, axis.center, eps)),
+    ASCENDING: () => monotone(values, 1) && near(at(0), low(axis), eps) && near(at(1), high(axis), eps),
+    DESCENDING: () => monotone(values, -1) && near(at(0), high(axis), eps) && near(at(1), low(axis), eps),
+    BELL: () => near(at(0), low(axis), eps) && near(at(1), low(axis), eps)
+      && near(at(0.5), high(axis), eps),
+    CUP: () => near(at(0), high(axis), eps) && near(at(1), high(axis), eps)
+      && near(at(0.5), low(axis), eps),
+    CUSTOM: () => [0, 0.5, 1].every((t, i) => near(at(t), axis.custom[i], eps)),
   };
   assert.ok(shapes[member](), `${label}: ${[0, 0.25, 0.5, 0.75, 1].map(at)}`);
 };
@@ -364,7 +363,7 @@ const PALETTE_V4_PROPERTIES = {
   hueMode: {
     HARMONY: (b) => assertKeyHues(b, keysAt(HARMONY_OFFSETS.ANALOGOUS), BASE_TURNS, 'HARMONY'),
     SWEEP: (b) => {
-      assert.ok(within(sampleAt(b.hue, 1) - sampleAt(b.hue, 0), SWEEP_TURNS * TURN, 0.01));
+      assert.ok(near(sampleAt(b.hue, 1) - sampleAt(b.hue, 0), SWEEP_TURNS * TURN, 0.01));
       assertKeyHues(b, [[0, 0], [0.5, SWEEP_TURNS / 2], [1, SWEEP_TURNS]], BASE_TURNS, 'SWEEP');
     },
     CUSTOM: (b) => assertKeyHues(b, [[0, CUSTOM_TURNS[0]], [0.5, CUSTOM_TURNS[1]],
@@ -373,9 +372,9 @@ const PALETTE_V4_PROPERTIES = {
   harmony: Object.fromEntries(Object.entries(HARMONY_OFFSETS).map(([name, offsets]) =>
     [name, (b) => assertKeyHues(b, keysAt(offsets), BASE_TURNS, name)])),
   direction: {
-    SHORTEST: (b) => assert.ok(within(winding(b.hue), 0, 0.01), `winding ${winding(b.hue)}`),
-    CLOCKWISE: (b) => assert.ok(within(winding(b.hue), -1, 0.01), `winding ${winding(b.hue)}`),
-    COUNTERCLOCKWISE: (b) => assert.ok(within(winding(b.hue), 1, 0.01), `winding ${winding(b.hue)}`),
+    SHORTEST: (b) => assert.ok(near(winding(b.hue), 0, 0.01), `winding ${winding(b.hue)}`),
+    CLOCKWISE: (b) => assert.ok(near(winding(b.hue), -1, 0.01), `winding ${winding(b.hue)}`),
+    COUNTERCLOCKWISE: (b) => assert.ok(near(winding(b.hue), 1, 0.01), `winding ${winding(b.hue)}`),
   },
   curve: Object.fromEntries(Object.keys(PaletteV4.curve).map((member) =>
     [member, (b) => assertCurve(b.L, LIGHTNESS, member, `lightness ${member}`)])),
@@ -386,19 +385,19 @@ const PALETTE_V4_PROPERTIES = {
     }])),
   chromaBasis: {
     LOCAL_GAMUT: (b) => assert.ok(b.C.every((c, j) =>
-      within(c, Math.min(b.q[j], HEADROOM) * b.Cmax[j], 1e-3)), 'chroma is relative to the local gamut'),
+      near(c, Math.min(b.q[j], HEADROOM) * b.Cmax[j], 1e-3)), 'chroma is relative to the local gamut'),
     PATH_MINIMUM: null,
-    ABSOLUTE: (b) => assert.ok(b.C.every((c, j) => b.fallback[j] !== 0 || within(c, ABSOLUTE_CHROMA, 1e-3)),
+    ABSOLUTE: (b) => assert.ok(b.C.every((c, j) => b.fallback[j] !== 0 || near(c, ABSOLUTE_CHROMA, 1e-3)),
       'chroma is the absolute OKLCh chroma'),
   },
   colorPath: {
-    OKLCH_ARC: (b) => assert.ok(b.C.every((c) => within(c, ABSOLUTE_CHROMA, 1e-3)),
+    OKLCH_ARC: (b) => assert.ok(b.C.every((c) => near(c, ABSOLUTE_CHROMA, 1e-3)),
       'an arc keeps chroma between complementary keys'),
     OKLAB_CARTESIAN: (b) => assert.ok(Math.min(...b.C) < ABSOLUTE_CHROMA / 10,
       'a straight Lab segment passes near grey between complementary keys'),
   },
   domain: {
-    STRAIGHT: (b) => assert.ok(within(winding(b.hue), 2 * SPREAD_TURNS, 0.01),
+    STRAIGHT: (b) => assert.ok(near(winding(b.hue), 2 * SPREAD_TURNS, 0.01),
       'hue runs across the keys once'),
     MIRROR: (b) => {
       for (let j = 0; j < 128; j++) assert.deepEqual(rgbAt(b.lut, j), rgbAt(b.lut, 255 - j), `entry ${j}`);
@@ -421,7 +420,7 @@ const PALETTE_V4_PROPERTIES = {
     const [first, middle] = [sampleAt(b.hue, 0), sampleAt(b.hue, 0.5)];
     for (const j of [16, 32, 64, 96]) {
       const expected = first + (middle - first) * ease((j / 255) / 0.5);
-      assert.ok(within(b.hue[j], expected, 0.002), `${member} entry ${j}: ${b.hue[j]} vs ${expected}`);
+      assert.ok(near(b.hue[j], expected, 0.002), `${member} entry ${j}: ${b.hue[j]} vs ${expected}`);
     }
   }])),
 };
@@ -644,22 +643,21 @@ test('Complementary harmony progresses once from the seed to its opposite', () =
   recipe.hue.baseTurns = 200 / 256;
 
   try {
-    const result = ops.inspectV4(recipe);
-    const diagnostics = result.diagnostics;
-    const firstHue = diagnostics[4];
-    const quarterHue = diagnostics[64 * 6 + 4];
-    const middleHue = 0.5 * (diagnostics[127 * 6 + 4] +
-      diagnostics[128 * 6 + 4]);
-    const threeQuarterHue = diagnostics[191 * 6 + 4];
-    const lastHue = diagnostics[255 * 6 + 4];
+    const { status, hue, lut } = inspectColumns(ops, recipe);
+    assert.equal(status.code, M.PaletteCompileCode.OK);
+    const firstHue = hue[0];
+    const quarterHue = hue[64];
+    const middleHue = sampleAt(hue, 0.5);
+    const threeQuarterHue = hue[191];
+    const lastHue = hue[255];
     assert.ok(quarterHue > firstHue + 0.35 && quarterHue < firstHue + 0.65);
     assert.ok(Math.abs(middleHue - firstHue - Math.PI / 2) < 0.03);
     assert.ok(threeQuarterHue > firstHue + 2.45 &&
       threeQuarterHue < firstHue + 2.8);
     assert.ok(Math.abs(lastHue - firstHue - Math.PI) < 0.02);
-    assert.ok(result.lut[2] > result.lut[0] && result.lut[2] > result.lut[1]);
-    assert.ok(result.lut[765] > result.lut[767]);
-    assert.ok(result.lut[766] > result.lut[767]);
+    assert.ok(lut[2] > lut[0] && lut[2] > lut[1]);
+    assert.ok(lut[765] > lut[767]);
+    assert.ok(lut[766] > lut[767]);
   } finally {
     ops.delete();
   }
@@ -667,22 +665,15 @@ test('Complementary harmony progresses once from the seed to its opposite', () =
 
 test('hue control keys match the engine palette path', () => {
   const ops = new M.PaletteOps();
-  const hueAt = (diagnostics, position) => {
-    const scaled = position * 255;
-    const left = Math.floor(scaled);
-    const right = Math.ceil(scaled);
-    const mix = scaled - left;
-    return diagnostics[left * 6 + 4] * (1 - mix) +
-      diagnostics[right * 6 + 4] * mix;
-  };
   const assertRecipe = (recipe, name) => {
     const state = hueKeyState(recipe);
-    const diagnostics = ops.inspectV4(recipe).diagnostics;
+    const { status, hue } = inspectColumns(ops, recipe);
+    assert.equal(status.code, M.PaletteCompileCode.OK, name);
     const divisor = recipe.domain === PaletteV4.domain.LOOP
       ? state.offsets.length : state.offsets.length - 1;
     state.offsets.forEach((offset, index) => {
       const expected = (state.baseTurns + offset) * Math.PI * 2;
-      const actual = hueAt(diagnostics, index / divisor);
+      const actual = sampleAt(hue, index / divisor);
       const delta = actual - expected;
       assert.ok(Math.abs(delta - Math.round(delta / (Math.PI * 2)) * Math.PI * 2) < 0.005,
         `${name} key ${index}: engine=${actual} ` +
@@ -723,18 +714,18 @@ test('recipe window crops every axis before the domain is applied', () => {
   recipe.lightness.range = 0.6;
 
   try {
-    const result = ops.inspectV4(recipe);
-    const diagnostics = Array.from(result.diagnostics);
-    assert.ok(Math.abs(diagnostics[0] - 0.32) < 1e-5);
-    assert.ok(Math.abs(diagnostics[255 * 6] - 0.56) < 1e-5);
+    const cropped = inspectColumns(ops, recipe);
+    assert.equal(cropped.status.code, M.PaletteCompileCode.OK);
+    assert.ok(Math.abs(cropped.L[0] - 0.32) < 1e-5);
+    assert.ok(Math.abs(cropped.L[255] - 0.56) < 1e-5);
 
     const full = structuredClone(recipe);
     full.input = { offset: 0, span: 1 };
     full.lightness.curve = PaletteV4.curve.CONSTANT;
-    const fullDiagnostics = Array.from(ops.inspectV4(full).diagnostics);
-    assert.ok(Math.abs(diagnostics[4] - fullDiagnostics[51 * 6 + 4]) < 0.03);
-    assert.ok(Math.abs(diagnostics[255 * 6 + 4] -
-      fullDiagnostics[153 * 6 + 4]) < 0.03);
+    const uncropped = inspectColumns(ops, full);
+    assert.equal(uncropped.status.code, M.PaletteCompileCode.OK);
+    assert.ok(Math.abs(cropped.hue[0] - uncropped.hue[51]) < 0.03);
+    assert.ok(Math.abs(cropped.hue[255] - uncropped.hue[153]) < 0.03);
   } finally {
     ops.delete();
   }

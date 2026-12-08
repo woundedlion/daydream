@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHAIN_STUDY, displayedParameter, editorWorkbench, linkState, stageEditor} from '../helpers/shader_document_harness.js';
+import {CHAIN_STUDY, displayedParameter, editorWorkbench, linkState, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {withPreset} from '../helpers/chain_study.js';
 
@@ -65,7 +65,7 @@ test('the preset rail copies the preceding preset and edits it independently', a
 
   click(selected(rail), 'Delete');
   assert.equal(tiles(rail).length, 1);
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(tiles(rail).map((tile) => tile.dataset.preset), [second, first]);
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.edges.find((edge) => edge.from === second),

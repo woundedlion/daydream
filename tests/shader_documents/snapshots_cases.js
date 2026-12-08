@@ -1,4 +1,4 @@
-import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -243,9 +243,9 @@ test('compiled lattice edits keep the authored fallback period and reapply', asy
   assert.equal(Math.fround(Number(period)), values['warp1.lattice-period']);
   await onChange(harness.elements.get('shader-preset-select'))();
   assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
-  harness.elements.get('chain-strip').querySelector('.chain-redo').dispatch('click');
+  redo(harness);
   assert.deepEqual(await exportedValues(harness), values);
   toggle.dispatch('click');
   assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
@@ -323,7 +323,7 @@ test('authored compiled modulation edits replay coupled sampling and amount writ
   assert.equal(changedSampling['modulation.modulation-evaluation'], 'baked-cube');
   assert.equal(changedSampling['modulation.pattern-scale'], BAKED_MODULATION_SCALE_MAX);
 
-  harness.elements.get('chain-strip').querySelector('.chain-undo').dispatch('click');
+  undo(harness);
   const toggle = harness.elements.get('shader-parity-toggle');
   assert.equal(toggle.disabled, false);
   toggle.dispatch('click');
