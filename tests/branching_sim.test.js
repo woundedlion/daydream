@@ -402,6 +402,19 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
   assert.match(noteTendril, /side-shoots/);
   assert.match(noteTendril, /grafting/);
 
+  const fixedEdges = {
+    ...BRANCHING_DEFAULTS,
+    subdivisions: 0,
+    forkDepth: 2,
+    midpointForkChance: 1,
+  };
+  const surfaceNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'loop', space: 'surface' });
+  assert.match(surfaceNote, /great-circle edges/);
+  assert.doesNotMatch(surfaceNote, /flow-steered|side-shoots/);
+  const volumeNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'cage', space: 'volume' });
+  assert.match(volumeNote, /straight edges/);
+  assert.doesNotMatch(volumeNote, /flow-steered|side-shoots/);
+
   const prevTime = sim.simTime;
   sim.step(0);
   sim.step(-1);

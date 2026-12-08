@@ -1105,7 +1105,12 @@ export function comparisonParams(params) {
 export function describeBranchingMode(p) {
   /** @type {string} */
   let motifSummary;
-  if (p.subdivisions === 0) {
+  const fixedEdges = p.subdivisions === 0 && (p.rootLayout === 'loop' || p.rootLayout === 'cage');
+  if (fixedEdges) {
+    motifSummary = p.space === 'surface'
+      ? 'Traces unsubdivided great-circle edges between the seed vertices'
+      : 'Traces unsubdivided straight edges between the seed vertices';
+  } else if (p.subdivisions === 0) {
     motifSummary = p.maxDepth > 1
       ? `Integrates smooth ${p.maxDepth}-generation limbs along the field`
       : 'Advances smooth flow-steered tendrils step-by-step';
@@ -1126,8 +1131,11 @@ export function describeBranchingMode(p) {
     }
   }
 
+  const instantSummary = fixedEdges
+    ? 'drawing the full seed shape immediately'
+    : 'rebuilding field-locked geometry live as the noise evolves';
   const lifecycleSummary = p.growthMode === 'instant'
-    ? 'rebuilding field-locked geometry live as the noise evolves'
+    ? instantSummary
     : p.growthMode === 'relay'
       ? 'grafting new runs onto dominant terminal tips while older trails fade'
       : p.growthMode === 'burst'
