@@ -24,7 +24,6 @@ test('a stopped session downloads its own chunks and clears instance state', (t)
   assert.equal(stream.track.stopped, true);
 });
 
-/** Reported the same way as an empty streaming session. */
 test('a buffered session that captured nothing is reported', (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('warn');

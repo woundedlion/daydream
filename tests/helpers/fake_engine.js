@@ -143,7 +143,11 @@ export class FakeChainEngine {
     this.effectGeneration = 0;
     /** @type {Array<*>} Payloads handed to setShaderChain, in call order. */
     this.chainCalls = [];
-    /** @type {Array<[string, number]>} Accepted setParameter writes. */
+    /**
+     * Requested values for accepted setParameter and setShaderChainParameters writes.
+     * Snapshot restores are excluded.
+     * @type {Array<[string, number]>}
+     */
     this.writes = [];
     /** @type {?{code: string, entryIndex: number}} Injected next refusal. */
     this.nextChainResult = null;

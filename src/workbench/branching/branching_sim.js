@@ -540,7 +540,7 @@ export const BRANCHING_PRESETS = [
   {
     id: 'koch',
     name: 'Koch Tectonics',
-    desc: 'Octahedral spherical Koch snowflake cage with crystalline peak forks flexing in simplex flow.',
+    desc: 'Octahedral spherical Koch snowflake cage with crystalline peak forks flexing in gradient-noise flow.',
     values: {
       growthMode: 'instant',
       space: 'surface',

@@ -180,13 +180,15 @@ rendering holds the outgoing image until all replacement segments are composited
 The **POV fidelity (16 Hz)** control displays an approximate visual response to
 opposing columns emitted at their sweep times. Each opposing column pair emits
 for one column interval. The causal response integrates captured emissions in
-linear RGB16, independently of browser repaint rate. Emissions before fidelity
-starts are black; enabling it midway through a sweep records only the remaining
-portion. Fidelity off renders every column at one instant for the ordinary
-full-frame preview; fidelity on enables per-column temporal sampling in the main
-engine and segmented workers. Changes to fidelity, pole LOD and pole caps while
-paused take effect on the next explicit step or after playback resumes. Worker
-frames computed for superseded geometry or temporal settings are discarded.
+linear RGB16, independently of browser repaint rate. Enabling fidelity during
+playback starts with black history and records the rest of the current sweep.
+While paused, the toggle switches the preview immediately, and enabling fidelity
+fills the response history from the paused frame. Fidelity off renders every
+column at one instant for the ordinary full-frame preview. Fidelity on enables
+per-column temporal sampling in the main engine and segmented workers. While
+paused, engine temporal sampling, pole LOD and pole cap changes take effect on
+the next explicit step or after playback resumes. Worker frames computed for
+superseded geometry or temporal settings are discarded.
 
 When rendering falls behind, fidelity mode advances one engine frame and drops
 overdue whole intervals while keeping the fractional sweep time. The ordinary
@@ -351,12 +353,13 @@ Parameter keys remain in the `fx` namespace.
 | `src/renderer/dot_detail.js` | Sphere tessellation detail from display pixel count |
 | `src/renderer/driver_capture.js` | Frame statistics and recording capture scheduling |
 | `src/renderer/driver_context.js` | WebGL context loss and restoration, including the reload prompt |
-| `src/renderer/driver_dots.js` | Instanced sphere dot geometry and material setup |
+| `src/renderer/driver_dots.js` | Instanced dot mesh assembly and lazy material creation |
 | `src/renderer/driver_input.js` | Keyboard orbit, view reset, and playback and preset shortcuts |
 | `src/renderer/driver_labels.js` | Camera-facing axis label selection and refresh |
 | `src/renderer/driver_pov.js` | POV sweep lifecycle, reset scheduling, and strobe mode |
 | `src/renderer/driver_views.js` | Main and picture-in-picture rendering, with capture and label passes |
 | `src/renderer/label_pool.js` | Reusable projected-label elements and their lifetimes |
+| `src/renderer/led_dots.js` | Dot geometry LOD and LED material shaders for black-dot rejection, back-face culling, and column fill |
 | `src/renderer/presentation_clock.js` | Effect-relative sweep boundaries in integer microseconds and presented-frame drawing |
 | `src/shared/aria_description.js` | Adds and removes a widget's ARIA description references |
 | `src/shared/dom.js` | Type-checked DOM lookup by ID |
