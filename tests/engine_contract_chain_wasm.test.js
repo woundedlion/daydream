@@ -100,9 +100,12 @@ test('authoring handles outlive deleted engines safely and cannot bind a success
   owner.setEffect('ShaderChain');
   const chain = owner.getShaderChainBindings();
   const program = chain.getProgram();
+  const snapshot = chain.getSnapshot();
   owner.delete();
   assert.equal(chain.isValid(), false);
   assert.equal(chain.setShaderChain(program).code, 'NOT_CHAIN_EFFECT');
+  assert.equal(chain.getSnapshot(), null);
+  assert.equal(chain.restoreSnapshot(snapshot), module.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN);
   const successor = new module.HolosphereEngine();
   successor.setEffect('ShaderChain');
   assert.equal(chain.isValid(), false);
@@ -151,6 +154,7 @@ test('snapshot adapters reject getter-driven replacement without touching the ne
   engine.setEffect('ShaderChain');
   const bindings = engine.getShaderChainBindings();
   const snapshot = bindings.getSnapshot();
+  const parameters = snapshot.parameters;
   let replacementDefinitions;
   let replacementPaused;
   Object.defineProperty(snapshot, 'parameters', {
@@ -159,11 +163,13 @@ test('snapshot adapters reject getter-driven replacement without touching the ne
       engine.setEffect('Comets');
       replacementDefinitions = engine.getParameterDefinitions();
       replacementPaused = engine.getAnimationsPaused();
-      return [];
+      return parameters;
     },
   });
-  assert.notEqual(bindings.restoreSnapshot(snapshot), M.ChainSnapshotRestoreResult.APPLIED);
+  assert.equal(chainCall(engine, 'restoreSnapshot', snapshot), M.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN);
   assert.equal(bindings.isValid(), false);
+  assert.equal(engine.getShaderChainBindings(), null);
+  assert.ok(engine.getPresetCount() > 0);
   assert.ok(replacementDefinitions);
   assert.deepEqual(engine.getParameterDefinitions(), replacementDefinitions);
   assert.equal(engine.getAnimationsPaused(), replacementPaused);

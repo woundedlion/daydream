@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import {
   fakeElement,
@@ -10,9 +11,11 @@ import {
 } from './helpers/fake_dom.js';
 import {
   BRANCHING_DEFAULTS,
+  BRANCHING_PRESETS,
   BranchingSimulator,
   MAX_SEGMENTS,
   SLIDER_SPECS,
+  sanitizeBranchingParams,
 } from '../src/workbench/branching/branching_sim.js';
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
 import { createBranchingPhantasm } from '../src/workbench/branching/branching_phantasm.js';
@@ -29,6 +32,33 @@ import {
 
 restoreDocumentAfterEach();
 restoreWindowAfterEach();
+
+const branchingHtml = readFileSync(new URL('../tools/branching.html', import.meta.url), 'utf8');
+const selectOptions = new Map(Array.from(
+  branchingHtml.matchAll(/<select\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g),
+  ([, id, options]) => [id, Array.from(options.matchAll(/<option\b[^>]*\bvalue="([^"]*)"[^>]*>([^<]*)<\/option>/g),
+    ([, value, label]) => ({ value, label }))],
+));
+
+test('branching selects offer accepted modes and include every authored preset mode', () => {
+  for (const [key, defaultValue] of Object.entries(BRANCHING_DEFAULTS)) {
+    if (typeof defaultValue !== 'string' || key === 'palette') continue;
+    const id = `${key}Select`;
+    const options = selectOptions.get(id);
+    assert.ok(options?.length, `${id} must carry options`);
+    const fallback = { ...BRANCHING_DEFAULTS, [key]: null };
+    const values = options.map(({ value }) => value);
+    for (const value of values) {
+      assert.equal(sanitizeBranchingParams(fallback, { [key]: value })[key], value,
+        `${id} must accept ${value}`);
+    }
+    assert.ok(values.includes(defaultValue), `${id} is missing the default ${defaultValue}`);
+    for (const { id: preset, values: params } of BRANCHING_PRESETS) {
+      if (params[key] === undefined) continue;
+      assert.ok(values.includes(params[key]), `${id} is missing ${params[key]} from ${preset}`);
+    }
+  }
+});
 
 test('createBranchingScene syncs GPU state, split-viewport comparison scissors, visibility pause, and disposal', () => {
   const sim = new BranchingSimulator({ growthMode: 'continuous', showTips: true, compareNoise: 'off' });
@@ -322,34 +352,15 @@ function buildFakeBranchingDom() {
   register('resetCameraBtn', 'button');
   register('presetGrid', 'div');
 
-  const presetSelect = register('presetSelect', 'select');
-  const customOpt = fakeElement('option');
-  customOpt.value = '';
-  customOpt.textContent = 'Custom…';
-  presetSelect.appendChild(customOpt);
-
-  const addSelect = (/** @type {string} */ id, /** @type {string[]} */ values) => {
+  for (const [id, options] of selectOptions) {
     const sel = register(id, 'select');
-    for (const val of values) {
+    for (const { value, label } of options) {
       const opt = fakeElement('option');
-      opt.value = val;
-      opt.textContent = val;
+      opt.value = value;
+      opt.textContent = label;
       sel.appendChild(opt);
     }
-    return sel;
-  };
-
-  addSelect('growthModeSelect', ['continuous', 'relay', 'burst', 'instant']);
-  addSelect('spaceSelect', ['surface', 'volume']);
-  addSelect('rootLayoutSelect', ['bipolar', 'single', 'equator', 'symmetric', 'loop', 'cage', 'scatter']);
-  addSelect('midpointModeSelect', ['lightning', 'dragon', 'levy', 'koch', 'flowsnake']);
-  addSelect('fadeCurveSelect', ['afterglow', 'smooth', 'linear', 'crisp']);
-  addSelect('noiseTypeSelect', ['none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
-  addSelect('compareNoiseSelect', ['off', 'none', 'white', 'value', 'simplex', 'curl', 'ridged', 'warped', 'cellular']);
-  addSelect('steeringModeSelect', ['deflect', 'align', 'modulated']);
-  addSelect('colorModeSelect', ['age', 'depth', 'noise', 'lineage']);
-  register('paletteSelect', 'select');
-  addSelect('renderModeSelect', ['ribbons', 'phantasm']);
+  }
 
   for (const id of [
     'toggleFade', 'toggleAnimateNoise', 'toggleNoiseBackdrop',

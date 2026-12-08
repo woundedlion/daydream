@@ -304,19 +304,6 @@ test('snapshot capability handles reject stale effect and geometry instances', (
   assert.equal(engine.getShaderChainBindings(), null);
 });
 
-test('a retained snapshot handle safely rejects engine deletion', async () => {
-  const isolated = await createModule({print: () => {}});
-  const temporary = new isolated.HolosphereEngine();
-  temporary.setEffect('ShaderChain');
-  const bindings = temporary.getShaderChainBindings();
-  const snapshot = bindings.getSnapshot();
-  temporary.delete();
-  assert.equal(bindings.isValid(), false);
-  assert.equal(bindings.getSnapshot(), null);
-  assert.equal(bindings.restoreSnapshot(snapshot), isolated.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN);
-  bindings.delete();
-});
-
 for (const [name, release] of [
   ['engine', ({temporary}) => temporary.delete()],
   ['chain handle', ({bindings}) => bindings.delete()],
@@ -335,18 +322,6 @@ for (const [name, release] of [
     assert.equal(isolated.HS_MODULE_DEAD, true);
   });
 }
-
-test('a payload getter cannot restore into the effect it replaced', () => {
-  engine.setEffect('ShaderChain');
-  const snapshot = capture();
-  const parameters = snapshot.parameters;
-  Object.defineProperty(snapshot, 'parameters', {
-    enumerable: true, get() { engine.setEffect('Comets'); return parameters; },
-  });
-  assert.equal(restore(snapshot), module.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN);
-  assert.equal(engine.getShaderChainBindings(), null);
-  assert.ok(engine.getPresetCount() > 0);
-});
 
 test('a throwing snapshot accessor leaves the current program usable', () => {
   engine.setEffect('ShaderChain');

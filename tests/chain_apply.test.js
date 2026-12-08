@@ -40,6 +40,27 @@ test('parameter writes refuse sparse numeric gaps', () => {
 
 const MODULE = { ParamSetResult };
 
+test('plain transition writes preserve enum blend endpoints, weights, and scalar values', () => {
+  const calls = [];
+  const engine = {getShaderChainBindings: () => ({
+    setShaderChainTransitionParameters(writes) {
+      calls.push(writes);
+      return ParamSetResult.APPLIED;
+    },
+    delete() {},
+  })};
+  const render = (to) => writeChainParameters(engine, MODULE, sparseDefinitions,
+    [['mode', {from: 'One', to, mix: 0.25}], ['speed', 0.5]], {transition: true});
+
+  assert.deepEqual(render('Six'), {refusal: null, code: null});
+  assert.deepEqual(calls, [[
+    {name: 'mode', value: {from: 1, to: 6, mix: 0.25}},
+    {name: 'speed', value: 0.5},
+  ]]);
+  assert.match(render('Missing').refusal, /"mode" has no option "Missing"/);
+  assert.equal(calls.length, 1);
+});
+
 test('source morph writes encode both authored endpoint maps in the atomic preview batch', () => {
   let batch;
   const engine = {getShaderChainBindings: () => ({
