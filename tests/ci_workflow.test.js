@@ -161,7 +161,15 @@ test('ci-green runs after failed dependencies', () => {
 
 });
 
-test('engine selection rejects a missing cross-repository token before reading the pin', (t) => {
+test('engine lookup and download can use the workflow token', () => {
+  const tokens = [...workflowText('engine-bundle.yml').matchAll(/^ {10}GH_TOKEN: (.+)$/gm)];
+  assert.deepEqual(tokens.map((match) => match[1]), [
+    '${{ secrets.POV_TOKEN || github.token }}',
+    '${{ secrets.POV_TOKEN || github.token }}',
+  ]);
+});
+
+test('engine selection rejects missing credentials before reading the pin', (t) => {
   const shell = findBash();
   if (!shell) { t.skip('Bash is unavailable'); return; }
   const body = stepScript('engine-bundle.yml', 'Resolve engine pin');
@@ -171,7 +179,7 @@ test('engine selection rejects a missing cross-repository token before reading t
     env: { ...process.env, GH_TOKEN: '', SELECTED_PIN: '' },
   });
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /POV_TOKEN \(Actions read on woundedlion\/pov\) is required/);
+  assert.match(result.stdout, /A GitHub token is required to download the engine bundle/);
   assert.doesNotMatch(result.stdout, /unexpected API call/);
 });
 
