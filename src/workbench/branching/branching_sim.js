@@ -1150,9 +1150,9 @@ export function describeBranchingMode(p) {
 }
 
 /**
- * Formats the active branching configuration as a C++ struct initializer.
+ * Formats the active branching configuration as a parameter record.
  * @param {BranchingParams} p - Current parameters.
- * @returns {string} C++ initializer snippet.
+ * @returns {string} Parameter record in designated-initializer form.
  */
 export function branchingCodeString(p) {
   const f = (/** @type {number} */ v) => formatFloatCpp(v);

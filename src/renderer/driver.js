@@ -180,8 +180,7 @@ export class Daydream {
 
     this.pipCamera = this.camera.clone();
 
-    // Before OrbitControls: its constructor snapshots the camera position as
-    // position0, the pose reset() restores.
+    // The initial orbit needs a nonzero offset from the controls target.
     this.camera.position.set(
       Daydream.CAMERA_X,
       Daydream.CAMERA_Y,
