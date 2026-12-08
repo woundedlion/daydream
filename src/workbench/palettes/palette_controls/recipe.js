@@ -309,6 +309,7 @@ const DEFAULT_HUE = defaultPaletteRecipe().hue;
 
 // The harmonies whose anchors are placed by spreadTurns; the rest are fixed
 // fractions of the wheel.
+/** @type {ReadonlySet<number>} */
 const SPREAD_HARMONIES = new Set([
   PaletteV4.harmony.ANALOGOUS,
   PaletteV4.harmony.ACCENTED_ANALOGOUS,
@@ -326,7 +327,7 @@ const SPREAD_HARMONIES = new Set([
  *   name ("constructor", "toString") does not resolve.
  */
 export function paletteEnumOrdinal(group, name) {
-  const members = PaletteV4[group];
+  const members = /** @type {Record<string, Record<string, number>>} */ (PaletteV4)[group];
   if (!members) throw new RangeError(`Unknown palette enum: ${group}`);
   if (!Object.hasOwn(members, name))
     throw new RangeError(`Unknown ${group} member: ${name}`);
@@ -466,7 +467,7 @@ export function applyPaletteControls(recipe, controls) {
  * @throws {RangeError} When the group has no member with that ordinal.
  */
 export function paletteEnumName(group, value) {
-  const members = PaletteV4[group];
+  const members = /** @type {Record<string, Record<string, number>>} */ (PaletteV4)[group];
   if (!members) throw new RangeError(`Unknown palette enum: ${group}`);
   const name = Object.keys(members).find((key) => members[key] === value);
   if (name === undefined)

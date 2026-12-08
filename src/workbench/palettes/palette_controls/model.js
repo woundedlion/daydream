@@ -55,7 +55,7 @@
 /**
  * The V4 recipe enumerants. The ordinals mirror the `enum class` rosters in
  * core/color/palette_recipe.h in declaration order.
- * @type {Object<string, Object<string, number>>}
+ * @satisfies {Record<string, Record<string, number>>}
  */
 export const PaletteV4 = Object.freeze({
   hueMode: Object.freeze({ HARMONY: 0, SWEEP: 1, CUSTOM: 2 }),
