@@ -54,6 +54,17 @@ export function primitiveCount(op) {
 }
 
 /**
+ * @param {import('./solid_codegen.js').SolidSpec} item - Saved solid and authored operations.
+ * @param {{seed: string, ops: Array<{op: string, param: number, twist: number}>}|null} baseRecipe - Authored star-pattern base.
+ */
+function registryChain(item, baseRecipe) {
+  return {
+    seed: baseRecipe?.seed ?? item.base,
+    ops: [...opsFromRecipe(baseRecipe?.ops ?? []), ...item.ops],
+  };
+}
+
+/**
  * Replays flattened primitives on the sacrificial validator and checks endpoint and bridge budgets.
  * @param {import('./solid_validation.js').ChainValidator} validator - Sacrificial engine provider.
  * @param {import('./solid_codegen.js').SolidSpec} item - Saved solid and authored operations.
@@ -65,15 +76,12 @@ export function primitiveCount(op) {
 export async function validateRegistryFaces(validator, item, baseRecipe = null) {
   await validator.withValidator((mod) => {
     if (!mod) throw new Error('Registry validation engine unavailable');
-    const ops = [
-      ...opsFromRecipe(baseRecipe?.ops ?? []),
-      ...item.ops,
-    ];
+    const { seed, ops } = registryChain(item, baseRecipe);
     /** @type {{mesh: import('./solid_validation.js').MeshWrapper|null}} */
     const replay = { mesh: null };
     let halted = false;
     try {
-      replay.mesh = mod.MeshOps.fromSolidName(baseRecipe?.seed ?? item.base);
+      replay.mesh = mod.MeshOps.fromSolidName(seed);
       const check = () => {
         if (!replay.mesh) throw new Error(meshOpFailure(mod, 'Registry mesh').message);
         const result = replay.mesh.getFaces();
@@ -381,8 +389,9 @@ export function generateRegistryCpp(item, baseRecipe = null) {
     }
   }
 
+  const baseSteps = baseRecipe != null ? baseRecipe.ops.map(recipeStepCpp) : [];
+  const { seed: seedName, ops } = registryChain(item, baseRecipe);
   // SEED_<name> indexes simple_registry, so only a simple_registry entry can be a seed.
-  const seedName = baseRecipe != null ? baseRecipe.seed : item.base;
   if (CATALAN_BASES.has(seedName)) {
     throw new Error(`generateRegistryCpp: seed "${seedName}" is a Catalan solid, `
       + 'which Recipe::seed cannot index — no registry takes this solid; '
@@ -399,9 +408,7 @@ export function generateRegistryCpp(item, baseRecipe = null) {
 
   const stepsName = `${upperSnake(funcName)}_STEPS`;
   const recipeName = `${upperSnake(funcName)}_RECIPE`;
-  const baseSteps = baseRecipe != null ? baseRecipe.ops.map(recipeStepCpp) : [];
   const stepList = baseSteps.concat(item.ops.map(opStepCpp));
-  const ops = [...opsFromRecipe(baseRecipe?.ops ?? []), ...item.ops];
   const lowered = ops.reduce((count, op) => count + primitiveCount(op), 0);
   if (lowered > MAX_BUILD_STEPS) {
     throw new Error(`generateRegistryCpp: the flattened chain lowers to ${lowered} `
