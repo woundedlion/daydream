@@ -82,7 +82,7 @@ const SWITCH_BINDINGS = [
   { id: 'toggleRotate', key: 'autoRotate' },
 ];
 
-/** @type {Array<{id: string, key: 'growthMode'|'space'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'}>} */
+/** @type {Array<{id: string, key: 'growthMode'|'space'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'renderMode'}>} */
 const SELECT_BINDINGS = [
   { id: 'growthModeSelect', key: 'growthMode' },
   { id: 'spaceSelect', key: 'space' },
@@ -94,6 +94,7 @@ const SELECT_BINDINGS = [
   { id: 'steeringModeSelect', key: 'steeringMode' },
   { id: 'colorModeSelect', key: 'colorMode' },
   { id: 'paletteSelect', key: 'palette' },
+  { id: 'renderModeSelect', key: 'renderMode' },
 ];
 
 /**
@@ -352,6 +353,19 @@ export function createBranchingController(sim, deps) {
     const select = /** @type {HTMLSelectElement|null} */ (doc.getElementById(id));
     if (!select) continue;
     listen(select, 'change', () => {
+      if (key === 'renderMode') {
+        const renderMode = select.value;
+        if (renderMode !== 'ribbons' && renderMode !== 'phantasm') {
+          select.value = sim.params.renderMode;
+          return;
+        }
+        sim.setParams({ renderMode });
+        compareSim?.setParams({ renderMode });
+        syncViewportChrome();
+        persist();
+        syncScene();
+        return;
+      }
       if (key !== 'compareNoise') clearPresetSelection();
       const prevCompare = sim.params.compareNoise;
       const preNoiseTime = sim.noiseTime;
@@ -509,7 +523,7 @@ export function createBranchingController(sim, deps) {
       const label = isComparing && p.compareNoise !== 'off'
         ? `Split 3D comparison: ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]}, seed ${p.seed}; drag to orbit both in lockstep`
         : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit, Space pauses, R regrows`;
-      canvasEl.setAttribute('aria-label', label);
+      canvasEl.setAttribute('aria-label', p.renderMode === 'phantasm' ? `Phantasm LED preview. ${label}` : label);
     }
   };
 

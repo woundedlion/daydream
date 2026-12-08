@@ -28,3 +28,29 @@ export const pixelToSpherical = (x, y, dims, out = new THREE.Spherical()) => {
   out.set(1, phi, Math.PI / 2 - (x * TWO_PI) / (dims.W || 1));
   return out;
 };
+
+/** Display sphere radius in simulator units. */
+export const DISPLAY_SPHERE_RADIUS = 30;
+
+/**
+ * @param {Parameters<typeof pixelToSpherical>[2]} dims - LED latitude and grid.
+ * @param {number} radius - Sphere radius.
+ * @returns {Float32Array} Row-major LED transforms facing outwards.
+ */
+export function sphereDotMatrices(dims, radius) {
+  const dummy = new THREE.Object3D();
+  const vector = new THREE.Vector3();
+  const spherical = new THREE.Spherical();
+  const count = dims.W * dims.H;
+  const matrices = new Float32Array(count * 16);
+  for (let i = 0; i < count; i++) {
+    pixelToSpherical(i % dims.W, Math.floor(i / dims.W), dims, spherical);
+    vector.setFromSpherical(spherical).multiplyScalar(radius);
+    dummy.position.set(0, 0, 0);
+    dummy.lookAt(vector);
+    dummy.position.copy(vector);
+    dummy.updateMatrix();
+    dummy.matrix.toArray(matrices, i * 16);
+  }
+  return matrices;
+}

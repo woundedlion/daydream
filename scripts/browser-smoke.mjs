@@ -187,6 +187,37 @@ async function smokeTwistParameters(tab, setPhase) {
   console.log('  tools/shader.html: omitted Twist parameter edited and undone');
 }
 
+/** @param {import('puppeteer-core').Page} tab */
+async function smokeBranchingPhantasm(tab) {
+  await tab.select('#presetSelect', 'dragon');
+  await tab.evaluate(async (timeoutMs) => {
+    const prototype = WebGL2RenderingContext.prototype;
+    const readPixels = prototype.readPixels;
+    const mode = /** @type {HTMLSelectElement|null} */ (document.getElementById('renderModeSelect'));
+    if (!mode) throw new Error('Branching render model control is missing');
+    try {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('The Phantasm lattice never lit Dragon Whorls')), timeoutMs);
+        prototype.readPixels = function (...args) {
+          Reflect.apply(readPixels, this, args);
+          const [, , width, height, , , pixels] = args;
+          if (width !== 288 || height !== 144 || !(pixels instanceof Uint8Array)) return;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] + pixels[i + 1] + pixels[i + 2] === 0) continue;
+            clearTimeout(timeout);
+            resolve(undefined);
+            return;
+          }
+        };
+        mode.value = 'phantasm';
+        mode.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    } finally {
+      prototype.readPixels = readPixels;
+    }
+  }, READY_TIMEOUT_MS);
+}
+
 /**
  * Loads one page and collects everything that went wrong on it.
  * @param {import('puppeteer-core').Browser} browser - The running browser.
@@ -224,6 +255,10 @@ async function smokePage(browser, origin, page) {
           `${NETWORK_IDLE_TIMEOUT_MS}ms`);
     }
     const draws = await tab.evaluate(() => window.daydreamSmokeDraws);
+    if (page === 'tools/branching.html') {
+      phase = 'Phantasm ribbon lattice';
+      await smokeBranchingPhantasm(tab);
+    }
     if (page === 'tools/shader.html') await smokeTwistParameters(tab, (value) => { phase = value; });
     if (page === 'index.html') {
       phase = 'canvas recording';

@@ -53,6 +53,7 @@ const OCTAHEDRON_EDGES = [
  * @typedef {'lightning'|'dragon'|'levy'|'koch'|'flowsnake'} MidpointMode
  * @typedef {'smooth'|'linear'|'afterglow'|'crisp'} FadeCurve
  * @typedef {'depth'|'age'|'noise'|'lineage'} ColorMode
+ * @typedef {'ribbons'|'phantasm'} RenderMode
  * @typedef {'bioluminescent'|'plasma'|'ember'|'coral'|'glacier'|'lichen'} PaletteId
  * @typedef {import('./branching_noise.js').NoiseType} NoiseType
  * @typedef {import('./branching_noise.js').CompareNoiseType} CompareNoiseType
@@ -107,6 +108,7 @@ const OCTAHEDRON_EDGES = [
  *   seed: number,
  *   colorMode: ColorMode,
  *   palette: PaletteId,
+ *   renderMode: RenderMode,
  *   lineWidth: number,
  *   widthTaper: number,
  *   glowIntensity: number,
@@ -237,7 +239,7 @@ export const SLIDER_SPECS = {
   glowIntensity: { label: 'Glow', min: 0, max: 1.5, step: 0.05, scale: 100, decimals: 2 },
 };
 
-/** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'showWireframe'|'autoRotate'>} */
+/** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'renderMode'|'showWireframe'|'autoRotate'>} */
 const STORM_VALUES = {
   growthMode: 'continuous',
   space: 'surface',
@@ -295,6 +297,7 @@ export const BRANCHING_DEFAULTS = {
   ...STORM_VALUES,
   compareNoise: 'off',
   seed: 1337,
+  renderMode: 'ribbons',
   showWireframe: true,
   autoRotate: false,
 };
@@ -1063,6 +1066,7 @@ export function sanitizeBranchingParams(current, patch) {
   if (patch.steeringMode && STEERING_MODES.has(patch.steeringMode)) next.steeringMode = patch.steeringMode;
   if (patch.colorMode && COLOR_MODES.has(patch.colorMode)) next.colorMode = patch.colorMode;
   if (patch.palette && Object.hasOwn(PALETTES, patch.palette)) next.palette = patch.palette;
+  if (patch.renderMode === 'ribbons' || patch.renderMode === 'phantasm') next.renderMode = patch.renderMode;
 
   for (const key of /** @type {const} */ ([
     'fadeEnabled', 'animateNoise', 'showTips', 'showNoiseField', 'showWireframe', 'autoRotate',
@@ -1399,13 +1403,14 @@ export class BranchingSimulator {
       return;
     }
 
-    if (this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
+    const renderModeOnly = Object.hasOwn(patch, 'renderMode') && Object.keys(patch).length === 1;
+    if (!renderModeOnly && this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
       this.rebuildInstantTree();
     }
   }
 
   /**
-   * Applies a named preset while preserving seed, comparison pane, and camera toggles.
+   * Applies a named preset while preserving the seed, comparison pane, and view settings.
    * @param {string} presetId
    * @returns {boolean} True when the preset existed.
    */
@@ -1416,6 +1421,7 @@ export class BranchingSimulator {
       ...preset.values,
       compareNoise: preset.values.compareNoise ?? this.params.compareNoise,
       seed: this.params.seed,
+      renderMode: this.params.renderMode,
       autoRotate: this.params.autoRotate,
       showWireframe: this.params.showWireframe,
     });

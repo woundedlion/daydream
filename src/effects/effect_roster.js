@@ -5,6 +5,7 @@
 
 import { EFFECT_IDENTITIES } from '../../generated/engine_contract.mjs';
 import { SHADER_DOCUMENT_EFFECTS } from '../../generated/shader/composed_effect_roster.mjs';
+import { PHANTASM_DISPLAY } from '../renderer/frame_constants.js';
 export { SHADER_DOCUMENT_EFFECTS };
 
 /**
@@ -114,7 +115,7 @@ export const DEFAULT_RESOLUTION = 'Phantasm (288x144)';
 /** @type {Record<string, {h: number, w: number, dotSize: number, favorites: string[]}>} */
 export const resolutionPresets = Object.assign(Object.create(null), {
   "Holosphere (96x20)": { h: 20, w: 96, dotSize: 2, favorites: [...LoResFavorites, ...AllFallback] },
-  [DEFAULT_RESOLUTION]: { h: 144, w: 288, dotSize: 0.25, favorites: [...HiResFavorites, ...AllFallback] },
+  [DEFAULT_RESOLUTION]: { ...PHANTASM_DISPLAY, favorites: [...HiResFavorites, ...AllFallback] },
 });
 
 /**

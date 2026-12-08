@@ -7,7 +7,7 @@ import {PresentationClock} from './presentation_clock.js';
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { pixelToSpherical } from "./geometry.js";
+import { DISPLAY_SPHERE_RADIUS, sphereDotMatrices } from "./geometry.js";
 import { isViewLive } from "./pixel_view.js";
 import { FPS } from "./frame_constants.js";
 import { LabelPool } from "./label_pool.js";
@@ -75,7 +75,7 @@ export class Daydream {
   static KEY_ZOOM_STEP = 1.1;
   static VIEW_RESET_MS = 250;
 
-  static SPHERE_RADIUS = 30;
+  static SPHERE_RADIUS = DISPLAY_SPHERE_RADIUS;
   static COLUMN_FILL_OVERLAP = 1.15;
   // Rescaled by the live camera distance at use.
   static LABEL_VISIBILITY_FRAMING_RATIO = Daydream.SPHERE_RADIUS / Daydream.CAMERA_Z;
@@ -590,32 +590,12 @@ export class Daydream {
    */
   precomputeMatrices(resetColors = true) {
     const mesh = /** @type {RgbMesh} */ (this.dotMesh);
-    const count = this.W * this.H;
     const key = `${this.W}x${this.H}x${this.DISPLAY_NORTH_PHI}x${this.DISPLAY_SOUTH_PHI}`;
     let matrices = this.matrixCache.get(key);
 
     if (!matrices) {
-      const dummy = new THREE.Object3D();
-      const composed = new Float32Array(count * 16);
-      const vector = new THREE.Vector3();
-      const sph = new THREE.Spherical(); // reused scratch out-param
-
-      for (let i = 0; i < count; i++) {
-        const x = i % this.W;
-        const y = Math.floor(i / this.W);
-
-        vector.setFromSpherical(pixelToSpherical(x, y, this, sph));
-        vector.multiplyScalar(Daydream.SPHERE_RADIUS);
-
-        dummy.position.set(0, 0, 0);
-        dummy.lookAt(vector);
-        dummy.position.copy(vector);
-        dummy.updateMatrix();
-
-        dummy.matrix.toArray(composed, i * 16);
-      }
-      this.matrixCache.set(key, composed);
-      matrices = composed;
+      matrices = sphereDotMatrices(this, Daydream.SPHERE_RADIUS);
+      this.matrixCache.set(key, matrices);
     }
     mesh.instanceMatrix.array.set(matrices);
 

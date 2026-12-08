@@ -406,5 +406,6 @@ Parameter keys remain in the `fx` namespace.
 | `src/workbench/branching/branching_noise.js` | Seeded PRNG, 4D gradient/FBM/ridged/warped/cellular noise, spherical tangent curl, and GLSL backdrop prelude |
 | `src/workbench/branching/branching_sim.js` | Continuous, burst and instant fractal branching simulator, presets, palettes, and C++ export |
 | `src/workbench/branching/branching_scene.js` | Instanced anti-aliased branch ribbons, active tip particles, and live sphere noise backdrop |
+| `src/workbench/branching/branching_phantasm.js` | Phantasm lattice sampling and 16 Hz POV presentation |
 | `src/workbench/branching/branching_controller.js` | Preset, transport, parameter, switch, shortcut, and export wiring for the branching tool |
 | `src/workbench/branching/branching_page.js` | Page entry module for `tools/branching.html` |

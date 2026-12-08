@@ -68,6 +68,7 @@ src/renderer/dot_detail.js
 src/renderer/driver_capture.js
 src/renderer/driver_context.js
 src/renderer/driver_dots.js
+src/renderer/led_dots.js
 src/renderer/driver_input.js
 src/renderer/driver_labels.js
 src/renderer/driver_views.js
@@ -118,6 +119,7 @@ tools/branching.css
 src/workbench/branching/branching_noise.js
 src/workbench/branching/branching_sim.js
 src/workbench/branching/branching_scene.js
+src/workbench/branching/branching_phantasm.js
 src/workbench/branching/branching_controller.js
 src/workbench/branching/branching_page.js
 tools/lissajous.html

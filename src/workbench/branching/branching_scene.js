@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { initScene } from '../shared.js';
+import { createBranchingPhantasm } from './branching_phantasm.js';
 import { glslSphereNoisePrelude } from './branching_noise.js';
 import { MAX_SEGMENTS, MAX_TIP_CAP, PALETTES } from './branching_sim.js';
 
@@ -271,8 +272,9 @@ const DEFAULT_CAMERA_POS = /** @type {[number, number, number]} */ ([1.55, 1.15,
  * bound to one `BranchingSimulator` inside `targetScene`.
  * @param {THREE.Scene} targetScene
  * @param {import('./branching_sim.js').BranchingSimulator} targetSim
+ * @param {THREE.WebGLRenderer} renderer
  */
-function createRenderAssembly(targetScene, targetSim) {
+function createRenderAssembly(targetScene, targetSim, renderer) {
   const backdropGeo = new THREE.SphereGeometry(0.992, 64, 48);
   const initialStops = PALETTES[targetSim.params.palette].stops;
   const backdropUniforms = {
@@ -385,7 +387,70 @@ function createRenderAssembly(targetScene, targetSim) {
   let uploadedSegVersion = -1;
   let uploadedTipsVersion = -1;
 
-  const sync = () => {
+  const ribbonBackground = targetScene.background;
+  const phantasmBackground = new THREE.Color(0x000000);
+  /** @type {ReturnType<typeof createBranchingPhantasm>|null} */
+  let phantasm = null;
+  /** @type {THREE.ShaderMaterial|null} */
+  let captureBackdropMaterial = null;
+  /** @type {THREE.ShaderMaterial|null} */
+  let captureTipMaterial = null;
+  /** @type {((force: boolean) => boolean)|null} */
+  let syncCapture = null;
+
+  const createPhantasm = () => {
+    const capture = new THREE.Scene();
+    capture.background = phantasmBackground;
+    captureBackdropMaterial = new THREE.ShaderMaterial({
+      uniforms: backdropUniforms,
+      vertexShader: BACKDROP_VERTEX_SHADER,
+      fragmentShader: BACKDROP_FRAGMENT_SHADER,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    const captureBackdrop = new THREE.Mesh(backdropGeo, captureBackdropMaterial);
+    captureBackdrop.renderOrder = backdropMesh.renderOrder;
+    const captureRibbons = new THREE.Mesh(ribbonGeo, ribbonMat);
+    captureRibbons.frustumCulled = false;
+    captureRibbons.renderOrder = segmentMesh.renderOrder;
+    captureTipMaterial = tipMat.clone();
+    const captureTips = new THREE.Points(tipGeo, captureTipMaterial);
+    captureTips.renderOrder = tipPoints.renderOrder;
+    captureTips.frustumCulled = false;
+    capture.add(captureBackdrop, captureRibbons, captureTips);
+
+    /** @type {typeof targetSim.params|null} */
+    let lastParams = null;
+    let lastSegments = -1;
+    let lastTips = -1;
+    let lastFadeTime = -1;
+    let lastNoiseTime = -1;
+    syncCapture = (force) => {
+      const p = targetSim.params;
+      const fadeTime = p.fadeEnabled ? targetSim.simTime : 0;
+      const noiseTime = p.showNoiseField ? targetSim.noiseTime : 0;
+      const tips = p.showTips ? targetSim.tipsVersion : 0;
+      const changed = force || lastParams !== p || lastSegments !== targetSim.segmentsVersion
+        || lastTips !== tips || lastFadeTime !== fadeTime || lastNoiseTime !== noiseTime;
+      lastParams = p;
+      lastSegments = targetSim.segmentsVersion;
+      lastTips = tips;
+      lastFadeTime = fadeTime;
+      lastNoiseTime = noiseTime;
+      captureBackdrop.visible = p.showNoiseField;
+      captureTips.visible = p.showTips && p.growthMode !== 'instant';
+      if (captureTipMaterial) captureTipMaterial.uniforms.uPointSize.value = tipUniforms.uPointSize.value / 5;
+      return changed;
+    };
+    return createBranchingPhantasm(renderer, capture, targetScene);
+  };
+
+  /**
+   * @param {number} displayTime - Shared display clock in seconds.
+   * @param {boolean} refresh - Whether to present a control edit immediately.
+   */
+  const sync = (displayTime, refresh) => {
     const p = targetSim.params;
     const stops = PALETTES[p.palette].stops;
     const isSurface = p.space === 'surface';
@@ -440,9 +505,24 @@ function createRenderAssembly(targetScene, targetSim) {
       attrTipPos.needsUpdate = true;
       attrTipCol.needsUpdate = true;
     }
+
+    const usePhantasm = p.renderMode === 'phantasm';
+    const resetPhantasm = refresh || !phantasm?.mesh.visible;
+    backdropMesh.visible = !usePhantasm;
+    segmentMesh.visible = !usePhantasm;
+    tipPoints.visible = showActiveTips && !usePhantasm;
+    targetScene.background = usePhantasm ? phantasmBackground : ribbonBackground;
+    if (usePhantasm) phantasm ??= createPhantasm();
+    if (phantasm) {
+      phantasm.mesh.visible = usePhantasm;
+      if (usePhantasm) phantasm.update(displayTime, () => syncCapture?.(resetPhantasm) ?? false, resetPhantasm);
+    }
   };
 
   const dispose = () => {
+    phantasm?.dispose();
+    captureBackdropMaterial?.dispose();
+    captureTipMaterial?.dispose();
     backdropGeo.dispose();
     backdropMat.dispose();
     ribbonGeo.dispose();
@@ -504,8 +584,9 @@ export function createBranchingScene(sim, opts = {}) {
   } = opts;
 
   let lastFrameMs = 0;
+  let displayTime = 0;
   let wasSplit = false;
-  /** @type {(() => void)|null} */
+  /** @type {((dt?: number) => void)|null} */
   let syncGpuState = null;
   /** @type {(() => void)|null} */
   let preparePrimaryViewport = null;
@@ -536,7 +617,7 @@ export function createBranchingScene(sim, opts = {}) {
       const dt = lastFrameMs > 0 ? Math.min(0.1, (now - lastFrameMs) / 1000) : 1 / 60;
       lastFrameMs = now;
       onFrame?.(dt);
-      syncGpuState();
+      syncGpuState(dt);
       preparePrimaryViewport();
     },
     onAfterRender: () => {
@@ -549,7 +630,7 @@ export function createBranchingScene(sim, opts = {}) {
 
   const { scene, camera, renderer, controls, sphere } = sceneHandle;
   const hasViewportApi = typeof renderer.setScissorTest === 'function';
-  const primaryAssembly = createRenderAssembly(scene, sim);
+  const primaryAssembly = createRenderAssembly(scene, sim, renderer);
 
   /** @type {ReturnType<typeof createRenderAssembly>|null} */
   let compareAssembly = null;
@@ -564,7 +645,7 @@ export function createBranchingScene(sim, opts = {}) {
       compareSphere.renderOrder = 0;
       compareScene.add(compareSphere);
     }
-    compareAssembly = createRenderAssembly(compareScene, compareSim);
+    compareAssembly = createRenderAssembly(compareScene, compareSim, renderer);
   }
 
   const measureStage = () => {
@@ -611,15 +692,16 @@ export function createBranchingScene(sim, opts = {}) {
     }
   };
 
-  syncGpuState = () => {
+  syncGpuState = (dt) => {
+    displayTime += dt ?? 0;
     const p = sim.params;
     controls.autoRotate = p.autoRotate;
     if (sphere) sphere.visible = p.showWireframe;
     if (compareSphere) compareSphere.visible = p.showWireframe;
 
-    primaryAssembly.sync();
+    primaryAssembly.sync(displayTime, dt === undefined);
     if (compareAssembly && p.compareNoise !== 'off') {
-      compareAssembly.sync();
+      compareAssembly.sync(displayTime, dt === undefined);
     }
   };
 

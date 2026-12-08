@@ -63,10 +63,11 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   assert.equal(maxSeed.seed, MAX_SEED);
 });
 
-test('branching export records every setting, including root layout and midpoint rule', () => {
+test('branching export records simulation parameters independently of the render model', () => {
   const defaults = branchingCodeString(BRANCHING_DEFAULTS);
   const fields = [...defaults.matchAll(/\.(\w+) = /g)].map((match) => match[1]);
-  assert.equal(fields.length, Object.keys(BRANCHING_DEFAULTS).length);
+  assert.equal(fields.length, Object.keys(BRANCHING_DEFAULTS).filter((key) => key !== 'renderMode').length);
+  assert.equal(branchingCodeString({ ...BRANCHING_DEFAULTS, renderMode: 'phantasm' }), defaults);
   assert.equal(new Set(fields).size, fields.length);
   assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, rootLayout: 'loop' }),
     /\.root_layout = "loop"/);

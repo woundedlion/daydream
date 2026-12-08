@@ -237,6 +237,7 @@ function buildFakeBranchingDom() {
   addSelect('steeringModeSelect', ['deflect', 'align', 'modulated']);
   addSelect('colorModeSelect', ['age', 'depth', 'noise', 'lineage']);
   register('paletteSelect', 'select');
+  addSelect('renderModeSelect', ['ribbons', 'phantasm']);
 
   for (const id of [
     'toggleFade', 'toggleAnimateNoise', 'toggleNoiseBackdrop',
@@ -481,6 +482,47 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   controller.dispose();
   assert.equal(winHost.listeners.length, 0);
+});
+
+test('render model stays a shared view setting across presets and storage', () => {
+  const { byId, doc, win } = buildFakeBranchingDom();
+  const sim = new BranchingSimulator({ compareNoise: 'simplex' });
+  const compareSim = new BranchingSimulator({ noiseType: 'simplex' });
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+  const controller = createBranchingController(sim, {
+    compareSim, doc, win, storage, syncScene: () => {}, resetCamera: () => {},
+  });
+
+  byId.presetGrid.children.find((button) => button.dataset.preset === 'dragon').dispatch('click');
+  assert.equal(byId.renderModeSelect.value, 'ribbons');
+  const versions = [sim.segmentsVersion, compareSim.segmentsVersion];
+  const exported = byId.branching_code_output.textContent;
+
+  byId.renderModeSelect.value = 'phantasm';
+  byId.renderModeSelect.dispatch('change');
+  assert.equal(sim.params.renderMode, 'phantasm');
+  assert.equal(compareSim.params.renderMode, 'phantasm');
+  assert.deepEqual([sim.segmentsVersion, compareSim.segmentsVersion], versions);
+  assert.equal(byId.branching_code_output.textContent, exported);
+  assert.equal(byId.presetSelect.value, 'dragon');
+  assert.match(byId.threeCanvas.getAttribute('aria-label'), /Phantasm LED preview/);
+
+  byId.presetGrid.children.find((button) => button.dataset.preset === 'storm').dispatch('click');
+  assert.equal(byId.renderModeSelect.value, 'phantasm');
+  const saved = loadSavedBranchingState(storage);
+  assert.equal(saved.activePresetId, 'storm');
+  assert.equal(new BranchingSimulator(saved.params).params.renderMode, 'phantasm');
+
+  byId.renderModeSelect.value = 'ribbons';
+  byId.renderModeSelect.dispatch('change');
+  assert.equal(sim.params.renderMode, 'ribbons');
+  assert.equal(compareSim.params.renderMode, 'ribbons');
+  controller.dispose();
 });
 
 test('storage helpers and sparse/throwing environments degrade safely without throwing', () => {
