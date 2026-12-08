@@ -74,6 +74,31 @@ test('branching export records every setting, including root layout and midpoint
     /\.midpoint_mode = "dragon"/);
 });
 
+test('coarse surface plan ribbons stay above the backdrop in instant and continuous growth', () => {
+  for (const growthMode of /** @type {const} */ (['instant', 'continuous'])) {
+    const sim = new BranchingSimulator({
+      growthMode,
+      space: 'surface',
+      rootLayout: 'loop',
+      rootCount: 3,
+      subdivisions: 0,
+      growthSpeed: 4,
+    });
+    if (growthMode === 'continuous') {
+      for (let i = 0; i < 8; i++) sim.step(0.1);
+    }
+    assert.ok(sim.segmentTotal > 3, growthMode);
+    for (let i = 0; i < sim.segmentTotal * 3; i += 3) {
+      const midpointRadius = 1.004 * Math.hypot(
+        (sim.segStart[i] + sim.segEnd[i]) / 2,
+        (sim.segStart[i + 1] + sim.segEnd[i + 1]) / 2,
+        (sim.segStart[i + 2] + sim.segEnd[i + 2]) / 2,
+      );
+      assert.ok(midpointRadius > 0.992, `${growthMode} segment ${i / 3} clears the backdrop`);
+    }
+  }
+});
+
 test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => {
   const noForkSim = new BranchingSimulator({
     growthMode: 'instant',
@@ -296,7 +321,7 @@ test('midpoint fractal motifs and noise bases (none, white, value, fbm) produce 
       smoothing: 1,
     });
     assert.ok(surfaceSim.segmentTotal > 6, `surface ${midpointMode}`);
-    signatures.set(midpointMode, [...surfaceSim.segEnd.slice(0, 18)]);
+    signatures.set(midpointMode, [...surfaceSim.segEnd.slice(0, surfaceSim.segmentTotal * 3)]);
 
     const volSim = new BranchingSimulator({
       growthMode: 'instant',

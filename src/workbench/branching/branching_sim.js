@@ -24,6 +24,8 @@ export const MAX_SEGMENTS = 16384;
 export const MAX_TIP_CAP = 1024;
 export const MAX_SEED = 0xffffffff;
 const MAX_ARC_STEP = 0.024;
+const MAX_SURFACE_CHORD_ARC = 0.1;
+const MIN_SURFACE_CHORD_DOT = Math.cos(MAX_SURFACE_CHORD_ARC);
 const MAX_KOCH_LEVELS = 5;
 const DEG_TO_RAD = Math.PI / 180;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -1534,7 +1536,7 @@ export class BranchingSimulator {
             this.#updateTipHeadingFromStep(tip, wp.x, wp.y, wp.z);
           }
           tip.pathTime += segDist / Math.max(0.1, this.params.growthSpeed * tip.speedScale);
-          this.#emitTipSegment(tip, tip.px, tip.py, tip.pz, wp.x, wp.y, wp.z, wp.noiseUnit, true);
+          this.#emitPlanHop(tip, wp.x, wp.y, wp.z, wp.noiseUnit, true);
           tip.px = wp.x;
           tip.py = wp.y;
           tip.pz = wp.z;
@@ -2402,7 +2404,7 @@ export class BranchingSimulator {
               if (tip.planIndex + 1 === tip.plan.length) {
                 this.#updateTipHeadingFromStep(tip, wp.x, wp.y, wp.z);
               }
-              this.#emitTipSegment(tip, tip.px, tip.py, tip.pz, wp.x, wp.y, wp.z, wp.noiseUnit, false);
+              this.#emitPlanHop(tip, wp.x, wp.y, wp.z, wp.noiseUnit, false);
               wroteSegments = true;
             }
             tip.px = wp.x;
@@ -2431,7 +2433,7 @@ export class BranchingSimulator {
               const nLen = Math.hypot(nx, ny, nz) || 1;
               nx /= nLen; ny /= nLen; nz /= nLen;
             }
-            this.#emitTipSegment(tip, tip.px, tip.py, tip.pz, nx, ny, nz, wp.noiseUnit, false);
+            this.#emitPlanHop(tip, nx, ny, nz, wp.noiseUnit, false);
             tip.px = nx;
             tip.py = ny;
             tip.pz = nz;
@@ -2800,6 +2802,32 @@ export class BranchingSimulator {
     }
 
     return children;
+  }
+
+  /**
+   * Emits the hop from the tip, tessellating surface arcs above the backdrop.
+   * @param {BranchTip} tip
+   * @param {number} x1
+   * @param {number} y1
+   * @param {number} z1
+   * @param {number} noiseUnit
+   * @param {boolean} instantMode
+   */
+  #emitPlanHop(tip, x1, y1, z1, noiseUnit, instantMode) {
+    const {px, py, pz} = tip;
+    const dot = px * x1 + py * y1 + pz * z1;
+    let ax = px, ay = py, az = pz;
+    if (this.params.space === 'surface' && dot < MIN_SURFACE_CHORD_DOT) {
+      const pieces = Math.ceil(Math.acos(Math.max(-1, dot)) / MAX_SURFACE_CHORD_ARC);
+      for (let i = 1; i < pieces; i++) {
+        if (instantMode && this.segmentTotal === MAX_SEGMENTS) return;
+        const [bx, by, bz] = slerpUnit(px, py, pz, x1, y1, z1, i / pieces);
+        this.#emitTipSegment(tip, ax, ay, az, bx, by, bz, noiseUnit, instantMode);
+        ax = bx; ay = by; az = bz;
+      }
+    }
+    if (instantMode && this.segmentTotal === MAX_SEGMENTS) return;
+    this.#emitTipSegment(tip, ax, ay, az, x1, y1, z1, noiseUnit, instantMode);
   }
 
   /**
