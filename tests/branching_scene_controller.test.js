@@ -560,14 +560,25 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 0);
   assert.equal(compareSim.params.seed, 0);
 
+  const resets = () => [sim.segmentResetCount, compareSim.segmentResetCount];
+  const afterInput = resets();
+  byId.seedInput.value = '000';
+  byId.seedInput.dispatch('change');
+  assert.deepEqual(resets(), afterInput);
+  assert.equal(byId.seedInput.value, '0');
+  assert.equal(byId.seedStatus.textContent, 'Seed 0');
+
   byId.seedInput.value = '4000000000';
   byId.seedInput.dispatch('change');
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedStatus.textContent, 'Seed 4000000000');
 
+  const afterChange = resets();
   byId.seedInput.value = '';
   byId.seedInput.dispatch('change');
   assert.equal(sim.params.seed, 4000000000);
+  assert.equal(byId.seedInput.value, '4000000000');
+  assert.deepEqual(resets(), afterChange);
 
   byId.reseedBtn.dispatch('click');
   assert.equal(sim.params.seed, 246813579);

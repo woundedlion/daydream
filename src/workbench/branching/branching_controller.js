@@ -611,6 +611,10 @@ export function createBranchingController(sim, deps) {
       const clamped = Number.isFinite(parsed) && seedInput.value.trim() !== ''
         ? Math.max(0, Math.min(MAX_SEED, Math.round(Math.abs(parsed))))
         : sim.params.seed;
+      if (clamped === sim.params.seed) {
+        syncSeedControls(true);
+        return;
+      }
       applySeed(clamped, true);
     });
   }
