@@ -1388,6 +1388,7 @@ export class BranchingSimulator {
     const currentRootLayout = this.params.rootLayout;
     const currentMidpointMode = this.params.midpointMode;
     const prevSeed = this.params.seed;
+    const prevPalette = this.params.palette;
     this.params = sanitizeBranchingParams(this.params, patch);
 
     if (this.params.seed !== prevSeed) {
@@ -1407,6 +1408,8 @@ export class BranchingSimulator {
     const renderModeOnly = Object.hasOwn(patch, 'renderMode') && Object.keys(patch).length === 1;
     if (!renderModeOnly && this.params.growthMode === 'instant' && (opts.rebuildInstant ?? true)) {
       this.rebuildInstantTree();
+    } else if (this.params.palette !== prevPalette) {
+      this.#syncTipBuffers();
     }
   }
 

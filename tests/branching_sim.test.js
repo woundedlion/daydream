@@ -75,6 +75,19 @@ test('branching export records simulation parameters independently of the render
     /\.midpoint_mode = "dragon"/);
 });
 
+test('changing the palette refreshes active tips without advancing growth', () => {
+  const sim = new BranchingSimulator({ growthMode: 'continuous', palette: 'plasma' });
+  assert.ok(sim.activeTips.length > 0);
+  assert.deepEqual(sim.tipColors.slice(0, 3), Float32Array.from(PALETTES.plasma.stops[0]));
+  const { simTime, tipsVersion } = sim;
+
+  sim.setParams({ palette: 'glacier' });
+
+  assert.deepEqual(sim.tipColors.slice(0, 3), Float32Array.from(PALETTES.glacier.stops[0]));
+  assert.ok(sim.tipsVersion > tipsVersion);
+  assert.equal(sim.simTime, simTime);
+});
+
 test('coarse surface plan ribbons stay above the backdrop in instant and continuous growth', () => {
   for (const growthMode of /** @type {const} */ (['instant', 'continuous'])) {
     const sim = new BranchingSimulator({
