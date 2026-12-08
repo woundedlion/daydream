@@ -186,18 +186,22 @@ export async function createChainDocumentStore({
         + diagnostics.map((/** @type {Diagnostic} */ d) => d.code).join(', '));
     }
   }
+  /** @param {string} label @returns {{label: string, parameter: ParameterDeclaration}[]} */
+  const instanceTemplates = (label) => {
+    const prefix = `${label}.`;
+    return doc.descriptor.parameters
+      .filter((/** @type {ParameterDeclaration} */ parameter) =>
+        parameter.id.startsWith(prefix))
+      .map((/** @type {ParameterDeclaration} */ parameter) => ({
+        label,
+        parameter: structuredClone(parameter),
+      }));
+  };
   /** @type {Map<string, {label: string, parameter: ParameterDeclaration}[]>} */
   const declarationTemplates = new Map();
   for (const entry of doc.descriptor.chain) {
     if (declarationTemplates.has(entry.operator)) continue;
-    const prefix = `${entry.label}.`;
-    declarationTemplates.set(entry.operator, doc.descriptor.parameters
-      .filter((/** @type {ParameterDeclaration} */ parameter) =>
-        parameter.id.startsWith(prefix))
-      .map((/** @type {ParameterDeclaration} */ parameter) => ({
-        label: entry.label,
-        parameter: structuredClone(parameter),
-      })));
+    declarationTemplates.set(entry.operator, instanceTemplates(entry.label));
   }
 
   /** @type {string|null} */
@@ -400,10 +404,7 @@ export async function createChainDocumentStore({
       reconcilePresetEdges(candidate, doc.preset_bank);
       const committed = commit(candidate);
       if (committed.ok) {
-        const prefix = label + '.';
-        declarationTemplates.set(PLANAR_SOURCE, doc.descriptor.parameters
-          .filter((/** @type {ParameterDeclaration} */ parameter) => parameter.id.startsWith(prefix))
-          .map((/** @type {ParameterDeclaration} */ parameter) => ({label, parameter: structuredClone(parameter)})));
+        declarationTemplates.set(PLANAR_SOURCE, instanceTemplates(label));
       }
       return committed;
     },
