@@ -228,7 +228,7 @@ async function smokeBranchingPhantasm(tab) {
 async function smokePage(browser, origin, page) {
   const problems = [];
   const tab = await browser.newPage();
-  await tab.setViewport(VIEWPORT);
+  await tab.setViewport(page === 'index.html' ? { ...VIEWPORT, width: 1200 } : VIEWPORT);
   collectProblems(tab, origin, problems);
 
   await tab.evaluateOnNewDocument(installDrawProbe);
@@ -261,6 +261,22 @@ async function smokePage(browser, origin, page) {
     }
     if (page === 'tools/shader.html') await smokeTwistParameters(tab, (value) => { phase = value; });
     if (page === 'index.html') {
+      phase = 'desktop stats hit testing';
+      for (const panel of ['.global-gui', '.effect-gui']) {
+        const title = `#gui-container > ${panel} > .lil-title`;
+        await tab.waitForSelector(title, { visible: true, timeout: READY_TIMEOUT_MS });
+        const closedTitle = `#gui-container > ${panel}.lil-closed > .lil-title`;
+        if (await tab.$(closedTitle)) await tab.click(closedTitle);
+      }
+      await tab.evaluate(() => {
+        const stats = document.querySelectorAll('#global-stats-desktop th');
+        if (stats.length === 0) throw new Error('Desktop stats are missing');
+        for (const stat of stats) {
+          const { x, y, width, height } = stat.getBoundingClientRect();
+          if (!stat.contains(document.elementFromPoint(x + width / 2, y + height / 2)))
+            throw new Error(`${stat.textContent} is covered or clipped`);
+        }
+      });
       phase = 'canvas recording';
       await tab.evaluate(async () => {
         const { selectMimeType } = await import('./src/recording/recorder.js');

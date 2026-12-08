@@ -868,6 +868,14 @@
     max-height: calc(100vh - 44px);
   }
 
+  .main-area > .gui-container {
+    bottom: 0;
+  }
+
+  .main-area > .gui-container > .lil-gui {
+    max-height: calc(100% - 44px);
+  }
+
   /* Grid layout: labels auto-size to widest, controls fill the rest */
   .gui-container .lil-gui > .lil-children {
     display: grid;
