@@ -449,10 +449,9 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   };
 
   /**
-   * @param {number} displayTime - Shared display clock in seconds.
    * @param {boolean} refresh - Whether to present a control edit immediately.
    */
-  const sync = (displayTime, refresh) => {
+  const sync = (refresh) => {
     const p = targetSim.params;
     const stops = PALETTES[p.palette].stops;
 
@@ -517,7 +516,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     }
 
     const usePhantasm = p.renderMode === 'phantasm';
-    const resetPhantasm = refresh || !phantasm?.mesh.visible;
+    const refreshPhantasm = refresh || !phantasm?.mesh.visible;
     backdropMesh.visible = !usePhantasm;
     segmentMesh.visible = !usePhantasm;
     tipPoints.visible = showActiveTips && !usePhantasm;
@@ -525,7 +524,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     if (usePhantasm) phantasm ??= createPhantasm();
     if (phantasm) {
       phantasm.mesh.visible = usePhantasm;
-      if (usePhantasm) phantasm.update(displayTime, () => syncCapture?.(resetPhantasm) ?? false, resetPhantasm);
+      if (usePhantasm && syncCapture?.(refreshPhantasm)) phantasm.update();
     }
   };
 
@@ -595,9 +594,8 @@ export function createBranchingScene(sim, opts = {}) {
   } = opts;
 
   let lastFrameMs = 0;
-  let displayTime = 0;
   let wasSplit = false;
-  /** @type {((dt?: number) => void)|null} */
+  /** @type {((refresh?: boolean) => void)|null} */
   let syncGpuState = null;
   /** @type {(() => void)|null} */
   let preparePrimaryViewport = null;
@@ -628,7 +626,7 @@ export function createBranchingScene(sim, opts = {}) {
       const dt = lastFrameMs > 0 ? Math.min(0.1, (now - lastFrameMs) / 1000) : 1 / 60;
       lastFrameMs = now;
       onFrame?.(dt);
-      syncGpuState(dt);
+      syncGpuState(false);
       preparePrimaryViewport();
     },
     onAfterRender: () => {
@@ -703,16 +701,15 @@ export function createBranchingScene(sim, opts = {}) {
     }
   };
 
-  syncGpuState = (dt) => {
-    displayTime += dt ?? 0;
+  syncGpuState = (refresh = true) => {
     const p = sim.params;
     controls.autoRotate = p.autoRotate;
     if (sphere) sphere.visible = p.showWireframe;
     if (compareSphere) compareSphere.visible = p.showWireframe;
 
-    primaryAssembly.sync(displayTime, dt === undefined);
+    primaryAssembly.sync(refresh);
     if (compareAssembly && p.compareNoise !== 'off') {
-      compareAssembly.sync(displayTime, dt === undefined);
+      compareAssembly.sync(refresh);
     }
   };
 

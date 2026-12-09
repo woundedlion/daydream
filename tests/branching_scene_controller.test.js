@@ -18,8 +18,7 @@ import {
 } from '../src/workbench/branching/branching_sim.js';
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
 import { createBranchingPhantasm } from '../src/workbench/branching/branching_phantasm.js';
-import { FPS, PHANTASM_DISPLAY } from '../src/renderer/frame_constants.js';
-import { PovSweep } from '../src/renderer/pov_sweep.js';
+import { PHANTASM_DISPLAY } from '../src/renderer/frame_constants.js';
 import { srgbToLinearFloat } from '../src/shared/color.js';
 import {
   BRANCHING_STORAGE_KEY,
@@ -269,8 +268,8 @@ test('ribbon uploads retain pending writes across steps and regrows', (t) => {
   recordUpload();
 });
 
-test('Phantasm converts captured ribbon colors to linear light before integrating emissions', () => {
-  const ribbonBytes = [83, 64, 225, 0, 10, 255];
+test('Phantasm presents each complete capture in linear light', () => {
+  let ribbonBytes = [83, 64, 225, 0, 10, 255];
   const renderer = /** @type {any} */ ({
     coordinateSystem: THREE.WebGLCoordinateSystem,
     xr: { enabled: false },
@@ -279,21 +278,26 @@ test('Phantasm converts captured ribbon colors to linear light before integratin
     getActiveMipmapLevel: () => 0,
     setRenderTarget() {},
     render() {},
-    readRenderTargetPixels(_target, _x, _y, _w, _h, /** @type {Uint8Array} */ rgba) {
-      rgba.set([...ribbonBytes.slice(0, 3), 255, ...ribbonBytes.slice(3), 255]);
+    readRenderTargetPixels(_target, _x, _y, w, h, /** @type {Uint8Array} */ rgba) {
+      rgba.set([...ribbonBytes.slice(0, 3), 255]);
+      rgba.set([...ribbonBytes.slice(3), 255], (w * h - 1) * 4);
     },
   });
-  const { w, h } = PHANTASM_DISPLAY;
-  const pixels = new Uint16Array(w * h * 3);
-  pixels.set(ribbonBytes.map((byte) => Math.round(srgbToLinearFloat(byte / 255) * 65535)));
-  const expected = new PovSweep(w, h, pixels, 0, 1000 / FPS);
-  expected.reset(pixels);
-
   const phantasm = createBranchingPhantasm(renderer, new THREE.Scene(), new THREE.Scene());
   try {
-    phantasm.update(0, () => true, true);
-    assert.deepEqual(phantasm.mesh.instanceColor?.array.slice(0, ribbonBytes.length),
-      expected.visualPixels(0).slice(0, ribbonBytes.length));
+    const { w, h } = PHANTASM_DISPLAY;
+    const colors = phantasm.mesh.instanceColor;
+    assert.ok(colors);
+    const verifyCapture = () => {
+      phantasm.update();
+      const linear = ribbonBytes.map((byte) => Math.round(srgbToLinearFloat(byte / 255) * 65535));
+      assert.equal(colors.array.length, w * h * 3);
+      assert.deepEqual(Array.from(colors.array.slice(0, 3)), linear.slice(0, 3));
+      assert.deepEqual(Array.from(colors.array.slice(-3)), linear.slice(3));
+    };
+    verifyCapture();
+    ribbonBytes = [0, 0, 0, 109, 200, 23];
+    verifyCapture();
   } finally {
     phantasm.dispose();
   }

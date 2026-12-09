@@ -5,9 +5,8 @@
 
 import * as THREE from 'three';
 import { createDotGeometry, createDotMaterial } from '../../renderer/led_dots.js';
-import { FPS, PHANTASM_DISPLAY } from '../../renderer/frame_constants.js';
+import { PHANTASM_DISPLAY } from '../../renderer/frame_constants.js';
 import { DISPLAY_SPHERE_RADIUS, sphereDotMatrices } from '../../renderer/geometry.js';
-import { PovSweep } from '../../renderer/pov_sweep.js';
 import { srgbToLinearFloat } from '../../shared/color.js';
 
 const { w: W, h: H, dotSize } = PHANTASM_DISPLAY;
@@ -29,8 +28,7 @@ const LATTICE_FRAGMENT_SHADER = `
 `;
 
 /**
- * Samples an inside-out branch scene on the Phantasm LED lattice and presents
- * successive half-turns through the shared POV response.
+ * Presents a branch scene on the Phantasm LED lattice.
  * @param {THREE.WebGLRenderer} renderer
  * @param {THREE.Scene} captureScene - Source geometry viewed from the sphere center.
  * @param {THREE.Scene} displayScene - Scene that holds the LED mesh.
@@ -59,7 +57,7 @@ export function createBranchingPhantasm(renderer, captureScene, displayScene) {
   mesh.frustumCulled = false;
   mesh.instanceMatrix.array.set(sphereDotMatrices(LATTICE, 1));
   mesh.instanceMatrix.needsUpdate = true;
-  const colors = new THREE.InstancedBufferAttribute(new Uint16Array(pixels.length), 3, true);
+  const colors = new THREE.InstancedBufferAttribute(pixels, 3, true);
   colors.setUsage(THREE.StreamDrawUsage);
   mesh.instanceColor = colors;
   displayScene.add(mesh);
@@ -68,11 +66,7 @@ export function createBranchingPhantasm(renderer, captureScene, displayScene) {
     uniforms.uCameraPos.value.copy(camera.position);
   };
 
-  /** @type {PovSweep|null} */
-  let sweep = null;
-  let halfTurn = -1;
-
-  const sample = () => {
+  const update = () => {
     const previous = renderer.getRenderTarget();
     const cubeFace = renderer.getActiveCubeFace();
     const mipLevel = renderer.getActiveMipmapLevel();
@@ -91,28 +85,6 @@ export function createBranchingPhantasm(renderer, captureScene, displayScene) {
       pixels[i * 3 + 1] = RIBBON_TO_LINEAR16[rgba[i * 4 + 1]];
       pixels[i * 3 + 2] = RIBBON_TO_LINEAR16[rgba[i * 4 + 2]];
     }
-  };
-
-  /**
-   * @param {number} elapsed - Shared POV clock, in seconds.
-   * @param {() => boolean} refresh - Updates capture state and reports whether the source changed.
-   * @param {boolean} reset - Immediately presents an edited or newly enabled view.
-   */
-  const update = (elapsed, refresh, reset) => {
-    const phase = elapsed * FPS;
-    const turn = Math.floor(phase);
-    if (reset || turn !== halfTurn) {
-      for (let missed = halfTurn + 1; sweep && !reset && missed < turn; missed++) {
-        sweep.beginFrame(pixels);
-      }
-      if (refresh() || !sweep) sample();
-      sweep ??= new PovSweep(W, H, pixels, 0, 1000 / FPS);
-      if (reset || halfTurn < 0) sweep.reset(pixels);
-      else sweep.beginFrame(pixels);
-      halfTurn = turn;
-    }
-    if (!sweep) return;
-    colors.array.set(sweep.visualPixels(phase - turn));
     colors.needsUpdate = true;
   };
 
