@@ -208,10 +208,10 @@ export const SLIDER_SPECS = {
 
 /** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'renderMode'|'showWireframe'|'autoRotate'>} */
 const STORM_VALUES = {
-  growthMode: 'continuous',
+  growthMode: 'relay',
   rootLayout: 'bipolar',
-  rootCount: 4,
-  maxDepth: 1,
+  rootCount: 16,
+  maxDepth: 9,
   childCount: 2,
   branchAngle: 34,
   branchAsymmetry: 0.08,
