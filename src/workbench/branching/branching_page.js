@@ -7,7 +7,6 @@
 
 import { bootstrapTool } from '../shared.js';
 import { onPageTeardown } from '../../shared/page_lifecycle.js';
-import { BranchingSimulator } from './branching_sim.js';
 import { BRANCHING_PRESETS, comparisonParams } from './branching_params.js';
 import { createBranchingScene } from './branching_scene.js';
 import {
@@ -16,7 +15,8 @@ import {
   resolveBranchingStorage,
 } from './branching_controller.js';
 
-const init = () => {
+const init = async () => {
+  const { BranchingSimulator } = await import('./branching_sim.js');
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   const storage = resolveBranchingStorage(window);
   const saved = loadSavedBranchingState(storage);

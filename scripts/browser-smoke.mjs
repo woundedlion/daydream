@@ -218,6 +218,16 @@ async function smokeBranchingPhantasm(tab) {
   }, READY_TIMEOUT_MS);
 }
 
+/** @param {import('puppeteer-core').Page} tab */
+async function releaseBranchingWasmAfterLoad(tab) {
+  const loaded = new Promise(resolve => tab.once('load', resolve));
+  await tab.setRequestInterception(true);
+  tab.on('request', async (request) => {
+    if (new URL(request.url()).pathname.endsWith('/generated/holosphere_wasm.wasm')) await loaded;
+    await request.continue();
+  });
+}
+
 /**
  * Loads one page and collects everything that went wrong on it.
  * @param {import('puppeteer-core').Browser} browser - The running browser.
@@ -232,6 +242,7 @@ async function smokePage(browser, origin, page) {
   collectProblems(tab, origin, problems);
 
   await tab.evaluateOnNewDocument(installDrawProbe);
+  if (page === 'tools/branching.html') await releaseBranchingWasmAfterLoad(tab);
   let phase = 'navigation';
   try {
     await tab.goto(`${origin}/${page}`, { timeout: LOAD_TIMEOUT_MS });
