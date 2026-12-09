@@ -144,7 +144,7 @@ test('noiseTime, backdrop field sampling, and per-segment stored fade timing sta
 
 test('changing the palette refreshes active tips without advancing growth', () => {
   const sim = new BranchingSimulator({ growthMode: 'continuous', palette: 'plasma' });
-  assert.ok(sim.activeTips.length > 0);
+  assert.ok(sim.tipCount > 0);
   assert.deepEqual(sim.tipColors.slice(0, 3), Float32Array.from(PALETTES.plasma.stops[0]));
   const { simTime, tipsVersion } = sim;
 
@@ -284,7 +284,7 @@ test('relay growth grafts continuations onto terminal tips on the sphere surface
   for (let i = 0; i < 40; i++) sim.step(0.05);
 
   assert.ok(sim.segmentTotal > initialSegs, 'relay grafted successive generations');
-  assert.ok(sim.activeTips.length > 0, 'relay maintains active wavefronts');
+  assert.ok(sim.tipCount > 0, 'relay maintains active wavefronts');
 
   for (let i = 0; i < sim.segmentTotal; i++) {
     const r = Math.hypot(sim.segEnd[i * 3], sim.segEnd[i * 3 + 1], sim.segEnd[i * 3 + 2]);
@@ -292,7 +292,7 @@ test('relay growth grafts continuations onto terminal tips on the sphere surface
   }
 
   for (let i = 0; i < 20; i++) sim.step(0.05);
-  assert.ok(sim.activeTips.length > 0, 'relay keeps active tips running');
+  assert.ok(sim.tipCount > 0, 'relay keeps active tips running');
 });
 
 test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpointForkChance > 0', () => {
@@ -351,7 +351,7 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
   assert.ok(sim.getStats().maxGenerationReached >= 3);
 
   sim.step(0.06);
-  assert.ok(sim.activeTips.length > 0);
+  assert.ok(sim.tipCount > 0);
 
   const burst = new BranchingSimulator({
     growthMode: 'burst',
@@ -372,8 +372,8 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
   let sawNextWave = false;
   for (let i = 0; i < 60; i++) {
     burst.step(0.04);
-    if (burst.activeTips.length === 0) sawQuiet = true;
-    if (sawQuiet && burst.activeTips.length > 0) {
+    if (burst.tipCount === 0) sawQuiet = true;
+    if (sawQuiet && burst.tipCount > 0) {
       sawNextWave = true;
       break;
     }

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { initScene } from '../shared.js';
 import { createBranchingPhantasm } from './branching_phantasm.js';
-import { MAX_TIP_CAP, PALETTES } from './branching_params.js';
+import { PALETTES } from './branching_params.js';
 
 const NOISE_TYPE_IDS = {
   none: -1,
@@ -356,7 +356,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   attrTipCol.setUsage(THREE.StreamDrawUsage);
   tipGeo.setAttribute('position', attrTipPos);
   tipGeo.setAttribute('color', attrTipCol);
-  tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, targetSim.activeTips.length));
+  tipGeo.setDrawRange(0, targetSim.tipCount);
 
   const tipUniforms = {
     uPointSize: { value: 26 },
@@ -492,7 +492,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     tipUniforms.uPointSize.value = 16 + p.lineWidth * 5.5;
     if (targetSim.tipsVersion !== uploadedTipsVersion) {
       uploadedTipsVersion = targetSim.tipsVersion;
-      tipGeo.setDrawRange(0, Math.min(MAX_TIP_CAP, targetSim.activeTips.length));
+      tipGeo.setDrawRange(0, targetSim.tipCount);
       attrTipPos.needsUpdate = true;
       attrTipCol.needsUpdate = true;
     }

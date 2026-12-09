@@ -83,8 +83,7 @@ export class BranchingSimulator {
     this.tipPositions = new Float32Array(MAX_TIP_CAP * 3);
     this.tipColors = new Float32Array(MAX_TIP_CAP * 3);
 
-    /** @type {Array<{px: number, py: number, pz: number}>} */
-    this.activeTips = [];
+    this.tipCount = 0;
     this.segmentTotal = 0;
     this.segmentsVersion = 0;
     this.tipsVersion = 0;
@@ -239,7 +238,7 @@ export class BranchingSimulator {
   getStats() {
     const st = this.#lastStats;
     return {
-      activeTips: st ? st.activeTips : this.activeTips.length,
+      activeTips: st?.activeTips ?? this.tipCount,
       liveSegments: this.segmentTotal,
       maxGenerationReached: this.maxGenerationReached + 1,
       simTime: this.simTime,
@@ -276,30 +275,19 @@ export class BranchingSimulator {
     this.segmentTotal = count;
     this.segmentsVersion += 1;
 
-    const tipCount = this.session.packTips(MAX_TIP_CAP);
-    const tipView = tipCount > 0 ? this.session.tipPosView().subarray(0, tipCount * 3) : null;
-    const tipColor = PALETTES[this.params.palette].stops[0];
-    this.activeTips.length = tipCount;
-    for (let i = 0; i < tipCount; i++) {
-      const i3 = i * 3;
-      const px = tipView ? tipView[i3] : 0;
-      const py = tipView ? tipView[i3 + 1] : 0;
-      const pz = tipView ? tipView[i3 + 2] : 0;
-      this.activeTips[i] = { px, py, pz };
-      this.tipPositions[i3] = px * 1.012;
-      this.tipPositions[i3 + 1] = py * 1.012;
-      this.tipPositions[i3 + 2] = pz * 1.012;
-      this.tipColors[i3] = tipColor[0];
-      this.tipColors[i3 + 1] = tipColor[1];
-      this.tipColors[i3 + 2] = tipColor[2];
+    this.tipCount = this.session.packTips(MAX_TIP_CAP);
+    if (this.tipCount > 0) {
+      const tipView = this.session.tipPosView();
+      for (let i = 0; i < this.tipCount * 3; i++) {
+        this.tipPositions[i] = tipView[i] * 1.012;
+      }
     }
-    this.tipsVersion += 1;
+    this.#syncTipColorsOnly();
   }
 
   #syncTipColorsOnly() {
     const tipColor = PALETTES[this.params.palette].stops[0];
-    const count = Math.min(MAX_TIP_CAP, this.activeTips.length);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < this.tipCount; i++) {
       const i3 = i * 3;
       this.tipColors[i3] = tipColor[0];
       this.tipColors[i3 + 1] = tipColor[1];
