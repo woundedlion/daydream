@@ -85,9 +85,7 @@ export class BranchingSimulator {
 
     /** @type {Array<{px: number, py: number, pz: number}>} */
     this.activeTips = [];
-    this.segmentWrites = 0;
     this.segmentTotal = 0;
-    this.segmentResetCount = 0;
     this.segmentsVersion = 0;
     this.tipsVersion = 0;
     this.simTime = 0;
@@ -276,8 +274,6 @@ export class BranchingSimulator {
     }
     this.maxGenerationReached = maxGen;
     this.segmentTotal = count;
-    this.segmentWrites = count;
-    this.segmentResetCount += 1;
     this.segmentsVersion += 1;
 
     const tipCount = this.session.packTips(MAX_TIP_CAP);

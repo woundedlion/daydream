@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { initScene } from '../shared.js';
 import { createBranchingPhantasm } from './branching_phantasm.js';
-import { MAX_SEGMENTS, MAX_TIP_CAP, PALETTES } from './branching_params.js';
+import { MAX_TIP_CAP, PALETTES } from './branching_params.js';
 
 const NOISE_TYPE_IDS = {
   none: -1,
@@ -310,18 +310,9 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
   const attrTiming = new THREE.InstancedBufferAttribute(targetSim.segTiming, 4);
   const attrExtra = new THREE.InstancedBufferAttribute(targetSim.segExtra, 2);
   const segmentAttributes = [attrStart, attrEnd, attrMeta, attrTiming, attrExtra];
-  let queuedResetCount = -1;
-  let queuedWrites = 0;
-  let uploadedResetCount = -1;
-  let uploadedWrites = 0;
   for (const attr of segmentAttributes) {
     attr.setUsage(THREE.StreamDrawUsage);
-    attr.onUpload(() => {
-      // All five attributes upload together. Initial buffer creation leaves ranges queued.
-      uploadedResetCount = queuedResetCount;
-      uploadedWrites = queuedWrites;
-      attr.clearUpdateRanges();
-    });
+    attr.onUpload(() => attr.clearUpdateRanges());
   }
 
   ribbonGeo.setAttribute('aStart', attrStart);
@@ -486,21 +477,12 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
     if (targetSim.segmentsVersion !== syncedSegVersion) {
       syncedSegVersion = targetSim.segmentsVersion;
-      ribbonGeo.instanceCount = targetSim.segmentTotal;
-      const { segmentResetCount, segmentWrites } = targetSim;
-      const firstWrite = segmentResetCount === uploadedResetCount ? uploadedWrites : 0;
-      const count = segmentWrites - firstWrite;
+      const count = targetSim.segmentTotal;
+      ribbonGeo.instanceCount = count;
       if (count > 0) {
-        const start = count >= MAX_SEGMENTS ? 0 : firstWrite % MAX_SEGMENTS;
-        const firstCount = Math.min(count, MAX_SEGMENTS - start);
-        const wrapCount = Math.min(count, MAX_SEGMENTS) - firstCount;
-        queuedResetCount = segmentResetCount;
-        queuedWrites = segmentWrites;
         for (const attr of segmentAttributes) {
-          const size = attr.itemSize;
           attr.clearUpdateRanges();
-          attr.addUpdateRange(start * size, firstCount * size);
-          if (wrapCount > 0) attr.addUpdateRange(0, wrapCount * size);
+          attr.addUpdateRange(0, count * attr.itemSize);
           attr.needsUpdate = true;
         }
       }

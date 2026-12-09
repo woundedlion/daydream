@@ -212,7 +212,7 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   assert.deepEqual(disposed, ['primaryBackdrop', 'compareRibbon']);
 });
 
-test('ribbon uploads retain pending writes across steps and regrows', (t) => {
+test('ribbon uploads cover the latest packed segments after steps and regrows', (t) => {
   const sim = new BranchingSimulator({
     noiseType: 'none', growthMode: 'continuous', growthSpeed: 4,
     rootCount: 16, maxDepth: 6, subdivisions: 0, spawnRate: 16,
@@ -543,11 +543,11 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 0);
   assert.equal(compareSim.params.seed, 0);
 
-  const resets = () => [sim.segmentResetCount, compareSim.segmentResetCount];
-  const afterInput = resets();
+  const segmentVersions = () => [sim.segmentsVersion, compareSim.segmentsVersion];
+  const afterInput = segmentVersions();
   byId.seedInput.value = '000';
   byId.seedInput.dispatch('change');
-  assert.deepEqual(resets(), afterInput);
+  assert.deepEqual(segmentVersions(), afterInput);
   assert.equal(byId.seedInput.value, '0');
   assert.equal(byId.seedStatus.textContent, 'Seed 0');
 
@@ -556,12 +556,12 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedStatus.textContent, 'Seed 4000000000');
 
-  const afterChange = resets();
+  const afterChange = segmentVersions();
   byId.seedInput.value = '';
   byId.seedInput.dispatch('change');
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedInput.value, '4000000000');
-  assert.deepEqual(resets(), afterChange);
+  assert.deepEqual(segmentVersions(), afterChange);
 
   byId.reseedBtn.dispatch('click');
   assert.equal(sim.params.seed, 246813579);
