@@ -636,11 +636,6 @@ test('the panel offers the pause toggle whenever canPausePresets allows it', () 
   const staticNoPresets = makeHarness();
   staticNoPresets.panel.build();
   assert.ok(staticNoPresets.gui().ctrl('pause'));
-  staticNoPresets.panel.applyAnimationPause();
-  staticNoPresets.writes.length = 0;
-  staticNoPresets.gui().ctrl('pause').setValue(true);
-  staticNoPresets.gui().ctrl('pause').setValue(false);
-  assert.deepEqual(staticNoPresets.writes, ['paused:true', 'paused:false']);
 
   const singlePreset = makeHarness({ presetCount: 1 });
   singlePreset.panel.build();

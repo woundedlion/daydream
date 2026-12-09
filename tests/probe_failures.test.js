@@ -26,6 +26,13 @@ beforeEach((t) => {
   t.after(capture.restore);
 });
 
+const pageState = (message) => {
+  const marker = '; state=';
+  const start = message.indexOf(marker);
+  assert.ok(start >= 0, message);
+  return JSON.parse(message.slice(start + marker.length));
+};
+
 const PROBES = [
   ['workbench-probe.mjs', 'probeSphericalSources', probeSphericalSources],
   ['workbench-probe.mjs', 'probeColorStageDrag', probeColorStageDrag],
@@ -135,7 +142,7 @@ test('probe diagnostics retain the failure phase and compact page state', async 
   const tab = {evaluate: async (capture) => capture()};
   const message = await describeProbeFailure(tab, 'document chips', new Error('Waiting failed: 90000ms'));
   assert.match(message, /^document chips: Waiting failed: 90000ms; state=/);
-  const state = JSON.parse(message.split('; state=')[1]);
+  const state = pageState(message);
   assert.equal(state.path, '/tools/shader.html');
   assert.equal(state.visibility, 'hidden');
   assert.equal(state.overlay, 'Loading engine');
@@ -166,7 +173,7 @@ test('probe diagnostics preserve the original failure when page capture rejects'
   const tab = {evaluate: async () => {throw new Error('Target closed');}};
   const message = await describeProbeFailure(tab, 'Twist angle undo digest', 'Waiting failed');
   assert.match(message, /^Twist angle undo digest: Waiting failed; state=/);
-  assert.match(JSON.parse(message.split('; state=')[1]).capture, /Target closed/);
+  assert.match(pageState(message).capture, /Target closed/);
 });
 
 test('probe diagnostics handle a page with no mounted controls or draw probe', async (t) => {
@@ -180,14 +187,14 @@ test('probe diagnostics handle a page with no mounted controls or draw probe', a
   });
   const message = await describeProbeFailure({evaluate: async (capture) => capture()},
     'engine overlay', new Error('Waiting failed'));
-  const state = JSON.parse(message.split('; state=')[1]);
+  const state = pageState(message);
   assert.equal(state.ready, 'loading');
   for (const key of ['overlay', 'status', 'statusKind', 'error', 'undoDisabled', 'draws', 'glDraws', 'glPixels'])
     assert.equal(state[key], null, key);
   assert.deepEqual(state.chips, []);
   const unopened = await describeProbeFailure(undefined, 'navigation', 'Navigation failed');
   assert.match(unopened, /^navigation: Navigation failed; state=/);
-  assert.match(JSON.parse(unopened.split('; state=')[1]).capture, /not opened/);
+  assert.match(pageState(unopened).capture, /not opened/);
 });
 
 test('probe diagnostics finish when the renderer does not answer', async (t) => {
@@ -197,7 +204,7 @@ test('probe diagnostics finish when the renderer does not answer', async (t) => 
   t.mock.timers.tick(PAGE_STATE_TIMEOUT_MS);
   const message = await pending;
   assert.match(message, /^canvas draw: Waiting failed; state=/);
-  assert.match(JSON.parse(message.split('; state=')[1]).capture, /timed out/);
+  assert.match(pageState(message).capture, /timed out/);
 });
 
 test('probe diagnostics track pending requests by identity and clear completed and failed requests', async () => {
@@ -212,8 +219,7 @@ test('probe diagnostics track pending requests by identity and clear completed a
   listeners.get('request')(first);
   listeners.get('request')(second);
   listeners.get('requestfinished')(first);
-  const state = async () => JSON.parse((await describeProbeFailure(tab, 'engine overlay', 'Waiting failed'))
-    .split('; state=')[1]);
+  const state = async () => pageState(await describeProbeFailure(tab, 'engine overlay', 'Waiting failed'));
   assert.deepEqual((await state()).pendingRequests, ['/daydream/app.js']);
   listeners.get('requestfailed')(second);
   assert.deepEqual((await state()).pendingRequests, []);
@@ -222,8 +228,8 @@ test('probe diagnostics track pending requests by identity and clear completed a
   const pending = (await state()).pendingRequests.length;
   assert.ok(pending > 0 && pending < 24, 'the pending list is truncated');
   const other = {evaluate: async () => ({})};
-  assert.deepEqual(JSON.parse((await describeProbeFailure(other, 'engine overlay', 'Waiting failed'))
-    .split('; state=')[1]).pendingRequests, []);
+  assert.deepEqual(pageState(await describeProbeFailure(other, 'engine overlay', 'Waiting failed'))
+    .pendingRequests, []);
 });
 
 test('the solids probe rejects an incomplete operation chain', async () => {

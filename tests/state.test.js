@@ -24,6 +24,8 @@ afterEach(() => {
 });
 restoreWindowAfterEach();
 
+const writtenUrl = (url) => new URL(url, 'http://localhost/');
+
 test('AppState.get returns defaults and set updates', () => {
   const s = new AppState({ a: 1, b: 'x' });
   assert.equal(s.get('a'), 1);
@@ -714,7 +716,7 @@ test('URLSync.flush writes tracked state and ad-hoc params to the URL', () => {
   sync.flush();
 
   assert.equal(calls.length, 1);
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('effect'), 'ShapeShifter');
   assert.equal(params.get('speed'), '1.23456');
   assert.ok(calls[0].startsWith('/sim?'));
@@ -729,7 +731,7 @@ test('URLSync.flush preserves an existing location.hash', () => {
 
   assert.equal(calls.length, 1);
   assert.ok(calls[0].endsWith('#frag'), `expected hash preserved, got ${calls[0]}`);
-  assert.equal(new URLSearchParams(calls[0].split('?')[1].split('#')[0]).get('effect'), 'ShapeShifter');
+  assert.equal(writtenUrl(calls[0]).searchParams.get('effect'), 'ShapeShifter');
 });
 
 test('URLSync.setParam cannot override a tracked key with a stale value', () => {
@@ -740,12 +742,12 @@ test('URLSync.setParam cannot override a tracked key with a stale value', () => 
   // The GUI can address a tracked key as an ad-hoc param; the state still wins.
   sync.setParam('resolution', 'high');
   sync.flush();
-  let params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  let params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('resolution'), 'low');
 
   s.set('resolution', 'medium');
   sync.flush();
-  params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('resolution'), 'medium');
 });
 
@@ -763,11 +765,11 @@ test('a re-asserted tracked value does not survive a later switch in the same wi
   s.set('resolution', 'high');                      // accepted, inside the window
   sync.flush();
 
-  const params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('resolution'), 'high', 'the link carries the applied value');
 
   sync.flush();
-  const after = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const after = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(after.get('resolution'), 'high', 'and no buffered write resurrects the old one');
 });
 
@@ -780,7 +782,7 @@ test('URLSync.reset re-asserts tracked state over an ad-hoc write of the same ke
   sync.reset(['resolution']);
   sync.flush();
 
-  const params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('resolution'), 'high');
   assert.equal(params.has('speed'), false, 'unexcluded params are cleared');
 });
@@ -795,7 +797,7 @@ test('URLSync.reset carries an excluded ad-hoc write over the value it replaces'
   sync.reset(['resolution', 'speed']);
   sync.flush();
 
-  const params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '3', 'the buffered write survives, not the URL value it replaces');
   assert.equal(params.has('junk'), false, 'an unexcluded ad-hoc write is dropped with its param');
   assert.equal(params.get('resolution'), 'high', 'tracked state is re-asserted');
@@ -858,12 +860,12 @@ test('URLSync.setParam(k, null) drops the key from the URL on flush', () => {
 
   sync.setParam('speed', 1.5); // first write the param
   sync.flush();
-  let params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  let params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '1.5');
 
   sync.setParam('speed', null); // deletion marker
   sync.flush();
-  params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.has('speed'), false, 'null marker removes the param');
   assert.equal(params.get('keep'), '1', 'unrelated params survive');
 });
@@ -875,12 +877,12 @@ test('URLSync.setParam(k, NaN) drops the key from the URL on flush', () => {
 
   sync.setParam('speed', 1.5); // first write the param
   sync.flush();
-  let params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  let params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '1.5');
 
   sync.setParam('speed', NaN); // non-finite rounds to null: drop, don't serialize a 0
   sync.flush();
-  params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.has('speed'), false, 'non-finite numeric drops the param');
   assert.equal(params.get('keep'), '1', 'unrelated params survive');
 });
@@ -892,12 +894,12 @@ test('URLSync.setParam keeps a small non-zero value instead of collapsing it to 
 
   sync.setParam('speed', 1.5);
   sync.flush();
-  let params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  let params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '1.5');
 
   sync.setParam('speed', 1e-6);
   sync.flush();
-  params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '0.000001', 'a small magnitude survives the link');
   assert.equal(params.get('keep'), '1', 'unrelated params survive');
 });
@@ -929,7 +931,7 @@ test('URLSync serializes an exact zero rather than dropping it', () => {
   const sync = new URLSync(s, ['speed']);
 
   sync.flush();
-  const params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.get('speed'), '0', 'a legitimate 0 round-trips');
 });
 
@@ -941,7 +943,7 @@ test('URLSync.flush drops a tracked key cleared to null', () => {
   s.set('effect', null);
   sync.flush();
 
-  const params = new URLSearchParams(calls[calls.length - 1].split('?')[1]);
+  const params = writtenUrl(calls[calls.length - 1]).searchParams;
   assert.equal(params.has('effect'), false, 'the stale value cannot re-seed state on reload');
   assert.equal(params.get('keep'), '1', 'unrelated params survive');
 });
@@ -955,7 +957,7 @@ test('URLSync.reset preserves the excluded keys and clears the rest', () => {
   sync.flush();
 
   assert.equal(calls.length, 1);
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('junk'), 'x', 'excluded key preserved');
   assert.equal(params.get('effect'), 'ShapeShifter', 'tracked state re-asserted');
   assert.equal(params.has('speed'), false, 'unexcluded, untracked key cleared');
@@ -973,7 +975,7 @@ test('URLSync auto-flushes a tracked-key change once after the debounce', (t) =>
   assert.equal(calls.length, 0, 'nothing before the debounce elapses');
   t.mock.timers.tick(1);
   assert.equal(calls.length, 1, 'exactly one write once the debounce elapses');
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('effect'), 'Moire', 'the new value is written');
 });
 
@@ -1001,7 +1003,7 @@ test('URLSync restarts the debounce on a tracked change inside the window', (t) 
   assert.equal(calls.length, 0, 'the second change pushed the write back');
   t.mock.timers.tick(1);
   assert.equal(calls.length, 1);
-  assert.equal(new URLSearchParams(calls[0].split('?')[1]).get('effect'), 'Plot');
+  assert.equal(writtenUrl(calls[0]).searchParams.get('effect'), 'Plot');
 });
 
 test('URLSync corrects a URL advertising a rejected value, and converges', (t) => {
@@ -1013,13 +1015,12 @@ test('URLSync corrects a URL advertising a rejected value, and converges', (t) =
   assert.equal(calls.length, 0, 'no synchronous write on construction');
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
   assert.equal(calls.length, 1, 'exactly one corrective write');
-  const search = `?${calls[0].split('?')[1]}`;
-  const params = new URLSearchParams(search);
+  const {search, searchParams: params} = writtenUrl(calls[0]);
   assert.equal(params.get('effect'), 'ShapeShifter', 'the URL advertises what renders');
   assert.equal(params.get('keep'), '1', 'unrelated params survive');
 
   getActiveURLSync().dispose();
-  const {calls: reloaded} = installRecordingWindow({search: search, pathname: '/sim'});
+  const {calls: reloaded} = installRecordingWindow({search, pathname: '/sim'});
   new URLSync(new AppState({ effect: 'ShapeShifter' }), ['effect'], { effect: (v) => v === 'ShapeShifter' });
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
   assert.equal(reloaded.length, 0, 'the corrected URL rewrites nothing on reload');
@@ -1033,7 +1034,7 @@ test('URLSync rewrites a URL value it accepted in a non-canonical form', (t) => 
 
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
   assert.equal(calls.length, 1, 'exactly one corrective write');
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('flag'), 'true');
   assert.equal(params.get('count'), '8');
 });
@@ -1093,7 +1094,7 @@ test('URLSync.reset collapses into the pending debounced flush', (t) => {
 
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
   assert.equal(calls.length, 1, 'the reset and the pending change share one write');
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('effect'), 'Moire', 'reset re-asserted current state');
   assert.equal(params.has('speed'), false, 'unexcluded params are cleared');
 });
@@ -1115,7 +1116,7 @@ test('a burst of resets costs a single URL write', (t) => {
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
 
   assert.equal(calls.length, 1);
-  const params = new URLSearchParams(calls[0].split('?')[1]);
+  const params = writtenUrl(calls[0]).searchParams;
   assert.equal(params.get('effect'), 'ShapeShifter');
   assert.equal(params.has('fx.speed'), false, "the outgoing effect's params are gone");
 });
@@ -1127,5 +1128,5 @@ test('URLSync hydrates and round-trips an explicitly tracked __proto__ key', () 
   assert.equal(state.get('__proto__'), 'from-url');
   state.set('__proto__', 'changed');
   sync.flush();
-  assert.equal(new URLSearchParams(calls.at(-1).split('?')[1]).get('__proto__'), 'changed');
+  assert.equal(writtenUrl(calls.at(-1)).searchParams.get('__proto__'), 'changed');
 });

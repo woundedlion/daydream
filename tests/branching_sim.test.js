@@ -175,7 +175,7 @@ test('coarse surface plan ribbons stay above the backdrop in continuous growth',
   }
 });
 
-test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => {
+test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime', () => {
   const noForkSim = new BranchingSimulator({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -253,15 +253,17 @@ test('multi-tier forkDepth governs side-bolt orders and dynamic fadeout', () => 
     animateNoise: true,
     noiseSpeed: 1.1,
   });
-  assert.ok(progressive.maxGenerationReached >= 1);
-  {
-    const initialSegs = progressive.segmentTotal;
-    for (let i = 0; i < 14; i++) progressive.step(0.08);
-    const liveMidFade = progressive.getStats().liveSegments;
-    assert.ok(liveMidFade > 0 && liveMidFade <= Math.max(initialSegs, progressive.segmentTotal));
-    for (let i = 0; i < 40; i++) progressive.step(0.1);
-    assert.ok(progressive.getStats().liveSegments >= 0);
+  for (let i = 0; i < 14; i++) progressive.step(0.08);
+  const generations = new Set();
+  for (let i = 0; i < progressive.segmentTotal; i++) {
+    const generation = progressive.segMeta[i * 4 + 1];
+    const lifetime = progressive.segTiming[i * 4 + 2];
+    const expected = 2.0 * 0.4 ** generation;
+    assert.ok(Math.abs(lifetime - expected) < expected * 0.01,
+      `generation ${generation} lifetime: expected ${expected}s, got ${lifetime}s`);
+    generations.add(generation);
   }
+  assert.ok(generations.size >= 2, 'packed segments include multiple generations');
 });
 
 test('relay growth grafts continuations onto terminal tips on the sphere surface', () => {

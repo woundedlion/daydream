@@ -381,6 +381,19 @@ test('the numeric readout reads back as the binary32 it shows', async () => {
   assert.equal(value.value, '3.5');
 });
 
+test('the inline controls keep their own keys', async () => {
+  const h = await makeStrip();
+  chipByLabel(h, 'camera').dispatch('click');
+  const slider = controlIn(rowFor(h, 'camera', 'camera.wander'));
+
+  const right = slider.dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(right.defaultPrevented, false,
+    'a slider’s own arrow keys are not the strip’s chip roving');
+  slider.dispatch('keydown', { key: 'Delete' });
+  assert.deepEqual(labels(h),
+    ['camera', 'lens', 'project', 'warp2', 'sample', 'colorize', 'modulation']);
+});
+
 test('the readout carries no step grid and nudges by arrow key', async () => {
   const h = await makeStrip();
   const row = rowFor(h, 'sample', 'sample.pattern-freq');

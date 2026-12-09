@@ -3,7 +3,7 @@ import { withPreset } from "../helpers/chain_study.js";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
-import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, labels, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
+import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { dragGeometry, dragPointer } from "./fixture.js";
 
 test('the Palette card keeps palette controls and Color stages own modulation controls', async () => {
@@ -300,18 +300,4 @@ test('Color stage headers click to toggle panels and drag to reorder within Colo
   assert.deepEqual(h.store.document(), before);
   chipByLabel(h, first.label).querySelector('.chain-chip-header').dispatch('click');
   assert.equal(chipByLabel(h, first.label).classList.contains('chain-chip--expanded'), false);
-});
-
-test('the inline controls keep their own keys', async () => {
-  const h = await makeStrip();
-  chipByLabel(h, 'camera').dispatch('click');
-  const slider = controlIn(rowFor(h, 'camera', 'camera.wander'));
-
-  const right = slider.dispatch('keydown', { key: 'ArrowRight' });
-  assert.equal(right.defaultPrevented, false,
-    'a slider’s own arrow keys are not the strip’s chip roving');
-  slider.dispatch('keydown', { key: 'Delete' });
-  assert.deepEqual(labels(h),
-    ['camera', 'lens', 'project', 'warp2', 'sample', 'colorize', 'modulation']);
-
 });

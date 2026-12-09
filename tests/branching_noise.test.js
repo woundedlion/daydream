@@ -21,14 +21,12 @@ test('seeded PRNG, noise capability predicates, and labels remain deterministic'
   assert.notDeepEqual(seqA, seqC);
   for (const sample of seqA) assert.ok(sample >= 0 && sample < 1);
 
-  assert.equal(Object.keys(NOISE_LABELS).length, 5);
-  assert.equal(usesAnyNoise('none'), false);
-  assert.equal(usesAnyNoise('simplex'), true);
-  assert.equal(usesAnyNoise('curl'), true);
-  assert.equal(usesAnyNoise('ridged'), true);
-  assert.equal(usesAnyNoise('warped'), true);
-  assert.equal(usesSpatialFrequency('none'), false);
-  assert.equal(usesSpatialFrequency('simplex'), true);
-  assert.equal(usesMultiOctave('none'), false);
-  assert.equal(usesMultiOctave('ridged'), true);
+  for (const [kind, label] of Object.entries(NOISE_LABELS)) {
+    assert.equal(typeof label, 'string', kind);
+    assert.ok(label.trim().length > 0, kind);
+    const enabled = kind !== 'none';
+    assert.equal(usesAnyNoise(kind), enabled, kind);
+    assert.equal(usesSpatialFrequency(kind), enabled, kind);
+    assert.equal(usesMultiOctave(kind), enabled, kind);
+  }
 });

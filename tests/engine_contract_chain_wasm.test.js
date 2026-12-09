@@ -16,7 +16,8 @@ import {
 import {chainSnapshot} from './helpers/effect_gui_harness.js';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
 import {
-  DEFAULT_CHAIN, FakeChainEngine, ChainSnapshotRestoreResult, ChainStatus, PALETTE_FADE_FRAMES, PALETTE_HUE_STEP,
+  DEFAULT_CHAIN, FakeChainEngine, ChainSnapshotRestoreResult, ChainStatus,
+  PALETTE_FADE_FRAMES, PALETTE_HUE_STEP, PALETTE_MAX_SNAPSHOT_SEQUENCE,
 } from './helpers/fake_engine.js';
 
 const sink = () => {};
@@ -522,6 +523,41 @@ test('palette snapshot restores reject inconsistent fade state', () => {
     change(snapshot);
     for (const target of [engine, fake])
       assert.equal(chainCall(target, 'restoreSnapshot', snapshot).value, ChainSnapshotRestoreResult.INVALID_VALUE.value);
+  }
+});
+
+test('engine and fake snapshots enforce the same palette sequence headroom', () => {
+  const {fake, saved} = chainFixture();
+  for (const [sequence, expected] of [
+    [PALETTE_MAX_SNAPSHOT_SEQUENCE, ChainSnapshotRestoreResult.APPLIED],
+    [PALETTE_MAX_SNAPSHOT_SEQUENCE + 1, ChainSnapshotRestoreResult.INVALID_VALUE],
+  ]) {
+    const snapshot = structuredClone(saved);
+    snapshot.paletteBank.hues.fill(((sequence - 1) * PALETTE_HUE_STEP) >>> 0);
+    for (const cycle of snapshot.paletteBank.cycles) {
+      cycle.nextSequence = sequence;
+      cycle.fadeActive = false;
+      cycle.frame = 0;
+    }
+    for (const target of [engine, fake]) {
+      assert.equal(chainCall(target, 'restoreSnapshot', snapshot).value, expected.value, `sequence ${sequence}`);
+    }
+  }
+});
+
+test('palette decoding precedes the empty chain check, which precedes palette semantics', () => {
+  const {fake, saved} = chainFixture();
+  const snapshot = structuredClone(saved);
+  snapshot.chain = [];
+  snapshot.paletteBank.chroma = -0.1;
+  for (const target of [engine, fake]) {
+    assert.equal(chainCall(target, 'restoreSnapshot', snapshot).value,
+      ChainSnapshotRestoreResult.INVALID_LENGTH.value);
+  }
+  snapshot.paletteBank.cycles[0] = null;
+  for (const target of [engine, fake]) {
+    assert.equal(chainCall(target, 'restoreSnapshot', snapshot).value,
+      ChainSnapshotRestoreResult.INVALID_VALUE.value);
   }
 });
 

@@ -11,6 +11,8 @@ import { CLASS_METHODS } from '../../generated/engine_contract.mjs';
 
 /** Frames each palette fade spans; mirror of `GeneratedPaletteBank::FADE_FRAMES`. */
 export const PALETTE_FADE_FRAMES = 600;
+/** Sequence headroom limit; mirror of `GeneratedPaletteBank::MAX_SNAPSHOT_SEQUENCE`. */
+export const PALETTE_MAX_SNAPSHOT_SEQUENCE = 2 ** 31;
 /** Base-hue advance per generated palette; mirror of `GeneratedPaletteBank::HUE_STEP`. */
 export const PALETTE_HUE_STEP = 159;
 /** Initial interpreter program. */
@@ -301,6 +303,11 @@ export class FakeChainEngine {
             || snapshot.parameters.length > this.catalog.budgets.max_params
             || snapshot.modulation.length > this.catalog.budgets.max_chain_ops)
           return ChainSnapshotRestoreResult.INVALID_LENGTH;
+        if (snapshot.chain.some((entry) => !entry || typeof entry.instance !== 'string'
+            || typeof entry.operator !== 'string')
+            || snapshot.parameters.some((entry) => !entry || typeof entry.name !== 'string'
+              || !Number.isFinite(entry.value)))
+          return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (snapshot.runtime !== undefined && !Array.isArray(snapshot.runtime))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (snapshot.runtime?.length > this.catalog.budgets.max_chain_ops)
@@ -351,22 +358,20 @@ export class FakeChainEngine {
           return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (palette !== undefined && (palette.hues.length !== 3 || palette.cycles.length !== 3))
           return ChainSnapshotRestoreResult.INVALID_LENGTH;
+        if (palette !== undefined && (palette.hues.some((hue) => !unsigned(hue))
+            || palette.cycles.some((cycle) => !cycle || !unsigned(cycle.frame)
+              || !unsigned(cycle.nextSequence)
+              || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean')))
+          return ChainSnapshotRestoreResult.INVALID_VALUE;
+        if (snapshot.chain.length === 0) return ChainSnapshotRestoreResult.INVALID_LENGTH;
         if (palette !== undefined && (palette.chroma < 0 || palette.chroma > 1
-            || palette.hues.some((hue) => !unsigned(hue))
-            || palette.cycles.some((cycle, index) => !cycle || !unsigned(cycle.frame)
-              || !unsigned(cycle.nextSequence) || cycle.nextSequence < 2
-              || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean'
+            || palette.cycles.some((cycle, index) => cycle.nextSequence < 2
+              || cycle.nextSequence > PALETTE_MAX_SNAPSHOT_SEQUENCE
               || cycle.frame >= (cycle.fadeActive ? PALETTE_FADE_FRAMES : 1)
               || cycle.frame !== palette.cycles[0].frame
               || cycle.nextSequence !== palette.cycles[0].nextSequence
               || cycle.fadeActive !== palette.cycles[0].fadeActive
               || palette.hues[index] !== (((cycle.nextSequence - 1) * PALETTE_HUE_STEP) >>> 0))))
-          return ChainSnapshotRestoreResult.INVALID_VALUE;
-        if (snapshot.chain.length === 0) return ChainSnapshotRestoreResult.INVALID_LENGTH;
-        if (snapshot.chain.some((entry) => !entry || typeof entry.instance !== 'string'
-            || typeof entry.operator !== 'string')
-            || snapshot.parameters.some((entry) => !entry || typeof entry.name !== 'string'
-              || typeof entry.value !== 'number'))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
         const candidate = new FakeChainEngine(this.catalog);
         candidate.effect = 'ShaderChain';
