@@ -464,5 +464,13 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
   assert.match(code, /^Animation::BranchingParams\{/);
   assert.match(code, /\.fork_depth = /);
   assert.match(code, new RegExp(`\\.seed = ${autoSeed}u,`));
-  assert.match(code, /\.stroke = Animation::BranchStroke::PLOT,/);
+  assert.match(code, new RegExp(`\\.stroke = Animation::BranchStroke::${sim.params.stroke.toUpperCase()},`));
+
+  sim.setParams({ seed: 777 });
+  assert.equal(sim.params.seed, 777);
+  sim.setParams({ stroke: 'plot' });
+  assert.match(branchingCodeString(sim.params), /\.stroke = Animation::BranchStroke::PLOT,/);
+  sim.dispose();
+  sim.noiseTime = Number.NaN;
+  assert.equal(sim.noiseTime, 0);
 });

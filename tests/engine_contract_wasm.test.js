@@ -659,7 +659,11 @@ test('preset selection pauses, restores authored values and preserves paused tun
   assert.equal(engine.selectPresetById(ids[1]), true);
   assert.equal(engine.getPresetIndex(), 1);
   assert.equal(engine.getAnimationsPaused(), true);
-  const tuned = [(param.min + param.max) / 2, param.min, param.max].map(Math.fround)
+  const rawMid = (param.min + param.max) / 2;
+  const snappedMid = param.step
+    ? param.min + Math.round((rawMid - param.min) / param.step) * param.step
+    : rawMid;
+  const tuned = [snappedMid, param.min, param.max].map(Math.fround)
     .find((candidate) => candidate !== Math.fround(param.value) && candidate !== Math.fround(authored));
   assert.ok(tuned !== undefined, 'tuning must differ from both authored preset values');
   assert.equal(engine.setParameter(param.name, tuned), M.ParamSetResult.APPLIED);
