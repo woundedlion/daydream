@@ -478,3 +478,20 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
   sim.noiseTime = Number.NaN;
   assert.equal(sim.noiseTime, 0);
 });
+
+test('BranchingSimulator records an engine-refused params write until one applies', (t) => {
+  const sim = new BranchingSimulator({ growthMode: 'burst', rootCount: 1 });
+  t.after(() => sim.dispose());
+  assert.equal(sim.refusal, null);
+
+  const clean = sim.params;
+  sim.params = /** @type {any} */ ({ ...clean, uncloneable() {} });
+  sim.regrow();
+  assert.equal(sim.refusal, 'MALFORMED_PAYLOAD');
+  sim.setParams({ fadeDuration: 2 });
+  assert.equal(sim.refusal, 'MALFORMED_PAYLOAD');
+
+  sim.params = clean;
+  sim.setParams({ fadeDuration: 3 });
+  assert.equal(sim.refusal, null);
+});

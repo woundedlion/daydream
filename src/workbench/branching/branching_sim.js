@@ -7,6 +7,7 @@
  */
 
 import createHolosphereModule from '../../../generated/holosphere_wasm.js';
+import { enumConstantName } from '../../effects/param_sync.js';
 import { createRng } from './branching_noise.js';
 import {
   BRANCHING_DEFAULTS,
@@ -90,6 +91,9 @@ export class BranchingSimulator {
     this.simTime = 0;
     this.maxGenerationReached = 0;
     this.rng = createRng(this.params.seed);
+    /** @type {string|null} ParamSetResult name of the last refused params write, null once one applies. */
+    this.refusal = null;
+    this.#paramSetResult = wasmModule.ParamSetResult;
 
     /** @type {import('../../../generated/holosphere_wasm.js').BranchGrowthSession|null} */
     this.session = new wasmModule.BranchGrowthSession(SIM_FPS);
@@ -100,6 +104,8 @@ export class BranchingSimulator {
   /** @type {import('../../../generated/holosphere_wasm.js').BranchGrowthStatsValue|null} */
   #lastStats = null;
   #cachedNoiseTime = 0;
+  /** @type {Record<string, unknown>} */
+  #paramSetResult;
 
   /** @returns {number} Equivalent unwrapped loop distance in noise lattice units. */
   get noiseTime() {
@@ -151,7 +157,7 @@ export class BranchingSimulator {
     }
 
     if (this.session) {
-      this.session.setParams(this.params);
+      this.#noteParamResult(this.session.setParams(this.params));
     }
     if (this.params.palette !== prev.palette) {
       this.#syncTipColorsOnly();
@@ -199,7 +205,7 @@ export class BranchingSimulator {
    */
   regrow(opts = {}) {
     if (!this.session) return;
-    this.session.regrow(this.params);
+    this.#noteParamResult(this.session.regrow(this.params));
     const warmup = opts.warmupSeconds ?? 0;
     if (warmup > 0) {
       const frames = Math.max(1, Math.round(warmup * SIM_FPS));
@@ -244,6 +250,13 @@ export class BranchingSimulator {
       simTime: this.simTime,
       noiseTime: this.noiseTime,
     };
+  }
+
+  /** @param {unknown} result - ParamSetResult of a session params write. */
+  #noteParamResult(result) {
+    this.refusal = result === this.#paramSetResult.APPLIED
+      ? null
+      : enumConstantName(this.#paramSetResult, result);
   }
 
   #syncFromWasm() {

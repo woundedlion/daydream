@@ -9,6 +9,7 @@ import {
   restoreDocumentAfterEach,
   restoreWindowAfterEach,
 } from './helpers/fake_dom.js';
+import { captureConsole } from './helpers/fake_console.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
@@ -424,6 +425,33 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
   compare.value = 'simplex';
   compare.dispatch('change');
   assert.equal(lacunarity.disabled, false);
+  controller.dispose();
+});
+
+test('branching stats surface an engine-refused params write until one applies', () => {
+  const { byId, doc, win } = buildFakeBranchingDom();
+  const sim = new BranchingSimulator({ growthMode: 'burst', rootCount: 1, compareNoise: 'off' });
+  const controller = createBranchingController(sim, {
+    syncScene() {},
+    resetCamera() {},
+    doc: /** @type {any} */ (doc),
+    win: /** @type {any} */ (win),
+    storage: null,
+  });
+  assert.doesNotMatch(byId.branchStats.textContent, /rejected/);
+
+  const clean = sim.params;
+  sim.params = /** @type {any} */ ({ ...clean, uncloneable() {} });
+  const refused = captureConsole(() => {
+    byId.regrowBtn.dispatch('click');
+    byId.regrowBtn.dispatch('click');
+  });
+  assert.match(byId.branchStats.textContent, /^params rejected \(MALFORMED_PAYLOAD\) /);
+  assert.deepEqual(refused.messages, ['Branching parameters were rejected: MALFORMED_PAYLOAD.']);
+
+  sim.params = clean;
+  byId.regrowBtn.dispatch('click');
+  assert.doesNotMatch(byId.branchStats.textContent, /rejected/);
   controller.dispose();
 });
 

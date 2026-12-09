@@ -192,6 +192,8 @@ export function createBranchingController(sim, deps) {
   let activePresetId = initialPresetId;
   let lastStatsUpdateMs = -Infinity;
   let lastStatsText = '';
+  /** @type {string|null} */
+  let lastRefusal = null;
   let lastCodeText = '';
   /** @type {Array<() => void>} */
   const cleanups = [];
@@ -367,6 +369,7 @@ export function createBranchingController(sim, deps) {
         syncViewportChrome();
         persist();
         syncScene();
+        updateStats(true);
         return;
       }
       if (key !== 'compareNoise') clearPresetSelection();
@@ -665,13 +668,20 @@ export function createBranchingController(sim, deps) {
   const statsEl = doc.getElementById('branchStats');
   /** @param {boolean} [force] */
   const updateStats = (force = false) => {
-    if (!statsEl) return;
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (!force && now - lastStatsUpdateMs < 120) return;
     lastStatsUpdateMs = now;
+    const isComparing = Boolean(compareSim && sim.params.compareNoise !== 'off');
+    const refusal = sim.refusal ?? (isComparing ? compareSim?.refusal ?? null : null);
+    if (refusal !== lastRefusal) {
+      lastRefusal = refusal;
+      if (refusal) console.warn(`Branching parameters were rejected: ${refusal}.`);
+    }
+    if (!statsEl) return;
     const s = sim.getStats();
-    const modeLabel = `${s.activeTips} tips`;
-    const splitSuffix = compareSim && sim.params.compareNoise !== 'off' ? ' · 2× split' : '';
+    const refusalPrefix = refusal ? `params rejected (${refusal}) · ` : '';
+    const modeLabel = `${refusalPrefix}${s.activeTips} tips`;
+    const splitSuffix = isComparing ? ' · 2× split' : '';
     const text = `${modeLabel} · ${s.liveSegments.toLocaleString('en-US')} segs · depth ${s.maxGenerationReached} · field ${s.noiseTime.toFixed(1)}${splitSuffix}`;
     if (text !== lastStatsText) {
       statsEl.textContent = text;
