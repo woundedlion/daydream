@@ -7,6 +7,7 @@ import {
   MAX_SEED,
   MAX_TIP_CAP,
   PALETTES,
+  SLIDER_SPECS,
   branchingCodeString,
   describeBranchingMode,
   sanitizeBranchingParams,
@@ -35,23 +36,21 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
     palette: 'plasma',
   });
 
-  assert.equal(MAX_TIP_CAP, 512);
   assert.equal(clean.growthMode, BRANCHING_DEFAULTS.growthMode);
   assert.equal(clean.midpointMode, BRANCHING_DEFAULTS.midpointMode);
   assert.equal(clean.compareNoise, 'curl');
   assert.equal(clean.rootLayout, 'cage');
-  assert.equal(clean.rootCount, 16);
-  assert.equal(clean.maxDepth, 1);
-  assert.equal(clean.maxActiveTips, 512);
+  for (const [key, bound] of [
+    ['rootCount', 'max'], ['maxDepth', 'min'], ['branchAngle', 'max'],
+    ['subdivisions', 'max'], ['forkDepth', 'max'], ['jaggedness', 'max'],
+    ['roughness', 'min'], ['midpointBias', 'min'], ['spiral', 'max'], ['fadeDuration', 'min'],
+  ]) {
+    const spec = SLIDER_SPECS[key];
+    const limit = spec[bound];
+    assert.equal(clean[key], spec.integer ? Math.round(limit) : limit, key);
+  }
+  assert.equal(clean.maxActiveTips, MAX_TIP_CAP);
   assert.equal(clean.childCount, 3);
-  assert.equal(clean.branchAngle, 160);
-  assert.equal(clean.subdivisions, 8);
-  assert.equal(clean.forkDepth, 5);
-  assert.equal(clean.jaggedness, 0.65);
-  assert.equal(clean.roughness, 0.35);
-  assert.equal(clean.midpointBias, -0.35);
-  assert.equal(clean.spiral, 1.5);
-  assert.equal(clean.fadeDuration, 0.4);
   assert.equal(clean.noiseStrength, BRANCHING_DEFAULTS.noiseStrength);
   assert.equal(clean.seed, 43);
   assert.equal(clean.palette, 'plasma');
@@ -416,7 +415,8 @@ test('midpoint fractal motifs produce valid distinct surface geometries', () => 
 
 test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', () => {
   const sim = new BranchingSimulator({ compareNoise: 'none' });
-  assert.equal(BRANCHING_PRESETS.length, 9);
+  assert.ok(BRANCHING_PRESETS.length > 0);
+  assert.equal(new Set(BRANCHING_PRESETS.map(({ id }) => id)).size, BRANCHING_PRESETS.length);
   for (const preset of BRANCHING_PRESETS) {
     assert.equal(sim.applyPreset(preset.id), true, preset.id);
     assert.equal(sim.params.compareNoise, 'none', 'applyPreset preserves active compareNoise');

@@ -50,7 +50,10 @@ test('an engine halt disposes the hue wheel and disables the palette controls on
     scheduleUpdate: { cancel: () => calls.push('update cancelled') },
     scheduleViewportRedraw: { cancel: () => calls.push('redraw cancelled') },
     document: { querySelectorAll: () => controls },
-    setPaletteOps: (ops) => assert.equal(ops, null),
+    setPaletteOps: (ops) => {
+      assert.equal(ops, null);
+      calls.push('palette ops cleared');
+    },
     showFatalError: (message) => calls.push(message),
   });
 
@@ -58,7 +61,7 @@ test('an engine halt disposes the hue wheel and disables the palette controls on
   assert.ok(controls.every((control) => control.disabled));
   assert.equal(engineTrapped(new Error('repeat')), true);
   assert.deepEqual([...calls].sort(),
-    ['engine halted', 'redraw cancelled', 'update cancelled', 'wheel disposed']);
+    ['engine halted', 'palette ops cleared', 'redraw cancelled', 'update cancelled', 'wheel disposed']);
 });
 
 test('effect recipe changes retain arrow navigation until blur or pointer selection', () => {

@@ -675,12 +675,12 @@ const CONTRAST_EXEMPT = {
  * Every rule in a stylesheet, comments dropped and selector whitespace
  * collapsed to the single spaces the tables spell them with.
  * @param {string} css - Stylesheet text.
- * @returns {string[][]} `[selector, declarations]` per rule, in source order.
+ * @returns {Array<[string, string, string[]]>} Selector, declarations and enclosing at-rules in source order.
  */
 const rules = (css) => {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const found = [];
-  const collect = (start, end) => {
+  const collect = (start, end, scope) => {
     let cursor = start;
     while (cursor < end) {
       const open = source.indexOf('{', cursor);
@@ -693,12 +693,12 @@ const rules = (css) => {
         close += 1;
       }
       const selector = source.slice(cursor, open).replace(/\s+/g, ' ').trim();
-      if (selector.startsWith('@')) collect(open + 1, close - 1);
-      else found.push([selector, source.slice(open + 1, close - 1)]);
+      if (selector.startsWith('@')) collect(open + 1, close - 1, [...scope, selector]);
+      else found.push([selector, source.slice(open + 1, close - 1), scope]);
       cursor = close;
     }
   };
-  collect(0, source.length);
+  collect(0, source.length, []);
   return found;
 };
 
@@ -710,17 +710,36 @@ const backgroundState = ([selector, declarations]) =>
   /(?:^|;)\s*background(?:-color)?\s*:/.test(declarations) && !declaresColor(declarations)
   && /:(?:hover|focus(?:-visible|-within)?|active|disabled|checked)\b|\.(?:active|selected|is-[\w-]+)\b|\[(?:aria|data)-[^\]]+\]/.test(selector);
 
+const withinScope = (ruleScope, scope) => ruleScope.every((rule, index) => rule === scope[index]);
+
+/** The base cascade and each conditional cascade affecting these selectors. */
+function contrastScopes(css, selectors) {
+  const scopes = new Map([['[]', []]]);
+  for (const [selector, , scope] of rules(css)) {
+    if (selector === ':root' || selectors.includes(selector)) {
+      scopes.set(JSON.stringify(scope), scope);
+    }
+  }
+  return scopes.values();
+}
+
+function declarationsFor(css, selector, scope) {
+  return rules(css)
+    .filter(([name, , ruleScope]) => name === selector && withinScope(ruleScope, scope))
+    .map(([, body]) => body).join(';');
+}
+
 /**
- * One rule's declaration block, every same-selector rule in the cascade joined
- * so a later sheet's override reads the way the browser resolves it.
+ * Declarations for one selector in the base cascade and any active enclosing at-rules.
  * @param {string} css - Stylesheet text.
  * @param {string} selector - The rule's selector, exactly as written.
- * @returns {string} Everything between its braces.
+ * @param {string[]} [scope] - Active at-rules, outermost first.
+ * @returns {string} Declarations in source order.
  */
-function ruleBody(css, selector) {
-  const bodies = rules(css).filter(([name]) => name === selector).map(([, body]) => body);
-  if (bodies.length === 0) return assert.fail(`the cascade declares no ${selector} rule`);
-  return bodies.join(';');
+function ruleBody(css, selector, scope = []) {
+  const declarations = declarationsFor(css, selector, scope);
+  assert.ok(declarations, `the cascade declares no ${selector} rule`);
+  return declarations;
 }
 
 /**
@@ -728,10 +747,12 @@ function ruleBody(css, selector) {
  * @param {string} css - Stylesheet text.
  * @param {string} selector - Rule to read.
  * @param {string} property - Property to read.
+ * @param {string[]} [scope] - Active at-rules.
  * @returns {string} The value, as a colour literal.
  */
-function color(css, selector, property) {
-  const declarations = [...ruleBody(css, selector)
+function color(css, selector, property, scope = []) {
+  const body = ruleBody(css, selector, scope);
+  const declarations = [...body
     .matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))];
   const declared = declarations.at(-1);
   assert.ok(declared, `${selector} declares no ${property}`);
@@ -741,12 +762,11 @@ function color(css, selector, property) {
       `${selector} ${property} resolves to ${value}, a var() this reader loops on`);
     value = value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+))?\)/g,
       (_, token, fallback) => {
-        const local = [...ruleBody(css, selector).matchAll(
+        const local = [...body.matchAll(
           new RegExp(`(?:^|;)\\s*${token}\\s*:\\s*([^;]+)`, 'g'))].at(-1);
         if (local) return local[1].trim();
-        const root = rules(css).filter(([name]) => name === ':root')
-          .some(([, body]) => body.includes(`${token}:`));
-        return root ? color(css, ':root', token) : fallback ?? color(css, ':root', token);
+        const root = declarationsFor(css, ':root', scope).includes(`${token}:`);
+        return root ? color(css, ':root', token, scope) : fallback ?? color(css, ':root', token, scope);
       });
   }
   return value;
@@ -756,14 +776,15 @@ function color(css, selector, property) {
  * A rule's fill, whichever of the two properties declares it.
  * @param {string} css - Stylesheet text.
  * @param {string} selector - Rule to read.
+ * @param {string[]} [scope] - Active at-rules.
  * @returns {string} The value, as a colour literal.
  */
-const fill = (css, selector) => {
-  const declarations = [...ruleBody(css, selector)
+const fill = (css, selector, scope = []) => {
+  const declarations = [...ruleBody(css, selector, scope)
     .matchAll(/(?:^|;)\s*(background-color|background)\s*:/g)];
   const property = declarations.at(-1)?.[1];
   assert.ok(property, `${selector} declares no background`);
-  return color(css, selector, property);
+  return color(css, selector, property, scope);
 };
 
 /**
@@ -813,10 +834,11 @@ function luminance(rgb) {
  * The colour a stack of fills composites to, front to back.
  * @param {string} css - Stylesheet text.
  * @param {string|string[]} selectors - Rules declaring the fills.
+ * @param {string[]} [scope] - Active at-rules.
  * @returns {number[]} Channels of the opaque result.
  */
-function surface(css, selectors) {
-  const stack = [].concat(selectors).map((selector) => channels(fill(css, selector)));
+function surface(css, selectors, scope = []) {
+  const stack = [].concat(selectors).map((selector) => channels(fill(css, selector, scope)));
   assert.equal(stack.at(-1)[3], 1,
     `${[].concat(selectors).at(-1)} is the backmost fill of a pair and has to be opaque`);
   return stack.reduceRight((back, front) => [
@@ -828,12 +850,13 @@ function surface(css, selectors) {
  * @param {string} css - Stylesheet text.
  * @param {string} text - Rule declaring `color`.
  * @param {string|string[]} surfaces - Rules declaring the fills under it.
+ * @param {string[]} [scope] - Active at-rules.
  * @returns {number} The WCAG contrast ratio.
  */
-function contrast(css, text, surfaces) {
-  const ink = channels(color(css, text, 'color'));
+function contrast(css, text, surfaces, scope = []) {
+  const ink = channels(color(css, text, 'color', scope));
   assert.equal(ink[3], 1, `${text} is translucent; measure it against what it composites over`);
-  const [light, dark] = [ink, surface(css, surfaces)].map(luminance).sort((a, b) => b - a);
+  const [light, dark] = [ink, surface(css, surfaces, scope)].map(luminance).sort((a, b) => b - a);
   return (light + 0.05) / (dark + 0.05);
 }
 
@@ -874,7 +897,26 @@ test('CSS readers ignore comments and honor later declarations', () => {
   assert.deepEqual(channels('color-mix(in srgb, #000000 25%, #ffffff)'), [191.25, 191.25, 191.25, 1]);
   assert.deepEqual(channels('color-mix(in srgb, #ffffff 0%, transparent)'), [0, 0, 0, 0]);
   assert.deepEqual(rules('@media (width > 1px) { .nested { color: #123456; } }'),
-    [['.nested', ' color: #123456; ']]);
+    [['.nested', ' color: #123456; ', ['@media (width > 1px)']]]);
+});
+
+test('CSS contrast measures base and conditional colours separately', () => {
+  const narrow = '@media (width <= 900px)';
+  const reduced = '@media (prefers-reduced-motion: reduce)';
+  const css = `
+    :root { --ink: #bbb; }
+    .text { color: var(--ink); }
+    .panel { background: #fff; }
+    ${narrow} {
+      :root { --ink: #111; }
+      ${reduced} { .panel { background: #222; } }
+    }
+  `;
+  const scopes = [...contrastScopes(css, ['.text', '.panel'])];
+  assert.deepEqual(scopes, [[], [narrow], [narrow, reduced]]);
+  assert.ok(contrast(css, '.text', '.panel') < AA_CONTRAST);
+  assert.ok(contrast(css, '.text', '.panel', [narrow]) >= AA_CONTRAST);
+  assert.ok(contrast(css, '.text', '.panel', [narrow, reduced]) < AA_CONTRAST);
 });
 
 /**
@@ -893,27 +935,28 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
       sweptNames.add(name);
       const surfaces = CONTRAST_SURFACES[name] ?? {};
       const exempt = CONTRAST_EXEMPT[name] ?? {};
-      const selectors = rules(read(...sheet)).filter(([, body]) => declaresColor(body))
-        .map(([selector]) => selector);
+      const selectors = [...new Set(rules(read(...sheet)).filter(([, body]) => declaresColor(body))
+        .map(([selector]) => selector))];
       for (const selector of selectors) {
         if (exempt[selector]) continue;
         assert.ok(surfaces[selector],
           `${page}: ${name} colours ${selector} against no listed surface and no exemption`);
-        if (name === 'shader.css' && surfaces[selector][0] === '.chain-band::before') {
-          for (const carrier of ['sphere', 'plane', 'field', 'color']) {
-            const rule = '[data-carrier="' + carrier + '"]';
-            const scoped = cascade + ' :root {' + ruleBody(cascade, rule) + '}';
-            const ratio = contrast(scoped, selector, surfaces[selector]);
+        const fills = [].concat(surfaces[selector]);
+        const carriers = name === 'shader.css' && fills[0] === '.chain-band::before'
+          ? ['sphere', 'plane', 'field', 'color'] : [''];
+        for (const carrier of carriers) {
+          const carrierRule = carrier ? `[data-carrier="${carrier}"]` : '';
+          for (const scope of contrastScopes(cascade, [selector, ...fills, carrierRule])) {
+            if (!declaresColor(declarationsFor(cascade, selector, scope))) continue;
+            const scoped = carrier
+              ? `${cascade} :root {${ruleBody(cascade, carrierRule, scope)}}` : cascade;
+            const ratio = contrast(scoped, selector, fills, scope);
+            const label = [name, selector, carrier || fills.join(', '), ...scope].join(' ');
             assert.ok(ratio >= AA_CONTRAST,
-              name + ' ' + selector + ' on ' + carrier + ' measures ' + ratio.toFixed(2) + ':1');
+              `${label} measures ${ratio.toFixed(2)}:1, under the ${AA_CONTRAST}:1 AA floor`);
             measured += 1;
           }
-          continue;
         }
-        const ratio = contrast(cascade, selector, surfaces[selector]);
-        measured += 1;
-        assert.ok(ratio >= AA_CONTRAST, `${name} ${selector} on ${surfaces[selector]} measures `
-          + `${ratio.toFixed(2)}:1, under the ${AA_CONTRAST}:1 AA floor`);
       }
       const listed = [...Object.keys(surfaces), ...Object.keys(exempt)];
       const states = rules(read(...sheet)).filter(backgroundState).map(([selector]) => selector);
@@ -934,16 +977,20 @@ test('background-only states retain AA contrast with their inherited text', () =
     for (const sheet of sheets.filter(([, name]) => name !== 'tailwind.css')) {
       const name = sheet.at(-1);
       sweptNames.add(name);
-      const selectors = rules(read(...sheet)).filter(backgroundState).map(([selector]) => selector);
+      const selectors = [...new Set(rules(read(...sheet)).filter(backgroundState)
+        .map(([selector]) => selector))];
       const listed = STATE_SURFACES[name] ?? {};
       for (const selector of selectors) {
         if (CONTRAST_EXEMPT[name]?.[selector]) continue;
         assert.ok(listed[selector], `${page}: ${name} state ${selector} has no inherited-text pairing`);
         for (const [text, surfaces] of listed[selector]) {
-          const ratio = contrast(cascade, text, surfaces);
-          assert.ok(ratio >= AA_CONTRAST,
-            `${name} ${text} in ${selector} measures ${ratio.toFixed(2)}:1`);
-          measured++;
+          for (const scope of contrastScopes(cascade, [selector, text].concat(surfaces))) {
+            if (!backgroundState([selector, declarationsFor(cascade, selector, scope)])) continue;
+            const ratio = contrast(cascade, text, surfaces, scope);
+            const label = [name, text, 'in', selector, ...scope].join(' ');
+            assert.ok(ratio >= AA_CONTRAST, `${label} measures ${ratio.toFixed(2)}:1`);
+            measured++;
+          }
         }
       }
       assert.deepEqual(Object.keys(listed).filter((selector) => !selectors.includes(selector)), [],

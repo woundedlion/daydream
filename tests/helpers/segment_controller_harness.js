@@ -36,6 +36,7 @@ const EXPECTED_CONSOLE_MESSAGES = {
   warn: [
     /^\[Segmented\] seg \d+ shared module rejected: .* \(attempt \d+\/\d+\); rebuilding pool$/,
     /^\[Segmented\] module warm failed/,
+    /^\[Segmented\] shared WASM compile failed/,
     /^\[Segmented\] seg \d+ module failed to load \(attempt \d+\/\d+\); rebuilding pool$/,
     /^\[Segmented\] additional worker fault \(seg -?\d+\): /,
     /^\[Segmented\] pool faulted on \d+ consecutive effect-switch rebuilds; /,

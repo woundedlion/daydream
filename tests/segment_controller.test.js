@@ -1,7 +1,7 @@
 // SegmentController against a fake Worker and an injected fake driver.
 import { currentChainSnapshot } from './helpers/chain_snapshot.js';
 import { installFakeTimers } from './helpers/fake_timers.js';
-import { test, mock } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unpinnedEngineMethods } from './helpers/fake_engine.js';
 import { fakeColorAttribute } from './helpers/fake_three.js';
@@ -72,12 +72,8 @@ test('a compile failure drops the module the previous warm left', async () => {
   await warmer.warm(serve(EMPTY_WASM));
   assert.ok(warmer.module instanceof WebAssembly.Module, 'the good binary compiled');
 
-  const stub = mock.method(console, 'warn', () => {});
-  try {
-    await warmer.warm(serve(Uint8Array.of(0, 0x61, 0x73, 0x6d, 9, 9, 9, 9)));
-  } finally {
-    stub.mock.restore();
-  }
+  expectSegmentDiagnostics([['warn', /^\[Segmented\] shared WASM compile failed/]]);
+  await warmer.warm(serve(Uint8Array.of(0, 0x61, 0x73, 0x6d, 9, 9, 9, 9)));
   assert.equal(warmer.module, null,
     'the refused binary drops the module rather than leaving the stale one');
 
