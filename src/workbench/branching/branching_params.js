@@ -194,7 +194,7 @@ export const SLIDER_SPECS = {
   terminationChance: { label: 'Prune', min: 0, max: 0.6, step: 0.02, scale: 100, decimals: 2 },
   tropism: { label: 'Tropism', min: -1, max: 1, step: 0.02, scale: 100, decimals: 2 },
   noiseSpeed: { label: 'Evolution', min: 0, max: 3, step: 0.02, scale: 100, decimals: 2 },
-  noiseDrift: { label: 'Flow Wind', min: 0, max: 2, step: 0.02, scale: 100, decimals: 2 },
+  noiseDrift: { label: 'Evolution Boost', min: 0, max: 2, step: 0.02, scale: 100, decimals: 2 },
   noiseScale: { label: 'Freq', min: 0.3, max: 10, step: 0.05, scale: 100, decimals: 2 },
   noiseStrength: { label: 'Warp', min: 0, max: 4, step: 0.02, scale: 100, decimals: 2 },
   octaves: { label: 'Octaves', min: 1, max: 5, step: 1, scale: 1, decimals: 0, integer: true },

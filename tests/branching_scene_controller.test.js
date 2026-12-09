@@ -457,12 +457,14 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.ok(byId.modeNote.textContent.length > 15);
   assert.ok(byId.forkDepth_container.title.length > 10);
 
+  const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
   // Noise ladder control disabling and '—' readout:
   // 1) 'none' disables strength, frequency, and octaves.
   byId.noiseTypeSelect.value = 'none';
   byId.noiseTypeSelect.dispatch('change');
   assert.equal(byId.noiseStrength_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
+  assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.octaves_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
@@ -472,6 +474,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.compareNoise, 'simplex');
   assert.equal(compareSim.params.noiseType, 'simplex');
   assert.equal(byId.octaves_container.querySelector('input').disabled, false);
+  assert.equal(noiseDriftInput.disabled, false);
   assert.equal(byId.splitDivider.hidden, false);
   assert.equal(byId.splitLabels.hidden, false);
   assert.match(byId.primaryPaneLabel.textContent, /No Noise/);
@@ -504,6 +507,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   byId.toggleAnimateNoise.dispatch('click');
   assert.equal(sim.params.animateNoise, false);
+  assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.presetSelect.value, '');
   assert.equal(stormBtn.getAttribute('aria-pressed'), 'false');
   assert.equal(loadSavedBranchingState(mockStorage).activePresetId, '');

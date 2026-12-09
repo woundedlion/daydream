@@ -60,7 +60,7 @@ const SLIDER_TOOLTIPS = {
   terminationChance: 'Probability of pruning secondary branches at deeper generations',
   tropism: 'Vertical pull toward the north pole (+1) or south pole (-1)',
   noiseSpeed: 'How rapidly the 4D noise field evolves over time',
-  noiseDrift: 'Directional advection wind carrying coherent noise across the sphere',
+  noiseDrift: 'Scales the noise evolution rate by one plus this value',
   noiseScale: 'Spatial frequency — higher values make coherent noise vary over shorter distances',
   noiseStrength: 'How strongly the noise field bends tendrils or displaces midpoints',
   octaves: 'Number of FBM harmonic layers accumulated in multi-octave fields',
@@ -464,7 +464,7 @@ export function createBranchingController(sim, deps) {
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise, !anyNoise);
-    setSliderDisabled('noiseDrift', !anySpatial, !anySpatial);
+    setSliderDisabled('noiseDrift', !p.animateNoise || !anyNoise || p.noiseSpeed === 0, !anyNoise);
     setSliderDisabled('noiseScale', !anySpatial, !anySpatial);
     setSliderDisabled('octaves', !anyMultiOctave, !anyMultiOctave);
     setSliderDisabled('lacunarity', !usesLacunarity, !usesLacunarity);
