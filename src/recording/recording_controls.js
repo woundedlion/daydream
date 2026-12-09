@@ -30,8 +30,8 @@ function recorderReason(err) {
  * @param {Document} deps.doc - Document the duration overlay mounts into.
  * @param {{addFolder: (title: string) => *}} deps.gui - The global GUI root the
  *   folder is added under.
- * @param {*} deps.driver - Axis-label and POV-fidelity state, recorder handle
- *   and invalidation for the preview.
+ * @param {Pick<import('../renderer/driver.js').Daydream, 'labelAxes'|'povFidelity'|'recorder'|'invalidate'>} deps.driver -
+ *   Axis-label and POV-fidelity state, recorder handle and preview invalidation.
  * @param {() => import("./recorder.js").VideoRecorder|null} deps.getRecorder - Reads the live recorder, null until
  *   the module load resolves.
  * @param {() => string} deps.getEffect - Names the effect a session records.
