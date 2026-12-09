@@ -31,7 +31,7 @@ test('the committed import map is untouched by staging', () => {
     'the offline generation model retains its deploy-safe defaults');
 });
 
-test('the vendored entry points are staged where the local map looks', () => {
+test('the vendored entry points are staged where the local map resolves them', () => {
   for (const path of [
     'three.js/build/three.module.js',
     'three.js/examples/jsm/controls/OrbitControls.js',
