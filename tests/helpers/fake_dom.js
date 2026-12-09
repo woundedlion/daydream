@@ -307,8 +307,9 @@ function fakeStyle() {
  *
  * dispatch() propagates over the parentNode chain: capture listeners run
  * root-first, then the dispatching node's capture listeners, then its bubble
- * listeners, then the non-capture listeners back up to the root. The event
- * carries `target` (the dispatching node unless the caller names one),
+ * listeners, then the non-capture listeners back up to the root. For a
+ * connected node, the installed document's listeners sit above the root.
+ * The event carries `target` (the dispatching node unless the caller names one),
  * `currentTarget`, preventDefault(), stopPropagation() and
  * stopImmediatePropagation(); these methods overwrite any the caller passed. Focus,
  * blur, enter/leave, load and scroll do not bubble unless `bubbles` is set.
