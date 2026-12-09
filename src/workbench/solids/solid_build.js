@@ -12,7 +12,7 @@
  * getLastResult(), which the next call overwrites.
  */
 
-import { applyOp, meshOpFailure, requireMeshResult } from './solid_validation.js';
+import { meshOpFailure, replayMeshOps, requireMeshResult } from './solid_validation.js';
 import { chainOpName } from './solid_op_params.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */
@@ -132,31 +132,28 @@ export function buildBaseMesh(name, what, ctx) {
  * over a torn-down module, which onTrap turns fatal.
  */
 export function buildChainMesh(base, ops, ctx) {
-  let mesh;
+  let seed;
   try {
-    mesh = requireMeshResult(ctx.meshOps.fromSolidName(base), `Base solid "${base}"`, ctx);
-    if (!mesh) return null;
+    seed = requireMeshResult(ctx.meshOps.fromSolidName(base), `Base solid "${base}"`, ctx);
+    if (!seed) return null;
   } catch (e) {
     console.error('Error creating base solid:', e);
     if (!ctx.onTrap(e)) ctx.onError(`Base solid "${base}" failed: ${errorText(e)}`);
     return null;
   }
 
+  const cursor = { mesh: seed };
   let failing = null;
   try {
-    for (const o of ops) {
-      failing = chainOpName(o);
-      const nextMesh = applyOp(mesh, o);
-      mesh.delete();
-      mesh = nextMesh;
-    }
+    replayMeshOps(cursor, ops, {
+      before: (_mesh, op) => { failing = chainOpName(op); },
+    });
   } catch (e) {
     console.error('WASM Op Error:', e);
     if (ctx.onTrap(e)) return null;
-    // Read before the flush overwrites the recorded reason. `mesh` is the last
-    // valid op result: the failing op threw before the swap.
+    // The tooling flush overwrites the recorded reason.
     const failure = meshOpFailure(ctx.Mod, `Op "${failing}"`);
-    mesh.delete();
+    cursor.mesh.delete();
     ctx.meshOps.clearToolingMemory();
     if (failure.reason === 'OK' || failure.reason === 'UNKNOWN') {
       ctx.onError(`Op error: ${errorText(e)}`);
@@ -172,7 +169,7 @@ export function buildChainMesh(base, ops, ctx) {
   let faceClasses = null;
   let classifyFailure = null;
   try {
-    faceClasses = mesh.classifyFaces();
+    faceClasses = cursor.mesh.classifyFaces();
     if (!faceClasses) {
       classifyFailure = meshOpFailure(ctx.Mod, 'Face classification').message;
     }
@@ -182,7 +179,7 @@ export function buildChainMesh(base, ops, ctx) {
     classifyFailure = `Face classification failed: ${errorText(e)}`;
   }
 
-  const meshData = readbackAndFree(mesh, ctx);
+  const meshData = readbackAndFree(cursor.mesh, ctx);
   // readbackMesh already reported a rejected readback.
   if (!meshData) return null;
 
