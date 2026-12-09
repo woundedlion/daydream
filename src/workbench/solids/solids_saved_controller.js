@@ -25,13 +25,13 @@ const SAVED_THUMB_SIZE = 256;
  * geodesics?: boolean, faces?: boolean, colorize?: boolean,
  * vertices?: boolean, normals?: boolean, indices?: boolean}} SavedSolid */
 /** @typedef {{wireSavedSolidControls: () => void, reloadSavedSolids: (event: StorageEvent) => void,
- * persistSavedSolids: () => void, exportSavedSolids: () => void, importSavedSolids: (text: string) => void,
- * captureSavedThumbnail: () => string, saveSolid: () => void, savedFuncName: (item: SavedSolid) => string|null,
- * renderSavedList: () => void, deleteSolid: (index: number) => void,
+ * persistSavedSolids: () => void, exportSavedSolids: () => void, importSavedSolids: (text: string) => void|Promise<void>,
+ * captureSavedThumbnail: () => string, saveSolid: () => void|Promise<void>, savedFuncName: (item: SavedSolid) => string|null,
+ * renderSavedList: () => void, deleteSolid: (index: number) => void|Promise<void>,
  * copyCode: (index: number, lang: string, btn: HTMLButtonElement) => Promise<void>,
  * showCopyFailure: (button: HTMLButtonElement, message: string) => void,
  * restoreSolid: (item: SavedSolid) => void, applyRestore: (item: SavedSolid) => void,
- * clearSavedSolids: () => void}} SolidsSavedController */
+ * clearSavedSolids: () => void|Promise<void>}} SolidsSavedController */
 
 /** Default browser and saved-card dependencies. @returns Browser and saved-card services. */
 function savedDependencies() {
