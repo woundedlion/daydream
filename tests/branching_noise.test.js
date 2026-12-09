@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import {
   NOISE_LABELS,
   createRng,
-  mixSeed,
-  seededUnit,
   usesAnyNoise,
   usesMultiOctave,
   usesSpatialFrequency,
@@ -21,11 +19,7 @@ test('seeded PRNG, noise capability predicates, and labels remain deterministic'
 
   assert.deepEqual(seqA, seqB);
   assert.notDeepEqual(seqA, seqC);
-  for (let i = 0; i < 32; i++) {
-    const u = seededUnit(mixSeed(42, i), i);
-    assert.ok(u >= 0 && u < 1);
-    assert.ok(seqA[i % seqA.length] >= 0 && seqA[i % seqA.length] < 1);
-  }
+  for (const sample of seqA) assert.ok(sample >= 0 && sample < 1);
 
   assert.equal(Object.keys(NOISE_LABELS).length, 5);
   assert.equal(usesAnyNoise('none'), false);

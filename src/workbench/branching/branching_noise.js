@@ -62,16 +62,6 @@ export function mixSeed(seed, salt) {
 }
 
 /**
- * Maps an unsigned integer seed to a deterministic float in [0, 1).
- * @param {number} seed - Input seed.
- * @param {number} salt - Stream index.
- * @returns {number} Uniform float in [0, 1).
- */
-export function seededUnit(seed, salt) {
-  return mixSeed(seed, salt) / 4294967296;
-}
-
-/**
  * Builds a stateful Mulberry32 PRNG returning floats in [0, 1).
  * @param {number} seed - Initial integer seed.
  * @returns {() => number} Generator function.
