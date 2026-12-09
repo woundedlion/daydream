@@ -6,23 +6,27 @@
 
 import { engineHalted } from '../shared/engine_halt.js';
 
+/** @typedef {import('../../generated/holosphere_wasm.js').HolosphereEngine} HolosphereEngine */
+/** @typedef {import('../../generated/holosphere_wasm.js').HolosphereModule} HolosphereModule */
+/** @typedef {import('../../generated/holosphere_wasm.js').ShaderChainBindings} ShaderChainBindings */
+/** @typedef {import('../../generated/holosphere_wasm.js').ChainSnapshot} ChainSnapshot */
+/** @typedef {import('../../generated/holosphere_wasm.js').ChainSnapshotRestoreResult} ChainSnapshotRestoreResult */
+
 /**
- * Calls a workbench method and releases its temporary handle. Errors propagate;
- * an engine halt skips release.
- * @param {*} engine - Engine exposing optional workbench bindings.
- * @param {string} method - Method to invoke on the handle.
- * @param {Array<*>} args - Method arguments.
- * @param {*} unavailable - Result when bindings are absent, including fixed effects.
- * @returns {*} The method result or unavailable value.
+ * Releases the temporary binding after use unless the engine halts.
+ * @template Result
+ * @param {HolosphereEngine|null|undefined} engine - Engine hosting the chain.
+ * @param {(bindings: ShaderChainBindings) => Result} read - Operation on the binding.
+ * @param {Result} unavailable - Result when bindings are absent.
+ * @returns {Result} The operation result or unavailable value.
  */
-export function callWorkbenchBinding(engine, method, args, unavailable = null) {
-  if (!engine) return unavailable;
-  if (typeof engine.getShaderChainBindings !== 'function') return unavailable;
+function withWorkbenchBinding(engine, read, unavailable) {
+  if (typeof engine?.getShaderChainBindings !== 'function') return unavailable;
   const bindings = engine.getShaderChainBindings();
   if (!bindings) return unavailable;
   let release = true;
   try {
-    return typeof bindings[method] === 'function' ? bindings[method](...args) : unavailable;
+    return read(bindings);
   } catch (error) {
     release = !engineHalted(error);
     throw error;
@@ -32,8 +36,23 @@ export function callWorkbenchBinding(engine, method, args, unavailable = null) {
 }
 
 /**
+ * Calls a dynamically selected workbench method.
+ * @param {HolosphereEngine|null|undefined} engine - Engine hosting the chain.
+ * @param {string} method - Method to invoke on the handle.
+ * @param {Array<*>} args - Method arguments.
+ * @param {*} unavailable - Result when the method or binding is absent.
+ * @returns {*} The method result or unavailable value.
+ */
+export function callWorkbenchBinding(engine, method, args, unavailable = null) {
+  return withWorkbenchBinding(engine, (bindings) => {
+    const entry = Reflect.get(bindings, method);
+    return typeof entry === 'function' ? Reflect.apply(entry, bindings, args) : unavailable;
+  }, unavailable);
+}
+
+/**
  * Reads the module's shader operator catalog as JSON.
- * @param {*} module - Initialized engine module.
+ * @param {HolosphereModule} module - Initialized engine module.
  * @returns {string} Shader operator catalog JSON.
  */
 export function shaderChainCatalog(module) {
@@ -42,21 +61,26 @@ export function shaderChainCatalog(module) {
 
 /**
  * Reads the active shader chain snapshot.
- * @param {*} engine - Engine hosting the chain.
- * @returns {*} Chain snapshot or null.
+ * @param {HolosphereEngine|null|undefined} engine - Engine hosting the chain.
+ * @returns {ChainSnapshot|null} Chain snapshot or null.
  */
 export function getChainSnapshot(engine) {
-  return callWorkbenchBinding(engine, 'getSnapshot', []);
+  return withWorkbenchBinding(engine,
+    (bindings) => typeof bindings.getSnapshot === 'function' ? bindings.getSnapshot() : null,
+    null);
 }
 
 /**
  * Restores a shader chain snapshot.
- * @param {*} engine - Engine hosting the chain.
- * @param {*} module - Module defining the restore result codes.
- * @param {*} snapshot - Authored chain state to restore.
- * @returns {*} Native snapshot restore result.
+ * @param {HolosphereEngine|null|undefined} engine - Engine hosting the chain.
+ * @param {HolosphereModule} module - Module defining the restore result codes.
+ * @param {ChainSnapshot} snapshot - Authored chain state to restore.
+ * @returns {ChainSnapshotRestoreResult} Native snapshot restore result.
  */
 export function restoreChainSnapshot(engine, module, snapshot) {
-  return callWorkbenchBinding(engine, 'restoreSnapshot', [snapshot],
-    module.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN);
+  const unavailable = module.ChainSnapshotRestoreResult.NOT_SHADER_CHAIN;
+  return withWorkbenchBinding(engine,
+    (bindings) => typeof bindings.restoreSnapshot === 'function'
+      ? bindings.restoreSnapshot(snapshot) : unavailable,
+    unavailable);
 }
