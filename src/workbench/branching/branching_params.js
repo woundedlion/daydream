@@ -233,7 +233,7 @@ const STORM_VALUES = {
   midpointBias: 0,
   growthSpeed: 2.6,
   spawnRate: 3.4,
-  maxActiveTips: 320,
+  maxActiveTips: 512,
   fadeDuration: 1.9,
   fadeCurve: 'afterglow',
   depthFadeScale: 0.56,
