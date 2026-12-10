@@ -259,6 +259,17 @@ describe(
       assert.equal(readLog(), '');
     });
 
+    test('requires the canonical master spelling even for a fast-forward', () => {
+      writeToken('ANY');
+      for (const ref of ['refs/heads/MASTER', 'Refs/Heads/Master']) {
+        const { status, stderr } = runHook([`${mid} ${ahead} ${ref}`]);
+        assert.equal(status, 1);
+        assert.match(stderr, /REFUSED non-canonical master ref/);
+        assert.ok(readLog().includes(`REFUSED non-canonical master ref ${ref}`));
+      }
+      assert.ok(existsSync(tokenPath()));
+    });
+
     test('allows creation of master', () => {
       const { status } = runHook(
         [`${ZERO} ${orphan} refs/heads/master`],

@@ -23,7 +23,15 @@ while read -r _old new ref; do
     printf '%s\n' "$ts REFUSED malformed reference transaction" >> "$logfile"
     exit 1
   fi
-  [ "$ref" = "refs/heads/master" ] || continue
+  case "$ref" in
+    refs/heads/master) ;;
+    [Rr][Ee][Ff][Ss]/[Hh][Ee][Aa][Dd][Ss]/[Mm][Aa][Ss][Tt][Ee][Rr])
+      echo "reference-transaction: REFUSED non-canonical master ref $ref." >&2
+      ts=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)
+      printf '%s\n' "$ts REFUSED non-canonical master ref $ref" >> "$logfile"
+      exit 1 ;;
+    *) continue ;;
+  esac
   cur=$(git rev-parse --verify -q "$ref" 2>/dev/null) || cur=''
   [ -z "$cur" ] && continue                                # creation
   case "$new" in
