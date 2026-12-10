@@ -13,10 +13,10 @@ import { captureConsole } from './helpers/fake_console.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
-  BranchingSimulator,
   SLIDER_SPECS,
   sanitizeBranchingParams,
-} from '../src/workbench/branching/branching_sim.js';
+} from '../src/workbench/branching/branching_params.js';
+import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js';
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
 import { createBranchingPhantasm } from '../src/workbench/branching/branching_phantasm.js';
 import { PHANTASM_DISPLAY } from '../src/renderer/frame_constants.js';

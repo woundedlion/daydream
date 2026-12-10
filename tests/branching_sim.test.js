@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
-  BranchingSimulator,
   MAX_SEED,
   MAX_TIP_CAP,
   PALETTES,
@@ -11,7 +10,8 @@ import {
   branchingCodeString,
   describeBranchingMode,
   sanitizeBranchingParams,
-} from '../src/workbench/branching/branching_sim.js';
+} from '../src/workbench/branching/branching_params.js';
+import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js';
 
 test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, and compareNoise', () => {
   const clean = sanitizeBranchingParams(BRANCHING_DEFAULTS, {

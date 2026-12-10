@@ -12,32 +12,12 @@ import { createRng } from './branching_noise.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
-  MAX_SEED,
   MAX_SEGMENTS,
   MAX_TIP_CAP,
   PALETTES,
-  SLIDER_SPECS,
-  branchingCodeString,
   clampBranchingSeed,
-  comparisonParams,
-  describeBranchingMode,
   sanitizeBranchingParams,
 } from './branching_params.js';
-
-export {
-  BRANCHING_DEFAULTS,
-  BRANCHING_PRESETS,
-  MAX_SEED,
-  MAX_SEGMENTS,
-  MAX_TIP_CAP,
-  PALETTES,
-  SLIDER_SPECS,
-  branchingCodeString,
-  clampBranchingSeed,
-  comparisonParams,
-  describeBranchingMode,
-  sanitizeBranchingParams,
-};
 
 /**
  * @typedef {import('./branching_params.js').BranchingParams} BranchingParams
