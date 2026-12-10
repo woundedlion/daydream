@@ -4,7 +4,7 @@
  */
 
 import {enumConstantName, replayParameterWrites} from '../../effects/param_sync.js';
-import {fieldOf as fieldSegment, labelOf, MODULATION_OPERATOR, modulationBandClamps, modulationValueLimits} from './chain_presentation.js';
+import {fieldOf, labelOf, MODULATION_OPERATOR, modulationBandClamps, modulationValueLimits} from './chain_presentation.js';
 import {resolveParameterWrite, writeChainParameters} from './chain_apply.js';
 import {BAKED_CONSTANT_IDS, documentModulationBinding, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
 import {errorDetail} from '../../shared/banner.js';
@@ -36,7 +36,7 @@ export function compiledControlFor(parameterId, definitions, baked, descriptor, 
     .find((candidate) => definitions.some((definition) =>
       definition.name === candidate && !definition.readonly));
   if (name) return { name, refusal: null };
-  if (BAKED_CONSTANT_IDS.has(parameterId) || baked.has(fieldSegment(parameterId)))
+  if (BAKED_CONSTANT_IDS.has(parameterId) || baked.has(fieldOf(parameterId)))
     return { name: null, refusal: null };
   return { name: null, refusal: `no engine parameter matches "${parameterId}"` };
 }
@@ -56,7 +56,7 @@ export const DERIVED_BINDING_SELECTORS = Object.freeze(['modulation-source', 'co
 export function liveDerivedControl(id, control, definitions, binding, descriptor, catalog) {
   if (control.name === null) return false;
   if (binding.unregistered) return true;
-  if (control.name === fieldSegment(id) || control.name.endsWith('.' + fieldSegment(id))) return true;
+  if (control.name === fieldOf(id) || control.name.endsWith('.' + fieldOf(id))) return true;
   const label = labelOf(id);
   const resource = control.name.slice(0, control.name.lastIndexOf('.'));
   const selectors = new Set(DERIVED_BINDING_SELECTORS.flatMap((field) => [
@@ -198,7 +198,7 @@ export function applyFixedShaderDocument(engine, module, compiled, presetId,
 function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf) {
   const values = { [parameterId]: value };
   const label = labelOf(parameterId);
-  const field = fieldSegment(parameterId);
+  const field = fieldOf(parameterId);
   const modulated = descriptor.chain.some((/** @type {*} */ entry) =>
     entry.label === label && entry.operator === MODULATION_OPERATOR);
   if (modulated) {

@@ -7,7 +7,7 @@ import { canonicalEffectId, effectDisplayName } from "../../effects/effect_ident
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
 import {
-  fieldOf as fieldSegment, labelOf, presetDisplayName,
+  fieldOf, labelOf, presetDisplayName,
 } from './chain_presentation.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
@@ -361,7 +361,7 @@ export function createShaderDocumentController({
         state.cachedDocumentDefinitions ??= definitionEngine?.getDocumentParameterDefinitions?.() ?? []);
       if (definition) return !definition.readonly;
     }
-    if (BAKED_CONSTANT_IDS.has(parameterId) || bakedFields.has(fieldSegment(parameterId)))
+    if (BAKED_CONSTANT_IDS.has(parameterId) || bakedFields.has(fieldOf(parameterId)))
       return false;
     const values = (presetId === null ? null : store?.presetValuesView(presetId))
       ?? compiled.document.preset_bank.presets.find(
