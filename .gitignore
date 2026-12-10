@@ -13,6 +13,10 @@ node_modules/
 # Verified engine bundle CI downloads and installs from.
 /engine-bundle/
 
+# Deploy staging outputs.
+/_site/
+/deployment-pair.json
+
 # Engine runtime assets installed from Holosphere.
 /generated/holosphere_wasm.js
 /generated/holosphere_wasm.wasm
