@@ -468,3 +468,14 @@ test('a palette taller than the viewport is capped and scrolls', async () => {
     'the viewport height less equal margins');
   assert.equal(paletteOf(h).style.overflowY, 'auto');
 });
+
+test('a palette collapses when the viewport is shorter than its margins', async () => {
+  const h = await makeStrip();
+  measureNewElements(h, 208);
+  h.doc.documentElement.clientHeight = 12;
+  measureNewHeights(h, 192);
+  bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
+  const palette = paletteOf(h);
+  assert.equal(palette.style.maxHeight, '0px');
+  assert.equal(palette.offsetHeight, 0);
+});

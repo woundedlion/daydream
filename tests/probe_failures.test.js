@@ -467,15 +467,18 @@ test('workbench sections continue after interaction and close failures', async (
 test('the narrow workbench probe opens each folder once and measures settled geometry', async (t) => {
   t.after(stashGlobals('document', 'requestAnimationFrame'));
   const clicks = [];
-  let finish = () => {};
-  const finished = new Promise((resolve) => { finish = () => resolve(undefined); });
+  const animationsRead = Promise.withResolvers();
+  const finished = Promise.withResolvers();
   let frames = 0;
   let measured = false;
   Object.assign(globalThis, {
     document: {
       querySelectorAll: (selector) => selector.includes('aria-expanded="false"')
         ? ['effect', 'rendering'].map((name) => ({click: () => clicks.push(name)}))
-        : [{getAnimations: () => [{finished}]}],
+        : [{getAnimations: () => {
+          animationsRead.resolve();
+          return [{finished: finished.promise}];
+        }}],
     },
     requestAnimationFrame: (callback) => { callback(++frames); },
   });
@@ -488,12 +491,15 @@ test('the narrow workbench probe opens each folder once and measures settled geo
     },
   };
   const probe = assert.rejects(probeNarrowLayout(tab), /geometry reached/);
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(clicks, ['effect', 'rendering']);
-  assert.equal(frames, 2);
-  assert.equal(measured, false);
-  finish();
-  await probe;
+  try {
+    await Promise.race([animationsRead.promise, probe]);
+    assert.deepEqual(clicks, ['effect', 'rendering']);
+    assert.equal(frames, 2);
+    assert.equal(measured, false);
+  } finally {
+    finished.resolve();
+    await probe;
+  }
 });
 
 test('workbench readiness failures identify overlay and document stages before interactions', async () => {

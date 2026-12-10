@@ -145,6 +145,9 @@ function specifiersOf(source) {
 
 test('served pages load exactly one matching import map before modules that need it', () => {
   const expected = evalImportmapJson();
+  const importKeys = Object.keys(expected.imports);
+  const bareNeedsMap = (specifier) => importKeys.some((key) =>
+    key.endsWith('/') ? specifier.startsWith(key) : specifier === key);
   const moduleEdges = new Map();
   let count = 0;
   for (const page of servedPages()) {
@@ -159,30 +162,24 @@ test('served pages load exactly one matching import map before modules that need
     const isRelative = (specifier) => /^(?:\.{1,2})?\//.test(specifier) && !specifier.startsWith('//');
     const entries = [];
     let needed = false;
-    const collect = (file, specs) => {
+    const relativeTargets = (file, specs) => {
+      const paths = [];
       for (const specifier of specs) {
-        if (isRelative(specifier)) entries.push(resolveFrom(file, specifier));
-        else if (Object.keys(expected.imports).some((key) =>
-          key.endsWith('/') ? specifier.startsWith(key) : specifier === key)) needed = true;
+        if (isRelative(specifier)) paths.push(resolveFrom(file, specifier));
+        else if (bareNeedsMap(specifier)) needed = true;
       }
+      return paths;
     };
     for (const [, attrs, body] of modules) {
       const src = attrs.match(/\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s]+))/i);
       const path = src?.[1] ?? src?.[2] ?? src?.[3];
-      if (!path) collect(page, specifiersOf(body));
+      if (!path) entries.push(...relativeTargets(page, specifiersOf(body)));
       else if (!/^(?:[a-z]+:)?\/\//i.test(path)) entries.push(resolveFrom(page, path));
     }
     reachableModules(entries, (file) => {
       if (!moduleEdges.has(file))
         moduleEdges.set(file, specifiersOf(readFileSync(join(REPO, file), 'utf8')));
-      const specs = moduleEdges.get(file);
-      const paths = [];
-      for (const specifier of specs) {
-        if (isRelative(specifier)) paths.push(resolveFrom(file, specifier));
-        else if (Object.keys(expected.imports).some((key) =>
-          key.endsWith('/') ? specifier.startsWith(key) : specifier === key)) needed = true;
-      }
-      return paths;
+      return relativeTargets(file, moduleEdges.get(file));
     }, (file) => /\.m?js$/.test(file) && (!file.startsWith('generated/') || existsSync(join(REPO, file))));
     assert.equal(maps.length, Number(needed), page + ' import map count');
     if (!needed) continue;

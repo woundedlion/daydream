@@ -38,7 +38,10 @@ export const measureNewHeights = (h, height) => {
   h.doc.createElement = (/** @type {string} */ tag) => {
     const node = createElement.call(h.doc, tag);
     Object.defineProperty(node, 'offsetHeight', {
-      get: () => Math.min(height, Number.parseFloat(node.style.maxHeight) || height),
+      get: () => {
+        const cap = Number.parseFloat(node.style.maxHeight);
+        return Number.isFinite(cap) ? Math.min(height, cap) : height;
+      },
     });
     return node;
   };
