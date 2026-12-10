@@ -333,7 +333,7 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
           showParityDropStatus();
         }
       }
-      if (Object.keys(values).length > 1) state.chainUi.strip.syncParameterValues(values);
+      if (coupled) state.chainUi.strip.syncParameterValues(values);
       state.chainUi.strip.syncHistory();
       if (applied && status.dataset.status === 'error') showPreviewStatus(values);
       linkWriter.schedule();

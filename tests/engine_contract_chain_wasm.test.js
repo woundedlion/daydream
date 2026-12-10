@@ -389,7 +389,7 @@ test('chain snapshot decoders refuse malformed payload shapes', () => {
   const {fake, saved} = chainFixture();
   const missingPause = structuredClone(saved);
   delete missingPause.animationsPaused;
-  const max = fake.catalog.budgets;
+  const budgets = fake.catalog.budgets;
   for (const snapshot of [null, { schemaVersion: 3 }, missingPause,
     { ...saved, chain: [] }, { ...saved, chain: null }, { ...saved, parameters: null },
     { ...saved, chain: [null] }, { ...saved, chain: [{instance: 1, operator: 'sphere.rotate.v2'}] },
@@ -398,9 +398,9 @@ test('chain snapshot decoders refuse malformed payload shapes', () => {
     { ...saved, parameters: [null] }, { ...saved, parameters: [{name: 1, value: 0}] },
     { ...saved, parameters: [{name: 'camera.wander', value: '0.5'}] },
     { ...saved, runtime: null }, { ...saved, paletteBank: {} },
-    { ...saved, chain: Array(max.max_chain_ops + 1).fill(null) },
-    { ...saved, parameters: Array(max.max_params + 1).fill(null) },
-    { ...saved, runtime: Array(max.max_chain_ops + 1).fill(null) },
+    { ...saved, chain: Array(budgets.max_chain_ops + 1).fill(null) },
+    { ...saved, parameters: Array(budgets.max_params + 1).fill(null) },
+    { ...saved, runtime: Array(budgets.max_chain_ops + 1).fill(null) },
     { ...saved, paletteBank: { ...saved.paletteBank, hues: null } },
     { ...saved, paletteBank: { ...saved.paletteBank, cycles: null } },
     { ...saved, paletteBank: { ...saved.paletteBank, hues: [] } },
