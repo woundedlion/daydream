@@ -292,12 +292,11 @@ export class Daydream {
   }
 
   /**
-   * Fit renderer, label layer, and both cameras to the container size. Sizes the
-   * square PiP viewport to 30% of the smaller dimension, marks the viewport
-   * compact at or below MOBILE_BREAKPOINT_PX (using window width for a right
-   * PiP), and
-   * re-fits the camera distance while it still equals the previous fit, so the
-   * sphere fills ~85% of the view. User zoom is preserved.
+   * Fits the renderer, label layer, and cameras to the container. A square PiP
+   * uses `PIP_FRACTION` of the smaller dimension. Compact mode uses
+   * `MOBILE_BREAKPOINT_PX` against the container width (window width for a right
+   * PiP). The sphere refits to `SPHERE_FIT_COVERAGE` while the camera remains at
+   * its fitted distance, preserving user zoom.
    */
   setCanvasSize() {
     const container = this.canvasParent;
@@ -370,12 +369,12 @@ export class Daydream {
    * @param {{drawFrame: () => void, prepareFrame?: () => void, sync?: (advanced: boolean) => void,
    *   getArenaMetrics?: () => ArenaMetrics|null, captureReady?: (advanced: boolean) => boolean,
    *   refreshPixelView?: () => void, retainsDisplay?: () => boolean}} adapter - Per-frame render adapter:
-   *   drawFrame() paints the pixel buffer,
-   *   sync(advanced) reconciles the effect panel and is told whether the sim
-   *   stepped this frame, getArenaMetrics() feeds the stats
-   *   overlay, captureReady() gates the recorder, and retainsDisplay() preserves
-   *   the displayed frame until its replacement is ready. Optional methods default
-   *   to permissive when absent.
+   *   `prepareFrame()` runs ahead of a simulation step, `drawFrame()` paints
+   *   the pixel buffer, and `refreshPixelView()` re-fetches a detached pixel view.
+   *   `sync(advanced)` reconciles the effect panel with the frame's step status,
+   *   `getArenaMetrics()` feeds the stats overlay, `captureReady()` gates the
+   *   recorder, and `retainsDisplay()` preserves the displayed frame until its
+   *   replacement is ready.
    */
   render(adapter) {
     if (this.contextLost) return;
