@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
+import { withoutDeclaration } from "../helpers/chain_study.js";
 
 test('syncHistory repaints Undo and Redo without rebuilding the strip', async () => {
   const h = await makeStrip();
@@ -104,13 +105,8 @@ test('every catalog operator exposes its parameter controls without declarations
       label: index === prefix.length ? 'audit' : `stage${index}`, operator: stage.id,
     }));
     const source = scratchChainDocument(CATALOG, chain);
-    source.descriptor.parameters = source.descriptor.parameters.filter(
-      (parameter) => !parameter.id.startsWith('audit.'));
-    source.descriptor.serialization.fields = source.descriptor.parameters.map(
-      (parameter) => parameter.id);
-    for (const preset of source.preset_bank.presets)
-      for (const id of Object.keys(preset.values))
-        if (id.startsWith('audit.')) delete preset.values[id];
+    for (const {id} of source.descriptor.parameters.filter((parameter) => parameter.id.startsWith('audit.')))
+      withoutDeclaration(source, id);
     const h = await makeStrip({ source });
     const owner = 'audit';
     chipByLabel(h, owner).dispatch('click');
@@ -334,12 +330,7 @@ test('loaded twist and glitch stages expose omitted controls and persist slider 
     value,
   ]);
   const omitted = controls.map(([label, field]) => `${label}.${field}`);
-  source.descriptor.parameters = source.descriptor.parameters.filter(
-    (parameter) => !omitted.includes(parameter.id));
-  source.descriptor.serialization.fields = source.descriptor.parameters.map(
-    (parameter) => parameter.id);
-  for (const preset of source.preset_bank.presets)
-    for (const id of omitted) delete preset.values[id];
+  for (const id of omitted) withoutDeclaration(source, id);
   const h = await makeStrip({ source, writeThrough: true });
   assert.deepEqual(h.store.document(), source);
   for (const [label, field, initial, value] of controls) {

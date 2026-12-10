@@ -339,6 +339,7 @@ test('a strip whose first render throws binds nothing to the mount', async () =>
   const doc = installDocument({
     body: fakeElement('body', { connected: true }),
     activeElement: null,
+    defaultView: documentEvents(),
     createElement: (/** @type {string} */ tag) => {
       if (failing && tag === 'button') throw new Error('render failed');
       return fakeElement(tag);
@@ -355,6 +356,7 @@ test('a strip whose first render throws binds nothing to the mount', async () =>
   assert.equal(doc.listenerCount('pointerdown'), 0);
   assert.equal(doc.listenerCount('pointerup'), 0);
   assert.equal(doc.listenerCount('pointercancel'), 0);
+  assert.equal(doc.defaultView.listenerCount('resize'), 0);
 
   failing = false;
   build();
@@ -363,6 +365,7 @@ test('a strip whose first render throws binds nothing to the mount', async () =>
   assert.equal(doc.listenerCount('pointerdown'), 1);
   assert.equal(doc.listenerCount('pointerup'), 0);
   assert.equal(doc.listenerCount('pointercancel'), 0);
+  assert.equal(doc.defaultView.listenerCount('resize'), 1);
 });
 
 test('destroy detaches the strip listeners and empties the strip', async () => {
