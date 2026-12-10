@@ -529,7 +529,7 @@ test('persistence failure is reported and clears after a later successful write'
   const status = { textContent: '' };
   let failing = true;
   const persist = saved({ savedSolids: [], savedStorage: { rejected: [], notice: '' }, SAVED_SOLIDS_KEY: 'saved',
-    persistSavedStore: persistSavedSolids, document: { getElementById: () => status },
+    persistSavedStore: persistSavedSolids, savedStorageStatus: status,
     savedStore: {storage: { setItem() { if (failing) throw new Error('quota'); } }} }).persistSavedSolids;
   persist();
   assert.match(status.textContent, /Changes apply to this session only/);
@@ -542,7 +542,7 @@ test('a refused locked write moves the saved store to session storage in place',
   const status = { textContent: '' };
   const savedStore = {storage: { setItem() { throw new Error('quota'); } }, locks: { request() {} }, notice: ''};
   const context = { savedSolids: [], savedStorage: { rejected: [], notice: '' },
-    persistSavedStore: persistSavedSolids, document: { getElementById: () => status }, savedStore };
+    persistSavedStore: persistSavedSolids, savedStorageStatus: status, savedStore };
   const persist = saved(context).persistSavedSolids;
   persist();
   assert.equal(context.savedStore, savedStore);

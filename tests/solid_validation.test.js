@@ -6,7 +6,6 @@ import {
 } from '../src/workbench/solids/solid_validation.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createSolidsPage, initializeSolidsState } from '../src/workbench/solids/solids_state.js';
-import { installDocument, stashGlobals } from './helpers/fake_dom.js';
 import { fakeModule, stubMesh } from './helpers/fake_meshops.js';
 import { LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
 import { queueSavedSolidRestore } from '../src/workbench/solids/solid_saved_store.js';
@@ -124,21 +123,15 @@ test('createCommitQueue survives a rejected commit', async () => {
 
 
 test('solids validator resolves the module factory after async initialization', async () => {
-  const restore = stashGlobals('document');
-  installDocument({ getElementById: () => null });
-  try {
-    const page = createSolidsPage(undefined);
-    initializeSolidsState(page, assert.fail, assert.fail);
-    const { Mod } = fakeModule();
-    let calls = 0;
-    await Promise.resolve();
-    page.engine.createHolosphereModule = async () => { calls++; return Mod; };
-    assert.equal(calls, 0);
-    assert.equal(await page.engine.validator.acquire(), Mod);
-    assert.equal(calls, 1);
-  } finally {
-    restore();
-  }
+  const page = createSolidsPage(undefined);
+  initializeSolidsState(page, assert.fail, assert.fail, { document: { getElementById: () => null } });
+  const { Mod } = fakeModule();
+  let calls = 0;
+  await Promise.resolve();
+  page.engine.createHolosphereModule = async () => { calls++; return Mod; };
+  assert.equal(calls, 0);
+  assert.equal(await page.engine.validator.acquire(), Mod);
+  assert.equal(calls, 1);
 });
 
 
@@ -526,12 +519,12 @@ test('a gate task yield preserves validator ordering and frees a cancelled stand
   assert.equal(closed, posted * 2);
 });
 
-test('an edit interrupts an in-flight availability sweep and schedules a refresh', async (t) => {
-  t.after(stashGlobals('document'));
-  installDocument({ getElementById: () => null });
+test('an edit interrupts an in-flight availability sweep and schedules a refresh', async () => {
   const page = createSolidsPage(undefined);
   const refreshed = Promise.withResolvers();
-  const actions = initializeSolidsState(page, assert.fail, refreshed.resolve);
+  const actions = initializeSolidsState(page, assert.fail, refreshed.resolve, {
+    document: { getElementById: () => null },
+  });
   let edit;
   const { Mod, state } = fakeModule({ onOp(token) {
     if (token === 'kis') edit = actions.checkChain('tetrahedron', ['dual']);

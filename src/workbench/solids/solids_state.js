@@ -142,12 +142,14 @@ export function setOps(page, next) {
  * @param {SolidsPage} page
  * @param {SolidsActions['showGateMsg']} showGateMsg
  * @param {() => void} refreshOpGating
+ * @param {{document?: Pick<Document, 'getElementById'>}} [dependencies] - Saved storage status lookup.
  * @returns {Pick<SolidsActions, 'checkChain'|'queueCommit'>}
  */
-export function initializeSolidsState(page, showGateMsg, refreshOpGating) {
+export function initializeSolidsState(page, showGateMsg, refreshOpGating, dependencies = {}) {
+  const env = { document: globalThis.document, ...dependencies };
   page.doc.savedStorage = loadSavedSolids(page.doc.savedStore.storage);
   page.doc.savedSolids = page.doc.savedStorage.entries;
-  page.doc.savedStorageStatus = document.getElementById('savedStorageStatus');
+  page.doc.savedStorageStatus = env.document.getElementById('savedStorageStatus');
   if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
     [page.doc.savedStore.notice, page.doc.savedStorage.notice, page.doc.savedStorage.backupNotice].filter(Boolean).join(' ');
   const validator = page.engine.validator = createChainValidator(() => {

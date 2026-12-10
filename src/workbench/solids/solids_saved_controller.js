@@ -119,7 +119,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       Object.assign(page.doc.savedStore,
         sessionSavedSolidsStore('Changes apply to this session only: browser storage refused the write.'));
     });
-    const status = env.document.getElementById('savedStorageStatus');
+    const status = page.doc.savedStorageStatus;
     // a refused write's notice already carries the store's new session notice
     if (status) status.textContent = refused ? notice : [page.doc.savedStore.notice, notice].filter(Boolean).join(' ');
   }
