@@ -202,7 +202,21 @@ test('engine selection snapshots current master and preserves an explicit pair',
   }
 });
 
-for (const failures of [2, 4]) {
+/**
+ * @param {string} body - The workflow step's shell script.
+ * @param {string} [name] - The retry function, for a step with multiple loops.
+ * @returns {number} The retry loop's attempt budget.
+ */
+function retryAttempts(body, name) {
+  const loopBody = name === undefined ? body : body.split(`${name}() {`)[1];
+  const loop = loopBody?.match(/for attempt in ([\d ]+); do/);
+  assert.ok(loop, `retry loop missing from ${name ?? 'step script'}`);
+  return loop[1].trim().split(/ +/).length;
+}
+
+const resolvePin = stepScript('engine-bundle.yml', 'Resolve engine pin');
+const resolvePinAttempts = retryAttempts(resolvePin);
+for (const failures of [Math.max(0, resolvePinAttempts - 2), resolvePinAttempts]) {
   test(`engine selection handles ${failures} consecutive API failures`, (t) => {
     const shell = findBash();
     if (!shell) { t.skip('Bash is unavailable'); return; }
@@ -222,13 +236,13 @@ for (const failures of [2, 4]) {
           if [ "$n" -le "$FAILURES" ]; then printf 'temporary failure'; return 1; fi
           printf '%s\\n' '${current}'
         }
-        ${stepScript('engine-bundle.yml', 'Resolve engine pin')}
+        ${resolvePin}
       `,
       env: { ...process.env, GH_TOKEN: 'fixture-token', SELECTED_PIN: '', FAILURES: String(failures),
         ATTEMPTS: attempts.replaceAll('\\', '/'), GITHUB_OUTPUT: output.replaceAll('\\', '/') },
     });
-    assert.equal(readFileSync(attempts, 'utf8'), String(Math.min(failures + 1, 4)));
-    if (failures < 4) {
+    assert.equal(readFileSync(attempts, 'utf8'), String(Math.min(failures + 1, resolvePinAttempts)));
+    if (failures < resolvePinAttempts) {
       assert.equal(result.status, 0, result.stderr);
       assert.equal(readFileSync(output, 'utf8').trim(), `pin=${current}`);
     } else {
@@ -269,14 +283,6 @@ test('the CI gate CLI rejects an ungated job before evaluating results', (t) => 
   assert.match(result.stderr, /job 'forgotten' is absent/);
   assert.doesNotMatch(result.stderr, /required-job results/);
 });
-
-/**
- * @param {string} body - The bundle download step's script.
- * @param {string} name - A shell retry function the script defines.
- * @returns {number} How many attempts that function makes.
- */
-const retryAttempts = (body, name) => body.split(`${name}() {`)[1]
-  .match(/for attempt in ([\d ]+); do/)[1].trim().split(/ +/).length;
 
 test('engine bundle polling retries transient queries and artifact calls', (t) => {
   const shell = findBash();

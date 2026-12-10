@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 
 import { generativePaletteCpp } from '../src/workbench/palettes/palette_math.js';
 import { defaultPaletteRecipe } from '../src/workbench/palettes/palette_controls.js';
+import { branchingCodeString, BRANCHING_DEFAULTS, PALETTES } from '../src/workbench/branching/branching_params.js';
 import { closingDomain, lissajousCodeString } from '../src/workbench/lissajous/lissajous_math.js';
 import * as MB from '../src/workbench/mobius/mobius_transforms.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
@@ -25,6 +26,7 @@ const STEREO_H = 'core/math/stereographic.h';
 const MOBIUS_H = 'core/math/mobius.h';
 const MATH_CONSTANTS_H = 'core/math/math_constants.h';
 const PALETTE_RECIPE_H = 'core/color/palette_recipe.h';
+const BRANCH_GROWTH_H = 'core/animation/branch_growth.h';
 const SOLIDS_H = 'core/mesh/solids.h';
 const ISLAMIC_STARS_H = 'effects/IslamicStars.h';
 
@@ -274,18 +276,18 @@ test('stereo and projectDiv match their engine projection and Mobius headers', {
  * The enumerators of an `enum class` whose members may carry explicit values,
  * keyed by the value each one is pinned to. A trailing unvalued COUNT is the
  * roster's size rather than a member of it.
- * @param {string} source - core/color/palette_recipe.h text.
+ * @param {string} source - Engine header text.
  * @param {string} name - The enum's C++ name.
  * @returns {{roster: Map<number, string>, count: ?number}} Value -> enumerator
  *   name, and the COUNT sentinel's value when the enum declares one.
  */
 function engineValuedEnumerators(source, name) {
   const m = source.match(new RegExp(`enum class ${name}\\s*:\\s*uint8_t\\s*\\{([^}]*)\\}`));
-  assert.ok(m, `enum class ${name} not found in ${PALETTE_RECIPE_H} — the reader is out of date`);
+  assert.ok(m, `enum class ${name} not found — the reader is out of date`);
   const roster = new Map();
   let count = null;
   let next = 0;
-  const members = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+  const members = m[1].replace(/\/\/[^\n]*/g, '').split(',').map((s) => s.trim()).filter(Boolean);
   for (const [at, member] of members.entries()) {
     const parsed = member.match(/^([A-Z][A-Z0-9_]*)(?:\s*=\s*(\d+))?$/);
     assert.ok(parsed, `${name}::${member} is not an enumerator this reader can value`);
@@ -304,19 +306,19 @@ function engineValuedEnumerators(source, name) {
 
 /**
  * The non-static data members of a plain struct, in declaration order.
- * @param {string} source - core/color/palette_recipe.h text.
+ * @param {string} source - Engine header text.
  * @param {string} name - The struct's C++ name.
  * @returns {{type: string, field: string}[]} Each member's declared type and name.
  */
 function engineStructFields(source, name) {
   const m = source.match(new RegExp(`struct ${name} \\{([\\s\\S]*?)\\n\\};`));
-  assert.ok(m, `struct ${name} not found in ${PALETTE_RECIPE_H} — the reader is out of date`);
+  assert.ok(m, `struct ${name} not found — the reader is out of date`);
   const fields = [];
   const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const decl of body.split(';')) {
     const text = decl.trim();
     if (!text || text.startsWith('static')) continue;
-    if (/^bool\s+operator==\([^)]*\)\s+const\s*=\s*default$/.test(text)) continue;
+    if (/^(?:HS_SIZE_FLASH_MEMBER\s+)?bool\s+operator==\([^)]*\)\s+const\s*=\s*default$/.test(text)) continue;
     const member = text.match(/^(std::array<[^>]+>|[\w:]+)\s+(\w+)\s*(?:=[\s\S]+|\{\s*(?:\.\w+\s*=\s*[\w:]+\s*)?\})?$/);
     assert.ok(member, `unreadable member "${text}" in struct ${name} — the reader is out of date`);
     fields.push({ type: member[1], field: member[2] });
@@ -346,6 +348,46 @@ test('the engine struct reader retains fields around a designated default', () =
   ]) {
     assert.throws(() => engineStructFields(`struct Recipe {\n${declaration}\n};`, 'Recipe'),
       /unreadable member/, declaration);
+  }
+});
+
+test('branchingCodeString follows the engine field order and enum declarations', { skip: engineSkip }, () => {
+  const cpp = header(BRANCH_GROWTH_H);
+  const fields = engineStructFields(cpp, 'BranchingParams');
+  const emitted = Array.from(branchingCodeString(BRANCHING_DEFAULTS).matchAll(/\.(\w+)\s*=/g),
+    ([, field]) => field);
+  assert.deepEqual(emitted, fields.map(({ field }) => field));
+
+  const source = readFileSync(new URL('../src/workbench/branching/branching_params.js', import.meta.url), 'utf8');
+  const optionSets = {
+    growth_mode: ['growthMode', 'GROWTH_MODES'],
+    root_layout: ['rootLayout', 'ROOT_LAYOUTS'],
+    midpoint_mode: ['midpointMode', 'MIDPOINT_MODES'],
+    fade_curve: ['fadeCurve', 'FADE_CURVES'],
+    noise_type: ['noiseType', 'NOISE_TYPES'],
+    steering_mode: ['steeringMode', 'STEERING_MODES'],
+    color_mode: ['colorMode', 'COLOR_MODES'],
+    palette: ['palette', null],
+    stroke: ['stroke', 'STROKES'],
+  };
+  const enumFields = fields.filter(({ type }) => type.startsWith('Branch'));
+  assert.deepEqual(enumFields.map(({ field }) => field).sort(), Object.keys(optionSets).sort());
+  for (const { field, type } of enumFields) {
+    const [key, setName] = optionSets[/** @type {keyof typeof optionSets} */ (field)];
+    let options = Object.keys(PALETTES);
+    if (setName) {
+      const declaration = source.match(new RegExp(`const ${setName} = new Set\\((\\[[^\\]]+\\])\\);`));
+      assert.ok(declaration, `could not read branching option set ${setName}`);
+      options = JSON.parse(declaration[1].replaceAll("'", '"'));
+    }
+    const { roster } = engineValuedEnumerators(cpp, type);
+    for (const option of options) {
+      const value = option.toUpperCase();
+      assert.ok([...roster.values()].includes(value), `${type} does not declare ${value}`);
+      const code = branchingCodeString({ ...BRANCHING_DEFAULTS, [key]: option });
+      assert.ok(code.includes(`.${field} = Animation::${type}::${value},`),
+        `${key}=${option} does not export to ${type}::${value}`);
+    }
   }
 });
 
