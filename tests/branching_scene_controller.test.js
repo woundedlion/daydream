@@ -20,7 +20,6 @@ import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js'
 import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
 import { createBranchingPhantasm } from '../src/workbench/branching/branching_phantasm.js';
 import { PHANTASM_DISPLAY } from '../src/renderer/frame_constants.js';
-import { srgbToLinearFloat } from '../src/shared/color.js';
 import {
   BRANCHING_STORAGE_KEY,
   createBranchingController,
@@ -269,38 +268,54 @@ test('ribbon uploads cover the latest packed segments after steps and regrows', 
   recordUpload();
 });
 
-test('Phantasm presents each complete capture in linear light', () => {
-  let ribbonBytes = [83, 64, 225, 0, 10, 255];
+test('Phantasm binds the GPU capture to the LED material and restores the render target', () => {
+  const previousTarget = new THREE.WebGLCubeRenderTarget(1);
+  /** @type {THREE.WebGLRenderTarget|null} */
+  let target = previousTarget;
+  let face = 3;
+  /** @type {THREE.WebGLRenderTarget[]} */
+  const captures = [];
   const renderer = /** @type {any} */ ({
     coordinateSystem: THREE.WebGLCoordinateSystem,
     xr: { enabled: false },
-    getRenderTarget: () => null,
-    getActiveCubeFace: () => 0,
+    getRenderTarget: () => target,
+    getActiveCubeFace: () => face,
     getActiveMipmapLevel: () => 0,
-    setRenderTarget() {},
-    render() {},
-    readRenderTargetPixels(_target, _x, _y, w, h, /** @type {Uint8Array} */ rgba) {
-      rgba.set([...ribbonBytes.slice(0, 3), 255]);
-      rgba.set([...ribbonBytes.slice(3), 255], (w * h - 1) * 4);
+    setRenderTarget(/** @type {THREE.WebGLRenderTarget|null} */ next, nextFace = 0) {
+      target = next;
+      face = nextFace;
+    },
+    render() {
+      if (target && !(target instanceof THREE.WebGLCubeRenderTarget)) captures.push(target);
     },
   });
   const phantasm = createBranchingPhantasm(renderer, new THREE.Scene(), new THREE.Scene());
   try {
     const { w, h } = PHANTASM_DISPLAY;
-    const colors = phantasm.mesh.instanceColor;
-    assert.ok(colors);
-    const verifyCapture = () => {
+    const compile = /** @type {any} */ ({
+      uniforms: {},
+      vertexShader: THREE.ShaderLib.basic.vertexShader,
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+    });
+    phantasm.mesh.material.onBeforeCompile(compile, renderer);
+    const texture = compile.uniforms.uDotColorTexture.value;
+    assert.equal(texture.format, THREE.RGBAIntegerFormat);
+    assert.equal(texture.type, THREE.UnsignedShortType);
+    assert.equal(phantasm.mesh.count, w * h);
+    for (let frame = 0; frame < 2; frame++) {
       phantasm.update();
-      const linear = ribbonBytes.map((byte) => Math.round(srgbToLinearFloat(byte / 255) * 65535));
-      assert.equal(colors.array.length, w * h * 3);
-      assert.deepEqual(Array.from(colors.array.slice(0, 3)), linear.slice(0, 3));
-      assert.deepEqual(Array.from(colors.array.slice(-3)), linear.slice(3));
-    };
-    verifyCapture();
-    ribbonBytes = [0, 0, 0, 109, 200, 23];
-    verifyCapture();
+      assert.equal(captures.length, 2 * (frame + 1));
+      const captured = captures.at(-1);
+      assert.ok(captured);
+      assert.equal(captured.texture, texture);
+      assert.equal(captured.width, w);
+      assert.equal(captured.height, h);
+      assert.equal(target, previousTarget);
+      assert.equal(face, 3);
+    }
   } finally {
     phantasm.dispose();
+    previousTarget.dispose();
   }
 });
 

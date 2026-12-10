@@ -191,17 +191,23 @@ async function smokeTwistParameters(tab, setPhase) {
 async function smokeBranchingPhantasm(tab) {
   await tab.select('#presetSelect', 'storm');
   await tab.evaluate(async (timeoutMs) => {
+    const { PHANTASM_DISPLAY: { w, h } } = await import('../src/renderer/frame_constants.js');
     const prototype = WebGL2RenderingContext.prototype;
-    const readPixels = prototype.readPixels;
+    const draw = prototype.drawElementsInstanced;
     const mode = /** @type {HTMLSelectElement|null} */ (document.getElementById('renderModeSelect'));
     if (!mode) throw new Error('Branching render model control is missing');
+    const wireframe = document.getElementById('toggleWireframe');
+    if (wireframe instanceof HTMLInputElement && wireframe.checked) wireframe.click();
     try {
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('The Phantasm lattice never lit Stepped Lightning')), timeoutMs);
-        prototype.readPixels = function (...args) {
-          Reflect.apply(readPixels, this, args);
-          const [, , width, height, , , pixels] = args;
-          if (width !== 288 || height !== 144 || !(pixels instanceof Uint8Array)) return;
+        prototype.drawElementsInstanced = function (...args) {
+          draw.apply(this, args);
+          if (args[4] !== w * h || this.getParameter(this.FRAMEBUFFER_BINDING) !== null) return;
+          const width = this.drawingBufferWidth;
+          const height = this.drawingBufferHeight;
+          const pixels = new Uint8Array(width * height * 4);
+          this.readPixels(0, 0, width, height, this.RGBA, this.UNSIGNED_BYTE, pixels);
           for (let i = 0; i < pixels.length; i += 4) {
             if (pixels[i] + pixels[i + 1] + pixels[i + 2] === 0) continue;
             clearTimeout(timeout);
@@ -213,7 +219,7 @@ async function smokeBranchingPhantasm(tab) {
         mode.dispatchEvent(new Event('change', { bubbles: true }));
       });
     } finally {
-      prototype.readPixels = readPixels;
+      prototype.drawElementsInstanced = draw;
     }
   }, READY_TIMEOUT_MS);
 }
