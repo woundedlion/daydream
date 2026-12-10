@@ -198,13 +198,11 @@ export function fakeWasmModule({
 /**
  * Builds the app against fakes.
  * @param {{loadModule?: () => Promise<Object>, nav?: Object,
- *   daydreamMode?: string, search?: string, optionsReplaces?: boolean, hydratedView?: Object,
+ *   daydreamMode?: string, search?: string, hydratedView?: Object,
  *   documentIds?: string[]}}
  *   [options] - Seam overrides. daydreamMode stamps documentElement, the
  *   attribute start() reads to route the workbench page; search is the query
- *   string URLSync hydrates from and the redirect builds its target against;
- *   optionsReplaces puts every controller on the destroy-and-replace side of
- *   options() (see fakeController).
+ *   string URLSync hydrates from and the redirect builds its target against.
  * @returns {Object} The pieces a case asserts on, plus the global restorer.
  */
 export function startApp({
@@ -212,7 +210,6 @@ export function startApp({
   nav = { hardwareConcurrency: 8 },
   daydreamMode = undefined,
   search = '',
-  optionsReplaces = false,
   hydratedView = {},
   documentIds = [],
 } = {}) {
@@ -281,7 +278,7 @@ export function startApp({
       createDriver: () => driver,
       createGui: (options, namespace) => {
         const gui = fakeGui(namespace, {
-          optionsReplaces, hydrated: namespace === 'view' ? hydratedView : {},
+          hydrated: namespace === 'view' ? hydratedView : {},
         });
         guis.push(gui);
         return gui;

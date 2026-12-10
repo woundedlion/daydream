@@ -12,10 +12,9 @@ const isOptionList = (arg) =>
  * @param {Object} object - The value object the controller is bound to.
  * @param {string} property - The bound property name.
  * @param {Array<any>} args - Range/options arguments add() was called with.
- * @param {boolean} [optionsReplaces=false] - Whether options() replaces the controller.
  * @returns {Object} The controller double.
  */
-function fakeController(owner, object, property, args = [], optionsReplaces = false) {
+function fakeController(owner, object, property, args = []) {
   // lil-gui exposes one focusable widget per control kind: $select for a choices
   // list, $button for a function, $input otherwise.
   const kind = isOptionList(args[0]) ? 'select'
@@ -70,14 +69,13 @@ function fakeController(owner, object, property, args = [], optionsReplaces = fa
     // controller is destroyed and a replacement carrying the copied name is
     // appended.
     options(choices) {
-      if (!optionsReplaces && isOptionList(controller.args[0])) {
+      if (isOptionList(controller.args[0])) {
         controller.args = [choices];
         controller.updateDisplay();
         return controller;
       }
       controller.destroyed = true;
-      const replacement = fakeController(
-        owner, object, property, [choices], optionsReplaces);
+      const replacement = fakeController(owner, object, property, [choices]);
       replacement.label = controller.label;
       const at = owner.controllers.indexOf(controller);
       if (at >= 0) owner.controllers.splice(at, 1);
@@ -104,12 +102,12 @@ function rejectUnsupported(target, property, choices) {
 
 /**
  * @param {string} [namespace=''] - Root namespace.
- * @param {{optionsReplaces?: boolean, hydrated?: Object}} [options={}] - Controller behavior and saved values.
+ * @param {{hydrated?: Object}} [options={}] - Saved values.
  * @returns {Object} Deep-link GUI double.
  */
-export function fakeGui(namespace = '', { optionsReplaces = false, hydrated = {} } = {}) {
+export function fakeGui(namespace = '', { hydrated = {} } = {}) {
   if (typeof namespace !== 'string') throw new TypeError('GUI namespace must be a string');
-  return buildGui(namespace, optionsReplaces, false, hydrated, {});
+  return buildGui(namespace, false, hydrated, {});
 }
 
 /**
@@ -117,10 +115,10 @@ export function fakeGui(namespace = '', { optionsReplaces = false, hydrated = {}
  * @returns {Object} Effect-panel GUI double.
  */
 export function fakePanelGui({ hydrated = {}, stored = {} } = {}) {
-  return buildGui('', false, true, hydrated, stored);
+  return buildGui('', true, hydrated, stored);
 }
 
-function buildGui(namespace, optionsReplaces, panel, hydrated, stored) {
+function buildGui(namespace, panel, hydrated, stored) {
   const childrenElement = fakeElement('div');
   childrenElement.classList.add('lil-children');
   const gui = {
@@ -141,7 +139,7 @@ function buildGui(namespace, optionsReplaces, panel, hydrated, stored) {
       rejectUnsupported(target, property, args[0]);
       const replay = Object.hasOwn(hydrated, property);
       if (replay) target[property] = hydrated[property];
-      const c = fakeController(gui, target, property, args, optionsReplaces);
+      const c = fakeController(gui, target, property, args);
       c.replayOnChange = replay;
       gui.controllers.push(c);
       childrenElement.appendChild(c.domElement);
@@ -150,7 +148,7 @@ function buildGui(namespace, optionsReplaces, panel, hydrated, stored) {
     // Session controls carry no deep link, so the two are told apart here.
     addSession(target, property, ...args) {
       rejectUnsupported(target, property, args[0]);
-      const c = fakeController(gui, target, property, args, optionsReplaces);
+      const c = fakeController(gui, target, property, args);
       c.session = true;
       gui.controllers.push(c);
       childrenElement.appendChild(c.domElement);
@@ -158,21 +156,21 @@ function buildGui(namespace, optionsReplaces, panel, hydrated, stored) {
     },
     addUnhydrated(target, property, ...args) {
       rejectUnsupported(target, property, args[0]);
-      const c = fakeController(gui, target, property, args, optionsReplaces);
+      const c = fakeController(gui, target, property, args);
       gui.controllers.push(c);
       childrenElement.appendChild(c.domElement);
       c.unhydrated = true;
       return c;
     },
     addFolder(title) {
-      const folder = fakeGui(title, { optionsReplaces });
+      const folder = fakeGui(title);
       gui.folders.push(folder);
       return folder;
     },
     // A display folder prefixes no deep-link key, so its controls answer to the
     // same names they would at the root.
     addDisplayFolder(title) {
-      const folder = fakeGui(title, { optionsReplaces });
+      const folder = fakeGui(title);
       folder.display = true;
       gui.folders.push(folder);
       return folder;

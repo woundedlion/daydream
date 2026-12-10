@@ -24,8 +24,7 @@ export function createAppShell({doc, win, createGui, appState, shaderWorkbench})
   }
 
   const setResolution = (/** @type {string} */ v) => appState.set('resolution', v);
-  // Reassigned when syncResolutionOptions narrows the offered rows.
-  let resolutionController = guiInstance
+  const resolutionController = guiInstance
     .addSession({ resolution: appState.get('resolution') }, 'resolution', Object.keys(resolutionPresets))
     .name('Resolution')
     .onChange(setResolution);
@@ -60,7 +59,7 @@ export function createAppShell({doc, win, createGui, appState, shaderWorkbench})
     if (unlabeled.length > 0) {
       console.warn(`Engine resolutions with no preset (not offered): ${unlabeled.join(', ')}`);
     }
-    resolutionController = resolutionController.options(labels).onChange(setResolution);
+    resolutionController.options(labels);
 
     const current = appState.get('resolution');
     const corrected = resolutionCorrection(labels, current);

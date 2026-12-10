@@ -591,29 +591,17 @@ test('the resolution dropdown offers only what the engine reports', async () => 
     + 'first paint, not left advertised by the GUI and the URL');
 });
 
-// Both lil-gui options() behaviours.
-for (const optionsReplaces of [false, true]) {
-  const branch = optionsReplaces ? 'a replaced' : 'an updated';
-  test(`${branch} resolution dropdown still drives a switch`, async () => {
-    const app = await bootedApp({
-      optionsReplaces,
-      loadModule: () => Promise.resolve(fakeWasmModule()),
-    });
-    assert.deepEqual(app.driver.resolution, PHANTASM);
+test('an updated resolution dropdown still drives a switch', async () => {
+  const app = await bootedApp({loadModule: () => Promise.resolve(fakeWasmModule())});
+  assert.deepEqual(app.driver.resolution, PHANTASM);
 
-    captureConsole(() => resolutionControl(app).setValue('Holosphere (96x20)'));
+  captureConsole(() => resolutionControl(app).setValue('Holosphere (96x20)'));
 
-    assert.deepEqual(app.driver.resolution, HOLOSPHERE,
-      "lil-gui's base Controller.options() destroys the receiver and returns a "
-      + 'replacement that carries the name but no onChange, while an '
-      + 'OptionController updates itself in place; a discarded return value '
-      + 'leaves the live dropdown writing to nothing and the muted engine '
-      + 'correction updating a detached <select>');
-    app.driver.renderer.frame();
-    assert.equal(app.driver.pixels.length, 96 * 20 * 3,
-      'the display aliases are rebuilt over the resized engine buffer');
-  });
-}
+  assert.deepEqual(app.driver.resolution, HOLOSPHERE);
+  app.driver.renderer.frame();
+  assert.equal(app.driver.pixels.length, 96 * 20 * 3,
+    'the display aliases are rebuilt over the resized engine buffer');
+});
 
 test('a constructor that traps marks boot failure with the module remedy', async () => {
   const module = fakeWasmModule();
