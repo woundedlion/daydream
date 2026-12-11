@@ -849,9 +849,8 @@
     width: auto;
     right: 0;
     top: 0;
-    bottom: auto;
+    bottom: 0;
     pointer-events: none;
-    max-height: 100vh;
     z-index: 2000;
   }
 
@@ -871,14 +870,6 @@
     --spacing: 4px;
     --padding: 4px;
     /* lil-gui ships the height cap only on .autoPlace; 44px clears .license-link. */
-    max-height: calc(100vh - 44px);
-  }
-
-  .main-area > .gui-container {
-    bottom: 0;
-  }
-
-  .main-area > .gui-container > .lil-gui {
     max-height: calc(100% - 44px);
   }
 
