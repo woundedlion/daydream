@@ -219,8 +219,8 @@ export class FakeChainEngine {
     this.program = structuredClone(entries);
     this.definitions = definitions;
     this.runtime = entries.flatMap(({ instance, operator }) => {
-      // The tiling cache has no snapshot state.
-      if (operator === 'sample.spherical-tiling.v1') return [];
+      // Geometry caches are rebuilt from the operator parameters on restore.
+      if (operator === 'sample.spherical-tiling.v1' || operator === 'sample.spherical-knotwork.v1') return [];
       const stateSize = this.catalog.operators.find((entry) => entry.id === operator).blocks.state.size;
       if (stateSize <= 1) return [];
       let kind;
