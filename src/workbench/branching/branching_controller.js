@@ -503,7 +503,8 @@ export function createBranchingController(sim, deps) {
       const label = isComparing && p.compareNoise !== 'off'
         ? `Split 3D comparison: ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]}, seed ${p.seed}; drag to orbit both in lockstep`
         : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit, Space pauses, R regrows`;
-      canvasEl.setAttribute('aria-label', p.renderMode === 'phantasm' ? `Phantasm LED preview. ${label}` : label);
+      const preview = p.renderMode === 'phantasm' ? `Phantasm LED preview. ${label}` : label;
+      canvasEl.setAttribute('aria-label', `${preview}. Use arrow keys to pan and Shift plus arrow keys to orbit.`);
     }
   };
 
