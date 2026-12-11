@@ -509,6 +509,54 @@ test('an enum renders its declared values and edits by option id', async () => {
     'the document stores the option id, never an index');
 });
 
+test('Knotwork ports gate the motif and preserve a stored Nested Rosette', async () => {
+  const source = scratchChainDocument(CATALOG, [
+    { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
+    { label: 'color', operator: 'colorize.generated-palette.v4' },
+  ]);
+  const h = await makeStrip({source, writeThrough: true});
+  const row = rowFor(h, 'knot', 'knot.motif');
+  const motif = controlIn(row);
+  const ports = controlIn(rowFor(h, 'knot', 'knot.ports'));
+  const nested = motif.options.find((option) => option.value === 'nested-rosette');
+  const stored = () => h.store.document().preset_bank.presets[0].values['knot.motif'];
+  const choose = (select, value) => {
+    select.value = value;
+    select.dispatch('change');
+  };
+
+  assert.equal(row.hidden, true);
+  choose(ports, 'four');
+  assert.equal(row.hidden, false);
+  assert.equal(nested.hidden, true);
+  assert.equal(nested.disabled, true);
+
+  choose(ports, 'six');
+  assert.equal(nested.hidden, false);
+  assert.equal(nested.disabled, false);
+  choose(motif, 'nested-rosette');
+  choose(ports, 'four');
+  assert.equal(motif.value, 'framed-rosette');
+  assert.equal(stored(), 'nested-rosette');
+
+  const edits = h.edits.length;
+  choose(motif, 'nested-rosette');
+  assert.equal(h.edits.length, edits);
+  assert.equal(motif.value, 'framed-rosette');
+
+  choose(ports, 'two');
+  assert.equal(row.hidden, true);
+  choose(ports, 'six');
+  assert.equal(row.hidden, false);
+  assert.equal(motif.value, 'nested-rosette');
+
+  choose(ports, 'four');
+  choose(motif, 'parallel');
+  choose(ports, 'six');
+  assert.equal(motif.value, 'parallel');
+  assert.equal(stored(), 'parallel');
+});
+
 test('enum admission metadata updates allowed choices at float32 integer boundaries', async () => {
   const source = structuredClone(BASE.document);
   source.preset_bank.presets[0].values['lens.symmetry'] = 'octahedral';

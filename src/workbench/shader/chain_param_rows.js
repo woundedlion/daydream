@@ -4,6 +4,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {KNOTWORK_OPERATOR} from '../../../generated/shader/shader_workbench.mjs';
 import {PLANAR_SOURCE, presetSourceKind} from './chain_planar_source.js';
 import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
@@ -153,10 +154,19 @@ export function createChainParamRows({
         const select = row.querySelector('select');
         const range = ranges.get(id);
         const bounded = range && Number.isFinite(range.min) && Number.isFinite(range.max);
+        const knotworkMotif = operator === KNOTWORK_OPERATOR && field === 'motif';
+        const nestedRosetteAvailable = values[`${label}.ports`] === 'six';
         for (const option of select?.options ?? []) {
           const index = declaration.domain?.values?.indexOf(option.value) ?? -1;
-          option.disabled = Boolean(bounded
+          const unavailable = knotworkMotif && option.value === 'nested-rosette' && !nestedRosetteAvailable;
+          if (knotworkMotif) option.hidden = unavailable;
+          option.disabled = unavailable || Boolean(bounded
             && (index < Math.fround(range.min) || index > Math.fround(range.max)));
+        }
+        if (select && knotworkMotif) {
+          const stored = values[id];
+          select.value = !nestedRosetteAvailable && stored === 'nested-rosette'
+            ? 'framed-rosette' : String(stored);
         }
       }
       if (declaration?.storage === 'binary32') {
@@ -298,7 +308,10 @@ export function createChainParamRows({
     select.addEventListener('change', () => {
       const accepted = editParameter(declaration.id, select.value);
       select.value = String(values[declaration.id]);
-      if (!accepted) return;
+      if (!accepted) {
+        syncParameterRows(false);
+        return;
+      }
       store.endValueRun();
       commitParameter();
     });

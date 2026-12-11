@@ -9,6 +9,7 @@ export function promotedControlNames(parameterId: string, descriptor?: {chain?: 
 export function isCatalogFieldLive(slot: {label: string; operator: string}, field: import("../../src/workbench/shader/chain_document_store.js").CatalogField, values: Readonly<Record<string, unknown>>): boolean;
 export function isUnusedPlanarParameter(descriptor: object, presets: Array<{values: Record<string, unknown>}>, parameterId: string): boolean;
 export const PLANAR_SOURCE_OPERATOR: 'sample.planar.v1';
+export const KNOTWORK_OPERATOR: 'sample.spherical-knotwork.v1';
 export function planarSourceFamily(kind: string): string|null;
 export type SourceMorph = {
   instance: string;
