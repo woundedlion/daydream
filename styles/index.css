@@ -648,6 +648,10 @@
     display: block;
   }
 
+  .stats-bar:focus-visible {
+    outline-offset: -2px;
+  }
+
   /* Hide sort buttons on mobile */
   .sort-controls {
     display: none;
