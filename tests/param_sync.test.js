@@ -73,11 +73,6 @@ test('enum: labels map to their option indices in order', () => {
     { None: 0, Warp: 1, Sparkle: 2 });
 });
 
-test('selector state follows a request before the rendered value advances', () => {
-  assert.equal(selectorControlValue({ value: 1, requestedValue: 0 }), 0);
-  assert.equal(selectorControlValue({ value: 2 }), 2);
-});
-
 test('enum: a single option still yields a valid choices object', () => {
   assert.deepEqual({ ...enumChoices(['Only']) }, { Only: 0 });
 });
@@ -268,6 +263,11 @@ test('replay reports non-admission errors without retrying them', () => {
     }, results);
   assert.deepEqual(calls, ['A', 'B']);
   assert.deepEqual(rejected, [{ name: 'A', result: results.OUT_OF_RANGE }]);
+});
+
+test('selector state follows a request before the rendered value advances', () => {
+  assert.equal(selectorControlValue({ value: 1, requestedValue: 0 }), 0);
+  assert.equal(selectorControlValue({ value: 2 }), 2);
 });
 
 test('selector indices round and clamp to available options', () => {

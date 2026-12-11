@@ -510,11 +510,11 @@ function clickPlaneBandEntry(harness, operatorId) {
 
 const stripRoot = (harness) => harness.elements.get('chain-strip');
 const stripChips = (harness) => queries.chips(stripRoot(harness));
-export const stripChip = (harness, label) => queries.chipByLabel(stripRoot(harness), label);
-export const stripBand = (harness, carrier) => queries.bandFor(stripRoot(harness), carrier);
-export const paramRow = (harness, label, parameterId) =>
+const stripChip = (harness, label) => queries.chipByLabel(stripRoot(harness), label);
+const stripBand = (harness, carrier) => queries.bandFor(stripRoot(harness), carrier);
+const paramRow = (harness, label, parameterId) =>
   queries.rowFor(stripRoot(harness), label, parameterId);
-export const paramControl = (harness, label, parameterId) =>
+const paramControl = (harness, label, parameterId) =>
   queries.controlIn(paramRow(harness, label, parameterId));
 
 const displayedParameter = (harness, label, parameterId) =>
@@ -618,19 +618,20 @@ const affineLatticeStudy = () => {
 function applyFixed(engine, compiled, id, ids = [id], catalog) {
   return applyFixedShaderDocument(engine, MODULE, compiled, id, ids, BAKED, fixedDerivedBinding, catalog);
 }
-export {
-  primaryName, ownedEditors, INDEX, WORKBENCH, ENGINE_CATALOG, SCRATCH, animationFrames,
-  plainName, MODULE, BAKED, fixedDocument, fixedEngine, PATTERNS, promotedDocument, PROMOTED,
-  affinePeriodDocument, PATTERN_CATALOG, shaderDocument, workbenchEngine, workbenchMounts,
-  patternFetch, workbench, onChange, SCRATCH_WRITES, chooseCatalogSource,
-  withoutEmbeddedModulation, CHAIN_STUDY,
-  KALEIDOSCOPE_STAINED_GLASS, EMPTY_PATTERN_CATALOG, STUDY_PATTERN_CATALOG, compiledBuildEngine,
-  editorWorkbench, clickPlaneBandEntry, stripChips, displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, undo, redo, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
-  applyFixed,
-};
-
-export function singlePatternCatalog(effectId, file, name) {
+function singlePatternCatalog(effectId, file, name) {
   return JSON.stringify({source_documents: {[effectId]: file},
     product_group: {children: [{effect_id: effectId, display_name: name}]}});
 }
+
+export {
+  primaryName, ownedEditors, INDEX, WORKBENCH, ENGINE_CATALOG, SCRATCH,
+  plainName, MODULE, BAKED, fixedDocument, fixedEngine, promotedDocument, PROMOTED,
+  affinePeriodDocument, PATTERN_CATALOG, shaderDocument, workbenchEngine,
+  patternFetch, workbench, onChange, SCRATCH_WRITES, chooseCatalogSource,
+  withoutEmbeddedModulation, CHAIN_STUDY,
+  KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, compiledBuildEngine, singlePatternCatalog,
+  editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, stripBand, paramRow, paramControl,
+  displayedParameter, sampleFrequencySlider,
+  expectStageAbsent, stageEditor, undo, redo, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
+  applyFixed,
+};

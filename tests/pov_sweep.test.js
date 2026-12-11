@@ -45,6 +45,7 @@ test('effect replacement removes outgoing light from every hemisphere and histor
   assert.ok(sweep.emissions.every(entry => entry.pixels.every((v, i) => v === incoming[i])));
 });
 
+// The ninth-order gamma density is normalized by 8! (docs/development.md#visual-response-model).
 test('visual response matches independent quadrature of the sustained gamma density', () => {
   const frames = Array.from({ length: 10 }, (_, epoch) => new Uint16Array(
     Array.from({ length: 48 }, (_, index) => 800 + epoch * 500 + index * 11)));
@@ -88,6 +89,7 @@ test('visual response matches independent quadrature of the sustained gamma dens
   }
 });
 
+// Ninth-order gamma transfer function driven by a quarter-frame column pulse.
 test('visual response preserves periodic mean and the gamma frequency gain and phase', () => {
   const frameMs = 62.5;
   const sweep = new PovSweep(8, 2, frame(10000), 0, frameMs);

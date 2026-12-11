@@ -346,9 +346,9 @@ test('every tool page loads its fonts from the same origin', () => {
     const fontLink = headOf(pageSrc(name))
       .match(/<link\b[^>]*href="\.\.\/styles\/fonts\.css"[^>]*>/)?.[0];
     assert.ok(fontLink, `${name}.html links no font stylesheet`);
-    assert.doesNotMatch(fontLink, /onerror=/);
-    assert.deepEqual(directive(csp, 'style-src'), ["'self'", "'unsafe-inline'"]);
-    assert.deepEqual(directive(csp, 'font-src'), ["'self'", 'data:']);
+    assert.doesNotMatch(fontLink, /onerror=/, `${name}.html`);
+    assert.deepEqual(directive(csp, 'style-src'), ["'self'", "'unsafe-inline'"], `${name}.html`);
+    assert.deepEqual(directive(csp, 'font-src'), ["'self'", 'data:'], `${name}.html`);
   }
 });
 

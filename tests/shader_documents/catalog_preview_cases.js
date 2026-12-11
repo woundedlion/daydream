@@ -8,23 +8,28 @@ import { WORKBENCH_EFFECTS } from "../../src/effects/effect_roster.js";
 import { createShaderDocumentController } from "../../src/workbench/shader/shader_documents.js";
 import { unpinnedEngineMethods } from "../helpers/fake_engine.js";
 import { fakeElement } from "../helpers/fake_dom.js";
+import { assertIdsInMarkup } from "../helpers/site_pages.js";
 
 test('simulator exposes Shader as a standalone tool', () => {
   assert.match(INDEX, /href="tools\/shader\.html"[^>]*>Shader/);
   assert.match(WORKBENCH, /data-daydream-mode="shader-workbench"/);
   assert.match(WORKBENCH, /src="\.\.\/src\/app\/main\.js"/);
-  assert.match(WORKBENCH, /id="chain-strip"/);
+  assertIdsInMarkup(WORKBENCH, [
+    'chain-strip',
+    'gui-container',
+    'shader-document-select',
+    'shader-preset-select',
+    'shader-document-open',
+    'shader-document-export',
+    'shader-document-save-as',
+    'shader-document-clear',
+    'shader-document-file',
+    'shader-document-status',
+    'shader-parity-toggle',
+    'shader-animation-toggle',
+    'shader-document-digest',
+  ], 'shader.html');
   assert.doesNotMatch(WORKBENCH, /id="chain-library"/);
-  assert.match(WORKBENCH, /id="gui-container"/);
-  assert.match(WORKBENCH, /id="shader-document-select"/);
-  assert.match(WORKBENCH, /id="shader-preset-select"/);
-  assert.match(WORKBENCH, /id="shader-document-open"/);
-  assert.match(WORKBENCH, /id="shader-document-export"/);
-  assert.match(WORKBENCH, /id="shader-document-save-as"/);
-  assert.match(WORKBENCH, /id="shader-document-clear"/);
-  assert.match(WORKBENCH, /id="shader-parity-toggle"/);
-  assert.match(WORKBENCH, /id="shader-animation-toggle"/);
-  assert.match(WORKBENCH, /id="shader-document-digest"/);
 });
 
 // The alias table serves effects promoted before the chain schema: a document

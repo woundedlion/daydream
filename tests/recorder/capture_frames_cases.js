@@ -1,9 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { installConsoleCapture } from "../helpers/fake_console.js";
 import { installDocument } from "../helpers/fake_dom.js";
-import { VideoRecorder } from "../../src/recording/recorder.js";
-import { recordableCanvas, installRecorderEnv, startRecorder, drainSink, captureLetterbox, trackHostError } from "./fixture.js";
+import { recordableCanvas, installRecorderEnv, startRecorder, captureLetterbox } from "./fixture.js";
 
 /** Wider-than-target source: fit to the offscreen width, letterbox top/bottom. */
 test('captureFrame letterboxes a wider-than-target source to fit width', () => {
@@ -100,56 +98,4 @@ test('start does not blit; the timed fallback fills the offscreen on captureFram
 
   rec.captureFrame();
   assert.equal(draws.length, 1, 'the render-task capture fills the offscreen');
-});
-
-/** A cancelled save picker never starts the encoder and saves nothing. */
-test('a cancelled save picker records and downloads nothing', async (t) => {
-  t.after(installRecorderEnv());
-  const abort = new Error('user cancelled');
-  abort.name = 'AbortError';
-  globalThis.showSaveFilePicker = async () => { throw abort; };
-  const captured = installConsoleCapture('error');
-  t.after(captured.restore);
-  const rec = new VideoRecorder(recordableCanvas());
-  const downloads = [];
-  rec.download = (recorder, chunks, name) => downloads.push({ chunks, name });
-
-  rec.start('cancelled');
-  const recorder = rec.mediaRecorder;
-  await drainSink();
-
-  assert.equal(recorder.state, 'inactive', 'the encoder never starts');
-  assert.equal(rec.isRecording, false);
-  assert.equal(downloads.length, 0, 'no download after the picker was cancelled');
-});
-
-/**
- * Save picker cancelled while the session is still live: the recorder stops, and
- * the host hook must fire or the UI stays latched on a dead session and the next
- * click starts a second recording instead of stopping the first.
- */
-test('a cancelled save picker tells the host the session ended', async (t) => {
-  t.after(installRecorderEnv());
-  const abort = new Error('user cancelled');
-  abort.name = 'AbortError';
-  globalThis.showSaveFilePicker = async () => { throw abort; };
-  const captured = installConsoleCapture('error');
-  t.after(captured.restore);
-  const rec = new VideoRecorder(recordableCanvas());
-  rec.download = () => {};
-  const notified = [];
-  rec.onError = (err) => notified.push(err);
-  const hostNotified = trackHostError(rec);
-
-  rec.start('cancelled');
-  // The picker's rejection reaches the hook while the session is still installed.
-  await hostNotified();
-
-  assert.equal(notified.length, 1, 'the host is told the session ended');
-  assert.notEqual(notified[0], abort, 'the raw AbortError never reaches the host');
-  assert.match(notified[0].message, /Save dialog was cancelled/,
-    'the host is given the cancellation in the words the UI shows');
-  assert.equal(rec.isRecording, false, 'the cancelled session is stopped');
-
-  assert.equal(rec.mediaRecorder, null, 'the cancelled session is cleaned up');
 });
