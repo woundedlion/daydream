@@ -9,12 +9,7 @@
 
 import { wireCopyBlock } from '../../shared/clipboard.js';
 import { createSlider } from '../../shared/slider.js';
-import {
-  NOISE_LABELS,
-  usesAnyNoise,
-  usesMultiOctave,
-  usesSpatialFrequency,
-} from './branching_noise.js';
+import { NOISE_LABELS, usesAnyNoise } from './branching_noise.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
@@ -454,9 +449,6 @@ export function createBranchingController(sim, deps) {
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
     const anyNoise = activeKinds.some(usesAnyNoise);
-    const anySpatial = activeKinds.some(usesSpatialFrequency);
-    const anyMultiOctave = activeKinds.some(usesMultiOctave);
-    const usesLacunarity = anyMultiOctave || (p.subdivisions > 1 && anySpatial);
 
     setSliderDisabled('spawnRate', !isContinuous);
     setSliderDisabled('growthSpeed', false);
@@ -468,10 +460,10 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise, !anyNoise);
     setSliderDisabled('noiseDrift', !p.animateNoise || !anyNoise || p.noiseSpeed === 0, !anyNoise);
-    setSliderDisabled('noiseScale', !anySpatial, !anySpatial);
-    setSliderDisabled('octaves', !anyMultiOctave, !anyMultiOctave);
-    setSliderDisabled('lacunarity', !usesLacunarity, !usesLacunarity);
-    setSliderDisabled('gain', !anyMultiOctave, !anyMultiOctave);
+    setSliderDisabled('noiseScale', !anyNoise, !anyNoise);
+    setSliderDisabled('octaves', !anyNoise, !anyNoise);
+    setSliderDisabled('lacunarity', !anyNoise, !anyNoise);
+    setSliderDisabled('gain', !anyNoise, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);

@@ -2,7 +2,7 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Noise field labels, capability predicates, and deterministic integer seeding
+ * Noise field labels, availability, and deterministic integer seeding
  * utilities for tools/branching.html (field evaluation runs in C++ WASM).
  */
 
@@ -27,24 +27,6 @@ export const NOISE_LABELS = {
  * @returns {boolean}
  */
 export function usesAnyNoise(kind) {
-  return kind !== 'none';
-}
-
-/**
- * Whether `kind` varies coherently with spatial frequency (`noiseScale`).
- * @param {NoiseType} kind
- * @returns {boolean}
- */
-export function usesSpatialFrequency(kind) {
-  return kind !== 'none';
-}
-
-/**
- * Whether `kind` accumulates multiple FBM octaves (`octaves`, `lacunarity`, `gain`).
- * @param {NoiseType} kind
- * @returns {boolean}
- */
-export function usesMultiOctave(kind) {
   return kind !== 'none';
 }
 

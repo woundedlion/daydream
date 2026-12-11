@@ -4,11 +4,9 @@ import {
   NOISE_LABELS,
   createRng,
   usesAnyNoise,
-  usesMultiOctave,
-  usesSpatialFrequency,
 } from '../src/workbench/branching/branching_noise.js';
 
-test('seeded PRNG, noise capability predicates, and labels remain deterministic', () => {
+test('seeded PRNG, noise availability, and labels remain deterministic', () => {
   const rngA = createRng(1337);
   const rngB = createRng(1337);
   const rngC = createRng(1338);
@@ -26,7 +24,5 @@ test('seeded PRNG, noise capability predicates, and labels remain deterministic'
     assert.ok(label.trim().length > 0, kind);
     const enabled = kind !== 'none';
     assert.equal(usesAnyNoise(kind), enabled, kind);
-    assert.equal(usesSpatialFrequency(kind), enabled, kind);
-    assert.equal(usesMultiOctave(kind), enabled, kind);
   }
 });
