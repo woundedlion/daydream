@@ -167,7 +167,7 @@ export class Daydream {
 
     this.setupContextLossHandling();
 
-    this.labelRenderer = new CSS2DRenderer();
+    this.labelRenderer = new CSS2DRenderer({ element: this.doc.createElement("div") });
     this.labelRenderer.domElement.className = "labelLayer";
     this.canvasParent.appendChild(this.labelRenderer.domElement);
 

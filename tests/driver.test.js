@@ -2494,6 +2494,7 @@ test('the driver hands its own document to every collaborator that defaults to t
         `${call} takes the global document, not the one start() threaded in`);
     }
   }
+  assert.match(DRIVER_SOURCE, /\bnew CSS2DRenderer\(\{\s*element:\s*this\.doc\.createElement\(['"]div['"]\)/u);
 });
 
 // Keys a context carries that are not driver state: the sinks a test reads its
