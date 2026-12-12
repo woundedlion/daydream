@@ -63,7 +63,7 @@ export class SegmentStatsView {
     this.statsCells = null;
     /** @type {Object<string, HTMLElement>} */
     this.byId = {};
-    /** @type {Object<string, string>} */
+    /** @type {Object<string, {bar: HTMLElement, display: string}>} */
     this.hiddenStatBars = {};
     /** @type {string | null} */
     this.shownFault = null;
@@ -93,8 +93,8 @@ export class SegmentStatsView {
     for (const id of STAT_BAR_IDS) {
       const bar = this.element(id);
       if (!bar) continue;
-      if (!(id in this.hiddenStatBars))
-        this.hiddenStatBars[id] = bar.style.display ?? '';
+      if (this.hiddenStatBars[id]?.bar !== bar)
+        this.hiddenStatBars[id] = { bar, display: bar.style.display ?? '' };
       if (bar.style.display !== 'none') bar.style.display = 'none';
     }
   }
@@ -104,9 +104,9 @@ export class SegmentStatsView {
    * @returns {void}
    */
   showStatBars() {
-    for (const [id, display] of Object.entries(this.hiddenStatBars)) {
+    for (const [id, hidden] of Object.entries(this.hiddenStatBars)) {
       const bar = this.element(id);
-      if (bar) bar.style.display = display;
+      if (bar === hidden.bar) bar.style.display = hidden.display;
     }
     this.hiddenStatBars = {};
   }

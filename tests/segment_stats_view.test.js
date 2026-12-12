@@ -362,19 +362,29 @@ test('a replaced overlay element is re-resolved instead of written detached', ()
   const doc = fakeDocumentById(byId);
   const view = new SegmentStatsView(doc);
 
+  byId['global-stats-desktop'].style.display = 'flex';
   view.update(readyState(2));
   const retired = byId['global-stats-desktop'];
   assert.equal(retired.style.display, 'none');
 
   retired.remove();
   const replacement = pageElement('div');
+  replacement.style.display = 'grid';
   byId['global-stats-desktop'] = replacement;
 
   view.update(readyState(2));
   assert.equal(replacement.style.display, 'none', 'the live bar is the one hidden');
 
   view.update(readyState(2, { active: false }));
-  assert.equal(replacement.style.display, '', 'the live bar is the one handed back');
+  assert.equal(replacement.style.display, 'grid');
+
+  view.update(readyState(2));
+  replacement.remove();
+  const last = pageElement('div');
+  last.style.display = 'block';
+  byId['global-stats-desktop'] = last;
+  view.update(readyState(2, { active: false }));
+  assert.equal(last.style.display, 'block');
 });
 
 test('a replaced stats container receives a rebuilt table with current values', () => {
