@@ -107,6 +107,24 @@ test('a rejected clipboard write flashes the failure label, not "Copied!"', asyn
   assert.equal(el.textContent, 'Copy', 'element reverts to idle');
 });
 
+test('a late copy failure leaves the successful retry and its revert timer intact', async () => {
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  navigator.clipboard.writeText = text => text === 'a' ? first.promise : second.promise;
+  installDocument({ createElement: fakeElement, body: fakeElement('body'), execCommand: () => false });
+  const element = fakeButton('Copy');
+  const older = copyWithFeedback('a', { element });
+  const newer = copyWithFeedback('b', { element });
+  second.resolve();
+  assert.equal(await newer, true);
+  mock.timers.tick(500);
+  first.reject(new Error('denied'));
+  assert.equal(await older, false);
+  assert.equal(element.textContent, 'Copied!');
+  mock.timers.tick(1000);
+  assert.equal(element.textContent, 'Copy');
+});
+
 test('copy feedback replaces the prior outcome classes on re-entry', async () => {
   let rejectCopy = true;
   Object.defineProperty(globalThis, 'navigator', {

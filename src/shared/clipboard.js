@@ -14,7 +14,7 @@ export { copyToClipboard };
 /**
  * An element carrying the in-flight revert of a flashed label, so a re-entry
  * restores the label the element had before the first flash.
- * @typedef {HTMLElement & {copyFeedback?: {timer: number, original: string?}}} FeedbackElement
+ * @typedef {HTMLElement & {copyAttempt?: symbol, copyFeedback?: {timer: number, original: string?}}} FeedbackElement
  */
 
 /**
@@ -34,8 +34,11 @@ export { copyToClipboard };
  * @returns {Promise<boolean>} Whether the copy succeeded; rejects with a pending text rejection.
  */
 export async function copyWithFeedback(text, opts = {}) {
+  const { element } = opts;
+  const attempt = Symbol();
+  if (element) element.copyAttempt = attempt;
   const success = await copyToClipboard(text);
-  showCopyFeedback(success, opts);
+  if (element?.copyAttempt === attempt) showCopyFeedback(success, opts);
   return success;
 }
 
@@ -58,6 +61,7 @@ export function showCopyFeedback(success, opts = {}) {
   } = opts;
 
   if (element) {
+    delete element.copyAttempt;
     const pending = element.copyFeedback;
     if (pending) clearTimeout(pending.timer);
     const original = pending ? pending.original
