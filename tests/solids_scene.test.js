@@ -91,7 +91,7 @@ test('vertex labels cull hidden vertices and reproject only for changed camera o
   });
   page.scene.labelsContainer = labels;
   page.mesh.currentMesh = {vertices: [new THREE.Vector3(0.2, 0.1, 1),
-    new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 0.1), new THREE.Vector3(0, 0, 2.95)], faces: []};
+    new THREE.Vector3(1.4, 0, 0.6), new THREE.Vector3(0, 0, 0.1), new THREE.Vector3(0, 0, 2.95)], faces: []};
   page.view.showIndices = true;
   let projections = 0;
   page.scene.renderer = {getSize(size) { projections++; return size.set(400, 200); }};

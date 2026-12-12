@@ -85,6 +85,32 @@ function captureFlag(options) {
 }
 
 /**
+ * @param {{type: string, handler: Function, options: any, capture: boolean}[]} listeners
+ * @param {(type: string, capture: boolean) => void} [onMissing]
+ * @returns {Object} Listener registration methods.
+ */
+function listenerRegistry(listeners, onMissing) {
+  const indexOf = (type, handler, capture) => listeners.findIndex((listener) =>
+    listener.type === type && listener.handler === handler && listener.capture === capture);
+  return {
+    addEventListener(type, handler, options) {
+      const capture = captureFlag(options);
+      if (indexOf(type, handler, capture) >= 0) return;
+      listeners.push({ type, handler, options, capture });
+    },
+    removeEventListener(type, handler, options) {
+      const capture = captureFlag(options);
+      const at = indexOf(type, handler, capture);
+      if (at < 0) {
+        onMissing?.(type, capture);
+        return;
+      }
+      listeners.splice(at, 1);
+    },
+  };
+}
+
+/**
  * Matches ID, class, attribute-presence, tag and tag-plus-attribute selectors.
  * Other selector forms throw.
  * @param {Object} node - Candidate element.
@@ -331,8 +357,9 @@ export function fakeElement(tag = 'div', options = {}) {
   const syncClassAttribute = () => {
     element.attributes.class = [...classes].join(' ');
   };
+  const listeners = [];
   const element = {
-    listeners: [],
+    listeners,
     tagName: String(tag).toUpperCase(),
     ownerDocument,
     style: fakeStyle(),
@@ -477,23 +504,9 @@ export function fakeElement(tag = 'div', options = {}) {
       return this.children.some(
         (child) => typeof child.contains === 'function' && child.contains(node));
     },
-    addEventListener(type, handler, options) {
-      const capture = captureFlag(options);
-      if (this.listeners.some((listener) => listener.type === type
-          && listener.handler === handler && listener.capture === capture)) return;
-      this.listeners.push({ type, handler, options, capture: captureFlag(options) });
-    },
-    removeEventListener(type, handler, options) {
-      const capture = captureFlag(options);
-      const at = this.listeners.findIndex(
-        (l) => l.type === type && l.handler === handler && l.capture === capture);
-      if (at < 0) {
-        if (allowRedundantRemoval) return;
-        throw new Error(
-          `removeEventListener: no ${type} listener registered with capture=${capture}`);
-      }
-      this.listeners.splice(at, 1);
-    },
+    ...listenerRegistry(listeners, allowRedundantRemoval ? undefined : (type, capture) => {
+      throw new Error(`removeEventListener: no ${type} listener registered with capture=${capture}`);
+    }),
     dispatch(type, event = {}) {
       // Propagation path: the dispatching node, then each ancestor.
       const path = [];
@@ -762,20 +775,9 @@ export function documentEvents() {
   const listeners = [];
   return {
     listeners,
-    /** @param {string} type @param {Function} handler @param {any} [options] */
-    addEventListener(type, handler, options) {
-      const capture = captureFlag(options);
-      if (listeners.some((listener) => listener.type === type
-          && listener.handler === handler && listener.capture === capture)) return;
-      listeners.push({ type, handler, options, capture: captureFlag(options) });
-    },
-    /** @param {string} type @param {Function} handler @param {any} [options] */
-    removeEventListener(type, handler, options) {
-      const at = listeners.findIndex((l) => l.type === type && l.handler === handler
-        && l.capture === captureFlag(options));
-      if (at < 0) throw new Error(`no ${type} listener on the document to remove`);
-      listeners.splice(at, 1);
-    },
+    ...listenerRegistry(listeners, (type) => {
+      throw new Error(`no ${type} listener on the document to remove`);
+    }),
     /** @param {string} type @returns {number} Listeners registered for the type. */
     listenerCount(type) {
       return listeners.filter((listener) => listener.type === type).length;
