@@ -10,6 +10,18 @@
 /** @typedef {import('./chain_document_store.js').Diagnostic} Diagnostic */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
+/**
+ * A single-diagnostic edit refusal.
+ * @param {string} code - Diagnostic code.
+ * @param {string} path - JSON path the refusal is about.
+ * @param {string} message - Human-readable reason.
+ * @returns {EditResult} The refusal.
+ */
+export const refusal = (code, path, message) => ({
+  ok: false,
+  diagnostics: [{ severity: 'error', phase: 'edit', code, path, message }],
+});
+
 /** @typedef {{doc: *, selected: string|null, coalesceKey: string|null, bypassed: Set<string>, undoStack: Object[], redoStack: Object[]}} ChainSession */
 /** Creates validated history and prunes session selection after document swaps.
  * @param {{state: ChainSession, chain: () => ChainEntry[], operatorOf: (entry: ChainEntry) => CatalogOperator,

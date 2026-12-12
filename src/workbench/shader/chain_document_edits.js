@@ -4,8 +4,12 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {refusal} from './chain_document_history.js';
 import {reconcilePresetEdges} from './chain_preset_bank.js';
 import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField} from '../../../generated/shader/shader_workbench.mjs';
+
+export {refusal};
+
 /** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
 /** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
 /** @typedef {import('./chain_document_store.js').ChainEdit} ChainEdit */
@@ -20,18 +24,6 @@ import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField} from '
  * labelStem: (operator: string) => string, spanError: (start: number, count: number) => string|null,
  * budgetReason: (operators: CatalogOperator[]) => string|null,
  * commit: (candidate: *, coalesce?: string|null, admit?: (() => EditResult)|null) => EditResult}} EditContext */
-
-/**
- * A single-diagnostic edit refusal.
- * @param {string} code - Diagnostic code.
- * @param {string} path - JSON path the refusal is about.
- * @param {string} message - Human-readable reason.
- * @returns {EditResult} The refusal.
- */
-export const refusal = (code, path, message) => ({
-  ok: false,
-  diagnostics: [{ severity: 'error', phase: 'edit', code, path, message }],
-});
 
 /**
  * The group a STAGGERED_ORDERED path policy names for a parameter: its shared

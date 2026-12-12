@@ -4,7 +4,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {refusal} from './chain_document_edits.js';
+import {refusal} from './chain_document_history.js';
 import {presetDisplayName} from './chain_presentation.js';
 
 /** @typedef {{preset_id: string, display_name?: string, values: Record<string, *>}} Preset */
