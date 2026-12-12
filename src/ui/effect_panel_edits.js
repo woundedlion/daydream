@@ -34,6 +34,11 @@ export class EffectPanelEdits {
     else this.write(edited);
   }
 
+  /** Forget the deferred write while leaving the gesture active. */
+  discardPending() {
+    this.pending = null;
+  }
+
   /** Write the pending edit once. */
   flush() {
     const edited = this.pending;

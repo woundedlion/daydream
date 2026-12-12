@@ -401,6 +401,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * @returns {void}
    */
   function adoptPresetChange(fx, count, index) {
+    fx.edits.discardPending();
     fx.warningsDirty = true;
     fx.advisoriesDirty = true;
     if (!usesChainSnapshot()) {

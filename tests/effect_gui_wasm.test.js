@@ -169,13 +169,15 @@ test('a paused segmented preset updates sliders and Export before the worker rep
 test('preset values survive URL reload after flushed or pending parameter edits', async () => {
   const module = await loadEngineModule();
   const warnings = [];
-  for (const flushEdit of [false, true]) {
+  for (const mode of ['pending', 'flushed', 'drag', 'refused']) {
     const win = urlWindow('https://example.test/?effect=AlienBrain');
     const sync = new URLSync(new AppState({ effect: 'AlienBrain' }), ['effect'], {}, win);
     const engine = new module.HolosphereEngine();
     assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED, '96x20');
     assert.equal(engine.setEffect('AlienBrain'), module.EffectSetResult.INSTALLED, 'AlienBrain');
-    const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings }));
+    const deps = realEngineDeps(module, engine, win, { warnings });
+    if (mode === 'refused') deps.engine.selectPreset = () => false;
+    const panel = createEffectGui(deps);
     const speed = () => engine.getParameterDefinitions()
       .find((parameter) => parameter.name === 'Speed').acceptedValue;
     const reload = () => {
@@ -187,12 +189,17 @@ test('preset values survive URL reload after flushed or pending parameter edits'
     try {
       panel.build();
       panel.applyAnimationPause();
-      panel.active().controllerByName.get('Speed').setValue(0.01);
+      const slider = panel.active().controllerByName.get('Speed');
+      if (mode === 'drag' || mode === 'refused')
+        slider.domElement.dispatch('pointerdown', { isPrimary: true, button: 0, pointerId: 1 });
+      slider.setValue(0.01);
       const edited = speed();
-      if (flushEdit) sync.flush();
+      if (mode === 'flushed') sync.flush();
       new Map(panel.active().actions.focusTargets()).get('presetIndex').setValue(1);
       const presetSpeed = speed();
-      assert.notEqual(presetSpeed, edited);
+      if (mode === 'refused') assert.equal(presetSpeed, edited);
+      else assert.notEqual(presetSpeed, edited);
+      deps.host.dragTarget.dispatch('pointerup', { pointerId: 1 });
       sync.flush();
       reload();
       assert.equal(speed(), presetSpeed);
