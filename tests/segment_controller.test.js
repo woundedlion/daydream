@@ -1002,7 +1002,7 @@ test('a pool fault notifies the host once after workers stop', () => {
   controller.destroy();
 });
 
-for (const povFidelity of [false, true]) test(`paused steps capture completed worker generations once after painting (fidelity=${povFidelity})`, async (t) => {
+for (const delayed of [false, true]) for (const povFidelity of [false, true]) test(`paused steps capture completed worker generations once after painting (fidelity=${povFidelity}, delayed=${delayed})`, async (t) => {
   const pixels = new Uint16Array(4 * 2 * 3);
   const captured = [];
   let displayed = -1;
@@ -1034,21 +1034,28 @@ for (const povFidelity of [false, true]) test(`paused steps capture completed wo
     await flush();
   };
 
+  renderer.stepFrames = 2;
   for (const value of [100, 200]) {
-    renderer.stepFrames = 1;
     repaint();
     const previous = captured.slice();
-    assert.equal(renderer.stepFrames, 0);
+    if (delayed) repaint();
+    assert.equal(renderer.stepFrames, 1 - previous.length);
     await complete(value);
     assert.deepEqual(captured, previous, 'completion has not painted the canvas');
     repaint();
+    assert.equal(renderer.stepFrames, 1 - previous.length);
+    assert.equal(renderer.presentation.frame, previous.length + 1);
+    for (const worker of controller.workers)
+      assert.equal(worker.posted.filter(msg => msg.type === 'render').length, previous.length + 1);
     assert.equal(displayed, value);
     if (povFidelity) assert.equal(renderer.povSweep.emissions.at(-1).pixels[0], value);
     assert.deepEqual(captured, [...previous, value]);
-    renderer.invalidate();
-    repaint();
-    repaint();
-    assert.deepEqual(captured, [...previous, value], 'camera redraw repeated a capture');
+    if (renderer.stepFrames === 0) {
+      renderer.invalidate();
+      repaint();
+      repaint();
+      assert.deepEqual(captured, [...previous, value], 'camera redraw repeated a capture');
+    }
   }
 
   renderer.recorder.isRecording = false;

@@ -21,7 +21,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
 /**
  * The worker-pool surface a frame composites through.
  * @typedef {{ownsDisplay: boolean, active: boolean, faulted: boolean,
- *   hasPublishedFrame: () => boolean, consumeCapture: () => boolean,
+ *   pausedStepReady: boolean, hasPublishedFrame: () => boolean, consumeCapture: () => boolean,
  *   tick: () => void, updateStats: () => void}} RenderSegments
  */
 
@@ -29,7 +29,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
  * The adapter the driver calls each frame.
  * @typedef {{drawFrame: () => void, prepareFrame?: () => void, sync: (advanced: boolean) => void,
  *   getArenaMetrics: () => ArenaMetrics|null, captureReady: (advanced?: boolean) => boolean,
- *   refreshPixelView: () => void, retainsDisplay: () => boolean}} RenderAdapter
+ *   pausedStepReady?: () => boolean, refreshPixelView: () => void, retainsDisplay: () => boolean}} RenderAdapter
  */
 
 /**
@@ -58,6 +58,10 @@ export function createRenderAdapter({
 }) {
   return {
     prepareFrame,
+    /** @returns {boolean} Whether a paused step can advance the presentation clock. */
+    pausedStepReady() {
+      return !segments.ownsDisplay || segments.faulted || segments.pausedStepReady;
+    },
     /** Whether the worker pool owns the display while awaiting a published frame. */
     retainsDisplay() {
       return segments.ownsDisplay && !segments.faulted && !segments.hasPublishedFrame();

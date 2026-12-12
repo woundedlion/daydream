@@ -238,6 +238,11 @@ export class SegmentController {
     return this.#frameComposited;
   }
 
+  /** @returns {boolean} Whether the current generation has finished painting. */
+  get pausedStepReady() {
+    return !this.#frameComposited && (!this.#renderInFlight || this.#inflightGen !== this.#renderGen);
+  }
+
   /** @returns {boolean} Whether a newly composited frame is owed a capture. */
   consumeCapture() {
     const pending = this.#frameComposited;
