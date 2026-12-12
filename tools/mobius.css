@@ -171,6 +171,21 @@
   background-color: var(--slate-600);
 }
 
+@media (forced-colors: active) {
+  .axis-h {
+    border-top: 1px solid CanvasText;
+  }
+
+  .axis-v {
+    border-left: 1px solid CanvasText;
+  }
+
+  .complex-plane-control:has([aria-orientation="horizontal"]:focus-visible) .axis-h,
+  .complex-plane-control:has([aria-orientation="vertical"]:focus-visible) .axis-v {
+    border-color: Highlight;
+  }
+}
+
 .complex-plane-label {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.75rem;
