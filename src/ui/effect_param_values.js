@@ -35,7 +35,7 @@ import { resolveParamSync, paramValueSkew, selectorControlValue } from "../effec
  *   element.
  * @param {(message: string) => void} deps.logWarn - Console sink.
  * @returns {{syncValues: (display: ParamDisplay,
- *     options: {advanced: boolean, presetAdvanced: boolean}) => void,
+ *     options: {advanced: boolean, presetAdvanced: boolean, presetValues?: ArrayLike<number>}) => void,
  *   adoptRequestedEnums: (display: ParamDisplay, focused: Node|null) => void,
  *   resetSkew: () => void}}
  */
@@ -81,9 +81,10 @@ export function createParamValueSync({
    *   gates only the enum-definition marshal.
    * @param {boolean} options.presetAdvanced - Whether the live preset moved off the
    *   displayed one.
+   * @param {ArrayLike<number>} [options.presetValues] - Initial writable values while workers catch up.
    * @returns {void}
    */
-  function syncValues(display, { advanced, presetAdvanced }) {
+  function syncValues(display, { advanced, presetAdvanced, presetValues }) {
     if (!display.hasParams) return;
     // One focus read for the whole pass: at most one element has focus.
     const focused = focusedElement() ?? null;
@@ -94,7 +95,7 @@ export function createParamValueSync({
       adoptRequestedEnums(display, focused);
     }
 
-    const values = liveParamValues();
+    const values = presetValues ?? liveParamValues();
     if (!values || values.length === 0) return;
 
     const names = display.paramNames;
@@ -109,7 +110,7 @@ export function createParamValueSync({
     const n = names.length;
     for (let i = 0; i < n; i++) {
       const c = display.controllerByName.get(names[i]);
-      if (!c) continue;
+      if (!c || (presetValues && (c.isEnum || c.isReadonly))) continue;
       if (c.isEnum && !c.isReadonly && !segmentsOwnDisplay()) continue;
       const liveValue = c.isEnum
         ? selectorControlValue({ value: values[i], options: c.enumOptions,

@@ -412,6 +412,11 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     fx.actions.showPreset(count, index);
     fx.pause.show(engineAnimationsPaused());
     valueSync.adoptRequestedEnums(fx, focusedElement() ?? null);
+    if (segmentsOwnDisplay() && !paramGenerationStale(fx.paramGeneration, paramGeneration())) {
+      const presetValues = engineParamValues();
+      if (presetValues?.length === fx.paramNames.length)
+        valueSync.syncValues(fx, { advanced: false, presetAdvanced: false, presetValues });
+    }
   }
 
   /**

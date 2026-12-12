@@ -5,6 +5,7 @@ import createModule from '../generated/holosphere_wasm.js';
 import { createEffectGui } from '../src/ui/effect_gui.js';
 import { GUI } from '../src/ui/gui.js';
 import { AppState, URLSync, roundUrlNumber } from '../src/app/state.js';
+import { formatExportParams } from '../src/shared/export_params.js';
 import { selectorControlValue } from '../src/effects/param_sync.js';
 import { fakeGui } from './helpers/fake_gui.js';
 import { fakeElement, urlWindow } from './helpers/fake_dom.js';
@@ -132,6 +133,35 @@ test('a paused deep link reflects the engine selector after a refused enum write
   } finally {
     panel.destroy();
     sync.dispose();
+    engine.delete();
+  }
+});
+
+test('a paused segmented preset updates sliders and Export before the worker reply', async () => {
+  const module = await loadEngineModule();
+  const engine = new module.HolosphereEngine();
+  const deps = realEngineDeps(module, engine, urlWindow('https://example.test/'), { warnings: [] });
+  deps.segments.ownsDisplay = () => true;
+  let copied;
+  deps.host.copyText = async text => { copied = text; return true; };
+  const panel = createEffectGui(deps);
+  try {
+    engine.setResolution(96, 20);
+    engine.setEffect('AlienBrain');
+    panel.build();
+    const speed = panel.active().controllerByName.get('Speed');
+    speed.setValue(0.01);
+    const actions = new Map(panel.active().actions.focusTargets());
+    actions.get('presetIndex').setValue(1);
+    assert.equal(engine.getAnimationsPaused(), true);
+    assert.equal(panel.liveParamValues(), null);
+    const params = engine.getParameterDefinitions();
+    const values = engine.getParamValues();
+    assert.equal(speed.getValue(), values[params.findIndex(p => p.name === 'Speed')]);
+    await actions.get('export').object.export();
+    assert.equal(copied, formatExportParams(params, values));
+  } finally {
+    panel.destroy();
     engine.delete();
   }
 });
