@@ -790,11 +790,16 @@ test('applyOp and generateFuncAndRecipe share one parameterized-op vocabulary', 
  */
 test('the preview converts a hankin angle in the float precision the paste uses', () => {
   assert.equal(new Uint32Array(new Float32Array([D2R_F32]).buffer)[0], 0x3c8efa35);
-  for (const angle of [54, 73]) {
+  for (const angle of [54, 73, 54.0000005]) {
     const calls = [];
-    applyOp(stubMesh(calls), { op: 'hankin', params: { angle } });
-    assert.equal(calls[0].args[0], Math.fround(angle * D2R_F32));
-    assert.notEqual(calls[0].args[0], Math.fround(angle * (Math.PI / 180)));
+    const op = { op: 'hankin', params: { angle } };
+    assert.equal(savedChainShapeError('cube', [op]), null);
+    applyOp(stubMesh(calls), op);
+    const { recipe } = generateFuncAndRecipe({ base: 'cube', ops: [op] });
+    const literal = recipe.match(/\.hankin\(([\d.]+)f \* D2R\)/)[1];
+    const degrees = Math.fround(Number(literal));
+    assert.equal(calls[0].args[0], Math.fround(degrees * D2R_F32));
+    assert.notEqual(calls[0].args[0], Math.fround(degrees * (Math.PI / 180)));
   }
 });
 

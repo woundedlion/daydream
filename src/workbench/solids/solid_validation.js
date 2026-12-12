@@ -203,7 +203,7 @@ function dispatchOp(mesh, o, opName) {
   if (opName === 'expand') return mesh.expand(params.t);
   if (opName === 'bevel') return mesh.bevel(params.t);
   if (opName === 'snub') return mesh.snub(params.t, params.twist);
-  if (opName === 'hankin') return mesh.hankin(Math.fround(params.angle * D2R_F32));
+  if (opName === 'hankin') return mesh.hankin(Math.fround(Math.fround(params.angle) * D2R_F32));
   if (opName === 'relax') return mesh.relax(params.iter);
   const operation = Reflect.get(mesh, opName);
   if (typeof operation === 'function') return operation.call(mesh);
