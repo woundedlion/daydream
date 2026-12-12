@@ -165,6 +165,18 @@ describe(
       assert.equal(runHook([`${mid} ${ZERO} refs/heads/master`]).status, 1);
     });
 
+    test('refuses an override when the token cannot be removed', () => {
+      writeToken('ANY');
+      const result = spawnSync(SH, ['-c', 'rm() { return 1; }; . "$0"', HOOK, 'prepared'], {
+        cwd: repo, env, input: `${mid} ${ZERO} refs/heads/master\n`, encoding: 'utf8',
+      });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /Cannot remove/);
+      assert.ok(existsSync(tokenPath()));
+      assert.match(readLog(), /REFUSED deletion master/);
+      assert.doesNotMatch(readLog(), /OVERRIDE/);
+    });
+
     test('ANY authorizes a deletion', () => {
       writeToken('ANY');
       assert.equal(runHook([`${mid} ${ZERO} refs/heads/master`]).status, 0);
