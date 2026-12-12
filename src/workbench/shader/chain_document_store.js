@@ -240,7 +240,8 @@ export async function createChainDocumentStore({
     get redoStack() { return redoStack; },
   };
   const {commit, history} = createChainHistory({state: sessionState, chain,
-    operatorOf, isEndomorphism, diagnosticsOf, undoDepth: UNDO_DEPTH});
+    operatorOf, canBypass: (op) => op.id !== MODULATION_OPERATOR && isEndomorphism(op),
+    diagnosticsOf, undoDepth: UNDO_DEPTH});
 
   const {budgetReason, spanError, spanLegality, legalSequences} = createChainLegality({
     compiler, budgets, catalog, entryCarrier, exitCarrier, chain, operatorOf});

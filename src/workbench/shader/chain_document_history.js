@@ -25,14 +25,14 @@ export const refusal = (code, path, message) => ({
 /** @typedef {{doc: *, selected: string|null, coalesceKey: string|null, bypassed: Set<string>, undoStack: Object[], redoStack: Object[]}} ChainSession */
 /** Creates validated history and prunes session selection after document swaps.
  * @param {{state: ChainSession, chain: () => ChainEntry[], operatorOf: (entry: ChainEntry) => CatalogOperator,
- * isEndomorphism: (operator: CatalogOperator) => boolean, diagnosticsOf: (candidate: *) => Diagnostic[], undoDepth: number}} dependencies */
-export function createChainHistory({state, chain, operatorOf, isEndomorphism, diagnosticsOf, undoDepth}) {
+ * canBypass: (operator: CatalogOperator) => boolean, diagnosticsOf: (candidate: *) => Diagnostic[], undoDepth: number}} dependencies */
+export function createChainHistory({state, chain, operatorOf, canBypass, diagnosticsOf, undoDepth}) {
   const pruneSession = () => {
     const live = new Map(chain().map((entry) => [entry.label, operatorOf(entry)]));
     if (state.selected !== null && !live.has(state.selected)) state.selected = null;
     for (const label of [...state.bypassed]) {
       const op = live.get(label);
-      if (op === undefined || !isEndomorphism(op)) state.bypassed.delete(label);
+      if (op === undefined || !canBypass(op)) state.bypassed.delete(label);
     }
   };
 

@@ -606,6 +606,20 @@ test('a bypassed label reused by a crossing loses its bypass', async () => {
   assert.ok(store.programShape().some((entry) => entry.instance === 'warp2'));
 });
 
+test('modulation cannot inherit bypass from a reused label, including on redo', async () => {
+  const store = await createChainDocumentStore({ document: scratchChainDocument(CATALOG), catalog: CATALOG });
+  const replacement = [...store.chain().slice(1), {label: 'rotate', operator: 'color.modulate.v1'}];
+  assert.equal(store.setBypassed('rotate', true).ok, true);
+  assert.equal(store.replaceSpan(0, 4, replacement).ok, true);
+  assert.deepEqual(store.bypassedLabels(), []);
+  assert.equal(store.undo(), true);
+  assert.equal(store.setBypassed('rotate', true).ok, true);
+  assert.equal(store.redo(), true);
+  assert.deepEqual(store.bypassedLabels(), []);
+  assert.equal(store.programShape().at(-1).instance, 'rotate');
+  assert.equal(store.exportDocument().descriptor.chain.at(-1).operator, 'color.modulate.v1');
+});
+
 test('a preset value write lands in the document and is validated', async () => {
   const store = await makeStore();
   const untouched = presetValue(store, SECOND, 'sample.pattern-freq');
