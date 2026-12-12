@@ -383,6 +383,22 @@ function deliverFrameWithSegId(controller, worker, segId) {
   });
 }
 
+test('missing frame pixels fault before metadata or partial pixels publish', async () => {
+  for (const fields of [{}, { pixels: null }, { pixels: false }]) {
+    const c = readyController(2);
+    c.tick();
+    deliverFrame(c, 1);
+    c.workers[0].onmessage({ data: {
+      type: 'frame', segId: 0, ...fields, paramValues: [42], paramRevision: c.paramRevision,
+    } });
+    await flush();
+    assert.match(c.faultInfo.message, /missing pixels/);
+    assert.equal(c.getParamValues(), null);
+    assert.equal(c.hasPublishedFrame(), false);
+    assert.equal(c.frameComposited, false);
+  }
+});
+
 test('a frame with a non-integer segId faults instead of stalling the barrier', async () => {
   // Each value differs from the sending worker's index, so the identity check must fault.
   for (const segId of [undefined, NaN, null, '1', 1.5]) {

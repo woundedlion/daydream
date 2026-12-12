@@ -651,6 +651,10 @@ export class SegmentController {
     // Stage only results dispatched under the current generation; settle
     // the frame either way.
     if (this.#inflightGen === this.#renderGen) {
+      if (!msg.pixels) {
+        this.onWorkerFault(i, 'worker frame missing pixels');
+        return;
+      }
       // Mirror segment 0's live params for GUI sync; fenced, since a stale
       // frame's params index the old descriptor list.
       if (msg.segId === 0) {
