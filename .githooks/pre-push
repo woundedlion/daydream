@@ -5,19 +5,18 @@ for name in $(git rev-parse --local-env-vars); do
   unset "$name"
 done
 
-if ! command -v node >/dev/null 2>&1; then
-  echo "pre-push: node not found; install Node.js to run the required suites." >&2
-  exit 1
-fi
-
-if ! command -v npm >/dev/null 2>&1; then
-  echo "pre-push: npm not found; install Node.js to run the required suites." >&2
-  exit 1
-fi
-if [ ! -f node_modules/.package-lock.json ]; then
-  echo "pre-push: node_modules is missing. Run npm ci in this worktree." >&2
-  exit 1
-fi
+require_frontend() {
+  for tool in node npm; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "pre-push: $tool not found; install Node.js to run the required suites." >&2
+      exit 1
+    fi
+  done
+  if [ ! -f node_modules/.package-lock.json ]; then
+    echo "pre-push: node_modules is missing. Run npm ci in this worktree." >&2
+    exit 1
+  fi
+}
 
 if [ "${DAYDREAM_PUSH_SNAPSHOT:-0}" != 1 ]; then
   checked=0
@@ -25,6 +24,7 @@ if [ "${DAYDREAM_PUSH_SNAPSHOT:-0}" != 1 ]; then
     [ -n "$local_ref$remote_ref$remote_oid" ] || continue
     checked=1
     [ "$local_oid" = 0000000000000000000000000000000000000000 ] && continue
+    require_frontend
     source_root=$(git rev-parse --show-toplevel) || exit 1
     scratch=$(mktemp -d) || exit 1
     cleanup() {
@@ -51,6 +51,7 @@ if [ "${DAYDREAM_PUSH_SNAPSHOT:-0}" != 1 ]; then
   [ "$checked" = 0 ] || exit 0
 fi
 
+require_frontend
 npm run lint || exit 1
 npm run typecheck || exit 1
 

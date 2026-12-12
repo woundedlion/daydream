@@ -248,6 +248,23 @@ test('pre-push validates the pushed commit when it differs from HEAD', { skip: S
   assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
 });
 
+test('pre-push allows deletions without Node or installed modules', { skip: SKIP }, (t) => {
+  const root = scratchDir(t, 'pre-push-hook-');
+  const result = runWithTools(root, { git: 'exit 0' },
+    `(delete) ${'0'.repeat(40)} refs/heads/feature ${'a'.repeat(40)}\n`);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('pre-push requires installed modules for a live tip after a deletion', { skip: SKIP }, (t) => {
+  const root = scratchDir(t, 'pre-push-hook-');
+  const zero = '0'.repeat(40);
+  const sha = 'a'.repeat(40);
+  const result = runWithTools(root, { git: 'exit 0', node: 'exit 1', npm: 'exit 1' },
+    `(delete) ${zero} refs/heads/feature ${sha}\nrefs/heads/main ${sha} refs/heads/main ${zero}\n`);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /node_modules is missing/);
+});
+
 test('pre-push skips validation for branch deletions', { skip: SKIP }, (t) => {
   const { root, env, sha } = snapshotFixture(t);
   const calls = join(root, 'tool-calls').replace(/\\/g, '/');
