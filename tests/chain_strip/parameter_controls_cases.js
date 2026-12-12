@@ -612,7 +612,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   choose('center', 'flower');
   choose('vertex', 'medallion');
   choose('material', 'twisted-cord');
-  choose('output', 'loop-phase');
+  choose('output', 'strand-id');
   const border = control('border');
   border.value = '0.4';
   border.dispatch('input');
@@ -620,7 +620,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   const stored = h.store.document().preset_bank.presets[0].values;
   assert.equal(stored['weave.small-curve'], 'inherit');
   assert.equal(stored['weave.middle-motif'], 'nested-rosette');
-  assert.equal(stored['weave.output'], 'loop-phase');
+  assert.equal(stored['weave.output'], 'strand-id');
   assert.equal(stored['weave.material'], 'twisted-cord');
   assert.ok(Math.abs(stored['weave.border'] - 0.4) < 1e-6);
 });
