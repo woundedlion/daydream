@@ -24,6 +24,15 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
   /** @param {CatalogOperator[]} ops @returns {string|null} */
   const budgetReason = (ops) => compiler.chainBudgetReasons(ops, budgets)[0] ?? null;
 
+  /** @param {CatalogOperator[]} ops @returns {string|null} */
+  const chainReason = (ops) => {
+    for (const [index, op] of ops.entries()) {
+      if (op.fragment_input && ops[index - 1]?.fragment_output !== op.fragment_input)
+        return `${op.name ?? op.id} requires ${op.fragment_input} fragments from the preceding source`;
+    }
+    return budgetReason(ops);
+  };
+
   /**
    * @param {number} start - First chain index of the span.
    * @param {number} deleteCount - Entries the span covers.
@@ -61,7 +70,7 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
         return { operator: op, legal: false,
           reason: `produces the ${op.output} carrier; the chain needs ${after} here` };
       }
-      const reason = budgetReason([...kept.slice(0, start), op, ...kept.slice(start)]);
+      const reason = chainReason([...kept.slice(0, start), op, ...kept.slice(start)]);
       if (reason !== null) return { operator: op, legal: false, reason };
       return { operator: op, legal: true };
     });
@@ -115,7 +124,7 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
       frontier = next;
     }
     return candidates
-      .filter((ops) => budgetReason(
+      .filter((ops) => chainReason(
         [...kept.slice(0, start), ...ops, ...kept.slice(start)]) === null)
       .map((operators) => ({ operators }));
   };

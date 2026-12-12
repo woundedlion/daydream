@@ -99,7 +99,9 @@ test('every catalog operator exposes its parameter controls without declarations
     CATALOG.operators.find((operator) => operator.input === carrier
       && operator.output === CATALOG.carriers[index + 1]));
   for (const operator of CATALOG.operators) {
-    const prefix = crossings.slice(0, CATALOG.carriers.indexOf(operator.input));
+    const prefix = operator.fragment_input
+      ? [CATALOG.operators.find((op) => op.fragment_output === operator.fragment_input)]
+      : crossings.slice(0, CATALOG.carriers.indexOf(operator.input));
     const suffix = crossings.slice(CATALOG.carriers.indexOf(operator.output));
     const chain = [...prefix, operator, ...suffix].map((stage, index) => ({
       label: index === prefix.length ? 'audit' : `stage${index}`, operator: stage.id,

@@ -419,6 +419,8 @@ test('a strand chase preserves its clock through a document clone, seek and rest
     assert.deepEqual(result, {refusal: null, code: null});
     engine.drawFrame();
     assert.equal(clock(capture()), clock(saved));
+    // A restore draws the first frame at its endpoint, then resumes column sampling.
+    engine.drawFrame();
     return Uint16Array.from(engine.getPixels());
   };
   const expected = seek();

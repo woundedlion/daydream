@@ -20,7 +20,7 @@ import { MODULATION_OPERATOR, PALETTE_OPERATOR } from './chain_presentation.js';
 /** @typedef {{id: string, name: string|null, min: number, max: number, default: *, curve?: string, topology?: false, gated_by?: CatalogGate, sources?: string[]}} CatalogNumericField */
 /** @typedef {{id: string, topology: true, blend?: boolean, values: string[], default: *, gated_by?: CatalogGate, sources?: string[]}} CatalogTopologyField */
 /** @typedef {CatalogNumericField|CatalogTopologyField} CatalogField */
-/** @typedef {{id: string, name: string|null, input: string, output: string, blocks?: *, params: CatalogField[]}} CatalogOperator */
+/** @typedef {{id: string, name: string|null, input: string, output: string, fragment_input?: string, fragment_output?: string, blocks?: *, params: CatalogField[]}} CatalogOperator */
 /** @typedef {{label: string, operator: string}} ChainEntry */
 /** @typedef {{label?: string, operator: string}} ChainEdit */
 /** @typedef {{severity: string, phase: string, code: string, path: string, message: string}} Diagnostic */
