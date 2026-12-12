@@ -52,6 +52,28 @@ for (const action of ['catalog', 'scratch', 'clear']) {
   });
 }
 
+test('a refused URL update reports a stale link and a later edit can replace it', async () => {
+  const harness = await editorWorkbench({ source: null });
+  const { history, location } = harness.win;
+  const original = location.hash;
+  const replaceState = history.replaceState;
+  history.replaceState = () => { throw new Error('rate limited'); };
+  const slider = sampleFrequencySlider(harness);
+  const edit = async (value) => {
+    slider.value = value;
+    slider.dispatch('input');
+    harness.animationFrames.flush();
+    await harness.controller.flushDeepLink();
+  };
+  await edit('3');
+  assert.equal(location.hash, original);
+  assert.match(harness.elements.get('shader-document-status').textContent, /shader link could not be updated/);
+  history.replaceState = replaceState;
+  await edit('6');
+  const state = await decodeShaderStateHash(location.hash);
+  assert.equal(state.document.preset_bank.presets[0].values['sample.pattern-freq'], 6);
+});
+
 // The scratch source is a document like any other — returning to it
 // reopens the default chain on the interpreter, rendering from the first frame.
 test('returning to the scratch source reopens the default chain', async () => {

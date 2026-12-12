@@ -249,7 +249,10 @@ export function createShaderDocumentLinks({state, currentDocument, getEngine,
         ...(chainSnapshot ? {chainSnapshot} : {}),
       };
     },
-    replace: (hash) => replaceShaderStateHash(hash, win),
+    replace: (hash) => {
+      if (!replaceShaderStateHash(hash, win))
+        showError('The shader link could not be updated: the browser refused the URL change.');
+    },
     onError: (error) => showError(`The shader link could not be updated: ${errorDetail(error)}.`),
     onOriginalLinkReleased,
   });
