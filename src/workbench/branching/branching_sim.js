@@ -87,7 +87,7 @@ export class BranchingSimulator {
   /** @type {Record<string, unknown>} */
   #paramSetResult;
 
-  /** @returns {number} Equivalent unwrapped loop distance in noise lattice units. */
+  /** @returns {number} Wrapped loop distance in noise lattice units for a live session. */
   get noiseTime() {
     if (this.session) {
       return this.session.noisePhase() * TWO_PI * NOISE_LOOP_RADIUS;

@@ -44,7 +44,9 @@ expire when the effect or geometry is replaced or the engine/module is destroyed
 
 `getSnapshot()` and `restoreSnapshot()` carry the ordered instance/operator chain,
 accepted named parameters, typed per-instance runtime, palette state and animation
-pause. Workbench links use `#shader=v3` with their document and typed snapshot.
+pause. Workbench links use `#shader=v3` with the document and an optional typed
+snapshot. The workbench omits the snapshot during preset transport or when
+the preview diverges from the selected preset.
 The reader also accepts `#shader=v2` links. URL persistence stores the snapshot
 in `fx.__chainSnapshot`;
 resolution rollback and segment-worker initialization use the same snapshot. Worker
@@ -320,9 +322,10 @@ The installed `generated/engine_contract.mjs` exports each effect's canonical ID
 and display label from the compiled engine. `canonicalEffectId` accepts either,
 so display-name (legacy) links resolve to the canonical ID. Curated resolution
 lists retain their display names and order; the app resolves those names to
-canonical IDs for engine selection and URL state. Registered effects that no
-curated list names are appended to every resolution's list. Sidebar labels, size and
-preset metadata retain the engine's display names.
+canonical IDs for engine selection and URL state. The app appends registered
+simulator effects absent from all curated lists to every resolution's list.
+`ShaderChain` is workbench-only. Sidebar labels, size and preset metadata
+retain the engine's display names.
 
 Legacy curated root links open the simulator. Canonical document root links
 open the authoring page. Simulator shares for those documents include

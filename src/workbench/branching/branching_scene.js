@@ -4,8 +4,8 @@
  *
  * Three.js scene for tools/branching.html: instanced anti-aliased branch
  * ribbons with live GPU fade/taper/energy uniforms, glowing active tip
- * particles, inner sphere 4D noise visualization, and synchronized single-WebGL
- * split-viewport comparison rendering.
+ * particles, animated 3D noise on the inner sphere, and synchronized
+ * split-viewport comparison rendering in a single WebGL context.
  */
 
 import * as THREE from 'three';
