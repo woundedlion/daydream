@@ -127,6 +127,7 @@ export function fakeWasmModule({
     EffectSetResult,
     ParamSetResult,
     ResolutionSetResult,
+    intervals: [],
     engines: () => built,
     deletes: () => deleted,
     poleLod,
@@ -151,6 +152,7 @@ export function fakeWasmModule({
         return ParamSetResult.APPLIED;
       }
       setPoleLod(v) { poleLod.push(v); }
+      setPresentationInterval(t0, t1) { module.intervals.push({t0, t1}); return true; }
       setTemporalSampling(enabled) { this.temporalSampling = enabled; }
       setDisplayCaps(top, bottom) { caps.push([top, bottom]); return true; }
       getDisplayNorthPhi() { return (caps.at(-1)?.[0] ?? 0) * Math.PI / 100; }

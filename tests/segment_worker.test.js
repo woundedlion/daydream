@@ -90,6 +90,10 @@ class FakeEngine {
     this.presetIndex = 0;
     return EffectSetResult.INSTALLED;
   }
+  setPresentationInterval(t0, t1) {
+    this.calls.push(['interval', t0, t1]);
+    return true;
+  }
   setParameter(name, value) {
     this.calls.push(['setParameter', name, value]);
     if (this.paramResult === ParamSetResult.APPLIED) this.paused = true;
@@ -507,10 +511,6 @@ test('duplicate init is refused before creating another module', async () => {
 
 test('worker applies the supplied sweep boundaries before drawing', async () => {
   await dispatch({type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'});
-  engineInstance.setPresentationInterval = (t0, t1) => {
-    engineInstance.calls.push(['interval', t0, t1]);
-    return true;
-  };
   await dispatch({type: 'render', interval: {t0: 62_499, t1: 79_166}});
   const drawn = engineInstance.calls.findIndex(([name]) => name === 'drawFrame');
   assert.deepEqual(engineInstance.calls[drawn - 1], ['interval', 62_499, 79_166]);

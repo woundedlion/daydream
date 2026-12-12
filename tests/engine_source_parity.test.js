@@ -5,9 +5,8 @@
 // Without an engine checkout the cases skip, unless HOLOSPHERE_ENGINE_REQUIRED=1,
 // under which a missing tree fails.
 import { constructorToObject, glslConstants } from './helpers/source_transpile.js';
-import { engineRoot, engineMissing, engineSkip } from './helpers/engine_checkout.js';
+import { engineFileAtPin as header, engineSkip } from './helpers/engine_checkout.js';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -20,8 +19,6 @@ import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js'
 import { DEFINED_SEED_CONSTANTS, SIMPLE_SEEDS, KNOWN_OPS } from '../src/workbench/solids/solid_op_params.js';
 import { generateRegistryCpp, MAX_BUILD_FACES, MAX_BUILD_STEPS, upperSnake, primitiveCount } from '../src/workbench/solids/solid_registry_codegen.js';
 
-const enginePin = readFileSync(new URL('../generated/holosphere_wasm.sha', import.meta.url), 'utf8').trim();
-
 const STEREO_H = 'core/math/stereographic.h';
 const MOBIUS_H = 'core/math/mobius.h';
 const MATH_CONSTANTS_H = 'core/math/math_constants.h';
@@ -29,19 +26,6 @@ const PALETTE_RECIPE_H = 'core/color/palette_recipe.h';
 const BRANCH_GROWTH_H = 'core/animation/branch_growth.h';
 const SOLIDS_H = 'core/mesh/solids.h';
 const ISLAMIC_STARS_H = 'effects/IslamicStars.h';
-
-/**
- * Reads an engine header from the installed module's source revision.
- * @param {string} path - Path below the engine root.
- * @returns {string} The file's text.
- */
-const header = (path) => {
-  assert.ok(engineRoot, engineMissing);
-  assert.match(enginePin, /^[0-9a-f]{40}$/,
-    'Source parity reads a committed engine revision; reinstall the engine from a clean tree.');
-  return execFileSync('git', ['-C', engineRoot, 'show', `${enginePin}:${path}`],
-    { encoding: 'utf8' });
-};
 
 /**
  * The body of a single named function, for either language.
@@ -84,7 +68,7 @@ test('functionBody isolates indented members from later methods', () => {
  */
 function engineConstant(source, name, path, scope = {}) {
   const m = source.match(new RegExp(`(?:inline|static) constexpr float ${name}\\s*=\\s*([^;]+);`));
-  assert.ok(m, `${name} not found in ${path} — the parity reader is out of date`);
+  assert.ok(m, `${name} not found in ${path} â€” the parity reader is out of date`);
   const expr = m[1].replace(/\s+/g, ' ')
     .replaceAll('math::', '')
     .replace(/0x([0-9a-f]+)p([+-]?\d+)f?\b/gi,
@@ -283,7 +267,7 @@ test('stereo and projectDiv match their engine projection and Mobius headers', {
  */
 function engineValuedEnumerators(source, name) {
   const m = source.match(new RegExp(`enum class ${name}\\s*:\\s*uint8_t\\s*\\{([^}]*)\\}`));
-  assert.ok(m, `enum class ${name} not found — the reader is out of date`);
+  assert.ok(m, `enum class ${name} not found â€” the reader is out of date`);
   const roster = new Map();
   let count = null;
   let next = 0;
@@ -312,7 +296,7 @@ function engineValuedEnumerators(source, name) {
  */
 function engineStructFields(source, name) {
   const m = source.match(new RegExp(`struct ${name} \\{([\\s\\S]*?)\\n\\};`));
-  assert.ok(m, `struct ${name} not found — the reader is out of date`);
+  assert.ok(m, `struct ${name} not found â€” the reader is out of date`);
   const fields = [];
   const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const decl of body.split(';')) {
@@ -320,7 +304,7 @@ function engineStructFields(source, name) {
     if (!text || text.startsWith('static')) continue;
     if (/^(?:HS_SIZE_FLASH_MEMBER\s+)?bool\s+operator==\([^)]*\)\s+const\s*=\s*default$/.test(text)) continue;
     const member = text.match(/^(std::array<[^>]+>|[\w:]+)\s+(\w+)\s*(?:=[\s\S]+|\{\s*(?:\.\w+\s*=\s*[\w:]+\s*)?\})?$/);
-    assert.ok(member, `unreadable member "${text}" in struct ${name} — the reader is out of date`);
+    assert.ok(member, `unreadable member "${text}" in struct ${name} â€” the reader is out of date`);
     fields.push({ type: member[1], field: member[2] });
   }
   return fields;
@@ -351,6 +335,18 @@ test('the engine struct reader retains fields around a designated default', () =
   }
 });
 
+test('branching palette stops match ForkFest in enum order', { skip: engineSkip }, () => {
+  const { roster } = engineValuedEnumerators(header(BRANCH_GROWTH_H), 'BranchPalette');
+  const table = header('effects/ForkFest.h').match(/\bPALETTE_SOURCES\s*\{([\s\S]*?)\};/);
+  assert.ok(table, 'missing ForkFest palette sources');
+  const channels = Array.from(table[1].matchAll(/(-?\d+(?:\.\d+)?)f\b/g), ([, value]) => Math.fround(Number(value)));
+  assert.equal(channels.length, roster.size * 12);
+  for (const [index, name] of roster) {
+    const key = /** @type {keyof typeof PALETTES} */ (name.toLowerCase());
+    assert.deepEqual(PALETTES[key].stops.flat().map(Math.fround), channels.slice(index * 12, (index + 1) * 12), key);
+  }
+});
+
 test('branchingCodeString follows the engine field order and enum declarations', { skip: engineSkip }, () => {
   const cpp = header(BRANCH_GROWTH_H);
   const fields = engineStructFields(cpp, 'BranchingParams');
@@ -359,6 +355,11 @@ test('branchingCodeString follows the engine field order and enum declarations',
   assert.deepEqual(emitted, fields.map(({ field }) => field));
 
   const source = readFileSync(new URL('../src/workbench/branching/branching_params.js', import.meta.url), 'utf8');
+  const binding = header('targets/wasm/branch_growth_bindings.h');
+  const decode = functionBody(binding, 'decode_params');
+  const keys = Array.from(decode.matchAll(/read_\w+_field\(js,\s*"([^"]+)"/g), ([, key]) => key);
+  const viewKeys = new Set(['compareNoise', 'renderMode', 'showWireframe', 'autoRotate', 'showTips', 'showNoiseField']);
+  assert.deepEqual(keys.sort(), Object.keys(BRANCHING_DEFAULTS).filter((key) => !viewKeys.has(key)).sort());
   const optionSets = {
     growth_mode: ['growthMode', 'GROWTH_MODES'],
     root_layout: ['rootLayout', 'ROOT_LAYOUTS'],
@@ -380,6 +381,9 @@ test('branchingCodeString follows the engine field order and enum declarations',
       assert.ok(declaration, `could not read branching option set ${setName}`);
       options = JSON.parse(declaration[1].replaceAll("'", '"'));
     }
+    const parser = field === 'stroke' ? decode : functionBody(binding, `parse_${field}`);
+    const accepted = Array.from(parser.matchAll(/\b(?:s|stroke_s) == "([^"]+)"/g), ([, name]) => name);
+    assert.deepEqual(accepted.sort(), [...options].sort(), key);
     const { roster } = engineValuedEnumerators(cpp, type);
     for (const option of options) {
       const value = option.toUpperCase();
@@ -419,7 +423,7 @@ function engineLeafFields(source, name) {
 test('generativePaletteCpp assigns the fields core/color/palette_recipe.h declares', { skip: engineSkip }, () => {
   const cpp = header(PALETTE_RECIPE_H);
   const want = engineLeafFields(cpp, 'PaletteRecipe');
-  assert.ok(want.size >= 20, `read only ${want.size} recipe fields — the reader is out of date`);
+  assert.ok(want.size >= 20, `read only ${want.size} recipe fields â€” the reader is out of date`);
 
   const recipe = defaultPaletteRecipe();
   recipe.domain = 4;
@@ -490,7 +494,7 @@ function engineSeedConstants(source, bases) {
 test('DEFINED_SEED_CONSTANTS matches core/mesh/solids.h', { skip: engineSkip }, () => {
   const declared = engineSeedConstants(header(SOLIDS_H), header('core/mesh/base_mesh.h'));
   assert.ok(declared.size > 0,
-    `no SEED_* constant found in ${SOLIDS_H} — the reader is out of date`);
+    `no SEED_* constant found in ${SOLIDS_H} â€” the reader is out of date`);
   const seedOf = new Map(SIMPLE_SEEDS.map((name) => [`SEED_${upperSnake(name)}`, name]));
   const want = [];
   for (const [constant, index] of declared) {

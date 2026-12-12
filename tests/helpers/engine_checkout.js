@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,3 +17,17 @@ if (process.env.HOLOSPHERE_ENGINE_DIR && !engineRoot) {
 export const engineMissing = `no Holosphere checkout found in ${candidates.join(', ')}`;
 /** Skip reason, or false when a checkout was found or HOLOSPHERE_ENGINE_REQUIRED=1 requires one. */
 export const engineSkip = engineRoot || process.env.HOLOSPHERE_ENGINE_REQUIRED === '1' ? false : engineMissing;
+
+export const enginePin = readFileSync(resolve(repo, 'generated/holosphere_wasm.sha'), 'utf8').trim();
+
+/**
+ * Reads normalized source at the installed engine revision.
+ * @param {string} path - Path below the engine root.
+ * @returns {string} Source text with LF line endings.
+ */
+export function engineFileAtPin(path) {
+  assert.ok(engineRoot, engineMissing);
+  assert.match(enginePin, /^[0-9a-f]{40}$/, 'Reinstall the engine from a clean tree.');
+  return execFileSync('git', ['-C', engineRoot, 'show', `${enginePin}:${path}`],
+    { encoding: 'utf8' }).replaceAll('\r\n', '\n');
+}

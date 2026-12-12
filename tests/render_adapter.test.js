@@ -19,6 +19,7 @@ function makeAdapter({ ownsDisplay = false, active = false,
   const driver = fakeAliasDriver();
   const host = {
     engine: {
+      setPresentationInterval(a, b) { calls.push([a, b]); return true; },
       drawFrame() { calls.push('engine.drawFrame'); },
       getArenaMetrics() { calls.push('engine.getArenaMetrics'); return metrics; },
     },
@@ -177,9 +178,8 @@ test('render adapters tolerate a missing pixel view', () => {
 });
 
 test('main engine receives effect-time boundaries before each draw, including a paused repaint', () => {
-  const {host, driver, adapter, calls} = makeAdapter();
+  const {driver, adapter, calls} = makeAdapter();
   driver.presentation = {interval: {t0: 62_499, t1: 75_000}};
-  host.engine.setPresentationInterval = (a, b) => { calls.push([a, b]); return true; };
   adapter.drawFrame();
   adapter.drawFrame();
   assert.deepEqual(calls, [

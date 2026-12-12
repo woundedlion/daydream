@@ -977,11 +977,7 @@ test('paused fidelity toggles change engine sampling only when playback resumes'
   for (const povFidelity of [false, true]) {
     const module = fakeWasmModule();
     const draws = [];
-    const intervals = [];
-    module.HolosphereEngine.prototype.setPresentationInterval = (t0, t1) => {
-      intervals.push({t0, t1});
-      return true;
-    };
+    const { intervals } = module;
     module.HolosphereEngine.prototype.drawFrame = function () {
       draws.push({sampling: this.temporalSampling, pixel: this.getPixels()[0]});
     };
