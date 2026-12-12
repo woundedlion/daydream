@@ -14,6 +14,7 @@ import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
   SLIDER_SPECS,
+  branchingCodeString,
   sanitizeBranchingParams,
 } from '../src/workbench/branching/branching_params.js';
 import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js';
@@ -733,6 +734,14 @@ test('render model stays a shared view setting across presets and storage', () =
   assert.equal(sim.params.renderMode, 'ribbons');
   assert.equal(compareSim.params.renderMode, 'ribbons');
   controller.dispose();
+});
+
+test('saved palette arrays fall back to the default in the branching export', () => {
+  const storage = { getItem: () => JSON.stringify({ params: { palette: ['ember'] } }) };
+  const saved = loadSavedBranchingState(storage);
+  assert.equal(saved.params.palette, BRANCHING_DEFAULTS.palette);
+  const sim = new BranchingSimulator(saved.params);
+  assert.ok(branchingCodeString(sim.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
 });
 
 test('storage helpers and sparse/throwing environments degrade safely without throwing', () => {

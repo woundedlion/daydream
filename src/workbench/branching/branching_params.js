@@ -763,7 +763,7 @@ export function sanitizeBranchingParams(current, patch) {
   if (patch.compareNoise && COMPARE_NOISE_TYPES.has(patch.compareNoise)) next.compareNoise = patch.compareNoise;
   if (patch.steeringMode && STEERING_MODES.has(patch.steeringMode)) next.steeringMode = patch.steeringMode;
   if (patch.colorMode && COLOR_MODES.has(patch.colorMode)) next.colorMode = patch.colorMode;
-  if (patch.palette && Object.hasOwn(PALETTES, patch.palette)) next.palette = patch.palette;
+  if (typeof patch.palette === 'string' && Object.hasOwn(PALETTES, patch.palette)) next.palette = patch.palette;
   if (patch.stroke && STROKES.has(patch.stroke)) next.stroke = patch.stroke;
   if (patch.renderMode === 'ribbons' || patch.renderMode === 'phantasm') next.renderMode = patch.renderMode;
 
