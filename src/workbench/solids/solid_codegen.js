@@ -38,8 +38,8 @@ export function formatSolidName(name) {
 }
 
 /**
- * Builds a stable, unambiguous suffix for a fractional op parameter (0..1+),
- * quantized to hundredths and padded to two digits (0.05 -> "05", 0.5 -> "50").
+ * Rounds a fractional op parameter to hundredths and pads to two digits.
+ * Values that round to the same hundredth share a suffix (0.33 and 0.333 give "33").
  * A negative value is rejected: its `-` would make an invalid C++ identifier.
  * @param {number} val - The fractional parameter value (typically 0..1+).
  * @returns {string} A two-or-more digit percent suffix.
