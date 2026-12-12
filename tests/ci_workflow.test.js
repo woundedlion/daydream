@@ -469,6 +469,27 @@ test('the JS unit suite arms engine-parity, formatter and hook cases', () => {
   assert.match(step, /^\s+run: npm test$/m);
 });
 
+test('the browser suite drives the panel probe only in its own job', (t) => {
+  const name = 'browser-smoke.yml';
+  const source = workflowText(name);
+  assert.match(source, /name: Drive the panel browser probe\n {8}if: matrix\.suite == 'panel'\n {8}run: timeout -k \d+s \d+s node scripts\/panel-probe\.mjs$/m);
+  assert.equal([...source.matchAll(/node scripts\/panel-probe\.mjs\b/g)].length, 1);
+  const shell = findBash();
+  if (!shell) { t.skip('Bash is unavailable'); return; }
+  const body = stepScript(name, 'Drive the tool browser probes');
+  const result = spawnSync(shell, ['-e', '-s'], {
+    cwd: REPO,
+    input: "timeout() { printf 'probe: %s\n' \"$5\"; }\n" + body,
+    encoding: 'utf8',
+    env: { ...process.env, PROBE_TIMEOUT_S: '420', PROBE_BUDGET_S: '1500' },
+  });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const driven = [...result.stdout.matchAll(/^probe: scripts\/(.+)$/gm)].map(([, file]) => file);
+  const expected = readdirSync(resolve(REPO, 'scripts'))
+    .filter((file) => file.endsWith('-probe.mjs') && file !== 'panel-probe.mjs' && file !== 'workbench-probe.mjs');
+  assert.deepEqual(driven.sort(), expected.sort());
+});
+
 test('the installed actionlint release is the one Dependabot tracks', () => {
   const pin = (name) => {
     const found = readFileSync(resolve(REPO, 'requirements', name), 'utf8')
