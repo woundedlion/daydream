@@ -5,7 +5,6 @@
 
 /** Solid operation validation and dispatch. */
 
-import { CPP_IDENTIFIER } from '../../shared/cpp_format.js';
 import { engineHalted } from '../../shared/engine_halt.js';
 import { MORPH_SWEEP, NUMERIC_ENUMS } from '../../../generated/engine_contract.mjs';
 import {
@@ -289,47 +288,6 @@ export function releaseMesh(mod, mesh, onError = () => { }) {
     mod.MeshOps.clearToolingMemory();
   } catch (e) {
     onError(e);
-  }
-}
-
-// Op params become C++ literals, so reject anything that would emit NaN/Inf or a
-// malformed token.
-/**
- * @param {string} opName - The op the param belongs to.
- * @param {string} param - The param's name.
- * @param {number} val - The value to check.
- * @returns {void}
- * @throws {Error} When the value is not finite.
- */
-export function requireFinite(opName, param, val) {
-  if (!Number.isFinite(val)) {
-    throw new Error(`generateFuncAndRecipe: ${opName} param "${param}" must be a finite number, got ${val}`);
-  }
-}
-
-/**
- * @param {string} opName - The op the param belongs to.
- * @param {string} param - The param's name.
- * @param {number} val - The value to check.
- * @returns {void}
- * @throws {Error} When the value is not a positive integer.
- */
-export function requireCount(opName, param, val) {
-  if (!Number.isInteger(val) || val < 1) {
-    throw new Error(`generateFuncAndRecipe: ${opName} param "${param}" must be a positive integer, got ${val}`);
-  }
-}
-
-// The seed call must name its namespace: IslamicStarPatterns has no using-directive.
-/**
- * @param {string} where - Caller name used in the error message.
- * @param {string} ns - The namespace to check.
- * @returns {void}
- * @throws {Error} When the namespace is not a valid C++ identifier.
- */
-export function requireNamespace(where, ns) {
-  if (typeof ns !== 'string' || !CPP_IDENTIFIER.test(ns)) {
-    throw new Error(`${where}: base namespace "${ns}" is not a valid C++ identifier`);
   }
 }
 

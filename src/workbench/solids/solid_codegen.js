@@ -7,9 +7,7 @@
 
 import { COLUMN_LIMIT, CPP_IDENTIFIER, fillColumns, formatFloatCpp } from '../../shared/cpp_format.js';
 import { KNOWN_OPS, OP_DEFS, chainOpName, opParams } from './solid_op_params.js';
-import {
-  outOfRangeParam, requireCount, requireFinite, requireNamespace, requireParams,
-} from './solid_validation.js';
+import { outOfRangeParam, requireParams } from './solid_validation.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */
 
@@ -59,6 +57,44 @@ export function pctSuffix(val) {
  */
 export function snakeIdentifier(name) {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+}
+
+/**
+ * @param {string} opName - The op the param belongs to.
+ * @param {string} param - The param's name.
+ * @param {number} val - The value to check.
+ * @returns {void}
+ * @throws {Error} When the value is not finite.
+ */
+function requireFinite(opName, param, val) {
+  if (!Number.isFinite(val)) {
+    throw new Error(`generateFuncAndRecipe: ${opName} param "${param}" must be a finite number, got ${val}`);
+  }
+}
+
+/**
+ * @param {string} opName - The op the param belongs to.
+ * @param {string} param - The param's name.
+ * @param {number} val - The value to check.
+ * @returns {void}
+ * @throws {Error} When the value is not a positive integer.
+ */
+function requireCount(opName, param, val) {
+  if (!Number.isInteger(val) || val < 1) {
+    throw new Error(`generateFuncAndRecipe: ${opName} param "${param}" must be a positive integer, got ${val}`);
+  }
+}
+
+/**
+ * @param {string} where - Caller name used in the error message.
+ * @param {string} ns - The namespace to check.
+ * @returns {void}
+ * @throws {Error} When the namespace is not a valid C++ identifier.
+ */
+function requireNamespace(where, ns) {
+  if (typeof ns !== 'string' || !CPP_IDENTIFIER.test(ns)) {
+    throw new Error(`${where}: base namespace "${ns}" is not a valid C++ identifier`);
+  }
 }
 
 /**
