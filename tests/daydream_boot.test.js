@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fakeElement, restoreDocumentAfterEach } from './helpers/fake_dom.js';
+import { getUrlParams } from '../src/ui/url_params.js';
 import { getActiveURLSync, URL_FLUSH_DEBOUNCE_MS } from '../src/app/state.js';
 import { pageWarmer } from '../src/segments/module_warmer.js';
 import { SegmentController } from '../src/segments/segment_controller.js';
@@ -169,13 +170,15 @@ test('an effect switch preserves view deep-link parameters', async (t) => {
   assert.equal(query.has('fx.stale'), false);
 });
 
-test('an effect rollback preserves buffered view and resolution updates', async (t) => {
+for (const refuse of [false, true]) test(`effect rollback preserves buffered view and resolution updates (refuse=${refuse})`, async (t) => {
   const module = fakeWasmModule();
   const app = await bootedApp({loadModule: async () => module});
   t.mock.timers.enable({apis: ['setTimeout']});
   const {win} = app;
   win.location.hash = '#preview';
+  let attempts = 0;
   win.history.replaceState = (state, title, url) => {
+    if (++attempts === 1 && refuse) throw new Error('rate limited');
     app.urlWrites.push(url);
     win.location.search = new URL(url, win.location.href).search;
   };
@@ -191,6 +194,8 @@ test('an effect rollback preserves buffered view and resolution updates', async 
   assert.ok(option);
   captureConsole(() => option.onclick());
   assert.match(noticeText(app), /Effect change was rejected/);
+  assert.equal(attempts, 1);
+  assert.equal(getUrlParams(win).get('view.labelAxes'), 'true');
 
   t.mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
   const url = new URL(app.urlWrites.at(-1), win.location.href);

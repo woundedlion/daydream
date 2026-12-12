@@ -40,8 +40,8 @@ const readQuery = (win) => {
  * @returns {URLSearchParams} The query parameters of the current location.
  */
 export const getUrlParams = (win = window) => {
-  const params = readQuery(win);
   const sync = getActiveURLSync();
+  const params = sync?.pendingBase ? new URLSearchParams(sync.pendingBase) : readQuery(win);
   if (sync) {
     sync.applyPendingReset(params);
     sync.overlayPending(params);

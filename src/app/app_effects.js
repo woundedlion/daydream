@@ -8,7 +8,7 @@ import {createApplyPipeline, createSwitchCoordinator, ApplyResult} from '../effe
 import {getChainSnapshot, restoreChainSnapshot} from '../engine/workbench_bindings.js';
 import {MOBILE_MEDIA_QUERY} from '../shared/layout.js';
 import {copyToClipboard} from '../shared/copy_text.js';
-import {replaceUrl, urlWithParams} from '../shared/url.js';
+import {urlWithParams} from '../shared/url.js';
 import {showFatalError} from '../shared/banner.js';
 import {resetGUI} from '../ui/gui.js';
 import {getUrlParams} from '../ui/url_params.js';
@@ -122,11 +122,7 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     applyEffect: (options) => apply.applyEffect(options),
     applyResolution: (options) => apply.applyResolution(options),
     currentUrl: () => urlWithParams(getUrlParams(win), win.location),
-    restoreUrl: (url) => {
-      urlSync.discardPending();
-      replaceUrl(url, win);
-      urlSync.schedule();
-    },
+    restoreUrl: (url) => urlSync.restoreSnapshot(url),
     showResolution: shell.showResolution,
     syncResolutionUrl: () => urlSync.schedule(),
     logError: (message, error) => console.error(message, error),

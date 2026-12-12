@@ -265,6 +265,8 @@ export class URLSync {
     this.adhoc = new Map();
     /** @type {Set<string>|null} reset()'s excluded keys, applied by the next flush. */
     this.pendingReset = null;
+    /** @type {URLSearchParams|null} Rollback query awaiting a successful history write. */
+    this.pendingBase = null;
     this.suspendDepth = 0;
     this.suspendedDirty = false;
     this.suspendedDelayMs = 0; // delay of a flush suspend() disarmed, re-armed by resume()
@@ -433,8 +435,17 @@ export class URLSync {
     this.schedule();
   }
 
+  /** @param {string} url - Complete rollback URL including buffered GUI edits. */
+  restoreSnapshot(url) {
+    this.discardPending();
+    if (!replaceUrl(url, this.win))
+      this.pendingBase = new URL(url, this.win.location.href).searchParams;
+    this.schedule();
+  }
+
   /** Discards buffered writes before restoring a complete URL snapshot. */
   discardPending() {
+    this.pendingBase = null;
     this.retries = 0;
     this.adhoc.clear();
     this.pendingReset = null;
@@ -478,7 +489,7 @@ export class URLSync {
    * @returns {void}
    */
   flush() {
-    const params = new URLSearchParams(this.win.location.search);
+    const params = new URLSearchParams(this.pendingBase ?? this.win.location.search);
     this.applyPendingReset(params);
     // A cleared tracked key drops its param; leaving it would re-seed the stale
     // value into state on the next load.
@@ -494,12 +505,14 @@ export class URLSync {
       }
       console.warn(`URLSync: ${URL_FLUSH_MAX_RETRIES} consecutive refused URL `
         + 'writes; dropping the buffered params and leaving the URL as it is.');
+      this.pendingBase = null;
       this.retries = 0;
       this.pendingReset = null;
       this.adhoc.clear();
       return;
     }
     // The URL is now the store of record.
+    this.pendingBase = null;
     this.retries = 0;
     this.pendingReset = null;
     this.adhoc.clear();
