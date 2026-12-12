@@ -226,8 +226,9 @@ for (const mode of ['buffered', 'streaming']) {
     assert.equal(encoder.state, 'inactive');
     assert.equal(stream.track.stopped, true);
     assert.equal(rec.mediaRecorder, null);
-    encoder.onstop();
-    encoder.onstop();
+    const stopped = encoder.onstop;
+    stopped();
+    stopped();
     await waitForSave();
 
     assert.deepEqual(saved, [first, last]);
@@ -249,8 +250,16 @@ test('only the current encoder notifies when it finishes', (t) => {
   previous.onstop();
   assert.equal(stops, 0);
   assert.equal(rec.mediaRecorder, current);
-  current.onstop();
-  current.onstop();
+  const stopped = current.onstop;
+  stopped();
+  stopped();
+  assert.equal(rec.lastRecorder, current);
+  for (const encoder of [previous, current]) {
+    assert.equal(encoder.onstart, null);
+    assert.equal(encoder.ondataavailable, null);
+    assert.equal(encoder.onerror, null);
+    assert.equal(encoder.onstop, null);
+  }
   assert.equal(stops, 1);
   assert.equal(rec.mediaRecorder, null);
 });

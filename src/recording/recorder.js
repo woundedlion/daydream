@@ -385,6 +385,10 @@ export class VideoRecorder {
       try {
         sink?.finish();
       } finally {
+        recorder.onstart = null;
+        recorder.ondataavailable = null;
+        recorder.onerror = null;
+        recorder.onstop = null;
         stream.getTracks().forEach(t => t.stop());
         // Only clean up if a rapid stop→start hasn't already replaced this session.
         if (this.mediaRecorder === recorder) {

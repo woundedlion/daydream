@@ -104,7 +104,8 @@ test('an encoder error finalizes the session, reports it, and clears the recorde
   recorder.onerror({ error: failure });
   assert.equal(downloads.length, 0, 'wait for the final data event');
   recorder.ondataavailable({ data: { size: 7 } });
-  recorder.onstop();
+  const stopped = recorder.onstop;
+  stopped();
 
   assert.equal(downloads.length, 1, 'the partial capture is still finalized');
   assert.deepEqual(downloads[0].chunks, [{ size: 10 }, { size: 7 }]);
@@ -120,7 +121,7 @@ test('an encoder error finalizes the session, reports it, and clears the recorde
     'the failure is reported');
 
   // The UA may still deliver a stop event after the error; it must not finalize twice.
-  recorder.onstop();
+  stopped();
   assert.equal(downloads.length, 1);
 
   rec.start('retry');
