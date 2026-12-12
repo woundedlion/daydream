@@ -98,19 +98,19 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
       params: { ...page.doc.ops[index].params, [key]: val },
     };
 
-
-    if (row) {
-      const input = (/** @type {HTMLInputElement|null} */ (row.querySelector('input[type="number"]')));
-
-      if (slider) slider.value = String(val);
-      if (input) input.value = env.formatParamValue(val, def);
+    /** @param {typeof candidateOp} op */
+    function syncControls(op) {
+      const input = /** @type {HTMLInputElement|null|undefined} */ (row?.querySelector('input[type="number"]'));
+      if (slider) slider.value = String(op.params[key]);
+      if (input) input.value = env.formatParamValue(op.params[key], def);
+      if (item) env.syncSweepWarning(/** @type {HTMLElement} */ (item), op);
     }
-    if (item) env.syncSweepWarning(/** @type {HTMLElement} */ (item), candidateOp);
+    syncControls(candidateOp);
     if (invalidValue) {
       if (hadPendingTopology && !page.mesh.currentMeshIsCurrent) actions.scheduleUpdate();
       return;
     }
-    const focusType = row && row.contains(env.document.activeElement) ? (/** @type {HTMLInputElement} */ (env.document.activeElement)).type : null;
+
 
     if (env.opTopologyKey(page.doc.ops[index]) !== env.opTopologyKey(candidateOp)) {
       const edit = Symbol();
@@ -130,12 +130,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
             return;
           }
           actions.showGateMsg(`rejected: ${check.message}`);
-          actions.renderOps();
-          if (focusType) {
-            const restoredItem = (/** @type {HTMLElement} */ (env.document.getElementById('opsList'))).children[index];
-            const restoredRow = [.../** @type {NodeListOf<HTMLElement>} */ (restoredItem.querySelectorAll('.op-param'))].find(r => r.dataset.key === key);
-            (/** @type {HTMLInputElement|null|undefined} */ (restoredRow?.querySelector(`input[type="${focusType}"]`)))?.focus();
-          }
+          syncControls(page.doc.ops[index]);
           actions.update();
         } finally {
           if (page.doc.parameterEdits.get(editKey) === edit) page.doc.parameterEdits.delete(editKey);

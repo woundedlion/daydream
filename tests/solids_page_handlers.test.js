@@ -128,6 +128,36 @@ test('queued topology edits validate the live result of earlier commits', async 
   assert.equal(messages.at(-1), 'rejected: combined topology exceeds the limit');
 });
 
+test('a rejected topology edit preserves the next pending controls and focus', async () => {
+  const state = {base: 'cube', ops: [
+    {op: 'truncate', params: {t: 0.5}}, {op: 'bevel', params: {t: 0.5}},
+  ]};
+  const rows = state.ops.map(() => {
+    const slider = {min: '0', max: '0.5'};
+    const number = {};
+    const row = {dataset: {key: 't'}, querySelector: selector => selector === 'input[type="range"]' ? slider : number};
+    return {slider, number, querySelectorAll: () => [row]};
+  });
+  const document = {activeElement: rows[1].number, getElementById: () => ({children: rows})};
+  const queued = [];
+  let checks = 0;
+  const controller = ops({
+    state, opsRevision: 1, document, scheduleUpdate: {cancel() {}}, queueCommit: task => queued.push(task),
+    checkChain: async () => ({ok: ++checks === 2, message: 'refused'}),
+    syncSweepWarning: (item, op) => { item.warningValue = op.params.t; },
+    showGateMsg() {}, update() {}, renderOps: () => assert.fail('replaced focused controls'),
+  });
+  controller.updateOpParam(0, 't', '0.25', 1);
+  controller.updateOpParam(1, 't', '0.25', 1);
+  for (const task of queued) {
+    await task();
+    assert.deepEqual(rows.map(row => [row.slider.value, row.number.value, row.warningValue]),
+      [['0.5', '0.50', 0.5], ['0.25', '0.25', 0.25]]);
+    assert.equal(document.activeElement, rows[1].number);
+  }
+  assert.deepEqual(state.ops.map(op => op.params.t), [0.5, 0.25]);
+});
+
 for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpParam']) {
   test(`successful ${action} clears a stale gate refusal before rendering`, async () => {
     const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}, {op: 'dual', params: {}}]};
@@ -812,31 +842,6 @@ test('saved code export refuses off-grid parameters before generating code', asy
   assert.match(failures[0], /export failed:.*grid/);
 });
 
-test('a refused topology tick restores focus to the same parameter input', async () => {
-  for (const type of ['range', 'number']) {
-    let queued;
-    const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.4}}]};
-    const oldInput = fakeElement('input');
-    oldInput.type = type;
-    const oldRow = fakeElement('div');
-    oldRow.dataset.key = 't';
-    oldRow.appendChild(oldInput);
-    oldRow.querySelector = (selector) => selector === `input[type="${type}"]` ? oldInput : null;
-    const newInput = {focus() { focused = true; }};
-    let focused = false;
-    let rows = [oldRow];
-    const context = {state, opsRevision: 1, OP_DEFS: {}, structuredClone, parameterEdits: new Map(),
-      document: {activeElement: oldInput, getElementById: () => ({children: [{querySelectorAll: () => rows}]})},
-      opTopologyKey, formatParamValue: String, syncSweepWarning() {},
-      scheduleUpdate: {cancel() {}}, queueCommit: (fn) => { queued = fn; },
-      checkChain: async () => ({ok: false, message: 'refused'}), showGateMsg() {}, update() {},
-      renderOps() { rows = [{dataset: {key: 't'}, querySelector(selector) { assert.equal(selector, `input[type="${type}"]`); return newInput; }}]; }};
-    ops(context).updateOpParam(0, 't', '0.5', 1);
-    await queued();
-    assert.ok(focused, type);
-    assert.equal(state.ops[0].params.t, 0.4);
-  }
-});
 
 
 test('a row drag retains its grab offset across scrolling and clears on cancellation', () => {
