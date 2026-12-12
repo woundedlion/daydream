@@ -913,8 +913,8 @@ export function createShaderDocumentController({
       try {
         presetEditor.transport.tick();
       } catch (error) {
-        markHalted(error);
-        presetEditor.transport.clear();
+        if (markHalted(error)) presetEditor.transport.clear();
+        else presetEditor.transport.stop();
         showError(`Preview failed: ${errorDetail(error)}`);
       }
     },

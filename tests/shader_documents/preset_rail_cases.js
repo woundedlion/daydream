@@ -175,6 +175,49 @@ test('rail edits reopen the focused menu and fall back when a move button become
   assert.ok(globalThis.document.activeElement === tiles(rail)[1].children[0]);
 });
 
+for (const seek of [false, true]) {
+  test(`a refused ${seek ? 'seek' : 'playback frame'} restores the source engine and link`, async () => {
+    const document = JSON.parse(CHAIN_STUDY);
+    const [from, to] = document.preset_bank.choreography.generated_order;
+    document.preset_bank.edges = [[from, to], [to, from]].map(([from, to]) => ({
+      from, to, duration: 4, easing: 'LINEAR', path_policy: 'parallel',
+    }));
+    const id = 'camera.wander';
+    document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
+    document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
+    let refuse = false;
+    const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
+      prepare(engine) {
+        const getBindings = engine.getShaderChainBindings.bind(engine);
+        engine.getShaderChainBindings = () => {
+          const binding = getBindings();
+          if (binding) binding.setShaderChainTransitionParameters = (writes) =>
+            refuse ? ParamSetResult.NO_EFFECT : binding.setShaderChainParameters(writes.filter(({name}) => name === id));
+          return binding;
+        };
+      }});
+    const rail = harness.elements.get('shader-preset-rail');
+    const value = (snapshot) => snapshot.parameters.find(({name}) => name === id).value;
+    const current = () => value(harness.engine.getShaderChainBindings().getSnapshot());
+    click(rail, 'Next');
+    harness.controller.stepPreview();
+    assert.equal(current(), 0.125);
+    refuse = true;
+    if (seek) {
+      const slider = byLabel(rail, 'input', 'Transition frame');
+      slider.valueAsNumber = 3;
+      slider.dispatch('input');
+    }
+    harness.controller.stepPreview();
+    assert.equal(current(), 0);
+    assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
+    assert.match(harness.elements.get('shader-document-status').textContent, /refused this frame/);
+    const state = await linkState(harness);
+    assert.equal(state.preset, from);
+    assert.equal(value(state.chainSnapshot), 0);
+  });
+}
+
 test('the rail writes live preview frames and editing a slider snaps to its active preset', async () => {
   const document = JSON.parse(CHAIN_STUDY);
   const [from, to] = document.preset_bank.choreography.generated_order;

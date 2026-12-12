@@ -62,7 +62,9 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
           seek,
         });
         if (written.refusal !== null || written.code !== null) {
-          announce(written.refusal ?? ('The engine refused this frame (' + enumConstantName(module.ParamSetResult, written.code) + ').'));
+          const message = written.refusal ?? ('The engine refused this frame (' + enumConstantName(module.ParamSetResult, written.code) + ').');
+          if (!module.HS_MODULE_DEAD) snap(edge.from);
+          announce(message);
           return false;
         }
       }
