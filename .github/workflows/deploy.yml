@@ -177,8 +177,13 @@ jobs:
         run: |
           for asset in $ENGINE_ASSETS; do
             mime="$(curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output /dev/null --write-out '%{content_type}' "${PAGE_URL%/}/$asset")"
-            case "$asset:$mime" in
-              *.wasm:application/wasm*|*.js:text/javascript*|*.js:application/javascript*|*.mjs:text/javascript*|*.mjs:application/javascript*) ;;
+            type="$mime"
+            case "$asset" in
+              *.js|*.mjs) type="${type%%;*}" ;;
+            esac
+            type="$(printf '%s' "${type,,}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            case "$asset:$type" in
+              *.wasm:application/wasm|*.js:text/javascript|*.js:application/javascript|*.mjs:text/javascript|*.mjs:application/javascript) ;;
               *) echo "::error::$asset has unexpected Content-Type: $mime"; exit 1 ;;
             esac
           done

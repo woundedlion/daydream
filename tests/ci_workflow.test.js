@@ -454,6 +454,30 @@ test('deployment MIME and presence checks cover every published engine module', 
   assert.deepEqual([...new Set(assets[1].trim().split(/\s+/))].sort(), expected.sort());
 });
 
+test('deployment checks complete module MIME types and allows JavaScript parameters', (t) => {
+  const shell = findBash();
+  if (!shell) { t.skip('Bash is unavailable'); return; }
+  const body = stepScript('deploy.yml', 'Verify published engine MIME types');
+  for (const [asset, mime, status] of [
+    ['a.js', ' Text/JavaScript ; charset=UTF-8', 0],
+    ['a.mjs', 'application/javascript', 0],
+    ['a.wasm', ' APPLICATION/Wasm\t', 0],
+    ['a.js', 'text/javascriptx', 1],
+    ['a.mjs', 'application/javascriptx', 1],
+    ['a.wasm', 'application/wasm-binary', 1],
+    ['a.wasm', 'application/wasm; charset=UTF-8', 1],
+    ['a.js', 'application/wasm', 1],
+  ]) {
+    const result = spawnSync(shell, ['-e', '-s'], {
+      encoding: 'utf8',
+      input: `curl() { printf '%s' "$MIME"; }\n${body}`,
+      env: { ...process.env, ENGINE_ASSETS: asset, MIME: mime, PAGE_URL: 'https://example.invalid/' },
+    });
+    assert.equal(result.status, status, `${asset} ${mime}: ${result.stdout}${result.stderr}`);
+    if (status) assert.match(result.stdout, /unexpected Content-Type/);
+  }
+});
+
 // The engine-parity and hook cases skip without their flags.
 test('the JS unit suite arms engine-parity, formatter and hook cases', () => {
   const source = workflowText('js-unit-suite.yml');
