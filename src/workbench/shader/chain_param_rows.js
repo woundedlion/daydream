@@ -101,8 +101,9 @@ export function createChainParamRows({
   /**
    * Updates admitted ranges, topology visibility and read-only diagnostics.
    * @param {boolean} [refreshRanges] - Recompute limits after committed edits.
+   * @param {Record<string, *>} [updates] - Values to position after updating slider bounds.
    */
-  const syncParameterRows = (refreshRanges = true) => {
+  const syncParameterRows = (refreshRanges = true, updates = {}) => {
     const chain = store.chain();
     if (refreshRanges)
       admittedRanges = new Map(parameterRanges().map((range) => [range.name, range]));
@@ -193,6 +194,10 @@ export function createChainParamRows({
           const slider = control.type === 'range';
           control.min = String(slider ? numericSliderPosition(declaration, minimum) : minimum);
           control.max = String(slider ? numericSliderPosition(declaration, maximum) : maximum);
+          if (slider && Object.hasOwn(updates, id)) {
+            control.value = String(numericSliderPosition(declaration, Number(values[id])));
+            control.setAttribute('aria-valuetext', formatNumericValue(Number(values[id])));
+          }
         }
       }
       row.hidden = off.has(id) || faceLabel === null
@@ -513,15 +518,11 @@ export function createChainParamRows({
       if (!row) continue;
       const control = /** @type {HTMLInputElement|HTMLSelectElement} */ (row.querySelector('.chain-param-control'));
       if (control.type === 'checkbox') /** @type {HTMLInputElement} */ (control).checked = value === 'on';
-      else if (control.type === 'range') {
-        const declaration = declarations.find((parameter) => parameter.id === id);
-        control.value = String(numericSliderPosition(declaration, Number(value)));
-        control.setAttribute('aria-valuetext', formatNumericValue(value));
-      } else control.value = String(value);
+      else if (control.type !== 'range') control.value = String(value);
       const readout = /** @type {HTMLInputElement|null} */ (row.querySelector('.chain-param-value'));
       if (readout) readout.value = formatNumericValue(value);
     }
-    syncParameterRows();
+    syncParameterRows(true, updates);
   }
 
   return {

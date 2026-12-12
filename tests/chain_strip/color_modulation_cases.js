@@ -204,6 +204,24 @@ test('wave frequencies follow the baked band limit', async () => {
   assert.deepEqual(maxima('grid-frequency-b'), [String(maximum), String(maximum)]);
 });
 
+test('preview applies the new mechanic bounds before positioning the slider', async () => {
+  const h = await makeStrip();
+  const mechanic = 'modulation.modulation-mechanic';
+  const amount = 'modulation.modulation-amount';
+  const slider = controlIn(rowFor(h, 'modulation', amount));
+  let position;
+  Object.defineProperty(slider, 'value', {
+    get() { return position; },
+    set(value) { position = String(Math.min(Number(value), Number(this.max))); },
+  });
+  h.strip.showTransitionValues({[mechanic]: 'positive-lightness-lift', [amount]: 1}, null, false);
+  assert.equal(slider.max, '1');
+  h.strip.showTransitionValues({[amount]: 2, [mechanic]: 'hue-rotation'}, null, false);
+  assert.equal(slider.max, '4');
+  assert.equal(slider.value, '2');
+  assert.equal(slider.getAttribute('aria-valuetext'), '2');
+});
+
 test('modulation strength follows the selected mechanic range', async () => {
   const h = await makeStrip();
   const amount = rowFor(h, 'modulation', 'modulation.modulation-amount');
