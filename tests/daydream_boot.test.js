@@ -865,6 +865,37 @@ async function presetBootRig() {
   return {app, module, panel};
 }
 
+test('a rejected switch restores the selected preset before edits and navigation', async () => {
+  const module = fakeWasmModule({ definitions: [
+    { name: 'Speed', value: 0.2, min: 0, max: 1, animated: true },
+  ] });
+  module.HolosphereEngine.prototype.getPresetCount = () => 3;
+  const app = await bootedApp({ loadModule: async () => module });
+  const panel = app.guis.at(-1);
+  panel.ctrl('presetIndex').setValue(1);
+  panel.ctrl('Speed').setValue(0.8);
+  const engine = module.engine;
+  const refused = canonicalEffectId('Raymarch');
+  engine.setEffect = (id) => {
+    if (id === refused) return EffectSetResult.UNKNOWN_EFFECT;
+    engine.presetIndex = 0;
+    engine.paused = false;
+    return EffectSetResult.INSTALLED;
+  };
+  engine.synchronizePreset = index => {
+    engine.presetIndex = index;
+    return true;
+  };
+  captureConsole(() => effectOption(app, refused).onclick());
+  assert.match(noticeText(app), /Effect change was rejected/);
+  const restored = app.guis.at(-1);
+  assert.equal(restored.ctrl('presetIndex').getValue(), 1);
+  assert.equal(restored.ctrl('Speed').getValue(), 0.8);
+  assert.equal(engine.getAnimationsPaused(), true);
+  restored.ctrl('nextPreset').object.nextPreset();
+  assert.equal(engine.getPresetIndex(), 2);
+});
+
 test('the preset selector preserves state when a preset is refused', async () => {
   const {module, panel} = await presetBootRig();
   module.engine.selectPreset = () => false;

@@ -40,6 +40,10 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
   const restoreChainApplied = (/** @type {*} */ snapshot) => restoreChain(snapshot)
     === loaded.module.ChainSnapshotRestoreResult.APPLIED;
 
+  const getPresetIndex = () => segments.ownsDisplay
+    ? (segments.getPresetIndex() ?? loaded.engine.getPresetIndex())
+    : loaded.engine.getPresetIndex();
+
   const effectGui = createEffectGui({
     moduleDead: (error) => host.moduleDead(error),
     engine: {
@@ -51,9 +55,7 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
       setAnimationsPaused,
       animationsPaused: () => loaded.engine.getAnimationsPaused(),
       getPresetCount: () => loaded.engine.getPresetCount(),
-      getPresetIndex: () => segments.ownsDisplay
-        ? (segments.getPresetIndex() ?? loaded.engine.getPresetIndex())
-        : loaded.engine.getPresetIndex(),
+      getPresetIndex,
       synchronizePreset: (index) => loaded.engine.getPresetIndex() === index
         || loaded.engine.synchronizePreset(index),
       selectPreset: (index) => {
@@ -119,6 +121,7 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
   const switches = createSwitchCoordinator({
     appState,
     getActiveEffect: () => effectGui.active(),
+    getPresetIndex: () => loaded.engine.getPresetCount() > 0 ? getPresetIndex() : undefined,
     applyEffect: (options) => apply.applyEffect(options),
     applyResolution: (options) => apply.applyResolution(options),
     currentUrl: () => urlWithParams(getUrlParams(win), win.location),
