@@ -103,10 +103,6 @@ const RIBBON_VERTEX_SHADER = `
     float birth = mix(aTiming.x, aTiming.y, position.x);
     float life = max(0.05, aTiming.z);
     float age = (uTime - birth) / life;
-    if (age >= 1.0) {
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
 
     vec3 p0 = aStart * 1.004;
     vec3 p1 = aEnd * 1.004;
