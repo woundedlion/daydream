@@ -509,7 +509,7 @@ test('an enum renders its declared values and edits by option id', async () => {
     'the document stores the option id, never an index');
 });
 
-test('Knotwork ports gate the motif and preserve a stored Nested Rosette', async () => {
+test('Knotwork ports filter only redundant motifs and preserve a stored Nested Rosette', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
     { label: 'color', operator: 'colorize.generated-palette.v4' },
@@ -525,7 +525,13 @@ test('Knotwork ports gate the motif and preserve a stored Nested Rosette', async
     select.dispatch('change');
   };
 
-  assert.equal(row.hidden, true);
+  assert.equal(row.hidden, false);
+  const available = () => motif.options.filter(option => !option.hidden).map(option => option.value);
+  assert.ok(available().includes('ringed-star'));
+  assert.ok(available().includes('guilloche'));
+  assert.ok(!available().includes('framed-rosette'));
+  choose(motif, 'guilloche');
+  assert.equal(stored(), 'guilloche');
   choose(ports, 'four');
   assert.equal(row.hidden, false);
   assert.equal(nested.hidden, true);
@@ -545,7 +551,9 @@ test('Knotwork ports gate the motif and preserve a stored Nested Rosette', async
   assert.equal(motif.value, 'framed-rosette');
 
   choose(ports, 'two');
-  assert.equal(row.hidden, true);
+  assert.equal(row.hidden, false);
+  assert.equal(motif.value, 'parallel');
+  assert.equal(stored(), 'nested-rosette');
   choose(ports, 'six');
   assert.equal(row.hidden, false);
   assert.equal(motif.value, 'nested-rosette');
@@ -555,6 +563,66 @@ test('Knotwork ports gate the motif and preserve a stored Nested Rosette', async
   choose(ports, 'six');
   assert.equal(motif.value, 'parallel');
   assert.equal(stored(), 'parallel');
+});
+
+test('Knotwork face choices follow the solid and survive hidden overrides', async () => {
+  const source = scratchChainDocument(CATALOG, [
+    { label: 'weave', operator: 'sample.spherical-knotwork.v1' },
+    { label: 'color', operator: 'colorize.generated-palette.v4' },
+  ]);
+  const h = await makeStrip({source, writeThrough: true});
+  const row = (field) => rowFor(h, 'weave', 'weave.' + field);
+  const control = (field) => controlIn(row(field));
+  const choose = (field, value) => {
+    const select = control(field);
+    assert.ok(select.options.some(option => option.value === value && !option.disabled), field);
+    select.value = value;
+    select.dispatch('change');
+  };
+  const groups = () => paramsOf(h, 'weave').querySelectorAll('.chain-param-group')
+    .filter(group => !group.hidden).map(group => group.getAttribute('aria-label'));
+  assert.deepEqual(groups(), ['Weave', 'Ornaments', 'Ribbon']);
+  assert.equal(row('small-motif').hidden, true);
+  choose('solid', 'truncated-icosahedron');
+  assert.deepEqual(groups(), ['Weave', 'Face overrides', 'Ornaments', 'Ribbon']);
+  assert.equal(row('small-motif').hidden, false);
+  assert.equal(control('small-motif').getAttribute('aria-label'), '5-sided motif');
+  assert.equal(row('middle-curve').hidden, true);
+  choose('motif', 'lotus');
+  choose('curve', 's-curve');
+  choose('small-motif', 'triskele');
+  choose('small-curve', 'spiral');
+  choose('solid', 'rhombicosidodecahedron');
+  assert.equal(row('middle-curve').hidden, false);
+  assert.equal(control('small-motif').getAttribute('aria-label'), '3-sided motif');
+  assert.equal(control('middle-curve').getAttribute('aria-label'), '4-sided curve');
+  choose('middle-curve', 'serpentine');
+  choose('ports', 'six');
+  choose('middle-motif', 'nested-rosette');
+  choose('ports', 'four');
+  assert.equal(control('middle-motif').value, 'framed-rosette');
+  choose('solid', 'cube');
+  assert.equal(row('middle-motif').hidden, true);
+  choose('ports', 'six');
+  choose('solid', 'truncated-cuboctahedron');
+  assert.equal(control('middle-curve').getAttribute('aria-label'), '6-sided curve');
+  assert.equal(control('middle-motif').value, 'nested-rosette');
+  assert.equal(control('small-curve').value, 'spiral');
+  choose('small-curve', 'inherit');
+  choose('center', 'flower');
+  choose('vertex', 'medallion');
+  choose('material', 'twisted-cord');
+  choose('output', 'loop-phase');
+  const border = control('border');
+  border.value = '0.4';
+  border.dispatch('input');
+  border.dispatch('change');
+  const stored = h.store.document().preset_bank.presets[0].values;
+  assert.equal(stored['weave.small-curve'], 'inherit');
+  assert.equal(stored['weave.middle-motif'], 'nested-rosette');
+  assert.equal(stored['weave.output'], 'loop-phase');
+  assert.equal(stored['weave.material'], 'twisted-cord');
+  assert.ok(Math.abs(stored['weave.border'] - 0.4) < 1e-6);
 });
 
 test('enum admission metadata updates allowed choices at float32 integer boundaries', async () => {

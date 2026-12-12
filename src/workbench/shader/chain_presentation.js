@@ -41,6 +41,58 @@ export const UNIT_MODULATION_AMOUNT_MAX = 1;
 export const POTENTIAL_OPERATOR = 'sphere.displace.potential.v1';
 
 /** @type {ParameterGroup[]} */
+export const KNOTWORK_PARAMETER_GROUPS = [
+  { name: 'Weave', fields: ['solid', 'ports', 'symmetry', 'seed', 'weave', 'motif', 'curve'] },
+  { name: 'Face overrides', fields: ['small-motif', 'small-curve', 'middle-motif', 'middle-curve'] },
+  { name: 'Ornaments', fields: ['center', 'vertex'] },
+  { name: 'Ribbon', fields: ['profile', 'line-thickness', 'line-softness', 'material', 'border', 'output'] },
+];
+
+/** Polygon side counts below the largest face, in ascending order.
+ * @type {Record<string, number[]>} */
+const KNOTWORK_FACE_OVERRIDES = {
+  'truncated-tetrahedron': [3],
+  cuboctahedron: [3],
+  'truncated-cube': [3],
+  'truncated-octahedron': [4],
+  rhombicuboctahedron: [3],
+  'truncated-cuboctahedron': [4, 6],
+  'snub-cube': [3],
+  icosidodecahedron: [3],
+  'truncated-dodecahedron': [3],
+  'truncated-icosahedron': [5],
+  rhombicosidodecahedron: [3, 4],
+  'truncated-icosidodecahedron': [4, 6],
+  'snub-dodecahedron': [3],
+};
+
+/**
+ * @param {string} field
+ * @param {string} solid
+ * @returns {string|null|undefined} Label for an override, null for an absent face, undefined for other fields.
+ */
+export function knotworkFaceLabel(field, solid) {
+  const match = /^(small|middle)-(motif|curve)$/.exec(field);
+  if (!match) return undefined;
+  const sides = KNOTWORK_FACE_OVERRIDES[solid]?.[match[1] === 'small' ? 0 : 1];
+  return sides ? `${sides}-sided ${match[2]}` : null;
+}
+
+const MULTIBAND_MOTIFS = new Set(['framed-rosette', 'scalloped-star', 'counter-weave',
+  'twisted-rope', 'vertex-rings', 'helix-braid', 'nested-rosette']);
+
+/**
+ * @param {string} motif
+ * @param {string} ports
+ * @returns {string} Effective routing at the selected port count.
+ */
+export function knotworkMotif(motif, ports) {
+  if (ports === 'two' && MULTIBAND_MOTIFS.has(motif)) return 'parallel';
+  if (ports === 'four' && motif === 'nested-rosette') return 'framed-rosette';
+  return motif;
+}
+
+/** @type {ParameterGroup[]} */
 export const COLOR_PARAMETER_GROUPS = [
   { name: 'Palette', fields: ['palette-type', 'palette-mode', 'palette-harmony',
     'palette-name', 'palette-name-b', 'palette-mutation', 'palette-hue', 'palette-spread',

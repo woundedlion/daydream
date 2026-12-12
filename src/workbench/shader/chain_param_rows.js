@@ -14,6 +14,7 @@ import {
   numericSliderPosition, numericSliderValue, fieldOf, labelOf,
   COLOR_PARAMETER_GROUPS, MODULATION_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES,
   POTENTIAL_OPERATOR, POTENTIAL_PARAMETER_GROUPS,
+  KNOTWORK_PARAMETER_GROUPS, knotworkFaceLabel, knotworkMotif,
   colorParameterHidden, modulationParameterHidden, modulationValueLimits,
   PALETTE_OPERATOR, MODULATION_OPERATOR,
 } from './chain_presentation.js';
@@ -148,25 +149,30 @@ export function createChainParamRows({
       const operator = chain.find((entry) => entry.label === label)?.operator;
       const color = operator === PALETTE_OPERATOR;
       const modulation = operator === MODULATION_OPERATOR;
+      const knotwork = operator === KNOTWORK_OPERATOR;
       const field = fieldOf(id);
+      const faceLabel = knotwork ? knotworkFaceLabel(field, String(values[`${label}.solid`])) : undefined;
       const declaration = declarations.find((parameter) => parameter.id === id);
       if (declaration?.storage === 'enum8') {
         const select = row.querySelector('select');
         const range = ranges.get(id);
         const bounded = range && Number.isFinite(range.min) && Number.isFinite(range.max);
-        const knotworkMotif = operator === KNOTWORK_OPERATOR && field === 'motif';
-        const nestedRosetteAvailable = values[`${label}.ports`] === 'six';
+        const motif = knotwork && (field === 'motif' || field.endsWith('-motif'));
+        const ports = String(values[`${label}.ports`]);
         for (const option of select?.options ?? []) {
           const index = declaration.domain?.values?.indexOf(option.value) ?? -1;
-          const unavailable = knotworkMotif && option.value === 'nested-rosette' && !nestedRosetteAvailable;
-          if (knotworkMotif) option.hidden = unavailable;
+          const unavailable = motif && knotworkMotif(option.value, ports) !== option.value;
+          if (motif) option.hidden = unavailable;
           option.disabled = unavailable || Boolean(bounded
             && (index < Math.fround(range.min) || index > Math.fround(range.max)));
         }
-        if (select && knotworkMotif) {
-          const stored = values[id];
-          select.value = !nestedRosetteAvailable && stored === 'nested-rosette'
-            ? 'framed-rosette' : String(stored);
+        if (select && motif) select.value = knotworkMotif(String(values[id]), ports);
+        if (select && faceLabel) {
+          const caption = row.querySelector('.chain-param-name');
+          if (caption && caption.textContent !== faceLabel) {
+            caption.textContent = faceLabel;
+            select.setAttribute('aria-label', faceLabel);
+          }
         }
       }
       if (declaration?.storage === 'binary32') {
@@ -189,7 +195,7 @@ export function createChainParamRows({
           control.max = String(slider ? numericSliderPosition(declaration, maximum) : maximum);
         }
       }
-      row.hidden = off.has(id)
+      row.hidden = off.has(id) || faceLabel === null
         || (color && colorParameterHidden(field, (field) => values[`${label}.${field}`]))
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');
@@ -400,9 +406,10 @@ export function createChainParamRows({
     const palette = entry.operator === PALETTE_OPERATOR;
     const modulation = entry.operator === MODULATION_OPERATOR;
     const potential = entry.operator === POTENTIAL_OPERATOR;
+    const knotwork = entry.operator === KNOTWORK_OPERATOR;
     const color = palette || modulation;
-    const grouped = color || potential;
-    const parameterGroups = potential ? POTENTIAL_PARAMETER_GROUPS
+    const grouped = color || potential || knotwork;
+    const parameterGroups = knotwork ? KNOTWORK_PARAMETER_GROUPS : potential ? POTENTIAL_PARAMETER_GROUPS
       : modulation ? MODULATION_PARAMETER_GROUPS : COLOR_PARAMETER_GROUPS;
     const region = el('div', 'chain-chip-params');
     region.dataset.label = entry.label;
