@@ -4,7 +4,7 @@ import { installConsoleCapture } from "../helpers/fake_console.js";
 import { installDocument } from "../helpers/fake_dom.js";
 import { DEFAULT_BITRATE_MBPS, MEMORY_BUFFER_LIMIT_BYTES, WRITE_BACKLOG_SECONDS, VideoRecorder } from "../../src/recording/recorder.js";
 import { FPS } from "../../src/renderer/frame_constants.js";
-import { expectEmptySessionWarnings, makeFakeStream, recordableCanvas, FakeMediaRecorder, installRecorderEnv, drainSink, trackSinkFinish, startAborted } from "./fixture.js";
+import { expectEmptySessionWarnings, makeFakeStream, recordableCanvas, FakeMediaRecorder, installRecorderSaveEnv, installRecorderEnv, drainSink, trackSinkFinish, startAborted } from "./fixture.js";
 
 test('a throwing format probe notifies and releases its capture stream', (t) => {
   t.after(installRecorderEnv());
@@ -229,16 +229,22 @@ test('a streaming write failure after Stop reaches the save-error UI', async (t)
   assert.match(errors[0].message, /chosen file was not updated/);
 });
 
-test('superseded recorder guards ignore fallback and memory overflow', async (t) => {
-  t.after(installRecorderEnv());
+test('superseded memory overflow reports only the truncated download', async (t) => {
+  const save = installRecorderSaveEnv();
+  t.after(save.restore);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const captured = installConsoleCapture('warn');
   t.after(captured.restore);
   FakeMediaRecorder.isTypeSupported = () => false;
   FakeMediaRecorder.defaultMimeType = 'video/mp4';
   const rec = new VideoRecorder(recordableCanvas());
   rec.format = 'webm';
-  rec.download = () => {};
+  const failures = [];
+  rec.onSaveError = (error, name) => failures.push([error.message, name]);
   rec.start('first');
+  await Promise.resolve();
+  const prefix = { size: MEMORY_BUFFER_LIMIT_BYTES - 1 };
+  rec.mediaRecorder.ondataavailable({ data: prefix });
   const first = rec.mediaRecorder;
   rec.stop();
   rec.start('second');
@@ -248,7 +254,14 @@ test('superseded recorder guards ignore fallback and memory overflow', async (t)
   rec.onError = (error) => errors.push(error);
   rec.onFormatFallback = (format) => fallbacks.push(format);
   first.onstart();
-  first.ondataavailable({ data: { size: MEMORY_BUFFER_LIMIT_BYTES + 1 } });
+  first.ondataavailable({ data: { size: 2 } });
+  first.ondataavailable({ data: { size: 3 } });
+  first.onstop();
+  assert.deepEqual(save.blobs[0].parts, [prefix]);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0][0], /truncated/);
+  assert.equal(failures[0][1], save.clicks[0].download);
+  assert.match(failures[0][1], /^first_.*[.]mp4$/);
   assert.equal(rec.mediaRecorder, second);
   assert.equal(rec.isRecording, true);
   assert.deepEqual(errors, []);
@@ -257,15 +270,23 @@ test('superseded recorder guards ignore fallback and memory overflow', async (t)
   await Promise.resolve();
 });
 
-test('superseded streaming recorder ignores picker cancellation and backlog overflow', async (t) => {
+test('superseded streaming overflow reports only the truncated file', async (t) => {
   t.after(installRecorderEnv());
   let rejectFirst;
   let picks = 0;
-  const stalledFile = { createWritable: () => new Promise(() => {}) };
+  const writes = [];
+  const failures = [];
+  const file = {
+    name: 'chosen.mp4',
+    createWritable: async () => ({
+      write: data => writes.push(data),
+      close: () => writes.push('closed'),
+    }),
+  };
   globalThis.showSaveFilePicker = () => {
     picks++;
     if (picks === 1) return new Promise((resolve, reject) => { rejectFirst = reject; });
-    if (picks === 2) return Promise.resolve(stalledFile);
+    if (picks === 2) return Promise.resolve(file);
     return new Promise(() => {});
   };
   const rec = new VideoRecorder(recordableCanvas());
@@ -285,10 +306,20 @@ test('superseded streaming recorder ignores picker cancellation and backlog over
   assert.equal(second.state, 'recording');
   assert.deepEqual(errors, []);
 
+  rec.onSaveError = (error, name) => failures.push([error.message, name]);
+  const prefix = { size: (DEFAULT_BITRATE_MBPS * 1_000_000 / 8) * WRITE_BACKLOG_SECONDS - 1 };
+  second.ondataavailable({ data: prefix });
   rec.stop();
   rec.start('third');
   const third = rec.mediaRecorder;
-  second.ondataavailable({ data: { size: (DEFAULT_BITRATE_MBPS * 1_000_000 / 8) * WRITE_BACKLOG_SECONDS + 1 } });
+  second.ondataavailable({ data: { size: 2 } });
+  second.ondataavailable({ data: { size: 3 } });
+  second.onstop();
+  await drainSink();
+  assert.deepEqual(writes, [prefix, 'closed']);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0][0], /truncated/);
+  assert.equal(failures[0][1], file.name);
   assert.equal(rec.mediaRecorder, third);
   assert.equal(rec.isRecording, true);
   assert.deepEqual(errors, []);

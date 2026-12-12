@@ -144,6 +144,8 @@ export class VideoRecorder {
     this.mediaRecorder = null;
     /** @type {MediaRecorder|null} */
     this.lastRecorder = null;
+    /** @type {WeakSet<MediaRecorder>} */
+    this.pendingOverflow = new WeakSet();
     /** @type {MediaStream|null} */
     this.stream = null;
     /** @type {CaptureTrack|null} */
@@ -629,6 +631,8 @@ export class VideoRecorder {
             `${cause}, so the whole video is held in memory and reached `
             + `${Math.round(MEMORY_BUFFER_LIMIT_BYTES / 1_000_000)} MB. `
             + 'What was captured up to that point is saved.');
+        } else {
+          this.pendingOverflow.add(recorder);
         }
         return;
       }
@@ -663,12 +667,21 @@ export class VideoRecorder {
     };
   }
 
+  /** @param {MediaRecorder} recorder @param {string} filename */
+  reportPendingOverflow(recorder, filename) {
+    if (!this.pendingOverflow.delete(recorder)) return;
+    const error = new Error('the recording exceeded the buffer limit and was truncated.');
+    notifyHost(() => this.onSaveError?.(error, filename));
+  }
+
   /**
    * @param {MediaRecorder} recorder @param {string} effectName @param {Blob[]} chunks
    * @param {boolean} [reportEmpty]
    * @returns {void}
    */
   finishBuffered(recorder, effectName, chunks, reportEmpty = true) {
+    const filename = this.timestampedName(effectName, this.extension(recorder));
+    this.reportPendingOverflow(recorder, filename);
     if (chunks.length === 0) {
       if (!reportEmpty || this.lastRecorder !== recorder) return;
       console.warn('VideoRecorder: session produced no data; nothing to download');
@@ -676,12 +689,11 @@ export class VideoRecorder {
       return;
     }
     try {
-      this.download(recorder, chunks, effectName);
+      this.download(recorder, chunks, effectName, filename);
     } catch (cause) {
       const message = 'buffered video could not be saved.';
       console.error(`VideoRecorder: ${message}`, cause);
-      this.onSaveError?.(new Error(message, { cause }),
-        this.timestampedName(effectName, this.extension(recorder)));
+      this.onSaveError?.(new Error(message, { cause }), filename);
     }
   }
 
@@ -775,6 +787,8 @@ export class VideoRecorder {
           + `while ${Math.round(session.maxBacklogBytes / 1_000_000)} MB of video `
           + `(${WRITE_BACKLOG_SECONDS}s at ${session.bitrateMbps} Mbps) piled up in memory. `
           + 'Queued video will be saved if writing completes.');
+      } else {
+        this.pendingOverflow.add(session.recorder);
       }
       return;
     }
@@ -825,6 +839,7 @@ export class VideoRecorder {
           this.finishBuffered(session.recorder, session.effectName, session.chunks, reportEmpty);
           return;
         }
+        this.reportPendingOverflow(session.recorder, session.handle.name ?? session.filename);
         if (!session.writable) {
           if (!reportEmpty) {
             const detail = await this.discardEmptyPick(session.handle, session.recorder);
@@ -904,12 +919,12 @@ export class VideoRecorder {
    * @param {MediaRecorder} recorder - Recorder used to derive the extension.
    * @param {Blob[]} chunks - Captured data chunks.
    * @param {string} effectName - Base name for the file.
+   * @param {string} [filename] - Filename shared with save notifications.
    * @returns {void}
    */
-  download(recorder, chunks, effectName) {
-    const ext = this.extension(recorder);
+  download(recorder, chunks, effectName, filename = this.timestampedName(effectName, this.extension(recorder))) {
     const blob = new Blob(chunks, { type: containerType(recorder) });
-    downloadBlob(this.doc, blob, this.timestampedName(effectName, ext));
+    downloadBlob(this.doc, blob, filename);
   }
 
   /**
