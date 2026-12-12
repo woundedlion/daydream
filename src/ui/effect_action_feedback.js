@@ -24,6 +24,7 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
   const {buildExport, copyText, isActive, logWarn, showNotice} = deps;
   /** @type {ReturnType<typeof setTimeout>|undefined} */
   let flashTimer;
+  let latestRequest = 0;
   /**
    * Flash a transient status label on the Export button and announce it in the
    * action row's live region, restoring the default label after the flash
@@ -48,12 +49,13 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
   /**
    * Copy text and report the outcome through Export feedback and notices. A
    * copy that lands after the record was replaced reports nothing.
+   * @param {number} request - Export request number for this row.
    * @param {string} text - The text to copy.
    * @returns {Promise<void>} Clipboard completion.
    */
-  function copyAndFlash(text) {
+  function copyAndFlash(request, text) {
     return copyText(text).then((copied) => {
-      if (!isActive(fx)) return;
+      if (request !== latestRequest || !isActive(fx)) return;
       if (copied) {
         showNotice(null);
         flashExport(EXPORT_COPIED);
@@ -64,7 +66,7 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
       }
     }).catch((err) => {
       logWarn('Export: clipboard copy failed', err);
-      if (isActive(fx)) {
+      if (request === latestRequest && isActive(fx)) {
         showNotice('Export: clipboard copy failed');
         flashExport(EXPORT_FAILED);
       }
@@ -73,6 +75,7 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
 
   /** @returns {Promise<void>|void} Clipboard completion, or nothing when blocked. */
   function exportAndFlash() {
+    const request = ++latestRequest;
     const result = buildExport();
     if ('error' in result) {
       if (result.cause === undefined) logWarn(result.error);
@@ -81,7 +84,7 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
       flashExport(EXPORT_REFUSED);
       return;
     }
-    return copyAndFlash(result.text);
+    return copyAndFlash(request, result.text);
   }
   return {exportAndFlash, cancel() {clearTimeout(flashTimer); flashTimer = undefined;}};
 }

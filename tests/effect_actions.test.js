@@ -122,6 +122,24 @@ test('a successful Export retry clears its earlier copy failure', async () => {
   assert.equal(a.status().textContent, EXPORT_COPIED);
 });
 
+test('a late clipboard result cannot replace a newer Export outcome', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  for (const refuse of [false, true]) {
+    const first = Promise.withResolvers();
+    const exported = { text: 'first' };
+    const a = actions({ exported, copyText: text => text === 'first' ? first.promise : Promise.resolve(true) });
+    const pending = a.ctrl('export').object.export();
+    if (refuse) exported.error = 'blocked';
+    else exported.text = 'second';
+    await a.ctrl('export').object.export();
+    if (refuse) first.resolve(true);
+    else first.reject(new Error('late'));
+    await pending;
+    assert.equal(a.status().textContent, refuse ? EXPORT_REFUSED : EXPORT_COPIED);
+    assert.deepEqual(a.notices, [refuse ? 'blocked' : null]);
+  }
+});
+
 test('a copy that lands after the record was replaced flashes nothing', async () => {
   for (const outcome of [true, false, new Error('late')]) {
     const a = actions({ copyText: fakeCopyText(outcome) });
