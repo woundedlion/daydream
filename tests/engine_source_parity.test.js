@@ -68,7 +68,7 @@ test('functionBody isolates indented members from later methods', () => {
  */
 function engineConstant(source, name, path, scope = {}) {
   const m = source.match(new RegExp(`(?:inline|static) constexpr float ${name}\\s*=\\s*([^;]+);`));
-  assert.ok(m, `${name} not found in ${path} â€” the parity reader is out of date`);
+  assert.ok(m, `${name} not found in ${path} - the parity reader is out of date`);
   const expr = m[1].replace(/\s+/g, ' ')
     .replaceAll('math::', '')
     .replace(/0x([0-9a-f]+)p([+-]?\d+)f?\b/gi,
@@ -267,7 +267,7 @@ test('stereo and projectDiv match their engine projection and Mobius headers', {
  */
 function engineValuedEnumerators(source, name) {
   const m = source.match(new RegExp(`enum class ${name}\\s*:\\s*uint8_t\\s*\\{([^}]*)\\}`));
-  assert.ok(m, `enum class ${name} not found â€” the reader is out of date`);
+  assert.ok(m, `enum class ${name} not found - the reader is out of date`);
   const roster = new Map();
   let count = null;
   let next = 0;
@@ -296,7 +296,7 @@ function engineValuedEnumerators(source, name) {
  */
 function engineStructFields(source, name) {
   const m = source.match(new RegExp(`struct ${name} \\{([\\s\\S]*?)\\n\\};`));
-  assert.ok(m, `struct ${name} not found â€” the reader is out of date`);
+  assert.ok(m, `struct ${name} not found - the reader is out of date`);
   const fields = [];
   const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const decl of body.split(';')) {
@@ -304,7 +304,7 @@ function engineStructFields(source, name) {
     if (!text || text.startsWith('static')) continue;
     if (/^(?:HS_SIZE_FLASH_MEMBER\s+)?bool\s+operator==\([^)]*\)\s+const\s*=\s*default$/.test(text)) continue;
     const member = text.match(/^(std::array<[^>]+>|[\w:]+)\s+(\w+)\s*(?:=[\s\S]+|\{\s*(?:\.\w+\s*=\s*[\w:]+\s*)?\})?$/);
-    assert.ok(member, `unreadable member "${text}" in struct ${name} â€” the reader is out of date`);
+    assert.ok(member, `unreadable member "${text}" in struct ${name} - the reader is out of date`);
     fields.push({ type: member[1], field: member[2] });
   }
   return fields;
@@ -423,12 +423,13 @@ function engineLeafFields(source, name) {
 test('generativePaletteCpp assigns the fields core/color/palette_recipe.h declares', { skip: engineSkip }, () => {
   const cpp = header(PALETTE_RECIPE_H);
   const want = engineLeafFields(cpp, 'PaletteRecipe');
-  assert.ok(want.size >= 20, `read only ${want.size} recipe fields â€” the reader is out of date`);
+  assert.ok(want.size >= 20, `read only ${want.size} recipe fields - the reader is out of date`);
 
   const recipe = defaultPaletteRecipe();
   recipe.domain = 4;
   recipe.hue.harmony = 5;
   recipe.lightness.curve = 1;
+  recipe.chroma.curve = 0;
   const emitted = new Map([...generativePaletteCpp(recipe)
     .matchAll(/^recipe\.([\w.]+) = (.+);$/gm)].map(([, path, value]) => [path, value]));
   assert.deepEqual([...emitted.keys()].sort(), [...want.keys()].sort(),
@@ -440,7 +441,10 @@ test('generativePaletteCpp assigns the fields core/color/palette_recipe.h declar
       const enumerator = value.match(new RegExp(`^${type}::([A-Z0-9_]+)$`));
       assert.ok(enumerator, `recipe.${path} is a ${type} but the paste assigns "${value}"`);
       const { roster } = engineValuedEnumerators(cpp, type);
-      assert.ok([...roster.values()].includes(enumerator[1]),
+      if (type === 'AxisCurve') {
+        const curve = path === 'chroma.axis.curve' ? recipe.chroma.curve : recipe.lightness.curve;
+        assert.equal(enumerator[1], roster.get(curve), path);
+      } else assert.ok([...roster.values()].includes(enumerator[1]),
         `recipe.${path} assigns ${value}, which enum class ${type} does not declare`);
     } else if (type.startsWith('std::array<')) {
       const extent = type.match(/^std::array<float,\s*(\w+)>$/);
@@ -494,7 +498,7 @@ function engineSeedConstants(source, bases) {
 test('DEFINED_SEED_CONSTANTS matches core/mesh/solids.h', { skip: engineSkip }, () => {
   const declared = engineSeedConstants(header(SOLIDS_H), header('core/mesh/base_mesh.h'));
   assert.ok(declared.size > 0,
-    `no SEED_* constant found in ${SOLIDS_H} â€” the reader is out of date`);
+    `no SEED_* constant found in ${SOLIDS_H} - the reader is out of date`);
   const seedOf = new Map(SIMPLE_SEEDS.map((name) => [`SEED_${upperSnake(name)}`, name]));
   const want = [];
   for (const [constant, index] of declared) {

@@ -128,7 +128,7 @@ test('the typecheck roster lists no module that has gone away', () => {
   }
 });
 
-test('the typecheck checks nullability and implicit any', () => {
+test('both typechecks check JavaScript, nullability and implicit any', () => {
   const {compilerOptions: options, scripts} = readTsconfig();
   assert.equal(options.strictNullChecks, true,
     'the roster exists to catch drift in the postMessage payloads; with '
@@ -136,9 +136,13 @@ test('the typecheck checks nullability and implicit any', () => {
   assert.equal(options.noImplicitAny, true,
     'an unannotated parameter degrades to `any` and stops checking its callers');
   assert.equal(scripts.extends, './tsconfig.json');
-  const {strictNullChecks = true, noImplicitAny = true} = scripts.compilerOptions ?? {};
-  assert.equal(strictNullChecks, true);
-  assert.equal(noImplicitAny, true);
+  const scriptOptions = {...options, ...scripts.compilerOptions};
+  for (const config of [options, scriptOptions]) {
+    assert.equal(config.checkJs, true);
+    assert.equal(config.noCheck ?? false, false);
+  }
+  assert.equal(scriptOptions.strictNullChecks, true);
+  assert.equal(scriptOptions.noImplicitAny, true);
 });
 
 test('every not-checked module has a declaration file on the roster', () => {

@@ -243,8 +243,9 @@ test('HolosphereEngine return shapes match what the segmented path consumes', ()
   assert.equal(typeof p.name, 'string', 'param def must carry a string name');
   assert.ok(typeof p.value === 'number' || typeof p.value === 'boolean',
     'param def value must be a number or boolean');
-  const paramResult = engine.setParameter(
-    p.name, typeof p.value === 'boolean' ? (p.value ? 1 : 0) : p.value);
+  const writable = defs.find(writableNumeric);
+  assert.ok(writable);
+  const paramResult = engine.setParameter(writable.name, writable.value);
   assert.equal(paramResult, M.ParamSetResult.APPLIED,
     'setParameter must report APPLIED for a known param name');
 
@@ -257,12 +258,10 @@ test('HolosphereEngine return shapes match what the segmented path consumes', ()
   assert.ok(px instanceof Uint16Array, 'getPixels must return a Uint16Array');
   assert.equal(px.length, W * H * 3, 'getPixels length must be W*H*3');
 
-  const paramValues = engine.getParamValues();
-  assert.equal(typeof paramValues.length, 'number',
-    'getParamValues must return an array-like value');
-  assert.deepEqual(
-    Array.from(paramValues).filter((v) => typeof v !== 'number'), [],
-    'getParamValues elements must be numbers');
+  const drawn = engine.getParameterDefinitions();
+  const paramValues = Array.from(engine.getParamValues());
+  assert.equal(paramValues.length, drawn.length);
+  assert.deepEqual(paramValues, drawn.map(({value}) => Number(value)));
 
   const m = engine.getArenaMetrics();
   for (const arena of ARENAS) {

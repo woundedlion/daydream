@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installConsoleCapture } from "../helpers/fake_console.js";
 import { VideoRecorder } from "../../src/recording/recorder.js";
-import { SAVE_CLOCK, recordableCanvas, FakeMediaRecorder, installRecorderEnv, drainSink, trackSinkFinish, trackHostError, installSavePath, installRecorderSaveEnv } from "./fixture.js";
+import { SAVE_CLOCK, recordableCanvas, installRecorderEnv, drainSink, trackSinkFinish, trackHostError, installSavePath, installRecorderSaveEnv } from "./fixture.js";
 
 /**
  * Without the File System Access API a stopped session buffers its chunks, packs
@@ -215,7 +215,6 @@ for (const mode of ['buffered', 'streaming']) {
     }
     const first = new Blob(['first']);
     const last = new Blob(['last']);
-    FakeMediaRecorder.stopData = last;
     rec.start('disposed');
     await drainSink();
     const encoder = rec.mediaRecorder;
@@ -226,6 +225,7 @@ for (const mode of ['buffered', 'streaming']) {
     assert.equal(encoder.state, 'inactive');
     assert.equal(stream.track.stopped, true);
     assert.equal(rec.mediaRecorder, null);
+    encoder.ondataavailable({data: last});
     const stopped = encoder.onstop;
     stopped();
     stopped();

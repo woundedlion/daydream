@@ -6,7 +6,7 @@ import { register } from 'node:module';
 import {
   log, Mesh, PerspectiveCamera, Scene, WebGLRenderer, OrbitControls,
 } from './helpers/fake_three.js';
-import { fakeElement, installDocument, restoreGlobalsAfterEach } from './helpers/fake_dom.js';
+import { fakeElement, installAnimationFrames, installDocument, restoreGlobalsAfterEach } from './helpers/fake_dom.js';
 
 /**
  * A container element reporting the box the scene is sized against.
@@ -26,8 +26,6 @@ register('./helpers/three_loader_hooks.js', import.meta.url, {
 
 const shared = await import('../src/workbench/shared.js');
 const { capPixelRatio, getCssColor, initScene } = shared;
-
-const RAF_ID = 7;
 
 restoreGlobalsAfterEach('document', 'window', 'getComputedStyle',
   'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver');
@@ -56,21 +54,19 @@ function stubComputedStyle(props) {
  * advances exactly one frame; nextFrame() runs the parked one on demand.
  * @param {Object} [opts] - Options forwarded to initScene.
  * @returns {Object} initScene's handles plus the canvas, the mutable container,
- *          the listener record, nextFrame() and the ids passed to
- *          cancelAnimationFrame.
+ *          the listener record and the animation frame queue.
  */
 function mountScene(opts = {}) {
   const canvas = fakeElement('canvas');
   const container = sizedElement(640, 480);
   const listeners = { added: [], removed: [] };
-  const cancelled = [];
+  const frames = installAnimationFrames();
   const observer = { observed: [], callback: null };
   globalThis.ResizeObserver = class {
     constructor(callback) { observer.callback = callback; }
     observe(element) { observer.observed.push(element); }
     disconnect() { log.push('ResizeObserver.disconnect'); }
   };
-  let parkedFrame = null;
   stubDocument({ viewport: container, gl: canvas });
   globalThis.window = {
     devicePixelRatio: 2,
@@ -80,14 +76,13 @@ function mountScene(opts = {}) {
       log.push('removeEventListener');
     },
   };
-  globalThis.requestAnimationFrame = (fn) => { parkedFrame = fn; return RAF_ID; };
+  const cancel = globalThis.cancelAnimationFrame;
   globalThis.cancelAnimationFrame = (id) => {
-    cancelled.push(id);
+    cancel(id);
     log.push('cancelAnimationFrame');
   };
-  const nextFrame = () => parkedFrame();
   return {
-    canvas, container, listeners, cancelled, observer, nextFrame,
+    canvas, container, listeners, frames, observer, nextFrame: frames.flush,
     ...initScene('viewport', 'gl', opts),
   };
 }
@@ -289,6 +284,8 @@ function assertDisposeOrder(releases) {
 
 test('dispose stops the frame loop and the resize listener before releasing GPU objects', () => {
   const s = mountScene();
+  s.nextFrame();
+  assert.equal(s.frames.pending, 1);
   s.dispose();
 
   assertDisposeOrder([
@@ -299,7 +296,7 @@ test('dispose stops the frame loop and the resize listener before releasing GPU 
     'renderer.forceContextLoss',
     'scene.clear',
   ]);
-  assert.deepEqual(s.cancelled, [RAF_ID], 'the pending frame handle must be cancelled');
+  assert.equal(s.frames.pending, 0, 'the pending frame handle must be cancelled');
   assert.deepEqual(s.listeners.removed, [['resize', s.resize]],
     'dispose must remove the listener initScene added');
   assert.deepEqual(s.scene.children, []);

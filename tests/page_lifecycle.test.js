@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installAnimationFrames, restoreWindowAfterEach } from './helpers/fake_dom.js';
+import { fakeElement, installAnimationFrames, restoreWindowAfterEach } from './helpers/fake_dom.js';
 
 import {
   createFrameScheduler, onPageTeardown, watchMediaMatch,
@@ -123,15 +123,11 @@ test('schedulers do not share pending state', () => {
  * with either persisted value.
  */
 function fakeWindow() {
-  const listeners = [];
-  globalThis.window = {
-    addEventListener(type, handler) { listeners.push({ type, handler }); },
-  };
+  const win = fakeElement('window');
+  globalThis.window = win;
   return {
-    get types() { return listeners.map((l) => l.type); },
-    fire(persisted) {
-      for (const l of listeners) l.handler({ persisted });
-    },
+    get types() { return win.listeners.map((l) => l.type); },
+    fire(persisted) { win.dispatch('pagehide', { persisted }); },
   };
 }
 

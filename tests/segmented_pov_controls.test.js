@@ -122,13 +122,7 @@ test('the spawn bounds the pool by the ceiling the device carries now', () => {
 
 function layoutControlRig(t, nav = NAV) {
   const gui = fakeGui('view');
-  let changed;
-  let removed;
-  const query = {
-    matches: false,
-    addEventListener(type, handler) { changed = handler; },
-    removeEventListener(type, handler) { removed = handler; },
-  };
+  const query = Object.assign(new EventTarget(), {matches: false});
   const created = [];
   const segments = { active: false, count: SEGMENT_COUNT_MAX, showBoundaries: false,
     create(count) { this.count = count; created.push(count); }, destroy() {} };
@@ -137,7 +131,7 @@ function layoutControlRig(t, nav = NAV) {
     win: { matchMedia: () => query }, showNotice() {} });
   const controls = gui.folders[0].controllers;
   const count = controls.find(control => control.property === 'segments');
-  return {count, query, segments, spawn, created, changed: () => changed(), get listener() { return changed; }, get removed() { return removed; }};
+  return {count, query, segments, spawn, created, changed: () => query.dispatchEvent(new Event('change'))};
 }
 
 test('segmented slider follows the device memory ceiling', (t) => {
@@ -175,8 +169,13 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
 
 test('segmented control disposal releases its viewport listener', (t) => {
   const rig = layoutControlRig(t);
+  rig.query.matches = true;
+  rig.changed();
+  assert.equal(rig.count.args[1], MOBILE_CAP);
   rig.spawn.dispose();
-  assert.equal(rig.removed, rig.listener);
+  rig.query.matches = false;
+  rig.changed();
+  assert.equal(rig.count.args[1], MOBILE_CAP);
 });
 
 test('segment resize failure destroys the pool and clears Enabled while boundaries remain wired', async (t) => {

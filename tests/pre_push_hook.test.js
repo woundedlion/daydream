@@ -241,10 +241,13 @@ test('pre-push validates the pushed commit when it differs from HEAD', { skip: S
   git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'advance HEAD');
   writeFileSync(marker, 'working-tree-only\n');
   writeTool(root, 'node', `exec '${process.execPath.replace(/\\/g, '/')}' "$@"`);
-  writeTool(root, 'npm', '[ "$(cat marker)" = committed ] || exit 23\n' + SNAPSHOT_NPM_STEPS);
+  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  writeTool(root, 'npm', `printf '%s\\n' "npm $* $(cat marker)" >> '${calls}'\n`
+    + '[ "$(cat marker)" = committed ] || exit 23\n' + SNAPSHOT_NPM_STEPS);
 
   const result = runSnapshotHook(root, env, `refs/heads/feature ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(readFileSync(calls, 'utf8'), /^npm run lint committed$/m);
   assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
 });
 

@@ -92,8 +92,12 @@ for (const event of ['push', 'workflow_dispatch', 'repository_dispatch', 'schedu
       if (path.includes('deployments')) return [{ id: 42, payload: pair }];
       return heads(path);
     });
-    assert.match(readFileSync(env.GITHUB_OUTPUT, 'utf8'),
-      new RegExp(`deploy=${event !== 'schedule'}`));
+    const outputs = Object.fromEntries(readFileSync(env.GITHUB_OUTPUT, 'utf8').trim().split('\n')
+      .map(line => line.split('=')));
+    assert.equal(outputs.deploy, String(event !== 'schedule'));
+    assert.equal(outputs.daydream, pair.daydream);
+    assert.equal(outputs.holosphere, pair.holosphere);
+    assert.deepEqual(JSON.parse(readFileSync(env.PAIR_FILE, 'utf8')), pair);
   });
 }
 

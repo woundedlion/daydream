@@ -117,14 +117,19 @@ test('a paused deep link reflects the engine selector after a refused enum write
   const name = 'displace.term-1-l';
   const url = new URL('https://example.test/?effect=GridWarp&fx.pause=true');
   url.searchParams.set(`fx.${name}`, '0');
-  url.searchParams.set(`fx.__accepted.${name}`, '0');
+  const writes = [];
   const win = urlWindow(url);
   const sync = new URLSync(new AppState({ effect: 'GridWarp' }), ['effect'], {}, win);
-  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings: [] }));
+  const panel = createEffectGui(realEngineDeps(module, engine, win, {
+    onWrite: (write) => writes.push(write), warnings: [],
+  }));
   try {
     assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED);
     assert.equal(engine.setEffect('GridWarp'), module.EffectSetResult.INSTALLED);
     panel.build();
+    assert.deepEqual(writes.filter((write) => write.name === name), [{name, value: 0, accepted: false}]);
+    panel.applyAnimationPause();
+    assert.equal(engine.getAnimationsPaused(), true);
 
     const definition = engine.getParameterDefinitions().find((parameter) => parameter.name === name);
     const expected = selectorControlValue(definition);

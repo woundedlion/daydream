@@ -141,8 +141,9 @@ test('noiseTime, backdrop field sampling, and per-segment stored fade timing sta
   assert.equal(sawNewCurve, true);
 });
 
-test('changing the palette refreshes active tips without advancing growth', () => {
+test('changing the palette refreshes active tips without advancing growth', (t) => {
   const sim = new BranchingSimulator({ growthMode: 'continuous', palette: 'plasma' });
+  t.after(() => sim.dispose());
   assert.ok(sim.tipCount > 0);
   assert.deepEqual(sim.tipColors.slice(0, 3), Float32Array.from(PALETTES.plasma.stops[0]));
   const { simTime, tipsVersion } = sim;
@@ -154,7 +155,7 @@ test('changing the palette refreshes active tips without advancing growth', () =
   assert.equal(sim.simTime, simTime);
 });
 
-test('coarse surface plan ribbons stay above the backdrop in continuous growth', () => {
+test('coarse surface plan ribbons stay above the backdrop in continuous growth', (t) => {
   const sim = new BranchingSimulator({
     growthMode: 'continuous',
     rootLayout: 'loop',
@@ -162,6 +163,7 @@ test('coarse surface plan ribbons stay above the backdrop in continuous growth',
     subdivisions: 0,
     growthSpeed: 4,
   });
+  t.after(() => sim.dispose());
   for (let i = 0; i < 8; i++) sim.step(0.1);
   assert.ok(sim.segmentTotal > 3);
   for (let i = 0; i < sim.segmentTotal * 3; i += 3) {
@@ -174,7 +176,7 @@ test('coarse surface plan ribbons stay above the backdrop in continuous growth',
   }
 });
 
-test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime', () => {
+test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime', (t) => {
   const noForkSim = new BranchingSimulator({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -188,6 +190,7 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
     growthSpeed: 4.0,
     fadeDuration: 6.0,
   });
+  t.after(() => noForkSim.dispose());
   for (let i = 0; i < 40; i++) noForkSim.step(0.05);
   assert.equal(noForkSim.maxGenerationReached, 0, 'forkDepth=0 suppresses midpoint side-bolts');
   assert.ok(noForkSim.segmentTotal >= 32, 'main bolt emits at least its 2^5 plan segments');
@@ -210,6 +213,7 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
     fadeDuration: 6.0,
     depthFadeScale: 0.9,
   });
+  t.after(() => shallowForkSim.dispose());
   const deepForkSim = new BranchingSimulator({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -228,6 +232,7 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
     fadeDuration: 6.0,
     depthFadeScale: 0.9,
   });
+  t.after(() => deepForkSim.dispose());
   for (let i = 0; i < 60; i++) {
     shallowForkSim.step(0.05);
     deepForkSim.step(0.05);
@@ -254,6 +259,7 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
     animateNoise: true,
     noiseSpeed: 1.1,
   });
+  t.after(() => progressive.dispose());
   for (let i = 0; i < 14; i++) progressive.step(0.08);
   const generations = new Set();
   for (let i = 0; i < progressive.segmentTotal; i++) {
@@ -267,7 +273,7 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
   assert.ok(generations.size >= 2, 'packed segments include multiple generations');
 });
 
-test('relay growth grafts continuations onto terminal tips on the sphere surface', () => {
+test('relay growth grafts continuations onto terminal tips on the sphere surface', (t) => {
   const sim = new BranchingSimulator({
     growthMode: 'relay',
     rootLayout: 'single',
@@ -280,6 +286,7 @@ test('relay growth grafts continuations onto terminal tips on the sphere surface
     growthSpeed: 2.6,
     fadeDuration: 1.5,
   });
+  t.after(() => sim.dispose());
 
   const initialSegs = sim.segmentTotal;
   for (let i = 0; i < 40; i++) sim.step(0.05);
@@ -296,7 +303,7 @@ test('relay growth grafts continuations onto terminal tips on the sphere surface
   assert.ok(sim.tipCount > 0, 'relay keeps active tips running');
 });
 
-test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpointForkChance > 0', () => {
+test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpointForkChance > 0', (t) => {
   const unbranched = new BranchingSimulator({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -308,6 +315,7 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
     splitInterval: 1.2,
     growthSpeed: 3.0,
   });
+  t.after(() => unbranched.dispose());
   const branched = new BranchingSimulator({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -319,6 +327,7 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
     splitInterval: 1.2,
     growthSpeed: 3.0,
   });
+  t.after(() => branched.dispose());
   for (let i = 0; i < 40; i++) {
     unbranched.step(0.05);
     branched.step(0.05);
@@ -328,7 +337,7 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
   assert.ok(branched.segmentTotal > unbranched.segmentTotal);
 });
 
-test('continuous apical branching and burst wave cycles spawn and recover cleanly', () => {
+test('continuous apical branching and burst wave cycles spawn and recover cleanly', (t) => {
   const sim = new BranchingSimulator({
     growthMode: 'continuous',
     rootLayout: 'bipolar',
@@ -346,6 +355,7 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
     animateNoise: true,
     noiseSpeed: 1.1,
   });
+  t.after(() => sim.dispose());
 
   for (let i = 0; i < 35; i++) sim.step(1 / 30);
   assert.ok(sim.getStats().liveSegments > 20);
@@ -368,6 +378,7 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
     growthSpeed: 2.8,
     fadeDuration: 0.6,
   });
+  t.after(() => burst.dispose());
 
   let sawQuiet = false;
   let sawNextWave = false;
@@ -381,7 +392,6 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
   }
   assert.equal(sawQuiet, true);
   assert.equal(sawNextWave, true);
-  burst.dispose();
 });
 
 test('midpoint fractal motifs produce valid distinct surface geometries', () => {
@@ -406,17 +416,22 @@ test('midpoint fractal motifs produce valid distinct surface geometries', () => 
       smoothing: 1,
       growthSpeed: 4.0,
     });
-    for (let i = 0; i < 40; i++) surfaceSim.step(0.05);
-    assert.ok(surfaceSim.segmentTotal > 6, `surface ${midpointMode}`);
-    signatures.set(midpointMode, [...surfaceSim.segEnd.slice(0, surfaceSim.segmentTotal * 3)]);
+    try {
+      for (let i = 0; i < 40; i++) surfaceSim.step(0.05);
+      assert.ok(surfaceSim.segmentTotal > 6, `surface ${midpointMode}`);
+      signatures.set(midpointMode, [...surfaceSim.segEnd.slice(0, surfaceSim.segmentTotal * 3)]);
+    } finally {
+      surfaceSim.dispose();
+    }
   }
 
   assert.notDeepEqual(signatures.get('dragon'), signatures.get('levy'));
   assert.notDeepEqual(signatures.get('koch'), signatures.get('flowsnake'));
 });
 
-test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', () => {
+test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', (t) => {
   const sim = new BranchingSimulator({ compareNoise: 'none' });
+  t.after(() => sim.dispose());
   assert.ok(BRANCHING_PRESETS.length > 0);
   assert.equal(new Set(BRANCHING_PRESETS.map(({ id }) => id)).size, BRANCHING_PRESETS.length);
   for (const preset of BRANCHING_PRESETS) {

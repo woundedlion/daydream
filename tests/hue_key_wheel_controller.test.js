@@ -285,6 +285,12 @@ test('a keyboard resample follows the selected hue key through later nudges', ()
   recipe.hue.sweepTurns = 0.5;
   const { wheel, model, handles, draws } = setup(recipe);
   wheel.draw(model.recipe());
+  assert.equal(handles[2].hidden, true);
+  const focus = handles[2].focus.bind(handles[2]);
+  handles[2].focus = () => {
+    assert.equal(handles[2].hidden, false);
+    focus();
+  };
   globalThis.document.activeElement = handles[1];
   press(handles[1], 'ArrowRight');
   assert.equal(model.reading('hueMode'), 'CUSTOM');
@@ -293,6 +299,11 @@ test('a keyboard resample follows the selected hue key through later nudges', ()
   assert.equal(globalThis.document.activeElement, handles[2]);
   assert.ok(Math.abs(model.customHueOffsets()[2] - (resampled.offsets[2] + 1 / 360)) < 1e-12);
   assert.equal(model.customHueOffsets()[1], resampled.offsets[1]);
+  const before = [...model.customHueOffsets()];
+  press(globalThis.document.activeElement, 'ArrowRight');
+  const after = [...model.customHueOffsets()];
+  assert.deepEqual(after.slice(0, 2), before.slice(0, 2));
+  assert.ok(Math.abs(after[2] - (before[2] + 1 / 360)) < 1e-12);
 });
 
 test('a dropped hue selection is redrawn without nudging its replacement', () => {

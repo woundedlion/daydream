@@ -145,7 +145,11 @@ export function fakeWasmModule({
         this.effectInstalled = false;
         return ResolutionSetResult.RESIZED;
       }
-      setEffect() { this.effectInstalled = true; return EffectSetResult.INSTALLED; }
+      setEffect() {
+        this.effectInstalled = true;
+        this.presetIndex = 0;
+        return EffectSetResult.INSTALLED;
+      }
       setParameter(name, value) {
         params.push([name, value]);
         if (definitions.find((definition) => definition.name === name)?.animated) this.paused = true;

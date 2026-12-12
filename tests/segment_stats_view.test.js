@@ -335,7 +335,7 @@ test('an inactive pool hides the overlay and hands the stat bars back', () => {
 });
 
 test('an inactive pool hands stat bars back when the overlay is missing', () => {
-  const { doc, desktop, mobile } = makeDoc();
+  const { doc, stats, desktop, mobile } = makeDoc();
   const getElementById = doc.getElementById;
   let overlayPresent = true;
   doc.getElementById = (id) => id === 'segment-stats' && !overlayPresent
@@ -343,6 +343,9 @@ test('an inactive pool hands stat bars back when the overlay is missing', () => 
   const view = new SegmentStatsView(doc);
 
   view.update(readyState(2));
+  assert.equal(desktop.style.display, 'none');
+  assert.equal(mobile.style.display, 'none');
+  stats.remove();
   overlayPresent = false;
   view.update(readyState(2, { active: false }));
 

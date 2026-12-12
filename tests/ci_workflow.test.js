@@ -493,25 +493,36 @@ test('the JS unit suite arms engine-parity, formatter and hook cases', () => {
   assert.match(step, /^\s+run: npm test$/m);
 });
 
-test('the browser suite drives the panel probe only in its own job', (t) => {
+test('the browser suite isolates panel and workbench probes and reports tool failures', (t) => {
   const name = 'browser-smoke.yml';
   const source = workflowText(name);
   assert.match(source, /name: Drive the panel browser probe\n {8}if: matrix\.suite == 'panel'\n {8}run: timeout -k \d+s \d+s node scripts\/panel-probe\.mjs$/m);
   assert.equal([...source.matchAll(/node scripts\/panel-probe\.mjs\b/g)].length, 1);
+  assert.match(source, /name: Drive the workbench probe group\n {8}if: matrix\.suite != 'general' && matrix\.suite != 'panel'\n {8}env:\n {10}WORKBENCH_GROUP: \$\{\{ matrix\.suite \}\}\n {8}run: timeout -k \d+s \d+s node scripts\/workbench-probe\.mjs "\$WORKBENCH_GROUP"$/m);
+  assert.equal([...source.matchAll(/node scripts\/workbench-probe\.mjs\b/g)].length, 1);
   const shell = findBash();
   if (!shell) { t.skip('Bash is unavailable'); return; }
   const body = stepScript(name, 'Drive the tool browser probes');
-  const result = spawnSync(shell, ['-e', '-s'], {
-    cwd: REPO,
-    input: "timeout() { printf 'probe: %s\n' \"$5\"; }\n" + body,
-    encoding: 'utf8',
-    env: { ...process.env, PROBE_TIMEOUT_S: '420', PROBE_BUDGET_S: '1500' },
-  });
-  assert.equal(result.status, 0, result.stderr + result.stdout);
-  const driven = [...result.stdout.matchAll(/^probe: scripts\/(.+)$/gm)].map(([, file]) => file);
   const expected = readdirSync(resolve(REPO, 'scripts'))
-    .filter((file) => file.endsWith('-probe.mjs') && file !== 'panel-probe.mjs' && file !== 'workbench-probe.mjs');
-  assert.deepEqual(driven.sort(), expected.sort());
+    .filter((file) => file.endsWith('-probe.mjs') && file !== 'panel-probe.mjs' && file !== 'workbench-probe.mjs')
+    .sort();
+  assert.ok(expected.length > 1);
+  for (const failFirst of [false, true]) {
+    const result = spawnSync(shell, ['-e', '-s'], {
+      cwd: REPO,
+      input: `timeout() {
+        printf 'probe: %s\\n' "$5"
+        if [ "$fail" = yes ]; then fail=no; return 1; fi
+        return 0
+      }
+      ${body}`,
+      encoding: 'utf8',
+      env: { ...process.env, PROBE_TIMEOUT_S: '420', PROBE_BUDGET_S: '1500', fail: failFirst ? 'yes' : 'no' },
+    });
+    assert.equal(result.status, failFirst ? 1 : 0, result.stderr + result.stdout);
+    const driven = [...result.stdout.matchAll(/^probe: scripts\/(.+)$/gm)].map(([, file]) => file);
+    assert.deepEqual(driven.sort(), expected);
+  }
 });
 
 test('the installed actionlint release is the one Dependabot tracks', () => {

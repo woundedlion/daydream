@@ -67,6 +67,26 @@ for (const source of ['sine', 'interference', 'grid']) {
 
 const signed32 = (value) => Number.isInteger(value) && value >= -0x80000000 && value <= 0x7fffffff;
 
+const finiteFloat = (value) => Number.isFinite(value) && Number.isFinite(Math.fround(value));
+const phase = (value) => finiteFloat(value) && Math.fround(value) >= 0 && Math.fround(value) < 1;
+const angle = (value) => finiteFloat(value) && Math.abs(Math.fround(value)) < Math.fround(2 * Math.PI);
+const sourceClock = (state) => angle(state?.primary) && angle(state.secondary) && angle(state.angle);
+
+function dot(left, right) {
+  return left.reduce((sum, value, i) =>
+    Math.fround(sum + Math.fround(Math.fround(value) * Math.fround(right[i]))), 0);
+}
+
+function unit(values, size) {
+  return Array.isArray(values) && values.length === size && Array.from(values).every(finiteFloat)
+    && Math.abs(dot(values, values) - 1) < Math.fround(1e-4);
+}
+
+function synchronizeClock(clock, {source, version}) {
+  if (!clock.initialized || clock.source !== source || clock.version !== version)
+    Object.assign(clock, {source, version, phaseTurns: 0, initialized: true});
+}
+
 function validModulationRecipe(recipe, definitions, instance) {
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)
       || typeof recipe.enabled !== 'boolean' || recipe.version !== 1 || !signed32(recipe.seed)) return false;
@@ -190,6 +210,9 @@ export class FakeChainEngine {
     if (entries.length === 0) return refusal('EMPTY');
     const instances = new Set();
     for (const [index, entry] of entries.entries()) {
+      if (entry.instance.length > this.catalog.budgets.max_instance_id_length
+          || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(entry.instance))
+        return refusal('MALFORMED_INSTANCE', index);
       if (instances.has(entry.instance)) return refusal('DUPLICATE_INSTANCE', index);
       instances.add(entry.instance);
     }
@@ -219,6 +242,7 @@ export class FakeChainEngine {
       if (chain[index].fragment_input && chain[index].fragment_input !== chain[index - 1].fragment_output)
         return refusal('FRAGMENT_MISMATCH', index);
     }
+    if (definitions.length > this.catalog.budgets.max_params) return refusal('PARAM_OVERFLOW');
     this.program = structuredClone(entries);
     this.definitions = definitions;
     this.runtime = entries.flatMap(({ instance, operator }) => {
@@ -275,6 +299,13 @@ export class FakeChainEngine {
     return { status: ChainStatus.OK, code: 'APPLIED', entryIndex: -1 };
   }
 
+  #captureRuntime() {
+    const runtime = structuredClone(this.runtime);
+    for (const {instance, recipe} of this.modulation)
+      synchronizeClock(runtime.find((entry) => entry.instance === instance).state, recipe);
+    return runtime;
+  }
+
   getShaderChainBindings() {
     if (canonicalEffectId(this.effect) !== canonicalEffectId('ShaderChain')) return null;
     const generation = this.effectGeneration;
@@ -290,7 +321,7 @@ export class FakeChainEngine {
           .map((d) => ({name: d.name, value: d.acceptedValue})),
         modulation: structuredClone(this.modulation),
         animationsPaused: this.paused,
-        runtime: structuredClone(this.runtime),
+        runtime: this.#captureRuntime(),
         paletteBank: structuredClone(this.paletteBank),
       } : null,
       restoreSnapshot: (snapshot) => {
@@ -317,15 +348,9 @@ export class FakeChainEngine {
           return ChainSnapshotRestoreResult.INVALID_LENGTH;
         const unsigned = (value) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
         const spatial = (state) => state && signed32(state.noiseSeed) && unsigned(state.walkTime)
-          && ['position', 'direction', 'wander'].every((key) => Array.isArray(state[key])
-            && state[key].length === (key === 'wander' ? 4 : 3) && state[key].every(Number.isFinite))
-          && Number.isFinite(state.angularVelocity) && Number.isFinite(state.spinPhase);
-        const runtimeFields = {
-          'source-clock-v1': ['primary', 'secondary', 'angle'],
-          'noise-clock-v1': ['phase'], 'affine-clock-v1': ['phase', 'rotation'],
-          'color-clock-v3': ['oscillationPhase'], 'modulation-clock-v1': ['phaseTurns'],
-          'phase-clock-v1': ['phase'],
-        };
+          && unit(state.position, 3) && unit(state.direction, 3) && unit(state.wander, 4)
+          && Math.abs(dot(state.position, state.direction)) <= Math.fround(1e-3)
+          && finiteFloat(state.angularVelocity) && angle(state.spinPhase);
         if (snapshot.runtime?.some((entry) => {
           if (!entry || typeof entry.instance !== 'string' || typeof entry.kind !== 'string'
               || !entry.state || Array.isArray(entry.state)) return true;
@@ -333,26 +358,26 @@ export class FakeChainEngine {
           if (entry.kind === 'probability-clock-v1')
             return !unsigned(entry.state.seed) || !unsigned(entry.state.frame);
           if (entry.kind === 'ripple-burst-v1')
-            return !Number.isFinite(entry.state.phase) || !unsigned(entry.state.seed)
+            return !phase(entry.state.phase) || !unsigned(entry.state.seed)
               || !unsigned(entry.state.burstCount) || !unsigned(entry.state.frames)
               || !Array.isArray(entry.state.waves) || entry.state.waves.length !== RIPPLE_WAVE_COUNT
               || entry.state.waves.some((wave) => !Number.isFinite(wave?.age) || !unsigned(wave?.burst));
-          if (entry.kind === 'planar-source-clock-v1') {
-            return snapshot.schemaVersion < CHAIN_SNAPSHOT_SCHEMA_VERSION
-              || ['grid', 'twinWave'].some((key) => runtimeFields['source-clock-v1']
-                .some((field) => !Number.isFinite(entry.state[key]?.[field])))
-              || !Number.isFinite(entry.state.projectedNoise?.phase)
-              || !signed32(entry.state.projectedNoise?.noiseSeed);
+          const {state} = entry;
+          switch (entry.kind) {
+            case 'planar-source-clock-v1':
+              return !sourceClock(state.grid) || !sourceClock(state.twinWave)
+                || !phase(state.projectedNoise?.phase) || !signed32(state.projectedNoise.noiseSeed);
+            case 'source-clock-v1': return !sourceClock(state);
+            case 'noise-clock-v1': return !phase(state.phase) || !signed32(state.noiseSeed);
+            case 'affine-clock-v1': return !phase(state.phase) || !angle(state.rotation);
+            case 'phase-clock-v1': return !phase(state.phase);
+            case 'color-clock-v3': return !phase(state.oscillationPhase);
+            case 'modulation-clock-v1':
+              return !unsigned(state.source) || state.source > 4 || state.version !== 1
+                || typeof state.initialized !== 'boolean' || !phase(state.phaseTurns)
+                || (!state.initialized && Math.fround(state.phaseTurns) !== 0);
+            default: return true;
           }
-          if (!Object.hasOwn(runtimeFields, entry.kind)) return true;
-          const fields = runtimeFields[entry.kind];
-          return fields.some((key) => !Number.isFinite(entry.state[key]))
-            || (entry.kind === 'noise-clock-v1' && !signed32(entry.state.noiseSeed))
-            || (entry.kind === 'modulation-clock-v1' && (
-              !unsigned(entry.state.source) || entry.state.source > 4
-              || entry.state.version !== 1 || typeof entry.state.initialized !== 'boolean'
-              || entry.state.phaseTurns < 0 || entry.state.phaseTurns >= 1
-              || (!entry.state.initialized && entry.state.phaseTurns !== 0)));
         })) return ChainSnapshotRestoreResult.INVALID_VALUE;
         const palette = snapshot.paletteBank;
         if (palette !== undefined && (palette === null || typeof palette !== 'object'
@@ -489,7 +514,7 @@ export class FakeChainEngine {
       target[path.at(-1)] = field === 'modulation-enabled' ? Boolean(accepted) : accepted;
       if (field === 'modulation-source') {
         const clock = this.runtime.find((entry) => entry.instance === instance)?.state;
-        if (clock) Object.assign(clock, {source: accepted, version: recipe.version, phaseTurns: 0, initialized: true});
+        if (clock) synchronizeClock(clock, recipe);
       }
     }
     this.paused = true;

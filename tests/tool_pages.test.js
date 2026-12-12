@@ -866,6 +866,23 @@ function contrast(css, text, surfaces, scope = []) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function assertScopedContrast(css, selector, fills) {
+  for (const scope of contrastScopes(css, [selector, ...fills])) {
+    const ratio = contrast(css, selector, fills, scope);
+    assert.ok(ratio >= AA_CONTRAST,
+      `${[selector, ...scope].join(' ')} contrast is ${ratio.toFixed(2)}:1`);
+  }
+}
+
+test('canvas contrast catches a mobile override', () => {
+  const css = '#meshStats { color: #fff; background: #111; } .white-canvas { background: #fff; }';
+  const fills = ['#meshStats', '.white-canvas'];
+  assertScopedContrast(css, '#meshStats', fills);
+  assert.throws(() => assertScopedContrast(
+    `${css} @media (max-width: 600px) { #meshStats { color: #111; } }`, '#meshStats', fills),
+  /#meshStats .*max-width.*contrast is 1\.00/);
+});
+
 test('segment stats text retains AA contrast over a white canvas', () => {
   const sheet = read('styles', 'index.css');
   const css = `${sheet} .white-canvas { background: #fff; }`;
@@ -875,8 +892,7 @@ test('segment stats text retains AA contrast over a white canvas', () => {
     .map(([selector]) => selector);
   assert.ok(selectors.length > 0);
   for (const selector of selectors) {
-    const ratio = contrast(css, selector, ['.segment-stats', '.white-canvas']);
-    assert.ok(ratio >= AA_CONTRAST, `${selector} contrast is ${ratio.toFixed(2)}:1`);
+    assertScopedContrast(css, selector, ['.segment-stats', '.white-canvas']);
   }
 });
 
@@ -884,8 +900,7 @@ test('solids stats retain AA contrast over a white canvas', () => {
   const css = `${read('tools', 'tools.css')} ${read('tools', 'solids.css')}
     .white-canvas { background: #fff; }`;
   for (const selector of ['#arenaStats', '#meshStats']) {
-    const ratio = contrast(css, selector, [selector, '.white-canvas']);
-    assert.ok(ratio >= AA_CONTRAST, `${selector} contrast is ${ratio.toFixed(2)}:1`);
+    assertScopedContrast(css, selector, [selector, '.white-canvas']);
   }
 });
 
@@ -1007,6 +1022,13 @@ test('background-only states retain AA contrast with their inherited text', () =
   assert.ok(measured > 0);
 });
 
+
+test('branching preset descriptions retain AA contrast on hover', () => {
+  const page = SERVED_PAGES.find(({ page }) => page === 'tools/branching.html');
+  assert.ok(page);
+  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
+  assertScopedContrast(cascade, '.branch-preset-desc', ['.branch-preset-btn:hover']);
+});
 
 test('Mobius preset descriptions retain AA contrast on hover', () => {
   const page = SERVED_PAGES.find(({ page }) => page === 'tools/mobius.html');

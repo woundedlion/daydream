@@ -245,6 +245,15 @@ test('transitive Three imports cannot escape the package', () => {
   assert.match(runExpectingFailure(), /Three import escapes its package: \.\.\/\.\.\/outside\.js/);
 });
 
+function trackImportMapPage() {
+  const page = '<html><head><meta http-equiv="Content-Security-Policy" ' +
+    'content="default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net ' +
+    'https://cdn.jsdelivr.net/npm/three@0.0.0/">' +
+    '<script src="./vendor-importmap.js"></script></head></html>\n';
+  writeFileSync(join(root, 'index.html'), page);
+  execFileSync('git', ['add', 'index.html'], { cwd: root, env });
+}
+
 test('transitive Three module and addon imports receive hashes for their own bytes', () => {
   installModules();
   const bodies = {
@@ -256,9 +265,13 @@ test('transitive Three module and addon imports receive hashes for their own byt
   };
   for (const [path, body] of Object.entries(bodies))
     writeFileSync(join(root, 'node_modules/three', path), body);
-  const output = run();
-  for (const path of ['build/three.core.js', 'build/chunk.js', 'examples/jsm/controls/sibling.js']) {
-    assert.ok(output.includes(sri(bodies[path])), path);
+  trackImportMapPage();
+  run();
+  const output = readFileSync(join(root, 'index.html'), 'utf8');
+  const {imports, integrity} = JSON.parse(output.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
+  for (const [path, body] of Object.entries(bodies)) {
+    const url = new URL(`../${path}`, imports.three);
+    assert.equal(integrity[url.href], sri(body), path);
   }
 });
 
@@ -283,12 +296,7 @@ test('a missing GENERATED block fails without rewriting the source', () => {
 
 test('static page regeneration updates the import map and its CSP package sources and hash', () => {
   installModules();
-  const page = '<html><head><meta http-equiv="Content-Security-Policy" ' +
-    'content="default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net ' +
-    'https://cdn.jsdelivr.net/npm/three@0.0.0/">' +
-    '<script src="./vendor-importmap.js"></script></head></html>\n';
-  writeFileSync(join(root, 'index.html'), page);
-  execFileSync('git', ['add', 'index.html'], { cwd: root, env });
+  trackImportMapPage();
   run();
   const output = readFileSync(join(root, 'index.html'), 'utf8');
   const body = output.match(/<script type="importmap">([^<]+)<\/script>/)[1];

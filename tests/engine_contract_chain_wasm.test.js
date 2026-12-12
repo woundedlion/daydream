@@ -802,12 +802,12 @@ const DIFFERENTIAL_CHAIN = [
   {instance: 'modulation', operator: 'color.modulate.v1'},
 ];
 
-function snapshotDifferential(edit, expected, {recipeOnly = false} = {}) {
+function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFERENTIAL_CHAIN} = {}) {
   const real = engine;
   const fake = new FakeChainEngine();
   for (const target of [real, fake]) {
     target.setEffect('ShaderChain');
-    assert.equal(chainCall(target, 'setShaderChain', DIFFERENTIAL_CHAIN).code, 'APPLIED');
+    assert.equal(chainCall(target, 'setShaderChain', chain).code, 'APPLIED');
   }
   const candidate = chainCall(real, 'getSnapshot');
   if (recipeOnly) delete candidate.runtime;
@@ -818,12 +818,52 @@ function snapshotDifferential(edit, expected, {recipeOnly = false} = {}) {
     assert.equal(result.value, M.ChainSnapshotRestoreResult[expected].value);
     const after = chainCall(target, 'getSnapshot');
     if (expected !== 'APPLIED') assert.deepEqual(after, before);
-    else if (recipeOnly) assert.deepEqual(after.modulation, candidate.modulation);
-    else assert.deepEqual(after.runtime, candidate.runtime);
+    else if (recipeOnly) {
+      assert.deepEqual(after.modulation, candidate.modulation);
+      assert.equal(chainCall(target, 'restoreSnapshot', after).value, M.ChainSnapshotRestoreResult.APPLIED.value);
+    } else assert.deepEqual(after.runtime, candidate.runtime);
     return result.value;
   });
   assert.equal(results[0], results[1]);
 }
+
+const planarChain = [DEFAULT_CHAIN[1], {instance: 'sample', operator: 'sample.planar.v1'}, DEFAULT_CHAIN[3]];
+for (const schemaVersion of [5, 6]) {
+  test(`planar clocks restore under schema ${schemaVersion}`, () => snapshotDifferential(
+    (snapshot) => { snapshot.schemaVersion = schemaVersion; }, 'APPLIED', {chain: planarChain}));
+}
+
+test('planar clocks reject an out-of-range noise phase', () => snapshotDifferential((snapshot) => {
+  snapshot.runtime.find(({instance}) => instance === 'sample').state.projectedNoise.phase = 1;
+}, 'INVALID_VALUE', {chain: planarChain}));
+
+for (const [instance, values] of [
+  ['camera', {position: [0, 0, 0]}],
+  ['camera', {direction: [0, 0, 2]}],
+  ['camera', {position: [1, 0, 0], direction: [1, 0, 0]}],
+  ['camera', {wander: [1, 1, 0, 0]}],
+  ['camera', {spinPhase: 2 * Math.PI}],
+  ['sample', {primary: -2 * Math.PI}],
+  ['colorize', {oscillationPhase: 1}],
+  ['colorize', {oscillationPhase: 1 - Number.EPSILON}],
+  ['modulation', {phaseTurns: -0.25}],
+]) {
+  test(`real/fake snapshots reject ${instance} ${JSON.stringify(values)}`, () => snapshotDifferential((snapshot) => {
+    Object.assign(snapshot.runtime.find((entry) => entry.instance === instance).state, values);
+  }, 'INVALID_VALUE'));
+}
+
+test('writing the same modulation source preserves its phase', () => {
+  const {fake, saved} = chainFixture();
+  const clock = (snapshot) => snapshot.runtime.find(({instance}) => instance === 'modulation').state;
+  clock(saved).phaseTurns = 0.375;
+  for (const target of [engine, fake]) {
+    assert.equal(chainCall(target, 'restoreSnapshot', saved).value, M.ChainSnapshotRestoreResult.APPLIED.value);
+    assert.equal(target.setParameter('modulation.modulation-source', clock(saved).source).value,
+      M.ParamSetResult.APPLIED.value);
+    assert.equal(clock(chainCall(target, 'getSnapshot')).phaseTurns, clock(saved).phaseTurns);
+  }
+});
 
 const probabilityState = (snapshot) => snapshot.runtime
   .find(({instance}) => instance === 'coverage').state;
@@ -879,12 +919,18 @@ for (const [name, edit, expected] of [
     (s) => edit(s.modulation[0].recipe), expected, {recipeOnly: true}));
 }
 
-test('chain carrier and inherited snapshot refusals retain the active program', () => {
+test('chain and inherited snapshot refusals retain the active program', () => {
+  const {budgets} = JSON.parse(M.ShaderChainBindings.getShaderChainCatalog());
+  const overflow = Array.from({length: 6}, (_, i) => ({instance: `mod-${i}`, operator: 'color.modulate.v1'}));
   for (const target of [engine, new FakeChainEngine()]) {
     target.setEffect('ShaderChain');
     const before = chainCall(target, 'getSnapshot');
     const generation = target.getParamGeneration();
     for (const [chain, code, index] of [
+      [[{...DEFAULT_CHAIN[0], instance: 'bad.id'}, ...DEFAULT_CHAIN.slice(1)], 'MALFORMED_INSTANCE', 0],
+      [DEFAULT_CHAIN.map((entry, i) => i === 1
+        ? {...entry, instance: 'a'.repeat(budgets.max_instance_id_length + 1)} : entry), 'MALFORMED_INSTANCE', 1],
+      [[...DEFAULT_CHAIN, ...overflow], 'PARAM_OVERFLOW', -1],
       [DEFAULT_CHAIN.slice(2), 'ENTRY_FAMILY', 0],
       [DEFAULT_CHAIN.slice(0, -1), 'EXIT_FAMILY', 2],
       [DEFAULT_CHAIN.filter((_, index) => index !== 1), 'CARRIER_MISMATCH', 1],

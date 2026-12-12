@@ -544,14 +544,17 @@ test('the segment-count slider carries the device cap as its own maximum', () =>
     + 'GUI showing a count the slider cannot represent');
 });
 
-test('the application engine fake reports no preset after a resolution change tears down its effect', () => {
+test('the application engine fake clears the preset on resize and reinstalls paused at preset zero', () => {
   const module = fakeWasmModule();
   const engine = new module.HolosphereEngine();
-  assert.equal(engine.getPresetIndex(), 0);
+  engine.getPresetCount = () => 2;
+  assert.equal(engine.selectPreset(1), true);
+  assert.equal(engine.getPresetIndex(), 1);
   assert.equal(engine.setResolution(96, 20), module.ResolutionSetResult.RESIZED);
   assert.equal(engine.getPresetIndex(), -1);
   assert.equal(engine.setEffect('KaleidoscopeMelt'), module.EffectSetResult.INSTALLED);
   assert.equal(engine.getPresetIndex(), 0);
+  assert.equal(engine.getAnimationsPaused(), true);
   engine.delete();
 });
 

@@ -59,9 +59,11 @@ test('branching selects offer accepted modes and include every authored preset m
   }
 });
 
-test('createBranchingScene syncs GPU state, split-viewport comparison scissors, visibility pause, and disposal', () => {
+test('createBranchingScene syncs GPU state, split-viewport comparison scissors, visibility pause, and disposal', (t) => {
   const sim = new BranchingSimulator({ growthMode: 'continuous', showTips: true, compareNoise: 'off' });
+  t.after(() => sim.dispose());
   const compareSim = new BranchingSimulator({ growthMode: 'continuous', noiseType: 'none', compareNoise: 'off' });
+  t.after(() => compareSim.dispose());
   /** @type {(() => void)|null} */
   let animateCb = null;
   /** @type {(() => void)|null} */
@@ -74,7 +76,9 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   const scissorStates = [];
   /** @type {Array<[number, number, number, number]>} */
   const viewports = [];
-  let compareRenders = 0;
+  let scissor;
+  const pane = () => ({ enabled: scissorStates.at(-1), viewport: viewports.at(-1), scissor });
+  const compareRenders = [];
 
   const stageEl = { clientWidth: 800, clientHeight: 600 };
   const fakeDoc = /** @type {any} */ ({
@@ -106,8 +110,8 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
       setViewport(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
         viewports.push([x, y, w, h]);
       },
-      setScissor() {},
-      render() { compareRenders += 1; },
+      setScissor(...bounds) { scissor = bounds; },
+      render() { compareRenders.push(pane()); },
     });
     return {
       scene,
@@ -147,22 +151,20 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   animateCb?.();
   afterRenderCb?.();
   assert.equal(frameSteps, 1);
-  assert.equal(compareRenders, 0);
+  assert.equal(compareRenders.length, 0);
   assert.equal(handle.camera.fov, 45);
 
-  // Enabling split comparison slices the canvas into left (0..400) and right (400..800) panes
-  // and widens vertical FOV slightly so narrow panes (400/600 < 0.95) never clip horizontally.
   sim.setParams({ compareNoise: 'none' });
-  viewports.length = 0;
-  animateCb?.();
-  afterRenderCb?.();
-  assert.equal(compareRenders, 1);
-  assert.equal(scissorStates.at(-1), true);
-  assert.deepEqual(viewports, [
-    [0, 0, 400, 600],
-    [400, 0, 400, 600],
-  ]);
-  assert.ok(handle.camera.fov > 45);
+  for (const width of [800, 801]) {
+    stageEl.clientWidth = width;
+    const left = [0, 0, 400, 600];
+    const right = [400, 0, width - 400, 600];
+    animateCb?.();
+    assert.deepEqual(pane(), { enabled: true, viewport: left, scissor: left });
+    afterRenderCb?.();
+    assert.deepEqual(compareRenders.splice(0), [{ enabled: true, viewport: right, scissor: right }]);
+    assert.ok(handle.camera.fov > 45);
+  }
 
   handle.resetCamera();
   const sphereRadiusAngle = Math.asin(1 / handle.camera.position.length());
@@ -182,7 +184,7 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
 
   handle.camera.position.multiplyScalar(0.7);
   const zoomedPosition = handle.camera.position.clone();
-  stageEl.clientWidth = 800;
+  stageEl.clientWidth = 801;
   stageEl.clientHeight = 600;
 
   // Resize hook + returning to single view disables scissor test and restores full viewport.
@@ -192,7 +194,7 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   animateCb?.();
   afterRenderCb?.();
   assert.equal(scissorStates.at(-1), false);
-  assert.deepEqual(viewports, [[0, 0, 800, 600]]);
+  assert.deepEqual(viewports, [[0, 0, 801, 600]]);
   assert.deepEqual(handle.camera.position, zoomedPosition);
   assert.equal(handle.camera.fov, 45);
 
@@ -695,7 +697,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(winHost.listeners.length, 0);
 });
 
-test('render model stays a shared view setting across presets and storage', () => {
+test('render model stays a shared view setting across presets and storage', (t) => {
   const { byId, doc, win } = buildFakeBranchingDom();
   const sim = new BranchingSimulator({ compareNoise: 'simplex' });
   const compareSim = new BranchingSimulator({ noiseType: 'simplex' });
@@ -727,7 +729,9 @@ test('render model stays a shared view setting across presets and storage', () =
   assert.equal(byId.renderModeSelect.value, 'phantasm');
   const saved = loadSavedBranchingState(storage);
   assert.equal(saved.activePresetId, 'storm');
-  assert.equal(new BranchingSimulator(saved.params).params.renderMode, 'phantasm');
+  const restored = new BranchingSimulator(saved.params);
+  t.after(() => restored.dispose());
+  assert.equal(restored.params.renderMode, 'phantasm');
 
   byId.renderModeSelect.value = 'ribbons';
   byId.renderModeSelect.dispatch('change');

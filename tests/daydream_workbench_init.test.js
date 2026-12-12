@@ -22,6 +22,7 @@ mock.module('../src/workbench/shader/shader_documents.js', {
       return {
         init: () => initFailure ? Promise.reject(initFailure()) : initResult,
         preservesOriginalLink: () => preserveLink,
+        refreshHeldPreview() {},
         dispose() {},
       };
     },
