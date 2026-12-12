@@ -21,9 +21,11 @@ export const COLUMN_LIMIT = 80;
  * @returns {number} The shortest decimal that reads back as the same float32.
  */
 export function float32Decimal(value) {
-  for (let digits = 1; digits < 17; digits++) {
-    const decimal = Number(value.toPrecision(digits));
-    if (Math.fround(decimal) === Math.fround(value)) return decimal;
+  const target = Math.fround(value);
+  if (!Number.isFinite(target)) return value;
+  for (let digits = 1; digits <= 9; digits++) {
+    const decimal = Number(target.toPrecision(digits));
+    if (Math.fround(decimal) === target) return decimal;
   }
   return value;
 }

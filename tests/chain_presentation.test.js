@@ -15,11 +15,16 @@ test('parameter labels end at the first dot and dotless ids have no label', () =
 
 test('numeric readouts retain the shortest binary32 spelling across scales', () => {
   for (const [value, text] of [
-    [3.14159274, '3.1415927'], [0.100000001, '0.1'], [1 / 3, '0.33333333'],
+    [3.14159274, '3.1415927'], [0.100000001, '0.1'],
     [1e-7, '1e-7'], [47.8000031, '47.800003'],
   ]) {
     assert.equal(formatNumericValue(value), text);
     assert.equal(Math.fround(Number(text)), Math.fround(value));
+  }
+  for (const value of [1 / 3, 1.00000016]) {
+    const text = formatNumericValue(value);
+    assert.equal(Math.fround(Number(text)), Math.fround(value));
+    assert.equal(text.replace('.', '').replace(/^0+/, '').length, 8);
   }
 });
 
