@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { test, beforeEach } from 'node:test';
 import { installConsoleCapture } from './helpers/fake_console.js';
 
-import { runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout } from '../scripts/workbench-probe.mjs';
+import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout } from '../scripts/workbench-probe.mjs';
 import { probeHistoryRestore, probeRationalLock } from '../scripts/lissajous-probe.mjs';
 import {
   probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
@@ -345,6 +345,18 @@ test('PROBES names every exported probe interaction and no others', async () => 
       .sort();
     assert.deepEqual(listed, exported, `${file} probe exports and PROBES drifted`);
   }
+});
+
+test('workbench matrix groups cover each interaction once with a shared check floor', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/browser-smoke.yml', import.meta.url), 'utf8');
+  const [, jobs] = workflow.match(/^\s+suite: \[general, ([^\]]+)\]$/m) ?? [];
+  assert.deepEqual(jobs?.split(', '), [...WORKBENCH_GROUPS.keys()]);
+  const groups = [...WORKBENCH_GROUPS.values()];
+  const scheduled = groups.flatMap(({ sections }) => sections.map(({ name }) => name)).sort();
+  const expected = PROBES.filter(([file]) => file === 'workbench-probe.mjs').map(([, name]) => name).sort();
+  assert.deepEqual(scheduled, expected);
+  assert.ok(groups.every(({ minimumChecks }) => Number.isInteger(minimumChecks) && minimumChecks > 0));
+  assert.ok(groups.reduce((total, { minimumChecks }) => total + minimumChecks, 0) >= 130);
 });
 
 test('probe counts include passes and failures and enforce a nonzero floor', async () => {

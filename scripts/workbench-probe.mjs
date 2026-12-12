@@ -2,7 +2,7 @@
  * Exercises the shader workbench's pipeline controls in headless Chrome over
  * the same manifest server scripts/browser-smoke.mjs uses.
  *
- *   node scripts/workbench-probe.mjs
+ *   node scripts/workbench-probe.mjs [strip|documents|controls]
  */
 import { boxOf, centre, checks, describeProbeFailure, dragBetween, isMain, runProbe } from './probe_harness.mjs';
 import { decodeShaderStateHash } from '../src/workbench/shader/shader_deeplink.js';
@@ -1286,15 +1286,38 @@ export async function probeNarrowLayout(tab) {
 
 const SECTION_VIEWPORTS = new Map([[probeNarrowLayout, NARROW_VIEWPORTS]]);
 
-export async function runWorkbenchSections(open, sections = [
-  probeDocumentActions, probeStripHistory, probeStrip, probeParity, probeSnapshotImport, probeStartupPersistence,
-  probeColorCard, probeNarrowLayout,
-  probeNoiseScaleDrag, probePaletteAndModulations, probeColorStageDrag, probeSphericalSources,
-]) {
+const WORKBENCH_SECTIONS = [
+  ['documents', probeDocumentActions],
+  ['strip', probeStripHistory],
+  ['strip', probeStrip],
+  ['documents', probeParity],
+  ['documents', probeSnapshotImport],
+  ['documents', probeStartupPersistence],
+  ['documents', probeColorCard],
+  ['strip', probeNarrowLayout],
+  ['controls', probeNoiseScaleDrag],
+  ['controls', probePaletteAndModulations],
+  ['controls', probeColorStageDrag],
+  ['controls', probeSphericalSources],
+];
+export const WORKBENCH_GROUPS = new Map([
+  ['strip', 76],
+  ['documents', 27],
+  ['controls', 27],
+].map(([name, minimumChecks]) => [name, {
+  minimumChecks,
+  sections: WORKBENCH_SECTIONS.filter(([group]) => group === name).map(([, section]) => section),
+}]));
+const ALL_SECTIONS = WORKBENCH_SECTIONS.map(([, section]) => section);
+
+export async function runWorkbenchSections(open, sections = ALL_SECTIONS) {
   const failures = [];
   const runs = sections.flatMap((section) =>
     (SECTION_VIEWPORTS.get(section) ?? [VIEWPORT]).map((viewport) => ({ section, viewport })));
   for (const { section, viewport } of runs) {
+    const label = `${section.name} (${viewport.width}x${viewport.height})`;
+    const startedAt = performance.now();
+    console.log(`workbench-probe: starting ${label}`);
     let tab;
     let phase = 'navigation';
     let releaseCatalog = () => {};
@@ -1330,16 +1353,23 @@ export async function runWorkbenchSections(open, sections = [
         try { await tab.close(); }
         catch (error) { failures.push(`${section.name} close: ${error}`); }
       }
+      console.log(`workbench-probe: finished ${label} in ${((performance.now() - startedAt) / 1000).toFixed(1)}s`);
     }
   }
   return failures;
 }
 
-if (isMain(import.meta.url)) await runProbe({
-  name: 'workbench-probe',
-  minimumChecks: 130,
-  page: PAGE,
-  timeoutMs: TIMEOUT_MS,
-  success: 'every pipeline control behaved.',
-  run: ({ open }) => runWorkbenchSections(open),
-});
+function workbenchProbe(groupName) {
+  const group = groupName === undefined ? { minimumChecks: 130, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
+  if (!group) throw new Error(`Unknown workbench group "${groupName}". Choose ${[...WORKBENCH_GROUPS.keys()].join(', ')}.`);
+  return {
+    name: groupName === undefined ? 'workbench-probe' : `workbench-probe (${groupName})`,
+    minimumChecks: group.minimumChecks,
+    page: PAGE,
+    timeoutMs: TIMEOUT_MS,
+    success: 'every selected pipeline control behaved.',
+    run: ({ open }) => runWorkbenchSections(open, group.sections),
+  };
+}
+
+if (isMain(import.meta.url)) await runProbe(workbenchProbe(process.argv[2]));

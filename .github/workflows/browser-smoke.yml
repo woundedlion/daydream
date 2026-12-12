@@ -16,9 +16,13 @@ permissions:
 
 jobs:
   browser:
-    name: Browser integration tests
+    name: Browser integration tests / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [general, strip, documents, controls]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,10 +68,12 @@ jobs:
           appendFileSync(process.env.GITHUB_ENV, `CHROME_PATH=${browser.executablePath}\n`);
           NODE
       - name: Smoke every page through the published CDN import map
+        if: matrix.suite == 'general'
         env:
           HS_CDN_SMOKE: '1'
         run: timeout -k 10s 240s node scripts/browser-smoke.mjs
-      - name: Drive every browser probe
+      - name: Drive the tool browser probes
+        if: matrix.suite == 'general'
         shell: bash
         env:
           # Per-script and total probe deadlines fit inside the job timeout.
@@ -78,6 +84,7 @@ jobs:
           deadline=$(( $(date +%s) + PROBE_BUDGET_S ))
           for script in scripts/*-probe.mjs
           do
+            if [ "$script" = scripts/workbench-probe.mjs ]; then continue; fi
             echo "::group::$script"
             left=$(( deadline - $(date +%s) ))
             limit=$(( left < PROBE_TIMEOUT_S ? left : PROBE_TIMEOUT_S ))
@@ -96,3 +103,8 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
+      - name: Drive the workbench probe group
+        if: matrix.suite != 'general'
+        env:
+          WORKBENCH_GROUP: ${{ matrix.suite }}
+        run: timeout -k 10s 240s node scripts/workbench-probe.mjs "$WORKBENCH_GROUP"
