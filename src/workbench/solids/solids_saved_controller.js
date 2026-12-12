@@ -166,6 +166,10 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
 
   /** Saves the current successful preview and its recipe. @returns {void|Promise<void>} */
   function saveSolid() {
+    if (page.doc.parameterEdits.size) {
+      actions.showGateMsg('Wait for pending topology validation to finish before saving.');
+      return;
+    }
     if (!page.mesh.currentMesh || !page.mesh.currentMeshIsCurrent) {
       actions.showGateMsg("rejected: the current chain has no successful preview to save");
       return;

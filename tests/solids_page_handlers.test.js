@@ -1157,6 +1157,27 @@ function saveSolidRig() {
   return {context, messages, list};
 }
 
+test('save waits for topology validation before capturing the edited recipe', async () => {
+  const {context, messages} = saveSolidRig();
+  const validation = Promise.withResolvers();
+  let pending;
+  Object.assign(context, {
+    state: {base: 'cube', ops: [{op: 'truncate', params: {t: 0.4}}]}, opsRevision: 1,
+    scheduleUpdate: {cancel() {}}, queueCommit: task => { pending = task(); },
+    checkChain: () => validation.promise, update() {},
+  });
+  const controller = saved(context);
+  ops(context).updateOpParam(0, 't', '0.5', 1);
+  await controller.saveSolid();
+  assert.equal(context.savedSolids.length, 0);
+  assert.match(messages.at(-1), /pending topology validation/);
+  validation.resolve({ok: true});
+  await pending;
+  await controller.saveSolid();
+  assert.equal(context.savedSolids.length, 1);
+  assert.equal(context.savedSolids[0].ops[0].params.t, 0.5);
+});
+
 test('saving flags engine registry name clashes', () => {
   const {context, messages, list} = saveSolidRig();
   saved(context).saveSolid();
