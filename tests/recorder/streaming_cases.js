@@ -4,27 +4,33 @@ import { installConsoleCapture } from "../helpers/fake_console.js";
 import { DEFAULT_BITRATE_MBPS, MEMORY_BUFFER_LIMIT_BYTES, WRITE_BACKLOG_SECONDS, VideoRecorder } from "../../src/recording/recorder.js";
 import { FakeMediaRecorder, SAVE_CLOCK, expectEmptySessionWarnings, captureSessionBuffers, recordableCanvas, installRecorderEnv, drainSink, trackSinkFinish } from "./fixture.js";
 
-test('a streaming encoder start failure removes the empty selected file', async (t) => {
+test('a streaming encoder start failure preserves the selected file and warns', async (t) => {
   t.after(installRecorderEnv());
   t.after(installConsoleCapture('error').restore);
   const failure = new Error('encoder start rejected');
   FakeMediaRecorder.startError = failure;
   let removed = false;
+  let opened = false;
+  const warnings = [];
   globalThis.showSaveFilePicker = async () => ({
+    name: 'existing.mp4',
     getFile: async () => new Blob(),
     remove: async () => { removed = true; },
-    createWritable: () => assert.fail('opened a writable after encoder start failed'),
+    createWritable: () => { opened = true; },
   });
   const rec = new VideoRecorder(recordableCanvas());
   const finished = trackSinkFinish(rec);
   const errors = [];
   rec.onError = (error) => errors.push(error);
+  rec.onSaveError = (error, name) => warnings.push([error.message, name]);
 
   rec.start('failed');
   await drainSink();
   await finished();
 
-  assert.equal(removed, true);
+  assert.equal(removed, false);
+  assert.equal(opened, false);
+  assert.deepEqual(warnings, [['the encoder failed to start. The selected file may be empty.', 'existing.mp4']]);
   assert.deepEqual(errors, [failure]);
 });
 

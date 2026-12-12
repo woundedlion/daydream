@@ -94,7 +94,7 @@ test('a cancelled save picker tells the host the session ended', async (t) => {
   assert.equal(rec.mediaRecorder, null, 'the cancelled session is cleaned up');
 });
 
-test('aborting with a pending picker removes an empty selected file', async (t) => {
+test('aborting with a pending picker preserves the selected file and warns', async (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('error');
   t.after(captured.restore);
@@ -119,11 +119,11 @@ test('aborting with a pending picker removes an empty selected file', async (t) 
   });
   await drainSink();
   assert.equal(opened, false, 'aborted session opened a writable');
-  assert.equal(removed, true);
+  assert.equal(removed, false);
   assert.equal(encoder.state, 'inactive');
   assert.equal(rec.mediaRecorder, null);
   assert.deepEqual(errors, [
-    'WebGL context lost', 'the recording was cancelled, so nothing was saved.',
+    'WebGL context lost', 'the recording was cancelled, so nothing was saved. The selected file may be empty.',
   ]);
 });
 

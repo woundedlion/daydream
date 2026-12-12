@@ -732,14 +732,14 @@ export class VideoRecorder {
       ...(session.recorder.mimeType ? { types: [{ description: 'Video',
         accept: { [containerType(recorder)]: [`.${session.ext}`] } }] } : {}),
     })
-      .then(async (handle) => {
+      .then((handle) => {
         if (this.mediaRecorder === recorder) {
           session.handle = handle;
           return;
         }
-        const detail = await this.discardEmptyPick(handle, recorder);
         if (this.lastRecorder === recorder && !this.mediaRecorder) {
-          notifyHost(() => this.reportFailure('the recording was cancelled, so nothing was saved.' + detail));
+          notifyHost(() => this.reportFailure(
+            'the recording was cancelled, so nothing was saved. The selected file may be empty.'));
         }
       })
       .catch((err) => {
@@ -754,25 +754,6 @@ export class VideoRecorder {
         }
       });
     return session;
-  }
-
-  /**
-   * Removes an empty file left by a pick for a recording that never started.
-   * @param {FileSystemFileHandle & {remove?: () => Promise<void>}} handle - The selected file.
-   * @param {MediaRecorder} recorder - The encoder that owned the pick.
-   * @returns {Promise<string>} A notice suffix when removal could not be verified.
-   */
-  async discardEmptyPick(handle, recorder) {
-    const canDiscard = () => this.lastRecorder === recorder && !this.mediaRecorder;
-    if (!canDiscard()) return '';
-    const notice = ' The selected file may be empty.';
-    try {
-      if (typeof handle.remove !== 'function') return notice;
-      if ((await handle.getFile()).size === 0 && canDiscard()) await handle.remove();
-      return '';
-    } catch {
-      return notice;
-    }
   }
 
   /** @param {StreamingSession} session @param {Blob} data */
@@ -842,9 +823,10 @@ export class VideoRecorder {
         this.reportPendingOverflow(session.recorder, session.handle.name ?? session.filename);
         if (!session.writable) {
           if (!reportEmpty) {
-            const detail = await this.discardEmptyPick(session.handle, session.recorder);
-            if (detail && this.lastRecorder === session.recorder && !this.mediaRecorder) {
-              notifyHost(() => session.saveFailure('the encoder failed to start.' + detail, undefined));
+            if (this.lastRecorder === session.recorder && !this.mediaRecorder) {
+              const filename = session.handle.name ?? session.filename;
+              const error = new Error('the encoder failed to start. The selected file may be empty.');
+              notifyHost(() => this.onSaveError?.(error, filename));
             }
             return;
           }
