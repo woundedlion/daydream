@@ -671,6 +671,8 @@ const CONTRAST_EXEMPT = {
   },
 };
 
+const cssRuleCache = new Map();
+
 /**
  * Every rule in a stylesheet, comments dropped and selector whitespace
  * collapsed to the single spaces the tables spell them with.
@@ -678,6 +680,9 @@ const CONTRAST_EXEMPT = {
  * @returns {Array<[string, string, string[]]>} Selector, declarations and enclosing at-rules in source order.
  */
 const rules = (css) => {
+  const cached = cssRuleCache.get(css);
+  if (cached) return cached;
+
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const found = [];
   const collect = (start, end, scope) => {
@@ -699,6 +704,7 @@ const rules = (css) => {
     }
   };
   collect(0, source.length, []);
+  cssRuleCache.set(css, found);
   return found;
 };
 

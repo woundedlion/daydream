@@ -107,15 +107,16 @@ test('a skipped sweep retains its presentation time and paused steps use simulat
 });
 
 test('simulation steps after a hitch present distinct contiguous intervals', () => {
-  const ctx = fixture({delta: 0.130});
+  const frameUs = (frame) => Math.round(frame * FRAME_INTERVAL * 1e6);
+  const ctx = fixture({delta: FRAME_INTERVAL * 2.08});
   assert.equal(advance(ctx), true);
   step(ctx);
-  assert.deepEqual(ctx.presentation.interval, {t0: 62_500, t1: 125_000});
+  assert.deepEqual(ctx.presentation.interval, {t0: frameUs(1), t1: frameUs(2)});
 
-  ctx.clock.getDelta = () => 0.016;
+  ctx.clock.getDelta = () => FRAME_INTERVAL * 0.256;
   assert.equal(advance(ctx), true);
   step(ctx);
-  assert.deepEqual(ctx.presentation.interval, {t0: 125_000, t1: 187_500});
+  assert.deepEqual(ctx.presentation.interval, {t0: frameUs(2), t1: frameUs(3)});
 });
 
 test('captured frames keep the simulation cadence across a wall-clock stall', () => {

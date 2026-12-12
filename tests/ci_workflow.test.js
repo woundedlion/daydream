@@ -216,7 +216,7 @@ function retryAttempts(body, name) {
 
 const resolvePin = stepScript('engine-bundle.yml', 'Resolve engine pin');
 const resolvePinAttempts = retryAttempts(resolvePin);
-for (const failures of [Math.max(0, resolvePinAttempts - 2), resolvePinAttempts]) {
+for (const failures of [resolvePinAttempts - 1, resolvePinAttempts]) {
   test(`engine selection handles ${failures} consecutive API failures`, (t) => {
     const shell = findBash();
     if (!shell) { t.skip('Bash is unavailable'); return; }

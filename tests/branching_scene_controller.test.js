@@ -83,8 +83,8 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
     addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
       this.listeners.set(type, fn);
     },
-    removeEventListener(/** @type {string} */ type) {
-      this.listeners.delete(type);
+    removeEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
+      if (this.listeners.get(type) === fn) this.listeners.delete(type);
     },
   });
 
