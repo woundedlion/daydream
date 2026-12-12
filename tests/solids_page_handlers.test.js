@@ -1278,6 +1278,21 @@ test('concurrent saved-list appends survive and a stale deletion requires retry'
   assert.match(a.messages.at(-1), /retry the deletion/);
 });
 
+test('queued deletion checks the session list after a refused write', async () => {
+  const raw = JSON.stringify(['A', 'B'].map(title => ({title, base: 'cube', ops: [{op: 'dual', params: {}}]})));
+  const storage = {getItem: () => raw, setItem() { throw new Error('quota'); }};
+  let tail = Promise.resolve();
+  const locks = {request(key, fn) { return tail = tail.then(fn); }};
+  const savedSolids = loadSavedSolids(storage).entries;
+  const messages = [];
+  const controller = saved({savedStore: {storage, locks, notice: ''}, savedStorage: loadSavedSolids(storage),
+    savedSolids, renderSavedList() {}, document: {getElementById: () => fakeElement('div')},
+    showGateMsg: message => messages.push(message)});
+  await Promise.all([controller.deleteSolid(0), controller.deleteSolid(0)]);
+  assert.deepEqual(savedSolids.map(item => item.title), ['B']);
+  assert.match(messages.at(-1), /retry the deletion/);
+});
+
 test('invalid input restores the authored warning and resumes a canceled mesh update', async () => {
   const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.4}}]};
   const scheduled = [];

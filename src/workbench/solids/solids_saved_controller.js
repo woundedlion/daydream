@@ -97,11 +97,11 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     if (!store.locks) return mutate();
     const expected = requireSameList ? JSON.stringify(page.doc.savedSolids) : null;
     return store.locks.request(env.SAVED_SOLIDS_KEY, () => {
-      if (!store.locks) return mutate();
-      const raw = store.storage.getItem(env.SAVED_SOLIDS_KEY);
-      const loaded = env.loadSavedSolids({getItem: () => raw});
-      refreshSavedSolids(loaded);
-      if (expected !== null && expected !== JSON.stringify(loaded.entries)) {
+      if (store.locks) {
+        const raw = store.storage.getItem(env.SAVED_SOLIDS_KEY);
+        refreshSavedSolids(env.loadSavedSolids({getItem: () => raw}));
+      }
+      if (expected !== null && expected !== JSON.stringify(page.doc.savedSolids)) {
         actions.renderSavedList();
         actions.showGateMsg('The saved list changed in another tab. Review it and retry the deletion.');
         return;
