@@ -7,6 +7,51 @@ import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbenc
 import { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from "../../src/workbench/shader/shader_documents.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 
+for (const action of ['catalog', 'scratch', 'clear']) {
+  test(`${action} rechecks edits accepted while compressing the previous link`, async (t) => {
+    const harness = await editorWorkbench({ source: null, patternCatalog: STUDY_PATTERN_CATALOG });
+    const select = harness.elements.get('shader-document-select');
+    if (action === 'scratch') {
+      select.value = 'ChainStudy';
+      await onChange(select)();
+    }
+    const previous = select.value;
+    const gate = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    t.mock.method(globalThis, 'CompressionStream', function () {
+      const chunks = [];
+      return new TransformStream({
+        transform(chunk) { chunks.push(chunk); },
+        async flush(controller) {
+          started.resolve();
+          await gate.promise;
+          controller.enqueue(gzipSync(Buffer.concat(chunks)));
+        },
+      });
+    });
+    let prompts = 0;
+    harness.win.confirm = () => ++prompts === 1;
+    const slider = sampleFrequencySlider(harness);
+    const edit = (value) => {
+      slider.value = value;
+      slider.dispatch('input');
+      harness.animationFrames.flush();
+    };
+    edit('4');
+    select.value = action === 'catalog' ? 'ChainStudy' : '';
+    const pending = action === 'clear'
+      ? harness.elements.get('shader-document-clear').listeners.find(({type}) => type === 'click').handler()
+      : onChange(select)();
+    await started.promise;
+    edit('9');
+    gate.resolve();
+    await pending;
+    assert.equal(prompts, 2);
+    assert.equal(select.value, previous);
+    assert.equal(Number(sampleFrequencySlider(harness).value), 9);
+  });
+}
+
 // The scratch source is a document like any other — returning to it
 // reopens the default chain on the interpreter, rendering from the first frame.
 test('returning to the scratch source reopens the default chain', async () => {

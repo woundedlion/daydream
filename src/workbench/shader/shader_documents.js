@@ -513,8 +513,9 @@ export function createShaderDocumentController({
    * Opens the default chain on catalog defaults through the ordinary load path.
    * @returns {Promise<boolean>} Whether the scratch document is on screen.
    */
-  const loadScratch = () =>
-    loadSource(scratchChainDocument(state.operatorCatalog));
+  /** @param {() => boolean} [allowAdoption] */
+  const loadScratch = (allowAdoption) =>
+    loadSource(scratchChainDocument(state.operatorCatalog), null, null, allowAdoption);
 
   /** @type {HTMLOptionElement | null} */
   let loadedSourceOption = null;
@@ -668,11 +669,28 @@ export function createShaderDocumentController({
     !state.active || document === state.active.documentBaseline
     || win.confirm('Discard unexported shader edits?');
 
+  /** @param {number} request */
+  const approveSourceChange = (request) => {
+    const active = state.active;
+    const approvedDocument = sourceChangeDocument();
+    if (!allowSourceChange(approvedDocument)) return null;
+    return () => {
+      if (request !== sourceRequest) return false;
+      const current = sourceChangeDocument();
+      return (active === state.active && current === approvedDocument)
+        || allowSourceChange(current);
+    };
+  };
+
   const onClearAll = async () => {
-    ++sourceRequest;
-    if (!state.active || !allowSourceChange()) return;
+    const request = ++sourceRequest;
+    const allowAdoption = state.active && approveSourceChange(request);
+    if (!allowAdoption) return;
     try {
-      if (!await loadScratch()) return;
+      if (!await loadScratch(allowAdoption) || request !== sourceRequest) {
+        if (request === sourceRequest) sourceSelect.value = selectedSource;
+        return;
+      }
       restoreAnimationsPaused(false);
       invalidate();
       await adoptLoadedSource('', SCRATCH_FILENAME, '');
@@ -683,16 +701,17 @@ export function createShaderDocumentController({
   };
 
   const onSourceChange = async () => {
-    ++sourceRequest;
-    if (!allowSourceChange()) {
+    const request = ++sourceRequest;
+    const allowAdoption = approveSourceChange(request);
+    if (!allowAdoption) {
       sourceSelect.value = selectedSource;
       return;
     }
     try {
       const option = sourceSelect.selectedOptions[0];
       if (!option?.value) {
-        if (!await loadScratch()) {
-          sourceSelect.value = selectedSource;
+        if (!await loadScratch(allowAdoption) || request !== sourceRequest) {
+          if (request === sourceRequest) sourceSelect.value = selectedSource;
           return;
         }
         await adoptLoadedSource('', SCRATCH_FILENAME, '');
@@ -703,8 +722,8 @@ export function createShaderDocumentController({
         showError(`The source catalog carries no document for "${option.value}".`);
         return;
       }
-      if (!await loadSource(entry.source, entry.compiled)) {
-        sourceSelect.value = selectedSource;
+      if (!await loadSource(entry.source, entry.compiled, null, allowAdoption) || request !== sourceRequest) {
+        if (request === sourceRequest) sourceSelect.value = selectedSource;
         return;
       }
       await adoptLoadedSource(entry.effectId, entry.filename, '');
@@ -746,17 +765,11 @@ export function createShaderDocumentController({
         showError('The document byte limit was exceeded.');
         return;
       }
-      const active = state.active;
-      const approvedDocument = sourceChangeDocument();
-      if (!allowSourceChange(approvedDocument)) return;
+      const allowAdoption = approveSourceChange(request);
+      if (!allowAdoption) return;
       const source = await file.text();
       if (request !== sourceRequest) return;
-      if (!await loadSource(source, null, null, () => {
-        if (request !== sourceRequest) return false;
-        const current = sourceChangeDocument();
-        return (active === state.active && current === approvedDocument)
-          || allowSourceChange(current);
-      })) return;
+      if (!await loadSource(source, null, null, allowAdoption)) return;
       if (request === sourceRequest) await adoptLoadedSource(null, file.name, 'Imported');
     } catch (error) {
       if (request !== sourceRequest) return;
