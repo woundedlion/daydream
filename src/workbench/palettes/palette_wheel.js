@@ -316,11 +316,13 @@ const HANDOFF_TURN_EPSILON = 1e-9;
 function resampledHueKey(previous, next, index) {
   if (index < 0 || index >= previous.offsets.length) return null;
   const turn = previous.baseTurns + previous.offsets[index];
-  for (let i = 0; i < next.offsets.length; i++) {
-    if (Math.abs(next.baseTurns + next.offsets[i] - turn) <= HANDOFF_TURN_EPSILON)
-      return i;
-  }
-  return null;
+  const preferred = previous.offsets.length === next.offsets.length || index === 0 ? index
+    : index === previous.offsets.length - 1 ? next.offsets.length - 1 : -1;
+  const matches = (/** @type {number} */ offset) =>
+    Math.abs(next.baseTurns + offset - turn) <= HANDOFF_TURN_EPSILON;
+  if (preferred >= 0 && matches(next.offsets[preferred])) return preferred;
+  const match = next.offsets.findIndex(matches);
+  return match < 0 ? null : match;
 }
 
 /**

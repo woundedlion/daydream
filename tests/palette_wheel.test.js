@@ -231,6 +231,15 @@ test('a handoff onto another key set keeps a selection and a grab that both surv
     { selectedKey: 2, activeKey: 2, kept: true });
 });
 
+test('coincident hues keep their key indices and resampled endpoints', () => {
+  const three = { baseTurns: 0.1, offsets: [0, 0, 0] };
+  const two = { baseTurns: 0.1, offsets: [0, 0] };
+  assert.deepEqual(hueKeyHandoff(three, three, 1, 2),
+    { selectedKey: 1, activeKey: 2, kept: true });
+  assert.deepEqual(hueKeyHandoff(two, three, 1, 0),
+    { selectedKey: 2, activeKey: 0, kept: true });
+});
+
 test('a handoff carries a key onto the index its own hue landed on', () => {
   assert.deepEqual(hueKeyHandoff(TWO_KEYS, THREE_KEYS, 1, 1),
     { selectedKey: 2, activeKey: 2, kept: true },
