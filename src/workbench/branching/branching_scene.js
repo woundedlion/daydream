@@ -43,6 +43,7 @@ const BACKDROP_VERTEX_SHADER = `
 
 const BACKDROP_TEX_W = 64;
 const BACKDROP_TEX_H = 32;
+const BACKDROP_OPACITY = 0.97;
 
 const BACKDROP_FRAGMENT_SHADER = `
   uniform int uShowNoise;
@@ -280,7 +281,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
     uShowNoise: { value: targetSim.params.showNoiseField ? 1 : 0 },
     uNoiseType: { value: NOISE_TYPE_IDS[targetSim.params.noiseType] },
     uNoiseTex: { value: noiseTex },
-    uOpacity: { value: 0.96 },
+    uOpacity: { value: BACKDROP_OPACITY },
     uAccentA: { value: new THREE.Vector3(...initialStops[1]) },
     uAccentB: { value: new THREE.Vector3(...initialStops[3]) },
   };
@@ -448,7 +449,6 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
     backdropUniforms.uShowNoise.value = p.showNoiseField ? 1 : 0;
     backdropUniforms.uNoiseType.value = NOISE_TYPE_IDS[p.noiseType];
-    backdropUniforms.uOpacity.value = 0.97;
     backdropUniforms.uAccentA.value.set(stops[1][0], stops[1][1], stops[1][2]);
     backdropUniforms.uAccentB.value.set(stops[3][0], stops[3][1], stops[3][2]);
 
