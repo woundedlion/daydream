@@ -389,3 +389,40 @@ test('real modulation snapshots import every authored preset field', () => {
       typeof value === 'number' ? Math.fround(value) : value, name);
   }
 });
+
+test('a strand chase preserves its clock through a document clone, seek and restore', () => {
+  const document = scratchChainDocument(catalog, [
+    {label: 'sample', operator: 'sample.spherical-knotwork.v1'},
+    {label: 'chase', operator: 'field.transfer.strand-phase.v1'},
+    {label: 'colorize', operator: 'colorize.generated-palette.v4'},
+  ]);
+  const preset = document.preset_bank.presets[0];
+  Object.assign(preset.values, {'sample.output': 'ribbons', 'chase.repeats': 3,
+    'chase.speed': -0.25, 'colorize.palette-mapping': 'bell'});
+  const compiled = compileShaderDocument(JSON.stringify(document), {catalog});
+  assert.equal(compiled.status, 'VALID', JSON.stringify(compiled.diagnostics));
+  engine.setResolution(96, 20);
+  engine.setTemporalSampling(true);
+  engine.setEffect('ShaderChain');
+  engine.setAnimationsPaused(false);
+  assert.equal(applyChainDocument({engine, module, compiled, presetId: preset.preset_id,
+    syncEffectGui() {}, invalidate() {}}), null);
+  for (let i = 0; i < 5; ++i) engine.drawFrame();
+  const saved = capture();
+  const clock = (snapshot) => snapshot.runtime.find(({instance}) => instance === 'chase').state.phase;
+  assert.ok(clock(saved) > 0);
+  const clone = documentFromChainSnapshot(structuredClone(saved), catalog);
+  assert.equal(clone.preset_bank.presets[0].values['chase.repeats'], 3);
+  const seek = () => {
+    const result = writeChainParameters(engine, module, engine.getParameterDefinitions(),
+      [['chase.speed', 0], ['chase.offset', 0.25]], {transition: true, seek: true});
+    assert.deepEqual(result, {refusal: null, code: null});
+    engine.drawFrame();
+    assert.equal(clock(capture()), clock(saved));
+    return Uint16Array.from(engine.getPixels());
+  };
+  const expected = seek();
+  assert.ok(expected.some((value) => value !== 0));
+  assert.equal(restore(saved), module.ChainSnapshotRestoreResult.APPLIED);
+  assert.deepEqual(seek(), expected);
+});

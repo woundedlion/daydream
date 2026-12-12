@@ -509,6 +509,21 @@ test('an enum renders its declared values and edits by option id', async () => {
     'the document stores the option id, never an index');
 });
 
+test('strand repeats use whole bands on the slider and keyboard', async () => {
+  const source = scratchChainDocument(CATALOG, [
+    { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
+    { label: 'chase', operator: 'field.transfer.strand-phase.v1' },
+    { label: 'color', operator: 'colorize.generated-palette.v4' },
+  ]);
+  const h = await makeStrip({ source, writeThrough: true });
+  const row = rowFor(h, 'chase', 'chase.repeats');
+  const slider = controlIn(row);
+  assert.equal(slider.step, '1');
+  row.querySelector('.chain-param-value').dispatch('keydown', { key: 'ArrowUp' });
+  assert.equal(Number(slider.value), 2);
+  assert.equal(h.store.document().preset_bank.presets[0].values['chase.repeats'], 2);
+});
+
 test('Knotwork ports filter only redundant motifs and preserve a stored Nested Rosette', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },

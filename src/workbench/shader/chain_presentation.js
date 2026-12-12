@@ -247,6 +247,7 @@ export const numericSliderValue = (declaration, position) =>
  * @returns {number} Slider-coordinate increment for the numeric readout's arrow keys.
  */
 export const nudgeStep = (declaration) => {
+  if (declaration.unit === 'count') return 1;
   const span = numericSliderPosition(declaration, Number(declaration.domain?.maximum))
     - numericSliderPosition(declaration, Number(declaration.domain?.minimum));
   return span > 0 ? span / READOUT_STEPS : 0;

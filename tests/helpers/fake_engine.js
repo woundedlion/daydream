@@ -214,8 +214,11 @@ export class FakeChainEngine {
     const chain = entries.map(entry => operators.get(entry.operator));
     if (chain[0].input !== 'sphere') return refusal('ENTRY_FAMILY', 0);
     if (chain.at(-1).output !== 'color') return refusal('EXIT_FAMILY', chain.length - 1);
-    for (let index = 1; index < chain.length; index++)
+    for (let index = 1; index < chain.length; index++) {
       if (chain[index].input !== chain[index - 1].output) return refusal('CARRIER_MISMATCH', index);
+      if (chain[index].fragment_input && chain[index].fragment_input !== chain[index - 1].fragment_output)
+        return refusal('FRAGMENT_MISMATCH', index);
+    }
     this.program = structuredClone(entries);
     this.definitions = definitions;
     this.runtime = entries.flatMap(({ instance, operator }) => {

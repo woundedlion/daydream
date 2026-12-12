@@ -336,8 +336,8 @@ export function createChainParamRows({
     slider.type = 'range';
     slider.min = String(numericSliderPosition(declaration, minimum));
     slider.max = String(numericSliderPosition(declaration, maximum));
-    // Any step grid would re-snap the authored value on first touch.
-    slider.step = 'any';
+    // A step grid would re-snap continuous values on first touch.
+    slider.step = declaration.unit === 'count' ? '1' : 'any';
     slider.value = String(numericSliderPosition(declaration, /** @type {number} */ (values[declaration.id])));
     slider.setAttribute('aria-valuetext', formatNumericValue(/** @type {number} */ (values[declaration.id])));
     slider.addEventListener('input', (/** @type {*} */ event) => {

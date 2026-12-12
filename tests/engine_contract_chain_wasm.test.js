@@ -587,8 +587,13 @@ test('every catalog operator matches fake snapshot runtime kinds and state keys'
   engine.setEffect('ShaderChain');
   for (const operator of fake.catalog.operators) {
     const chain = [];
-    if (operator.input !== 'sphere') chain.push(DEFAULT_CHAIN[1]);
-    if (operator.input === 'field' || operator.input === 'color') chain.push(DEFAULT_CHAIN[2]);
+    if (operator.fragment_input) {
+      const producer = fake.catalog.operators.find((op) => op.fragment_output === operator.fragment_input);
+      chain.push({ instance: 'sample', operator: producer.id });
+    } else {
+      if (operator.input !== 'sphere') chain.push(DEFAULT_CHAIN[1]);
+      if (operator.input === 'field' || operator.input === 'color') chain.push(DEFAULT_CHAIN[2]);
+    }
     if (operator.input === 'color') chain.push(DEFAULT_CHAIN[3]);
     chain.push({ instance: 'target', operator: operator.id });
     if (operator.output === 'sphere') chain.push(DEFAULT_CHAIN[1]);
@@ -883,6 +888,8 @@ test('chain carrier and inherited snapshot refusals retain the active program', 
       [DEFAULT_CHAIN.slice(2), 'ENTRY_FAMILY', 0],
       [DEFAULT_CHAIN.slice(0, -1), 'EXIT_FAMILY', 2],
       [DEFAULT_CHAIN.filter((_, index) => index !== 1), 'CARRIER_MISMATCH', 1],
+      [[...DEFAULT_CHAIN.slice(0, 3), {instance: 'chase', operator: 'field.transfer.strand-phase.v1'},
+        DEFAULT_CHAIN[3]], 'FRAGMENT_MISMATCH', 3],
     ]) {
       const refusal = chainCall(target, 'setShaderChain', chain);
       assert.equal(refusal.code, code);
