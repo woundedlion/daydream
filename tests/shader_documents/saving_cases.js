@@ -1,4 +1,4 @@
-import { ENGINE_CATALOG, onChange, CHAIN_STUDY, editorWorkbench, clickPlaneBandEntry, stripChip, expectStageAbsent } from "../helpers/shader_document_harness.js";
+import { STUDY_PATTERN_CATALOG, stageEditor, displayedParameter, ENGINE_CATALOG, onChange, CHAIN_STUDY, editorWorkbench, clickPlaneBandEntry, stripChip, expectStageAbsent } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument, exportShaderDocumentJson, validateShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -158,6 +158,35 @@ test('Export still prompts before discarding an edited stage omitted from the cl
   assert.equal(confirmations, 1);
   assert.ok(stripChip(harness, 'warp'));
 });
+
+for (const action of ['exportShader', 'saveAs']) {
+  test(`${action} protects settings omitted by source simplification`, async () => {
+    const harness = await editorWorkbench({ source: null, patternCatalog: STUDY_PATTERN_CATALOG });
+    const choose = (kind) => {
+      const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+      select.value = `planar:${kind}`;
+      select.dispatch('change');
+    };
+    choose('grid');
+    choose('spiral');
+    const frequency = 'sample.spiral-pattern-freq';
+    stageEditor(harness, 'sample')(frequency, 4);
+    choose('grid');
+    assert.equal(await harness.controller[action](), true);
+    const copy = JSON.parse(harness.copied.at(-1) ?? harness.downloads.at(-1)[1]);
+    assert.equal(copy.descriptor.chain.find(({label}) => label === 'sample').operator, 'sample.grid.v4');
+    assert.equal(copy.preset_bank.presets[0].values[frequency], undefined);
+
+    let confirmations = 0;
+    harness.win.confirm = () => { confirmations += 1; return false; };
+    const source = harness.elements.get('shader-document-select');
+    source.value = source.options[1].value;
+    await onChange(source)();
+    assert.equal(confirmations, 1);
+    choose('spiral');
+    assert.equal(Number(displayedParameter(harness, 'sample', frequency)), 4);
+  });
+}
 
 test('clipboard failure leaves shader edits unexported', async () => {
   const harness = await editorWorkbench({ copyText: async () => false });

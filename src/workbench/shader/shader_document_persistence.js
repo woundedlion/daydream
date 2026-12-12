@@ -59,7 +59,10 @@ export function createShaderDocumentPersistence({state, win, download, flushDeep
       void flushDeepLink();
       const document = currentDocument();
       const exported = exportableDocument();
-      const coversAllStages = exported.descriptor.chain.length === document.descriptor.chain.length;
+      const chain = document.descriptor.chain;
+      const coversAllStages = exported.descriptor.chain.length === chain.length
+        && exported.descriptor.chain.every((/** @type {*} */ stage, /** @type {number} */ index) =>
+          stage.label === chain[index].label && stage.operator === chain[index].operator);
       const documentBaseline = JSON.stringify(document);
       if (saveCopy) exported.document_id = `${exported.document_id}-copy${copies + 1}`;
       const source = state.compiler.exportShaderDocumentJson(exported);
