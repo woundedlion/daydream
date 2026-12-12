@@ -333,10 +333,10 @@ export function createChipElements({
     const pinIcon = el('span', 'chain-chip-pin-icon');
     pinIcon.setAttribute('aria-hidden', 'true');
     pin.appendChild(pinIcon);
+    pin.setAttribute('aria-label', `Pin ${op.name} · ${entry.label}`);
     const syncPin = () => {
       const pinned = pinnedLabels.has(entry.label);
       pin.setAttribute('aria-pressed', String(pinned));
-      pin.setAttribute('aria-label', `${pinned ? 'Unpin' : 'Pin'} ${op.name} · ${entry.label}`);
       pin.setAttribute('title', pinned ? 'Unpin panel' : 'Pin panel');
     };
     syncPin();

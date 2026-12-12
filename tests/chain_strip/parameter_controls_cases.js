@@ -115,11 +115,15 @@ test('stage and socket pins are independent of selection and each other', async 
     const chip = chipByLabel(h, label);
     const pin = chip.querySelector('.chain-chip-pin');
     assert.equal(pin.getAttribute('aria-pressed'), 'false');
-    assert.match(pin.getAttribute('aria-label'), /^Pin /);
+    const name = pin.getAttribute('aria-label');
+    assert.match(name, /^Pin /);
+    assert.ok(name.endsWith(` · ${label}`));
+    assert.equal(pin.getAttribute('title'), 'Pin panel');
     assert.equal(pin.querySelector('.chain-chip-pin-icon').getAttribute('aria-hidden'), 'true');
     pin.dispatch('click');
     assert.equal(pin.getAttribute('aria-pressed'), 'true');
-    assert.match(pin.getAttribute('aria-label'), /^Unpin /);
+    assert.equal(pin.getAttribute('aria-label'), name);
+    assert.equal(pin.getAttribute('title'), 'Unpin panel');
     chip.dispatch('mouseleave');
     chip.dispatch('focusout');
     chip.dispatch('keydown', { key: 'Escape' });
