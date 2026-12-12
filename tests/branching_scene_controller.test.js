@@ -163,6 +163,27 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   ]);
   assert.ok(handle.camera.fov > 45);
 
+  handle.resetCamera();
+  const sphereRadiusAngle = Math.asin(1 / handle.camera.position.length());
+  const assertFits = () => {
+    const horizontalHalfAngle = Math.atan(1 / handle.camera.projectionMatrix.elements[0]);
+    assert.ok(horizontalHalfAngle > sphereRadiusAngle);
+  };
+  stageEl.clientWidth = 585;
+  stageEl.clientHeight = 768;
+  afterResizeCb?.();
+  animateCb?.();
+  assert.equal(handle.camera.aspect, 292 / 768);
+  assertFits();
+  afterRenderCb?.();
+  assert.equal(handle.camera.aspect, 293 / 768);
+  assertFits();
+
+  handle.camera.position.multiplyScalar(0.7);
+  const zoomedPosition = handle.camera.position.clone();
+  stageEl.clientWidth = 800;
+  stageEl.clientHeight = 600;
+
   // Resize hook + returning to single view disables scissor test and restores full viewport.
   afterResizeCb?.();
   sim.setParams({ compareNoise: 'off' });
@@ -171,6 +192,7 @@ test('createBranchingScene syncs GPU state, split-viewport comparison scissors, 
   afterRenderCb?.();
   assert.equal(scissorStates.at(-1), false);
   assert.deepEqual(viewports, [[0, 0, 800, 600]]);
+  assert.deepEqual(handle.camera.position, zoomedPosition);
   assert.equal(handle.camera.fov, 45);
 
   // Hidden-tab visibility guard skips frame stepping cleanly.

@@ -528,7 +528,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 
 /**
  * Adjusts `camera.aspect` and widens vertical FOV on narrow panes so the unit
- * sphere never clips horizontally in side-by-side split comparison mode.
+ * sphere fits horizontally at the default camera distance.
  * @param {THREE.PerspectiveCamera} camera
  * @param {number} paneW
  * @param {number} paneH
@@ -536,7 +536,7 @@ function createRenderAssembly(targetScene, targetSim, renderer) {
 function syncPaneProjection(camera, paneW, paneH) {
   const aspect = Math.max(1, paneW) / Math.max(1, paneH);
   const targetFov = aspect < 0.95
-    ? Math.min(72, 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) / Math.max(0.42, aspect / 0.95)) * (180 / Math.PI))
+    ? 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) * 0.95 / aspect) * (180 / Math.PI)
     : 45;
   if (Math.abs(camera.aspect - aspect) > 1e-5 || Math.abs(camera.fov - targetFov) > 1e-4) {
     camera.aspect = aspect;
