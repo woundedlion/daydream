@@ -6,8 +6,7 @@ import {
   fakeElement, installDocument, restoreDocumentAfterEach, restoreGlobalsAfterEach,
 } from './helpers/fake_dom.js';
 
-// EffectSidebar over the shared fake nodes: dispose detaches every
-// listener/observer and clears every ref the constructor created.
+// EffectSidebar over the shared fake nodes.
 
 const observers = [];
 class FakeResizeObserver {
