@@ -8,6 +8,31 @@ import { operatorName, renameIn } from "./fixture.js";
 
 // ── Inline stage parameters ─────────────────────────────────────────────────
 
+test('spherical cells expose Seed for scattered placement or cell values at either preview endpoint', async () => {
+  const h = await makeStrip();
+  const select = chipByLabel(h, 'sample').querySelector('.chain-chip-replace');
+  select.value = 'sample.spherical-cells.v1';
+  select.dispatch('change');
+  const {label} = h.store.chain().find(({operator}) => operator === select.value);
+  const seed = rowFor(h, label, `${label}.seed`);
+  const layout = `${label}.layout`;
+  const output = `${label}.output`;
+  const show = (placement, mode, preview = null) =>
+    h.strip.showTransitionValues({[layout]: placement, [output]: mode}, preview, false);
+  const before = h.store.document();
+  for (const placement of ['icosahedron', 'fibonacci', 'scattered']) {
+    for (const mode of ['borders', 'centers', 'cell-value']) {
+      show(placement, mode);
+      assert.equal(seed.hidden, placement !== 'scattered' && mode !== 'cell-value');
+    }
+  }
+  show('icosahedron', 'centers', {[layout]: {from: 'scattered', to: 'icosahedron', mix: 0.5}});
+  assert.equal(seed.hidden, false);
+  show('fibonacci', 'borders', {[output]: {from: 'borders', to: 'cell-value', mix: 0.5}});
+  assert.equal(seed.hidden, false);
+  assert.deepEqual(h.store.document(), before);
+});
+
 test('stage controls ignore hover and toggle immediately with the pin button', async () => {
   const h = await makeStrip();
   assert.equal(chipByLabel(h, 'sample').getAttribute('aria-expanded'), null);
