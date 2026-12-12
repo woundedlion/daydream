@@ -24,6 +24,11 @@ Holosphere master once in their engine gate.
 Transient API failures are retried; only successful responses supply run and
 artifact metadata.
 
+Daydream source checks run while the engine gate waits. They lint the source,
+typecheck the deployment scripts, verify generated site assets, and test the
+workflow and deployment helpers. The simulator typecheck, full unit suite and
+browser probes run against the verified pair.
+
 Generated WASM glue, binary, provenance files, WASM declarations, engine
 contract, segment geometry and engine catalog are ignored local build outputs. A fresh checkout needs an engine install before running
 the simulator, pushing (the push hook typechecks against installed contracts),

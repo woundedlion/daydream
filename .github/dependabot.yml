@@ -39,7 +39,7 @@ updates:
       shellcheck:
         patterns:
           - "shellcheck-py"
-      # A bump also needs the release URL and checksum in js-unit-suite.yml.
+      # A bump also needs the release URL and checksum in source-suite.yml.
       actionlint:
         patterns:
           - "actionlint-py"

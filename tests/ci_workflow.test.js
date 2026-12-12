@@ -104,6 +104,18 @@ for (const [path, terminal] of GATED_WORKFLOWS) {
   });
 }
 
+test('source checks can run while the verified engine bundle is pending', () => {
+  const ciSource = jobBlock(workflow, 'source-checks');
+  const deploySource = jobBlock(workflowText('deploy.yml'), 'source-checks');
+  for (const block of [ciSource, deploySource]) {
+    assert.match(block, /^ {4}uses: \.\/\.github\/workflows\/source-suite\.yml$/m);
+    assert.doesNotMatch(block, /needs\.gate/);
+  }
+  assert.doesNotMatch(ciSource, /^ {4}needs:/m);
+  assert.match(deploySource, /^ {4}needs: resolve$/m);
+  assert.match(deploySource, /daydream-sha: \$\{\{ needs\.resolve\.outputs\.daydream \}\}/);
+});
+
 test('ci-green dependency check rejects an omitted job', () => {
   const incomplete = workflow.replace(/^ {6}- browser\n/m, '');
   assert.notEqual(incomplete, workflow);
@@ -466,7 +478,7 @@ test('the installed actionlint release is the one Dependabot tracks', () => {
   };
   const release = pin('actionlint.in');
   assert.equal(pin('actionlint.txt'), release);
-  const install = stepScript('js-unit-suite.yml', 'Install actionlint');
+  const install = stepScript('source-suite.yml', 'Install actionlint');
   const versions = [...install.matchAll(/\/v(\d+\.\d+\.\d+)\/|actionlint_(\d+\.\d+\.\d+)_linux/g)]
     .map((match) => match[1] ?? match[2]);
   assert.equal(versions.length, 2);

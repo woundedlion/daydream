@@ -13,6 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  source-checks:
+    name: Daydream source checks
+    uses: ./.github/workflows/source-suite.yml
+
   gate:
     name: Verified engine bundle
     permissions:
@@ -24,7 +28,7 @@ jobs:
 
   js-tests:
     needs: gate
-    name: Static and unit tests
+    name: Simulator unit tests
     uses: ./.github/workflows/js-unit-suite.yml
     with:
       engine-sha: ${{ needs.gate.outputs.pin }}
@@ -41,6 +45,7 @@ jobs:
   ci-green:
     name: CI green
     needs:
+      - source-checks
       - gate
       - js-tests
       - browser
