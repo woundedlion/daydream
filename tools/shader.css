@@ -69,8 +69,10 @@
 }
 
 .shader-document-status {
-  flex: 1 1 0;
+  flex: 1 1 14rem;
   min-width: 0;
+  max-height: 5.2em;
+  overflow-y: auto;
   color: var(--muted-text);
   white-space: pre-line;
   line-height: 1.3;

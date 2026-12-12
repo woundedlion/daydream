@@ -643,6 +643,16 @@
     white-space: nowrap;
   }
 
+  .tool-links {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .tool-links .tab {
+    flex: 1 0 auto;
+    min-width: max-content;
+  }
+
   /* Show stats bar below effect selectors */
   .stats-bar {
     display: block;

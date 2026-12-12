@@ -28,6 +28,10 @@ body {
   overflow-x: hidden;
 }
 
+#sidebar > [role="complementary"] {
+  overflow-y: auto;
+}
+
 #main {
   flex: 1;
   min-width: 0;
@@ -328,6 +332,10 @@ body {
   z-index: 20;
   overflow-y: auto;
   padding: 1rem;
+}
+
+#savedList:has(.saved-item) {
+  min-height: 12rem;
 }
 
 .saved-item {

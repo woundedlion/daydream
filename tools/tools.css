@@ -71,6 +71,16 @@ input[type=range]::-moz-range-thumb {
   cursor: pointer;
 }
 
+input[type=range]:where(:enabled)::-webkit-slider-thumb {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+}
+
+input[type=range]:where(:enabled)::-moz-range-thumb {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+}
+
 input[type=range]:disabled {
   cursor: default;
   background: #47556950;
