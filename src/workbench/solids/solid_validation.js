@@ -131,7 +131,7 @@ export function savedChainShapeError(base, ops) {
       if (!Number.isFinite(value)) {
         return `${at} ("${o.op}") carries no numeric "${key}"`;
       }
-      if (offStepGrid(value, def)) {
+      if ((o.op === 'relax' && key === 'iter' && !Number.isInteger(value)) || offStepGrid(value, def)) {
         return `${at} ("${o.op}") carries off-grid "${key}"`;
       }
     }
