@@ -1,4 +1,4 @@
-// Timer doubles the app's injected schedule/cancel pairs are driven through.
+// Timer doubles for injected schedule/cancel pairs and global setTimeout/clearTimeout.
 import assert from 'node:assert/strict';
 
 /**
