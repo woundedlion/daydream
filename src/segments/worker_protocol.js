@@ -13,10 +13,10 @@
 /**
  * Protocol version stamped on `init` (controller → worker) and `booted`
  * (worker → controller); each side faults on a mismatch. Any typedef change
- * bumps PROTOCOL_VERSION.
+ * bumps PROTOCOL_VERSION and each endpoint's local revision.
  * @type {number}
  */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 // Sentinel segIds for pool-wide faults with no single worker to blame:
 // FAULT_POOL for pool-creation faults, FAULT_RENDER for render-path faults.
@@ -56,7 +56,7 @@ export const FAULT_RENDER = -2;
  * and Pole LOD. `wasmModule` is an already-compiled binary to instantiate;
  * absent it, the worker takes the glue's own load path.
  * @typedef {{
- *   type: 'init', version: number, segId: number, totalSegs: number,
+ *   type: 'init', version: number, endpointRevision: number, segId: number, totalSegs: number,
  *   w: number, h: number,
  *   effectName: string, params?: SegParam[],
  *   chainSnapshot?: ChainSnapshot, paused?: boolean,
@@ -129,7 +129,7 @@ export const FAULT_RENDER = -2;
 /** Worker module body started executing — its static imports (incl. the WASM
  * glue) all resolved; sent before the WASM instantiate. Carries the protocol
  * version but no segId.
- * @typedef {{ type: 'booted', version: number }} BootedMsg */
+ * @typedef {{ type: 'booted', version: number, endpointRevision: number }} BootedMsg */
 
 /**
  * A rendered segment. `pixels` is the segment's RGB16 rectangle ((x1-x0)*(y1-y0)*3),

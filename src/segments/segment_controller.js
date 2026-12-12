@@ -19,6 +19,8 @@ import { FAULT_POOL, FAULT_RENDER, PROTOCOL_VERSION } from "./worker_protocol.js
 import { errorDetail } from "../shared/banner.js";
 import { SEGMENT_COUNT_MAX } from "./segment_policy.js";
 
+const CONTROLLER_REVISION = 16;
+
 export const SEGMENT_CONTROLLER_API_VERSION = 4;
 
 // Deadline for all workers to report 'ready'; a non-throwing WASM load failure
@@ -501,6 +503,7 @@ export class SegmentController {
         this.post(worker, {
           type: 'init',
           version: PROTOCOL_VERSION,
+          endpointRevision: CONTROLLER_REVISION,
           segId: i,
           totalSegs: numSegments,
           w: res.w,
@@ -577,9 +580,10 @@ export class SegmentController {
           if (this.driver.paused && this.active) this.tick();
         }
       } else if (msg.type === 'booted') {
-        if (msg.version !== PROTOCOL_VERSION) {
+        if (msg.version !== PROTOCOL_VERSION || msg.endpointRevision !== CONTROLLER_REVISION
+            || CONTROLLER_REVISION !== PROTOCOL_VERSION) {
           this.onWorkerFault(i, `worker seg ${i} protocol version ${msg.version}`
-            + ` != controller ${PROTOCOL_VERSION} (stale cached worker or glue)`);
+            + ` (endpoint ${msg.endpointRevision}), controller ${PROTOCOL_VERSION} (endpoint ${CONTROLLER_REVISION}) (stale cached worker or glue)`);
           return;
         }
         if (!booted[i]) { booted[i] = true; pool.bootedCount++; }

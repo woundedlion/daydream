@@ -16,6 +16,8 @@ import { computeSegmentRange, extractSegment } from "./segment_layout.js";
 import { PROTOCOL_VERSION } from "./worker_protocol.js";
 import { engineHalted } from "../shared/engine_halt.js";
 
+const WORKER_REVISION = 16;
+
 /** @typedef {import('./worker_protocol.js').WorkerInboundMsg} WorkerInboundMsg */
 /** @typedef {import('./worker_protocol.js').ControllerInboundMsg} ControllerInboundMsg */
 /** @typedef {import('./worker_protocol.js').SegArenaMetrics} SegArenaMetrics */
@@ -37,7 +39,7 @@ const post = /** @type {(msg: ControllerInboundMsg, transfer?: Transferable[]) =
 /** Creates an isolated worker protocol session. */
 function createSegmentWorkerSession() {
   // Sent before the WASM instantiate; a failed module fetch never runs this line.
-  post({ type: 'booted', version: PROTOCOL_VERSION });
+  post({ type: 'booted', version: PROTOCOL_VERSION, endpointRevision: WORKER_REVISION });
 
   /** @type {HolosphereModule | null} */
   let wasmModule = null;
@@ -252,9 +254,11 @@ function createSegmentWorkerSession() {
   /** @param {Extract<WorkerInboundMsg, {type: 'init'}>} msg */
   async function initializeSession(msg) {
     // Version check precedes reading any other field or touching WASM.
-    if (msg.version !== PROTOCOL_VERSION) {
+    if (msg.version !== PROTOCOL_VERSION || msg.endpointRevision !== WORKER_REVISION
+        || WORKER_REVISION !== PROTOCOL_VERSION) {
       post({ type: 'engineRejected',
-             reason: `protocol version ${msg.version} != worker ${PROTOCOL_VERSION}`
+             reason: `protocol version ${msg.version} (endpoint ${msg.endpointRevision})`
+                     + `, worker ${PROTOCOL_VERSION} (endpoint ${WORKER_REVISION})`
                      + ` (stale cached worker or controller)` });
       return;
     }

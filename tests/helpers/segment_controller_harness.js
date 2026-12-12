@@ -171,7 +171,7 @@ export function deliverReady(controller, segId) {
  * @returns {void}
  */
 export function deliverBooted(controller, segId) {
-  controller.workers[segId].onmessage({ data: { type: 'booted', version: PROTOCOL_VERSION } });
+  controller.workers[segId].onmessage({ data: { type: 'booted', version: PROTOCOL_VERSION, endpointRevision: PROTOCOL_VERSION } });
 }
 
 /**

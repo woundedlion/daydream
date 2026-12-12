@@ -86,6 +86,7 @@ test('create posts each worker the whole init payload', () => {
     assert.deepEqual(w.posted.filter((m) => m.type === 'init'), [{
       type: 'init',
       version: PROTOCOL_VERSION,
+      endpointRevision: PROTOCOL_VERSION,
       segId,
       totalSegs: 4,
       w: 6,
@@ -215,6 +216,15 @@ test('a startup abort with nothing constructed still recovers on a rebuild', () 
   c.setEffect('AfterResize');
   assert.equal(c.faulted, false, 'recreating the pool cleared the fault latch');
   assert.equal(c.workers.length, 2, 'a fresh pool of workers was built');
+});
+
+test('booted requires a matching worker revision even with the current shared version', () => {
+  for (const fields of [{}, { endpointRevision: PROTOCOL_VERSION - 1 }]) {
+    const c = makeController();
+    c.create(2);
+    c.workers[0].onmessage({ data: { type: 'booted', version: PROTOCOL_VERSION, ...fields } });
+    assert.match(c.faultInfo.message, /protocol version/);
+  }
 });
 
 test('a booted ping with a mismatched protocol version faults fast', () => {

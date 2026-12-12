@@ -246,7 +246,7 @@ async function dispatch(msg) {
   // Stamp the current protocol version on init so per-test messages needn't
   // repeat it; a test probing the mismatch path passes an explicit version.
   if (msg.type === 'init') {
-    msg = { version: PROTOCOL_VERSION, paramRevision: 0, ...msg };
+    msg = { version: PROTOCOL_VERSION, endpointRevision: PROTOCOL_VERSION, paramRevision: 0, ...msg };
   } else if (msg.type === 'setEffect' || msg.type === 'setParameter'
     || msg.type === 'selectPreset') {
     msg = { paramRevision: 0, ...msg };
@@ -290,6 +290,7 @@ beforeEach(() => {
 
 test('worker posts booted at module load', () => {
   assert.equal(bootedAtLoad.length, 1, 'exactly one booted ping emitted at load');
+  assert.equal(bootedAtLoad[0].msg.endpointRevision, PROTOCOL_VERSION);
   assert.equal(bootedAtLoad[0].msg.version, PROTOCOL_VERSION, 'booted carries the protocol version');
 });
 
@@ -299,6 +300,14 @@ test('init reports rejected display caps before configuring the engine', async (
   assert.deepEqual(posted.map(({ msg }) => msg),
     [{ type: 'engineRejected', reason: 'setDisplayCaps(0, 0) rejected' }]);
   assert.deepEqual(engineInstance.calls, [['setDisplayCaps', 0, 0]]);
+});
+
+test('init requires a matching controller revision even with the current shared version', async () => {
+  for (const fields of [{}, { endpointRevision: PROTOCOL_VERSION - 1 }]) {
+    await fakeSelf.onmessage({ data: { type: 'init', version: PROTOCOL_VERSION, ...fields } });
+    assert.equal(engineInstance, null);
+    assert.match(posted.at(-1).msg.reason, /protocol version/);
+  }
 });
 
 /** A version mismatch faults before any WASM work so the controller stops fast. */
@@ -1400,8 +1409,8 @@ function typedefShapes(source) {
 // The typedefs are erased at runtime; this pin ties their shapes to
 // PROTOCOL_VERSION, which makes a reshaped message fault.
 const PROTOCOL_SHAPE_PIN = {
-  version: 15,
-  sha256: 'ab9e799ff17828fe3ee44f9143cf4521e5cfe98909ce0e6b60f7a05c64133536',
+  version: 16,
+  sha256: '4625caf7a1fa376de4b53322e4d3fa78255aa2fb540ccc52c12b8a82f6c2f377',
 };
 
 test('protocol typedef scanning includes single-line aliases', () => {
