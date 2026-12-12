@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [general, strip, documents, controls]
+        suite: [general, panel, strip, documents, controls]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,7 +84,9 @@ jobs:
           deadline=$(( $(date +%s) + PROBE_BUDGET_S ))
           for script in scripts/*-probe.mjs
           do
-            if [ "$script" = scripts/workbench-probe.mjs ]; then continue; fi
+            case "$script" in
+              scripts/panel-probe.mjs|scripts/workbench-probe.mjs) continue ;;
+            esac
             echo "::group::$script"
             left=$(( deadline - $(date +%s) ))
             limit=$(( left < PROBE_TIMEOUT_S ? left : PROBE_TIMEOUT_S ))
@@ -103,8 +105,11 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
+      - name: Drive the panel browser probe
+        if: matrix.suite == 'panel'
+        run: timeout -k 10s 420s node scripts/panel-probe.mjs
       - name: Drive the workbench probe group
-        if: matrix.suite != 'general'
+        if: matrix.suite != 'general' && matrix.suite != 'panel'
         env:
           WORKBENCH_GROUP: ${{ matrix.suite }}
         run: timeout -k 10s 240s node scripts/workbench-probe.mjs "$WORKBENCH_GROUP"

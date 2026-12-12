@@ -349,8 +349,8 @@ test('PROBES names every exported probe interaction and no others', async () => 
 
 test('workbench matrix groups cover each interaction once with a shared check floor', () => {
   const workflow = readFileSync(new URL('../.github/workflows/browser-smoke.yml', import.meta.url), 'utf8');
-  const [, jobs] = workflow.match(/^\s+suite: \[general, ([^\]]+)\]$/m) ?? [];
-  assert.deepEqual(jobs?.split(', '), [...WORKBENCH_GROUPS.keys()]);
+  const [, jobs] = workflow.match(/^\s+suite: \[([^\]]+)\]$/m) ?? [];
+  assert.deepEqual(jobs?.split(', '), ['general', 'panel', ...WORKBENCH_GROUPS.keys()]);
   const groups = [...WORKBENCH_GROUPS.values()];
   const scheduled = groups.flatMap(({ sections }) => sections.map(({ name }) => name)).sort();
   const expected = PROBES.filter(([file]) => file === 'workbench-probe.mjs').map(([, name]) => name).sort();
