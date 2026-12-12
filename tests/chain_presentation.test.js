@@ -137,6 +137,22 @@ test('catalog palette gates own numeric family visibility', () => {
   }
 });
 
+test('continuous palette phase motion hides depth and keeps speed available', () => {
+  const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
+  const motion = operator.params.find(({id}) => id === 'phase-motion');
+  assert.deepEqual(motion.values, ['sine', 'triangle', 'continuous']);
+  assert.equal(motion.default, 'sine');
+  const chain = [{label: 'color', operator: PALETTE_OPERATOR}];
+  const depth = 'color.phase-oscillation-depth';
+  const speed = 'color.phase-oscillation-speed';
+  for (const mode of motion.values) {
+    const off = deactivatedParameterIds([{id: depth}, {id: speed}],
+      {'color.phase-motion': mode}, chain, CATALOG);
+    assert.equal(off.has(depth), mode === 'continuous');
+    assert.equal(off.has(speed), false);
+  }
+});
+
 test('deactivatedParameterIds follows the engine topology gates', () => {
   const parameters = [
     { id: 'sample.coverage-mode', storage: 'enum8' },
