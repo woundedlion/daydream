@@ -1,5 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {VideoRecorder} from '../src/recording/recorder.js';
+import {FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
+import {installConsoleCapture} from './helpers/fake_console.js';
 import {fakeElement} from './helpers/fake_dom.js';
 import {fakeGui} from './helpers/fake_gui.js';
 import {fakeScheduler} from './helpers/fake_timers.js';
@@ -152,6 +155,25 @@ test('an unsolicited recorder stop clears the recording presentation', () => {
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
   assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
 });
+
+for (const state of ['inactive', 'paused']) {
+  test(`queued format fallback respects an encoder that is already ${state}`, async (t) => {
+    t.after(installRecorderEnv());
+    t.after(installConsoleCapture('warn').restore);
+    FakeMediaRecorder.isTypeSupported = () => false;
+    FakeMediaRecorder.defaultMimeType = 'video/webm';
+    const rig = recordingRig();
+    rig.settings.recFormat = 'MP4';
+    const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+    rig.button.object.record();
+    if (state === 'inactive') rig.button.object.record();
+    else rec.mediaRecorder.pause();
+    await Promise.resolve();
+    if (state === 'inactive') assert.equal(rig.notices.at(-1), 'Recording stopped.');
+    else assert.match(rig.notices.at(-1), /MP4 is unsupported/);
+    rec.dispose();
+  });
+}
 
 test('stopping a session clears its recording presentation', async () => {
   const {rig} = await fallbackRecordingRig();

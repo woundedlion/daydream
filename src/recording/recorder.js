@@ -404,7 +404,7 @@ export class VideoRecorder {
     this.track = track;
 
     recorder.onstart = () => {
-      if (notifyFallback && !ended && this.mediaRecorder === recorder)
+      if (notifyFallback && !ended && this.mediaRecorder === recorder && recorder.state !== 'inactive')
         this.onFormatFallback?.(this.extension(recorder));
     };
     recorder.onstop = endSession;
