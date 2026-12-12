@@ -908,6 +908,7 @@ export function createShaderDocumentController({
 
   return {
     init, loadSource, exportShader, saveAs, applyPreset,
+    refreshHeldPreview: presetEditor.transport.refreshHeldPreview,
     stepPreview() {
       try {
         presetEditor.transport.tick();

@@ -149,6 +149,9 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       update(active);
       requestFrame();
     },
+    refreshHeldPreview() {
+      if (active && !active.playing) seeking = true;
+    },
     stop() {
       const id = preset();
       clear();

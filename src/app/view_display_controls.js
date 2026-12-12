@@ -16,10 +16,11 @@ import { createPoleLodBinding } from '../renderer/pole_lod.js';
  * @param {import('../engine/engine_host.js').EngineHost} deps.host - Engine and active adapter.
  * @param {Pick<import('../segments/segment_controller.js').SegmentController,
  *   'setTemporalSampling'|'setPoleLod'|'setDisplayCaps'>} deps.segments - Worker-pool display controls.
+ * @param {() => void} [deps.onGeometryChange] - Restores preview state after a geometry change.
  * @returns {{replay: () => boolean, applyPending: () => void, finishColumnDefaults: () => void,
  *   columnDefaultsReady: () => boolean}} Startup replay, paused edits and column-default coordination.
  */
-export function createViewDisplayControls({gui, driver, host, segments}) {
+export function createViewDisplayControls({gui, driver, host, segments, onGeometryChange}) {
   let columnDefaultsReady = false;
   /** @type {Set<() => void>} */
   const pending = new Set();
@@ -86,7 +87,10 @@ export function createViewDisplayControls({gui, driver, host, segments}) {
   const displayCaps = createDisplayCapsBinding({
     getEngine: () => host.engine,
     onChange: (geometry) => {
+      const changed = driver.DISPLAY_NORTH_PHI !== geometry.DISPLAY_NORTH_PHI
+        || driver.DISPLAY_SOUTH_PHI !== geometry.DISPLAY_SOUTH_PHI;
       driver.setDisplayGeometry(geometry);
+      if (changed) onGeometryChange?.();
       host.invalidateView();
       segments.setDisplayCaps(displayCaps.state.topCap, displayCaps.state.bottomCap);
       if (host.adapter) {

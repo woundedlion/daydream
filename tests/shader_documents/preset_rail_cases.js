@@ -237,6 +237,14 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   assert.deepEqual(modulations[1], [{...modulations[0][0], mix: 0.75, snap: true}]);
   assert.equal(progress(), '75%');
 
+  harness.controller.refreshHeldPreview();
+  harness.controller.stepPreview();
+  harness.controller.stepPreview();
+  assert.deepEqual(frames, [0.125, 0.375, 0.375]);
+  assert.deepEqual(modulations[2], modulations[1]);
+  assert.deepEqual(morphs[2], morphs[1]);
+  assert.equal(progress(), '75%');
+
   stageEditor(harness, 'camera')('camera.wander', 0.625);
   assert.ok(byLabel(rail, 'input', 'Transition frame') === scrubber);
   assert.equal(progress(), '0%');

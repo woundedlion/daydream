@@ -117,7 +117,7 @@ export function start({
   const effects = createAppEffects(panels);
   const effectContext = {...panels, ...effects};
   const shaderDocuments = createAppShaderDocuments(effectContext);
-  const controls = createAppControls(effectContext);
+  const controls = createAppControls({...effectContext, onGeometryChange: () => shaderDocuments?.refreshHeldPreview()});
   effects.connectViewDisplay(controls.viewDisplay);
   const context = {...effectContext, ...controls, shaderDocuments};
   /** @type {import('./app_teardown.js').AppTeardown|null} */

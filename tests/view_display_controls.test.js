@@ -27,7 +27,8 @@ function fixture({hydratedView = {}} = {}) {
     invalidateView: () => writes.push(['invalidate']),
     refresh: () => writes.push(['refresh']),
   };
-  const controls = createViewDisplayControls({gui, driver, host, segments});
+  const controls = createViewDisplayControls({gui, driver, host, segments,
+    onGeometryChange: () => writes.push(['geometry'])});
   return {gui, driver, host, segments, writes, controls};
 }
 
@@ -52,6 +53,8 @@ test('display replay and accepted cap edits update the engine, geometry and work
   assert.equal(writes.filter(([operation, top, bottom]) =>
     operation === 'caps' && top === 2 && bottom === 3).length, queuedCapsWrites + 1);
   assert.deepEqual(caps, [2, 3]);
+  assert.equal(controls.replay(), true);
+  assert.equal(writes.filter(([operation]) => operation === 'geometry').length, 1);
   assert.equal(driver.DISPLAY_NORTH_PHI, 0.02 * Math.PI);
   assert.equal(driver.DISPLAY_SOUTH_PHI, 0.97 * Math.PI);
   assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
@@ -66,6 +69,7 @@ test('display replay and accepted cap edits update the engine, geometry and work
   host.engine.setDisplayCaps = acceptCaps;
   const writesBeforeLiveEdit = writes.length;
   gui.ctrl('topCap').setValue(5);
+  assert.equal(writes.filter(([operation]) => operation === 'geometry').length, 2);
   assert.deepEqual(writes.slice(writesBeforeLiveEdit).filter(([operation]) => operation === 'caps'),
     [['caps', 5, 3]]);
 });
@@ -122,7 +126,7 @@ test('paused fidelity and cap edits queue the latest settings for both engines',
   controls.applyPending();
   assert.deepEqual(writes, [
     ['engine-temporal', true], ['temporal', true],
-    ['engine-caps', 3, 2], ['invalidate'], ['caps', 3, 2], ['refresh'],
+    ['engine-caps', 3, 2], ['geometry'], ['invalidate'], ['caps', 3, 2], ['refresh'],
   ]);
   assert.equal(driver.DISPLAY_NORTH_PHI, 0.03 * Math.PI);
   assert.equal(driver.DISPLAY_SOUTH_PHI, 0.98 * Math.PI);

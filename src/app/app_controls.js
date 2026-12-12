@@ -97,9 +97,9 @@ export function createTestAllTicker({
   };
 }
 
-/** @param {import('./app_context.js').EffectContext} deps */
+/** @param {import('./app_context.js').EffectContext & {onGeometryChange: () => void}} deps */
 export function createAppControls({doc, win, nav, host, daydream, display, segments, appState,
-  availableEffects, effectGui, applyNotice, shell, shaderWorkbench}) {
+  availableEffects, effectGui, applyNotice, shell, shaderWorkbench, onGeometryChange}) {
   const {guiInstance} = shell;
   const testAllTicker = createTestAllTicker({
     intervalMs: TEST_ALL_INTERVAL_MS,
@@ -122,7 +122,7 @@ export function createAppControls({doc, win, nav, host, daydream, display, segme
   guiInstance.add(daydream, 'labelAxes').name('Show Axes').onChange(() => daydream.invalidate());
   guiInstance.add(daydream, 'cullBackSphere').name('Cull Back Sphere').onChange(() => daydream.invalidate());
   guiInstance.add(daydream, 'showPip').name('Show PiP').onChange(() => daydream.invalidate());
-  const viewDisplay = createViewDisplayControls({gui: guiInstance, driver: daydream, host, segments});
+  const viewDisplay = createViewDisplayControls({gui: guiInstance, driver: daydream, host, segments, onGeometryChange});
 
   const segSpawn = shaderWorkbench ? null : createSegmentedPovControls({
     gui: guiInstance,
