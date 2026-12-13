@@ -5,6 +5,14 @@
 
 
 /**
+ * A read-only view of a value, all the way down: objects become read-only
+ * properties and arrays become ReadonlyArray.
+ * @template T
+ * @typedef {T extends (infer E)[] ? ReadonlyArray<DeepReadonly<E>>
+ *   : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T} DeepReadonly
+ */
+
+/**
  * One axis of a V4 recipe: a curve over [0, 1] given by its center and width,
  * or the authored points (one per hue key, two to four) a CUSTOM curve reads instead.
  * @typedef {object} PaletteAxis

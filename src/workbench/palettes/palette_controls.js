@@ -3,6 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+/** @template T @typedef {import('./palette_controls/model.js').DeepReadonly<T>} DeepReadonly */
 /** @typedef {import('./palette_controls/model.js').PaletteAxis} PaletteAxis */
 /** @typedef {import('./palette_controls/model.js').PaletteChromaAxis} PaletteChromaAxis */
 /** @typedef {import('./palette_controls/model.js').PaletteHue} PaletteHue */

@@ -17,8 +17,8 @@ import {
   MOBIUS_GRID_SCALE_R, isDegenerate,
 } from './mobius_transforms.js';
 
-/** @typedef {{re: number, im: number}} Complex */
-/** @typedef {{A: Complex, B: Complex, C: Complex, D: Complex}} Coefficients */
+/** @typedef {import('./mobius_transforms.js').Complex} Complex */
+/** @typedef {import('./mobius_transforms.js').Coefficients} Coefficients */
 /**
  * @typedef {{id: string, name: string, desc: string, animate: boolean,
  *   setup?: () => Coefficients, update?: (t: number) => Coefficients}} Preset

@@ -22,7 +22,7 @@ import {
 
 /** @typedef {import('./palette_controls.js').PaletteRecipe} PaletteRecipe */
 /** @typedef {import('./palette_recipe_model.js').PaletteRecipeModel} PaletteRecipeModel */
-/** @typedef {import('./palette_recipe_model.js').DeepReadonly<PaletteRecipe>} RecipeView */
+/** @typedef {import('./palette_controls.js').DeepReadonly<PaletteRecipe>} RecipeView */
 /** @typedef {ReturnType<typeof import('./palette_wheel.js').createHueKeyWheelPainter>} HueKeyWheelPainter */
 
 const SWEEP_REFUSAL = 'This loop sweep cannot be preserved by three custom hue keys. '

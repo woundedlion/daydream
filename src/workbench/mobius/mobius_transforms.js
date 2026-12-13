@@ -14,21 +14,23 @@ import { formatFloatCpp } from '../../shared/cpp_format.js';
 export const MOBIUS_GRID_SCALE_R = 1.5;
 
 // --- Complex arithmetic ---------------------------------------------------
-// Complex numbers are plain { re, im } objects.
+
+/** @typedef {{re: number, im: number}} Complex */
+/** @typedef {{A: Complex, B: Complex, C: Complex, D: Complex}} Coefficients */
 
 /**
  * Computes the complex product p*q.
- * @param {{re:number, im:number}} p - First complex operand.
- * @param {{re:number, im:number}} q - Second complex operand.
- * @returns {{re:number, im:number}} The complex product p*q.
+ * @param {Complex} p - First complex operand.
+ * @param {Complex} q - Second complex operand.
+ * @returns {Complex} The complex product p*q.
  */
 export function cmult(p, q) {
   return { re: p.re * q.re - p.im * q.im, im: p.re * q.im + p.im * q.re };
 }
 
 /**
- * @param {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} coefficients
- * @returns {{re:number, im:number}} The determinant AD - BC.
+ * @param {Coefficients} coefficients
+ * @returns {Complex} The determinant AD - BC.
  */
 export function mobiusDeterminant({ A, B, C, D }) {
   const ad = cmult(A, D);
@@ -42,14 +44,14 @@ export function mobiusDeterminant({ A, B, C, D }) {
 export const DEGENERATE_DETERMINANT_EPS = 1e-3;
 
 /**
- * @param {Parameters<typeof mobiusDeterminant>[0]} coefficients
+ * @param {Coefficients} coefficients
  * @returns {boolean} Whether the scale-normalized determinant magnitude is below DEGENERATE_DETERMINANT_EPS.
  */
 export function isDegenerate(coefficients) {
   const { A, B, C, D } = coefficients;
   const scale = Math.max(...[A, B, C, D].map(z => Math.hypot(z.re, z.im)));
   if (scale === 0) return true;
-  /** @param {{re: number, im: number}} z */
+  /** @param {Complex} z */
   const normalize = z => ({re: z.re / scale, im: z.im / scale});
   const { re, im } = mobiusDeterminant({A: normalize(A), B: normalize(B), C: normalize(C), D: normalize(D)});
   return Math.hypot(re, im) < DEGENERATE_DETERMINANT_EPS;
@@ -57,9 +59,9 @@ export function isDegenerate(coefficients) {
 
 /**
  * Computes the complex sum p+q.
- * @param {{re:number, im:number}} p - First complex operand.
- * @param {{re:number, im:number}} q - Second complex operand.
- * @returns {{re:number, im:number}} The complex sum p+q.
+ * @param {Complex} p - First complex operand.
+ * @param {Complex} q - Second complex operand.
+ * @returns {Complex} The complex sum p+q.
  */
 export function cadd(p, q) {
   return { re: p.re + q.re, im: p.im + q.im };
@@ -100,7 +102,7 @@ export const STEREO_UNDERFLOW_LIFT = 79228162514264337593543950336.0;
  * Stereographic projection sphere -> complex plane: pole at +y, real axis x,
  * imaginary axis z.
  * @param {{x:number, y:number, z:number}} v - Point on the unit sphere.
- * @returns {{re:number, im:number}} The projected complex-plane coordinate.
+ * @returns {Complex} The projected complex-plane coordinate.
  * @details Inside the north-pole cap the result carries the STEREO_INF sentinel
  * magnitude along the (x,z) azimuth; radii below STEREO_AZIMUTH_EPS use the
  * real-axis sentinel.
@@ -118,9 +120,9 @@ export function stereo(v) {
 
 /**
  * Projection-domain complex division for the stereographic/Mobius maps.
- * @param {{re:number, im:number}} num - Numerator.
- * @param {{re:number, im:number}} den - Divisor.
- * @returns {{re:number, im:number}} num/den, except a quotient whose magnitude would reach STEREO_INF collapses to the sentinel along the quotient's direction (the numerator's when the divisor is zero).
+ * @param {Complex} num - Numerator.
+ * @param {Complex} den - Divisor.
+ * @returns {Complex} num/den, except a quotient whose magnitude would reach STEREO_INF collapses to the sentinel along the quotient's direction (the numerator's when the divisor is zero).
  * @details The guard is relative, so a near-singular divisor yields a finite
  * point carrying the quotient's azimuth. An exactly zero numerator returns
  * (0,0). A nonzero divisor whose square is subnormal or zero is lifted by
@@ -258,7 +260,7 @@ export function axisKeyValue(key, current, shiftKey, maxExtent) {
 /**
  * Elliptic (Rotation) preset: continuous rotation around the poles.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function elliptic(t) {
   const angle = t * 0.5;
@@ -273,7 +275,7 @@ export function elliptic(t) {
 /**
  * Hyperbolic (Zoom) preset: continuous flow from Source to Sink.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function hyperbolic(t) {
   const logPeriod = 1.0 / MOBIUS_GRID_SCALE_R;
@@ -292,7 +294,7 @@ export function hyperbolic(t) {
 /**
  * Loxodromic (Spiral) preset: seamless spiral flow.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function loxodromic(t) {
   const angle = t * 0.3;
@@ -312,7 +314,7 @@ export function loxodromic(t) {
 /**
  * Parabolic (Drift) preset: continuous translation bouncing between -2 and 2.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function parabolic(t) {
   return {
@@ -326,7 +328,7 @@ export function parabolic(t) {
 /**
  * Inversion (Rotation) preset: continuous rotation around the Real axis (swaps 0/∞).
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function inversion(t) {
   const theta = t * 0.5;
@@ -343,7 +345,7 @@ export function inversion(t) {
 /**
  * Tumble preset: rotation around the Imaginary axis.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function tumble(t) {
   const theta = t * 0.4;
@@ -361,7 +363,7 @@ export function tumble(t) {
  * Cayley Transform preset: interpolate Identity (1,0,0,1) -> Cayley (1,-i,1,i),
  * saturating the interpolation parameter at p = 1.
  * @param {number} t - Animation time.
- * @returns {{A:{re:number,im:number}, B:{re:number,im:number}, C:{re:number,im:number}, D:{re:number,im:number}}} The Mobius coefficients {A, B, C, D}.
+ * @returns {Coefficients} The Mobius coefficients {A, B, C, D}.
  */
 export function cayley(t) {
   const p = Math.min(1.0, t * 0.5);
@@ -378,10 +380,10 @@ export function cayley(t) {
 /**
  * Formats the four coefficients as a C++ MobiusParams initializer, using the
  * struct's eight-float constructor order (real/imaginary pair per coefficient).
- * @param {{re:number, im:number}} a - Coefficient a.
- * @param {{re:number, im:number}} b - Coefficient b.
- * @param {{re:number, im:number}} c - Coefficient c.
- * @param {{re:number, im:number}} d - Coefficient d.
+ * @param {Complex} a - Coefficient a.
+ * @param {Complex} b - Coefficient b.
+ * @param {Complex} c - Coefficient c.
+ * @param {Complex} d - Coefficient d.
  * @returns {string} e.g. "math::MobiusParams{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}".
  */
 export function mobiusCodeString(a, b, c, d) {

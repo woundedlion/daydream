@@ -16,16 +16,9 @@ import {
   paletteEnumOrdinal, wrapTurns,
 } from './palette_controls.js';
 
+/** @template T @typedef {import('./palette_controls.js').DeepReadonly<T>} DeepReadonly */
 /** @typedef {import('./palette_controls.js').PaletteRecipe} PaletteRecipe */
 /** @typedef {import('./palette_controls.js').PaletteControlReadings} PaletteControlReadings */
-
-/**
- * A read-only view of a value, all the way down: objects become read-only
- * properties and arrays become ReadonlyArray.
- * @template T
- * @typedef {T extends (infer E)[] ? ReadonlyArray<DeepReadonly<E>>
- *   : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T} DeepReadonly
- */
 
 /** @typedef {'lightness'|'chroma'} PaletteAxisName */
 
