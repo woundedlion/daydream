@@ -1,291 +1,115 @@
 /*
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
- *
- * Fixed-capacity spherical branching simulator backed by Holosphere WASM
- * (Animation::BranchGrowth via BranchGrowthSession).
  */
 
-import createHolosphereModule from '../../../generated/holosphere_wasm.js';
+import { EngineHost } from '../../engine/engine_host.js';
 import { enumConstantName } from '../../effects/param_sync.js';
+import { PHANTASM_DISPLAY } from '../../renderer/frame_constants.js';
+import { drawPresentedFrame } from '../../renderer/presentation_clock.js';
 import { createRng } from './branching_noise.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
-  MAX_SEGMENTS,
-  MAX_TIP_CAP,
-  PALETTES,
   clampBranchingSeed,
   sanitizeBranchingParams,
 } from './branching_params.js';
 
-/**
- * @typedef {import('./branching_params.js').BranchingParams} BranchingParams
- * @typedef {import('./branching_params.js').BranchSliderKey} BranchSliderKey
- * @typedef {import('./branching_params.js').BranchingPreset} BranchingPreset
- * @typedef {import('./branching_params.js').BranchStroke} BranchStroke
- * @typedef {import('./branching_params.js').GrowthMode} GrowthMode
- * @typedef {import('./branching_params.js').RootLayout} RootLayout
- * @typedef {import('./branching_params.js').MidpointMode} MidpointMode
- * @typedef {import('./branching_params.js').FadeCurve} FadeCurve
- * @typedef {import('./branching_params.js').ColorMode} ColorMode
- * @typedef {import('./branching_params.js').RenderMode} RenderMode
- * @typedef {import('./branching_params.js').PaletteId} PaletteId
- */
+/** @typedef {import('./branching_params.js').BranchingParams} BranchingParams */
 
-const defaultWasmModule = await createHolosphereModule();
-
-const SIM_FPS = 16;
-const TWO_PI = Math.PI * 2;
-const NOISE_LOOP_RADIUS = 32;
-
-/**
- * Fixed-capacity spherical branching simulator backed by Holosphere WASM.
- */
+/** One ForkFest instance per WASM module, including its effect arena. */
 export class BranchingSimulator {
-  /**
-   * @param {Partial<BranchingParams>} [initial]
-   * @param {{wasmModule?: import('../../../generated/holosphere_wasm.js').HolosphereModule}} [options]
-   */
-  constructor(initial = {}, options = {}) {
-    /** @type {BranchingParams} */
+  /** @param {import('../../../generated/holosphere_wasm.js').HolosphereModule} module
+   * @param {Partial<BranchingParams>} [initial] */
+  constructor(module, initial = {}) {
+    this.host = new EngineHost();
+    this.host.module = module;
+    this.module = module;
+    this.engine = this.host.engine = new module.HolosphereEngine();
     this.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, initial);
-    const wasmModule = options.wasmModule ?? defaultWasmModule;
-
-    this.segStart = new Float32Array(MAX_SEGMENTS * 3);
-    this.segEnd = new Float32Array(MAX_SEGMENTS * 3);
-    // [birthEndSec, generation, energy, noiseUnit]
-    this.segMeta = new Float32Array(MAX_SEGMENTS * 4);
-    // [birthStartSec, birthEndSec, lifeSec, fadeCurveId]
-    this.segTiming = new Float32Array(MAX_SEGMENTS * 4);
-    // [depthNorm, rootHue]
-    this.segExtra = new Float32Array(MAX_SEGMENTS * 2);
-
-    this.tipPositions = new Float32Array(MAX_TIP_CAP * 3);
-    this.tipColors = new Float32Array(MAX_TIP_CAP * 3);
-
-    this.tipCount = 0;
-    this.segmentTotal = 0;
-    this.segmentsVersion = 0;
-    this.tipsVersion = 0;
-    this.simTime = 0;
-    this.maxGenerationReached = 0;
-    this.rng = createRng(this.params.seed);
-    /** @type {string|null} ParamSetResult name of the last refused params write, null once one applies. */
+    /** @type {string|null} */
     this.refusal = null;
-    this.#paramSetResult = wasmModule.ParamSetResult;
-
-    /** @type {import('../../../generated/holosphere_wasm.js').BranchGrowthSession|null} */
-    this.session = new wasmModule.BranchGrowthSession(SIM_FPS);
-
-    this.regrow({ warmupSeconds: 0.45 });
-  }
-
-  /** @type {import('../../../generated/holosphere_wasm.js').BranchGrowthStatsValue|null} */
-  #lastStats = null;
-  #cachedNoiseTime = 0;
-  /** @type {Record<string, unknown>} */
-  #paramSetResult;
-
-  /** @returns {number} Wrapped loop distance in noise lattice units for a live session. */
-  get noiseTime() {
-    if (this.session) {
-      return this.session.noisePhase() * TWO_PI * NOISE_LOOP_RADIUS;
-    }
-    return this.#cachedNoiseTime;
-  }
-
-  /** @param {number} value */
-  set noiseTime(value) {
-    const next = Number.isFinite(value) ? value : 0;
-    this.#cachedNoiseTime = next;
-    if (this.session) {
-      this.session.setNoisePhase(next / (TWO_PI * NOISE_LOOP_RADIUS));
+    this.generation = 0;
+    try {
+      this.engine.setAnimationsPaused(true);
+      this.setResolution(PHANTASM_DISPLAY);
+    } catch (error) {
+      this.dispose();
+      throw error;
     }
   }
 
-  /**
-   * Releases the underlying C++ WASM simulation session.
-   */
-  dispose() {
-    if (this.session) {
-      this.session.delete();
-      this.session = null;
-    }
+  /** @param {{w: number, h: number}} size */
+  setResolution({ w, h }) {
+    if (this.engine.setResolution(w, h) === this.module.ResolutionSetResult.UNSUPPORTED)
+      throw new Error('Unsupported branching resolution');
+    this.regrow();
   }
 
-  /**
-   * Applies validated parameter updates.
-   * @param {Partial<BranchingParams>} patch
-   */
+  /** @param {boolean} reset */
+  applyParams(reset) {
+    const result = this.engine.setBranchingParams(this.params, reset);
+    this.refusal = result === this.module.ParamSetResult.APPLIED
+      ? null : enumConstantName(this.module.ParamSetResult, result);
+  }
+
+  /** @param {Partial<BranchingParams>} patch */
   setParams(patch) {
     const prev = this.params;
     this.params = sanitizeBranchingParams(prev, patch);
-
-    if (this.params.seed !== prev.seed) {
-      this.rng = createRng(this.params.seed);
-    }
-
-    if (
-      this.params.growthMode !== prev.growthMode
-      || this.params.rootLayout !== prev.rootLayout
-      || this.params.midpointMode !== prev.midpointMode
-      || this.params.stroke !== prev.stroke
-    ) {
-      this.regrow({ warmupSeconds: 0.35 });
-      return;
-    }
-
-    if (this.session) {
-      this.#noteParamResult(this.session.setParams(this.params));
-    }
-    if (this.params.palette !== prev.palette) {
-      this.#syncTipColorsOnly();
+    if (this.params.seed !== prev.seed || this.params.growthMode !== prev.growthMode
+        || this.params.rootLayout !== prev.rootLayout || this.params.midpointMode !== prev.midpointMode
+        || this.params.stroke !== prev.stroke) {
+      this.regrow();
+    } else {
+      this.applyParams(false);
     }
   }
 
-  /**
-   * Applies a named preset while preserving the seed, comparison pane, and view settings.
-   * @param {string} presetId
-   * @returns {boolean} True when the preset existed.
-   */
+  /** @param {string} presetId */
   applyPreset(presetId) {
     const preset = BRANCHING_PRESETS.find((entry) => entry.id === presetId);
     if (!preset) return false;
     this.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {
       ...preset.values,
-      compareNoise: preset.values.compareNoise ?? this.params.compareNoise,
+      compareNoise: this.params.compareNoise,
       seed: this.params.seed,
-      renderMode: this.params.renderMode,
-      autoRotate: this.params.autoRotate,
-      showWireframe: this.params.showWireframe,
     });
-    this.regrow({ warmupSeconds: 0.45 });
+    this.regrow();
     return true;
   }
 
-  /**
-   * Resets to a new 32-bit unsigned seed and regrows.
-   * @param {number} [newSeed]
-   * @returns {number} Active seed.
-   */
+  /** @param {number} [newSeed] */
   reseed(newSeed) {
-    const next = typeof newSeed === 'number' && Number.isFinite(newSeed)
+    this.params.seed = typeof newSeed === 'number' && Number.isFinite(newSeed)
       ? clampBranchingSeed(newSeed)
-      : (Math.floor(this.rng() * 0x100000000) >>> 0);
-    this.params.seed = next;
-    this.rng = createRng(next);
-    this.regrow({ warmupSeconds: 0.45 });
-    return next;
+      : Math.floor(createRng(this.params.seed)() * 0x100000000);
+    this.regrow();
+    return this.params.seed;
   }
 
-  /**
-   * Clears all segments and reseeds root branches.
-   * @param {{warmupSeconds?: number}} [opts]
-   */
-  regrow(opts = {}) {
-    if (!this.session) return;
-    this.#noteParamResult(this.session.regrow(this.params));
-    const warmup = opts.warmupSeconds ?? 0;
-    if (warmup > 0) {
-      const frames = Math.max(1, Math.round(warmup * SIM_FPS));
-      this.session.advance(frames);
-    }
-    this.#syncFromWasm();
+  /** Reset the orientation timeline and the forest together. */
+  regrow() {
+    if (this.engine.setEffect('ForkFest') !== this.module.EffectSetResult.INSTALLED)
+      throw new Error('ForkFest is unavailable in this engine');
+    this.applyParams(true);
+    this.generation++;
+    this.host.invalidateView();
   }
 
-  /**
-   * Advances the simulation by dt seconds.
-   * @param {number} dt - Frame delta in seconds.
-   */
-  step(dt) {
-    if (!this.session || !(dt > 0) || !Number.isFinite(dt)) return;
-    const clampedDt = Math.min(0.1, dt);
-    this.session.advance(clampedDt * SIM_FPS);
-    this.#syncFromWasm();
+  /** @param {import('../../renderer/presentation_clock.js').PresentationInterval} [interval] */
+  drawFrame(interval) {
+    drawPresentedFrame(this.engine, interval);
+    this.host.refresh();
   }
 
-  /**
-   * Fills an equirectangular RGBA texture buffer from the active C++ noise field.
-   * @param {number} width
-   * @param {number} height
-   * @returns {Uint8Array|null}
-   */
-  fillBackdropField(width, height) {
-    if (!this.session) return null;
-    this.session.fillBackdropField(width, height, this.session.noisePhase());
-    return this.session.backdropView();
-  }
-
-  /**
-   * Computes live telemetry counts at the current simTime.
-   * @returns {{activeTips: number, liveSegments: number, maxGenerationReached: number, simTime: number, noiseTime: number}}
-   */
   getStats() {
-    const st = this.#lastStats;
-    return {
-      activeTips: st?.activeTips ?? this.tipCount,
-      liveSegments: this.segmentTotal,
-      maxGenerationReached: this.maxGenerationReached + 1,
-      simTime: this.simTime,
-      noiseTime: this.noiseTime,
-    };
+    const stats = this.engine.getBranchingStats();
+    if (!stats) throw new Error('No live ForkFest forest');
+    return stats;
   }
 
-  /** @param {unknown} result - ParamSetResult of a session params write. */
-  #noteParamResult(result) {
-    this.refusal = result === this.#paramSetResult.APPLIED
-      ? null
-      : enumConstantName(this.#paramSetResult, result);
-  }
-
-  #syncFromWasm() {
-    if (!this.session) return;
-    const st = this.session.stats();
-    this.#lastStats = st;
-    this.simTime = st.simTimeSec;
-    this.#cachedNoiseTime = st.noisePhase * TWO_PI * NOISE_LOOP_RADIUS;
-
-    const count = this.session.packSegments(MAX_SEGMENTS);
-    let maxGen = st.maxGeneration;
-    if (count > 0) {
-      const startView = this.session.segStartView().subarray(0, count * 3);
-      const endView = this.session.segEndView().subarray(0, count * 3);
-      const metaView = this.session.segMetaView().subarray(0, count * 4);
-      const timingView = this.session.segTimingView().subarray(0, count * 4);
-      const extraView = this.session.segExtraView().subarray(0, count * 2);
-      this.segStart.set(startView);
-      this.segEnd.set(endView);
-      this.segMeta.set(metaView);
-      this.segTiming.set(timingView);
-      this.segExtra.set(extraView);
-      for (let i = 0; i < count; i++) {
-        const g = metaView[i * 4 + 1];
-        if (g > maxGen) maxGen = g;
-      }
-    }
-    this.maxGenerationReached = maxGen;
-    this.segmentTotal = count;
-    this.segmentsVersion += 1;
-
-    this.tipCount = this.session.packTips(MAX_TIP_CAP);
-    if (this.tipCount > 0) {
-      const tipView = this.session.tipPosView();
-      for (let i = 0; i < this.tipCount * 3; i++) {
-        this.tipPositions[i] = tipView[i] * 1.012;
-      }
-    }
-    this.#syncTipColorsOnly();
-  }
-
-  #syncTipColorsOnly() {
-    const tipColor = PALETTES[this.params.palette].stops[0];
-    for (let i = 0; i < this.tipCount; i++) {
-      const i3 = i * 3;
-      this.tipColors[i3] = tipColor[0];
-      this.tipColors[i3 + 1] = tipColor[1];
-      this.tipColors[i3 + 2] = tipColor[2];
-    }
-    this.tipsVersion += 1;
+  dispose() {
+    this.host.dispose();
   }
 }

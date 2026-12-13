@@ -16,32 +16,31 @@ import {
 } from './branching_controller.js';
 
 const init = async () => {
-  const { BranchingSimulator } = await import('./branching_sim.js');
+  const [{ BranchingSimulator }, { default: createModule }] = await Promise.all([
+    import('./branching_sim.js'),
+    import('../../../generated/holosphere_wasm.js'),
+  ]);
+  const [primary, secondary] = await Promise.all([createModule(), createModule()]);
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   const storage = resolveBranchingStorage(window);
   const saved = loadSavedBranchingState(storage);
-  const sim = new BranchingSimulator(saved?.params);
-  const compareSim = new BranchingSimulator(comparisonParams(sim.params));
-  /** @type {ReturnType<typeof createBranchingController>|null} */
-  let controller = null;
-
-  const scene = createBranchingScene(sim, {
+  const sim = new BranchingSimulator(primary, saved?.params);
+  const compareSim = new BranchingSimulator(secondary, comparisonParams(sim.params));
+  const scene = createBranchingScene(sim, compareSim);
+  const controller = createBranchingController(sim, {
     compareSim,
-    onFrame: (dt) => controller?.tick(dt),
-  });
-
-  controller = createBranchingController(sim, {
-    compareSim,
-    syncScene: () => scene.syncGpuState(),
-    resetCamera: () => scene.resetCamera(),
+    syncScene: scene.sync,
+    stepFrame: scene.stepFrame,
+    resetCamera: scene.resetCamera,
     storage,
     initialPresetId: saved ? saved.activePresetId : BRANCHING_PRESETS[0].id,
     reducedMotion,
   });
 
+  scene.start(controller);
   onPageTeardown(() => {
-    controller?.dispose();
     scene.dispose();
+    controller.dispose();
   });
 };
 

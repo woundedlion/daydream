@@ -188,16 +188,18 @@ async function smokeTwistParameters(tab, setPhase) {
 }
 
 /** @param {import('puppeteer-core').Page} tab */
-async function smokeBranchingPhantasm(tab) {
+async function smokeBranchingForkFest(tab) {
   await tab.select('#presetSelect', 'storm');
   await tab.evaluate(async (timeoutMs) => {
     const { PHANTASM_DISPLAY: { w, h } } = await import('../src/renderer/frame_constants.js');
     const prototype = WebGL2RenderingContext.prototype;
     const draw = prototype.drawElementsInstanced;
-    const mode = /** @type {HTMLSelectElement|null} */ (document.getElementById('renderModeSelect'));
-    if (!mode) throw new Error('Branching render model control is missing');
-    const wireframe = document.getElementById('toggleWireframe');
-    if (wireframe instanceof HTMLInputElement && wireframe.checked) wireframe.click();
+    const stroke = /** @type {HTMLSelectElement|null} */ (document.getElementById('strokeSelect'));
+    const widthInput = document.querySelector('#lineWidth_container input');
+    if (!stroke || !(widthInput instanceof HTMLInputElement) || !widthInput.disabled)
+      throw new Error('Plot must disable width');
+    if (!document.getElementById('branchView')?.textContent?.includes('POV fidelity'))
+      throw new Error('Branching View controls are missing');
     try {
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('The Phantasm lattice never lit Stepped Lightning')), timeoutMs);
@@ -209,19 +211,26 @@ async function smokeBranchingPhantasm(tab) {
           const pixels = new Uint8Array(width * height * 4);
           this.readPixels(0, 0, width, height, this.RGBA, this.UNSIGNED_BYTE, pixels);
           for (let i = 0; i < pixels.length; i += 4) {
-            if (pixels[i] + pixels[i + 1] + pixels[i + 2] === 0) continue;
+            if (Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) < 48) continue;
             clearTimeout(timeout);
             resolve(undefined);
             return;
           }
         };
-        mode.value = 'phantasm';
-        mode.dispatchEvent(new Event('change', { bubbles: true }));
+        stroke.value = 'scan';
+        stroke.dispatchEvent(new Event('change', { bubbles: true }));
+        if (widthInput.disabled) reject(new Error('Scan must enable width'));
       });
     } finally {
       prototype.drawElementsInstanced = draw;
     }
   }, READY_TIMEOUT_MS);
+  await tab.select('#compareNoiseSelect', 'curl');
+  await tab.waitForFunction(() => {
+    const pane = document.getElementById('comparePane');
+    return pane && !pane.hidden && pane.clientWidth > 0
+      && document.getElementById('branchStats')?.textContent?.includes('2× split');
+  }, { timeout: READY_TIMEOUT_MS });
 }
 
 /** @param {import('puppeteer-core').Page} tab */
@@ -273,8 +282,8 @@ async function smokePage(browser, origin, page) {
     }
     const draws = await tab.evaluate(() => window.daydreamSmokeDraws);
     if (page === 'tools/branching.html') {
-      phase = 'Phantasm ribbon lattice';
-      await smokeBranchingPhantasm(tab);
+      phase = 'ForkFest WASM lattice';
+      await smokeBranchingForkFest(tab);
     }
     if (page === 'tools/shader.html') await smokeTwistParameters(tab, (value) => { phase = value; });
     if (page === 'index.html') {

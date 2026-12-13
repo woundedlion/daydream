@@ -34,6 +34,9 @@ export function createViewDisplayControls({gui, driver, host, segments, onGeomet
     }
     driver.invalidate();
   };
+  gui.add(driver, 'labelAxes').name('Show Axes').onChange(() => driver.invalidate());
+  gui.add(driver, 'cullBackSphere').name('Cull Back Sphere').onChange(() => driver.invalidate());
+  gui.add(driver, 'showPip').name('Show PiP').onChange(() => driver.invalidate());
   const povFidelity = gui.add(driver, 'povFidelity').name(`POV fidelity (${FPS} Hz)`);
   const povResponse = gui.add(driver, 'povResponseScale',
     PovSweep.MIN_RESPONSE_SCALE, PovSweep.MAX_RESPONSE_SCALE, 0.05).name('Response timescale');

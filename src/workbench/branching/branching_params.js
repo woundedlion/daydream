@@ -9,7 +9,6 @@
 import { formatFloatCpp } from '../../shared/cpp_format.js';
 import { NOISE_LABELS } from './branching_noise.js';
 
-export const MAX_SEGMENTS = 16384;
 export const MAX_TIP_CAP = 512;
 export const MAX_SEED = 0xffffffff;
 const DEG_TO_RAD = Math.PI / 180;
@@ -21,7 +20,6 @@ const DEG_TO_RAD = Math.PI / 180;
  * @typedef {'smooth'|'linear'|'afterglow'|'crisp'} FadeCurve
  * @typedef {'depth'|'age'|'noise'|'lineage'} ColorMode
  * @typedef {'plot'|'scan'} BranchStroke
- * @typedef {'ribbons'|'phantasm'} RenderMode
  * @typedef {'bioluminescent'|'plasma'|'ember'|'coral'|'glacier'|'lichen'} PaletteId
  * @typedef {import('./branching_noise.js').NoiseType} NoiseType
  * @typedef {import('./branching_noise.js').CompareNoiseType} CompareNoiseType
@@ -75,14 +73,9 @@ const DEG_TO_RAD = Math.PI / 180;
  *   colorMode: ColorMode,
  *   palette: PaletteId,
  *   stroke: BranchStroke,
- *   renderMode: RenderMode,
  *   lineWidth: number,
  *   widthTaper: number,
  *   glowIntensity: number,
- *   showTips: boolean,
- *   showNoiseField: boolean,
- *   showWireframe: boolean,
- *   autoRotate: boolean,
  * }} BranchingParams
  */
 
@@ -108,61 +101,25 @@ const DEG_TO_RAD = Math.PI / 180;
  *   |'lacunarity'|'gain'|'smoothing'|'lineWidth'|'widthTaper'|'glowIntensity'} BranchSliderKey
  */
 
-/** @type {Record<PaletteId, {name: string, stops: [number, number, number][]}>} */
+/** @type {Record<PaletteId, {name: string}>} */
 export const PALETTES = {
   bioluminescent: {
     name: 'Bioluminescent',
-    stops: [
-      [0.92, 1.0, 0.98],
-      [0.18, 0.94, 0.78],
-      [0.08, 0.56, 0.92],
-      [0.16, 0.18, 0.58],
-    ],
   },
   plasma: {
     name: 'Arc Plasma',
-    stops: [
-      [1.0, 0.98, 1.0],
-      [0.76, 0.52, 1.0],
-      [0.36, 0.28, 0.98],
-      [0.12, 0.18, 0.62],
-    ],
   },
   ember: {
     name: 'Solar Ember',
-    stops: [
-      [1.0, 0.97, 0.78],
-      [1.0, 0.62, 0.16],
-      [0.90, 0.20, 0.14],
-      [0.36, 0.08, 0.18],
-    ],
   },
   coral: {
     name: 'Reef Coral',
-    stops: [
-      [1.0, 0.95, 0.88],
-      [1.0, 0.54, 0.58],
-      [0.86, 0.22, 0.56],
-      [0.34, 0.12, 0.44],
-    ],
   },
   glacier: {
     name: 'Glacier Frost',
-    stops: [
-      [0.96, 0.99, 1.0],
-      [0.58, 0.88, 1.0],
-      [0.18, 0.58, 0.88],
-      [0.08, 0.26, 0.48],
-    ],
   },
   lichen: {
     name: 'Golden Lichen',
-    stops: [
-      [0.96, 1.0, 0.72],
-      [0.64, 0.90, 0.24],
-      [0.88, 0.60, 0.14],
-      [0.44, 0.24, 0.12],
-    ],
   },
 };
 
@@ -206,7 +163,7 @@ export const SLIDER_SPECS = {
   glowIntensity: { label: 'Glow', min: 0, max: 1.5, step: 0.05, scale: 100, decimals: 2 },
 };
 
-/** @type {Omit<BranchingParams, 'compareNoise'|'seed'|'renderMode'|'showWireframe'|'autoRotate'>} */
+/** @type {Omit<BranchingParams, 'compareNoise'|'seed'>} */
 const STORM_VALUES = {
   growthMode: 'relay',
   rootLayout: 'bipolar',
@@ -254,8 +211,6 @@ const STORM_VALUES = {
   lineWidth: 2.4,
   widthTaper: 0.78,
   glowIntensity: 1.15,
-  showTips: true,
-  showNoiseField: false,
 };
 
 /** @type {BranchingParams} */
@@ -263,9 +218,6 @@ export const BRANCHING_DEFAULTS = {
   ...STORM_VALUES,
   compareNoise: 'off',
   seed: 1337,
-  renderMode: 'ribbons',
-  showWireframe: true,
-  autoRotate: false,
 };
 
 /**
@@ -336,8 +288,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.3,
       widthTaper: 0.76,
       glowIntensity: 1.1,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -391,8 +341,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.3,
       widthTaper: 0.72,
       glowIntensity: 0.85,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -446,8 +394,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.0,
       widthTaper: 0.65,
       glowIntensity: 0.9,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -501,8 +447,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.1,
       widthTaper: 0.6,
       glowIntensity: 0.8,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -556,8 +500,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.0,
       widthTaper: 0.78,
       glowIntensity: 0.9,
-      showTips: true,
-      showNoiseField: true,
     },
   },
   {
@@ -611,8 +553,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.4,
       widthTaper: 0.78,
       glowIntensity: 0.75,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -666,8 +606,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.3,
       widthTaper: 0.84,
       glowIntensity: 1.05,
-      showTips: true,
-      showNoiseField: false,
     },
   },
   {
@@ -721,8 +659,6 @@ export const BRANCHING_PRESETS = [
       lineWidth: 2.2,
       widthTaper: 0.72,
       glowIntensity: 0.75,
-      showTips: true,
-      showNoiseField: false,
     },
   },
 ];
@@ -765,13 +701,8 @@ export function sanitizeBranchingParams(current, patch) {
   if (patch.colorMode && COLOR_MODES.has(patch.colorMode)) next.colorMode = patch.colorMode;
   if (typeof patch.palette === 'string' && Object.hasOwn(PALETTES, patch.palette)) next.palette = patch.palette;
   if (patch.stroke && STROKES.has(patch.stroke)) next.stroke = patch.stroke;
-  if (patch.renderMode === 'ribbons' || patch.renderMode === 'phantasm') next.renderMode = patch.renderMode;
 
-  for (const key of /** @type {const} */ ([
-    'animateNoise', 'showTips', 'showNoiseField', 'showWireframe', 'autoRotate',
-  ])) {
-    if (typeof patch[key] === 'boolean') next[key] = patch[key];
-  }
+  if (typeof patch.animateNoise === 'boolean') next.animateNoise = patch.animateNoise;
 
   for (const key of /** @type {BranchSliderKey[]} */ (Object.keys(SLIDER_SPECS))) {
     const raw = patch[key];

@@ -21,6 +21,41 @@
   }
 }
 
+.branch-views {
+  display: flex;
+  height: 100%;
+}
+
+.branch-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.branch-pane canvas {
+  display: block;
+}
+
+.branch-pane .labelLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: white;
+}
+
+#branchView .lil-gui {
+  width: 100%;
+  --background-color: var(--slate-800);
+  --title-background-color: var(--slate-700);
+  --widget-color: var(--slate-700);
+  --number-color: var(--indigo-300);
+  --font-size: 12px;
+  --widget-height: 22px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
 .branch-hud {
   position: absolute;
   top: 0.875rem;
@@ -44,7 +79,23 @@
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
+@media (max-width: 900px) {
+  .branch-hud {
+    top: 0.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .branch-stats-pill {
+    font-size: 0.625rem;
+    padding: 0.3rem 0.5rem;
+    text-wrap: balance;
+  }
+}
+
 .branch-cam-btn {
+  white-space: nowrap;
   pointer-events: auto;
   background-color: var(--slate-800);
   color: var(--slate-200);

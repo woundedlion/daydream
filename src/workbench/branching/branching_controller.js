@@ -62,21 +62,17 @@ const SLIDER_TOOLTIPS = {
   lacunarity: 'Frequency multiplier for FBM octaves and midpoint subdivision levels',
   gain: 'Amplitude persistence between successive FBM octaves',
   smoothing: 'Steering inertia and stochastic crackle damping',
-  lineWidth: 'Ribbon half-width in pixels (pi/144 rad per pixel)',
-  widthTaper: 'Ribbon thinning across deeper branch and fork generations',
-  glowIntensity: 'Incandescent core brightness boost',
+  lineWidth: 'Scan half-width in display pixels',
+  widthTaper: 'Scan thinning across deeper branch and fork generations',
+  glowIntensity: 'Plot brightness or Scan core brightness and halo size',
 };
 
-/** @type {Array<{id: string, key: 'animateNoise'|'showNoiseField'|'showTips'|'showWireframe'|'autoRotate'}>} */
+/** @type {Array<{id: string, key: 'animateNoise'}>} */
 const SWITCH_BINDINGS = [
   { id: 'toggleAnimateNoise', key: 'animateNoise' },
-  { id: 'toggleNoiseBackdrop', key: 'showNoiseField' },
-  { id: 'toggleTips', key: 'showTips' },
-  { id: 'toggleWireframe', key: 'showWireframe' },
-  { id: 'toggleRotate', key: 'autoRotate' },
 ];
 
-/** @type {Array<{id: string, key: 'growthMode'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'stroke'|'renderMode'}>} */
+/** @type {Array<{id: string, key: 'growthMode'|'rootLayout'|'midpointMode'|'fadeCurve'|'noiseType'|'compareNoise'|'steeringMode'|'colorMode'|'palette'|'stroke'}>} */
 const SELECT_BINDINGS = [
   { id: 'growthModeSelect', key: 'growthMode' },
   { id: 'rootLayoutSelect', key: 'rootLayout' },
@@ -88,7 +84,6 @@ const SELECT_BINDINGS = [
   { id: 'colorModeSelect', key: 'colorMode' },
   { id: 'paletteSelect', key: 'palette' },
   { id: 'strokeSelect', key: 'stroke' },
-  { id: 'renderModeSelect', key: 'renderMode' },
 ];
 
 /**
@@ -156,6 +151,7 @@ export function saveBranchingState(storage, params, activePresetId) {
  * @param {{
  *   compareSim?: import('./branching_sim.js').BranchingSimulator | null,
  *   syncScene: () => void,
+ *   stepFrame: () => void,
  *   resetCamera: () => void,
  *   doc?: Document,
  *   win?: Window & typeof globalThis,
@@ -164,7 +160,7 @@ export function saveBranchingState(storage, params, activePresetId) {
  *   reducedMotion?: boolean,
  * }} deps
  * @returns {{
- *   tick: (dt: number) => void,
+ *   tick: () => void,
  *   setPaused: (paused: boolean) => void,
  *   isPaused: () => boolean,
  *   syncAllControls: () => void,
@@ -175,6 +171,7 @@ export function createBranchingController(sim, deps) {
   const {
     compareSim = null,
     syncScene,
+    stepFrame,
     resetCamera,
     doc = document,
     win = window,
@@ -208,35 +205,21 @@ export function createBranchingController(sim, deps) {
     saveBranchingState(storage, sim.params, activePresetId);
   };
 
-  /** @param {number} noiseTime @param {number} warmupSeconds */
-  const regrowCompare = (noiseTime, warmupSeconds) => {
+  const regrowCompare = () => {
     if (!compareSim || sim.params.compareNoise === 'off') return;
     compareSim.params = comparisonParams(sim.params);
-    compareSim.noiseTime = noiseTime;
-    compareSim.regrow({ warmupSeconds });
+    compareSim.regrow();
   };
 
-  /** Regrows both panes from the same clock and seed. @param {number} warmupSeconds */
-  const regrowSynchronized = (warmupSeconds) => {
-    const baseNoiseTime = sim.noiseTime;
-    sim.regrow({ warmupSeconds });
-    regrowCompare(baseNoiseTime, warmupSeconds);
+  const regrowSynchronized = () => {
+    sim.regrow();
+    regrowCompare();
   };
 
-  /**
-   * Propagates a parameter patch to `compareSim` when split view is active.
-   * @param {Partial<BranchingParams>} patch
-   * @param {number} preNoiseTime
-   */
-  const syncComparePatch = (patch, preNoiseTime) => {
+  /** @param {Partial<BranchingParams>} patch */
+  const syncComparePatch = (patch) => {
     if (!compareSim || sim.params.compareNoise === 'off') return;
-    compareSim.noiseTime = preNoiseTime;
-    compareSim.setParams({
-      ...patch,
-      noiseType: sim.params.compareNoise,
-      compareNoise: 'off',
-    });
-    compareSim.noiseTime = sim.noiseTime;
+    compareSim.setParams({ ...patch, noiseType: sim.params.compareNoise, compareNoise: 'off' });
   };
 
   const sliderHandles = /** @type {Partial<Record<BranchSliderKey, ReturnType<typeof createSlider>>>} */ ({});
@@ -300,9 +283,8 @@ export function createBranchingController(sim, deps) {
 
   /** @param {string} id */
   const selectPreset = (id) => {
-    const baseNoiseTime = sim.noiseTime;
     if (!sim.applyPreset(id)) return;
-    regrowCompare(baseNoiseTime, 0.45);
+    regrowCompare();
     activePresetId = id;
     persist();
     syncAllControls();
@@ -341,10 +323,9 @@ export function createBranchingController(sim, deps) {
       const scaled = rawValue / spec.scale;
       const value = spec.integer ? Math.round(scaled) : scaled;
       clearPresetSelection();
-      const preNoiseTime = sim.noiseTime;
       const patch = /** @type {Partial<BranchingParams>} */ ({ [key]: value });
       sim.setParams(patch);
-      syncComparePatch(patch, preNoiseTime);
+      syncComparePatch(patch);
       commitParamChange();
     });
   }
@@ -353,23 +334,8 @@ export function createBranchingController(sim, deps) {
     const select = /** @type {HTMLSelectElement|null} */ (doc.getElementById(id));
     if (!select) continue;
     listen(select, 'change', () => {
-      if (key === 'renderMode') {
-        const renderMode = select.value;
-        if (renderMode !== 'ribbons' && renderMode !== 'phantasm') {
-          select.value = sim.params.renderMode;
-          return;
-        }
-        sim.setParams({ renderMode });
-        compareSim?.setParams({ renderMode });
-        syncViewportChrome();
-        persist();
-        syncScene();
-        updateStats(true);
-        return;
-      }
       if (key !== 'compareNoise') clearPresetSelection();
       const prevCompare = sim.params.compareNoise;
-      const preNoiseTime = sim.noiseTime;
       /** @type {Partial<BranchingParams>} */
       const patch = { [key]: /** @type {any} */ (select.value) };
       if (key === 'midpointMode' && sim.params.subdivisions === 0) {
@@ -377,12 +343,10 @@ export function createBranchingController(sim, deps) {
       }
       sim.setParams(patch);
 
-      if (key === 'compareNoise' && sim.params.compareNoise !== 'off' && sim.params.compareNoise !== prevCompare) {
-        regrowSynchronized(0.35);
-      } else if (key === 'noiseType' && sim.params.compareNoise !== 'off') {
-        regrowSynchronized(0.35);
+      if (sim.params.compareNoise !== 'off' && (key === 'noiseType' || sim.params.compareNoise !== prevCompare)) {
+        regrowSynchronized();
       } else {
-        syncComparePatch(patch, preNoiseTime);
+        syncComparePatch(patch);
       }
 
       if (patch.subdivisions !== undefined) {
@@ -397,11 +361,10 @@ export function createBranchingController(sim, deps) {
     if (!btn) continue;
     listen(btn, 'click', () => {
       const nextVal = !sim.params[key];
-      if (key !== 'autoRotate' && key !== 'showWireframe') clearPresetSelection();
-      const preNoiseTime = sim.noiseTime;
+      clearPresetSelection();
       const patch = /** @type {Partial<BranchingParams>} */ ({ [key]: nextVal });
       sim.setParams(patch);
-      syncComparePatch(patch, preNoiseTime);
+      syncComparePatch(patch);
       syncSwitchState(btn, sim.params[key]);
       commitParamChange();
     });
@@ -450,6 +413,13 @@ export function createBranchingController(sim, deps) {
       : [p.noiseType, p.compareNoise];
     const anyNoise = activeKinds.some(usesAnyNoise);
 
+    const plotted = p.stroke === 'plot';
+    setSliderDisabled('lineWidth', plotted, true);
+    setSliderDisabled('widthTaper', plotted, true);
+    const note = doc.getElementById('strokeNote');
+    if (note) note.textContent = plotted
+      ? 'Plot draws a one-pixel line. Glow adjusts brightness. Choose Scan for width and taper.'
+      : 'Width is the half-width in pixels. Glow brightens the core and expands the halo.';
     setSliderDisabled('spawnRate', !isContinuous);
     setSliderDisabled('growthSpeed', false);
     setSliderDisabled('speedDecay', false);
@@ -485,6 +455,7 @@ export function createBranchingController(sim, deps) {
   const comparePaneLabelEl = doc.getElementById('comparePaneLabel');
   const canvasEl = doc.getElementById('threeCanvas');
 
+  const compareCanvas = doc.getElementById('compareCanvas');
   const syncViewportChrome = () => {
     const p = sim.params;
     if (modeNoteEl) {
@@ -497,14 +468,14 @@ export function createBranchingController(sim, deps) {
       primaryPaneLabelEl.textContent = `Primary · ${NOISE_LABELS[p.noiseType]}`;
     }
     if (comparePaneLabelEl && p.compareNoise !== 'off') {
+      compareCanvas?.setAttribute('aria-label', NOISE_LABELS[p.compareNoise] + ' comparison. Drag to orbit both views.');
       comparePaneLabelEl.textContent = `Compare · ${NOISE_LABELS[p.compareNoise]}`;
     }
     if (canvasEl) {
       const label = isComparing && p.compareNoise !== 'off'
         ? `Split 3D comparison: ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]}, seed ${p.seed}; drag to orbit both in lockstep`
         : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit, Space pauses, R regrows`;
-      const preview = p.renderMode === 'phantasm' ? `Phantasm LED preview. ${label}` : label;
-      canvasEl.setAttribute('aria-label', `${preview}. Use arrow keys to pan and Shift plus arrow keys to orbit.`);
+      canvasEl.setAttribute('aria-label', `${label}. Use arrow keys to orbit and plus or minus to zoom.`);
     }
   };
 
@@ -532,10 +503,7 @@ export function createBranchingController(sim, deps) {
   listen(playPauseBtn, 'click', () => setPaused(!paused));
 
   const stepOnce = () => {
-    sim.step(1 / 30);
-    if (compareSim && sim.params.compareNoise !== 'off') {
-      compareSim.step(1 / 30);
-    }
+    stepFrame();
     syncScene();
     updateStats(true);
   };
@@ -545,7 +513,7 @@ export function createBranchingController(sim, deps) {
   });
 
   listen(regrowBtn, 'click', () => {
-    regrowSynchronized(paused ? 0.45 : 0);
+    regrowSynchronized();
     syncScene();
     updateStats(true);
   });
@@ -555,10 +523,8 @@ export function createBranchingController(sim, deps) {
    * @param {boolean} announce
    */
   const applySeed = (candidateSeed, announce) => {
-    const baseNoiseTime = sim.noiseTime;
     const chosen = sim.reseed(candidateSeed);
     if (compareSim && sim.params.compareNoise !== 'off') {
-      compareSim.noiseTime = baseNoiseTime;
       compareSim.reseed(chosen);
     }
     syncSeedControls(announce);
@@ -603,9 +569,8 @@ export function createBranchingController(sim, deps) {
       // Ignore storage errors on reset.
     }
     sim.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {});
-    sim.noiseTime = 0;
     activePresetId = BRANCHING_PRESETS[0].id;
-    regrowSynchronized(0.45);
+    regrowSynchronized();
     syncAllControls();
     syncScene();
     updateStats(true);
@@ -626,10 +591,10 @@ export function createBranchingController(sim, deps) {
       setPaused(!paused);
     } else if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();
-      regrowSynchronized(paused ? 0.45 : 0);
+      regrowSynchronized();
       syncScene();
       updateStats(true);
-    } else if (event.key === '.' && paused) {
+    } else if (paused && (event.key === '.' || (event.key === 'ArrowRight' && !event.shiftKey && tag === 'CANVAS'))) {
       event.preventDefault();
       stepOnce();
     }
@@ -675,7 +640,7 @@ export function createBranchingController(sim, deps) {
     const refusalPrefix = refusal ? `params rejected (${refusal}) · ` : '';
     const modeLabel = `${refusalPrefix}${s.activeTips} tips`;
     const splitSuffix = isComparing ? ' · 2× split' : '';
-    const text = `${modeLabel} · ${s.liveSegments.toLocaleString('en-US')} segs · depth ${s.maxGenerationReached} · field ${s.noiseTime.toFixed(1)}${splitSuffix}`;
+    const text = `${modeLabel} · ${s.liveNodes.toLocaleString('en-US')} nodes · depth ${s.maxGeneration + 1} · ${s.simTimeSec.toFixed(1)}s${splitSuffix}`;
     if (text !== lastStatsText) {
       statsEl.textContent = text;
       lastStatsText = text;
@@ -720,21 +685,12 @@ export function createBranchingController(sim, deps) {
   cleanups.push(removeCopy);
 
   if (compareSim && sim.params.compareNoise !== 'off') {
-    regrowSynchronized(0.45);
+    regrowSynchronized();
   }
   syncAllControls();
   updateStats(true);
 
-  /** @param {number} dt */
-  const tick = (dt) => {
-    if (!paused) {
-      sim.step(dt);
-      if (compareSim && sim.params.compareNoise !== 'off') {
-        compareSim.step(dt);
-      }
-      updateStats(false);
-    }
-  };
+  const tick = () => updateStats(false);
 
   const dispose = () => {
     while (cleanups.length > 0) {

@@ -61,9 +61,6 @@ const ENGINE_NAMES = {
   widthTaper: 'Taper',
   glowIntensity: 'Glow',
 };
-// Preview-only toggles with no firmware counterpart.
-const WORKBENCH_ONLY = new Set(['showTips', 'showNoiseField']);
-
 /**
  * The workbench value an engine parameter holds, in workbench units.
  * @param {string} key - Workbench parameter key.
@@ -88,7 +85,7 @@ test('the field map covers every ForkFest preset parameter and workbench preset 
     .map((def) => def.name);
   assert.deepEqual(new Set(Object.values(ENGINE_NAMES)), new Set(presetNames));
   for (const { id, values } of BRANCHING_PRESETS) {
-    const keys = Object.keys(values).filter((key) => !WORKBENCH_ONLY.has(key));
+    const keys = Object.keys(values);
     assert.deepEqual(new Set(keys), new Set(Object.keys(ENGINE_NAMES)), id);
   }
 });

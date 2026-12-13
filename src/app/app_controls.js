@@ -119,9 +119,6 @@ export function createAppControls({doc, win, nav, host, daydream, display, segme
   guiInstance.addSession(daydream, 'paused').name('Pause').listen().onChange((/** @type {boolean} */ v) => {
     if (!v) daydream.stepFrames = 0;
   });
-  guiInstance.add(daydream, 'labelAxes').name('Show Axes').onChange(() => daydream.invalidate());
-  guiInstance.add(daydream, 'cullBackSphere').name('Cull Back Sphere').onChange(() => daydream.invalidate());
-  guiInstance.add(daydream, 'showPip').name('Show PiP').onChange(() => daydream.invalidate());
   const viewDisplay = createViewDisplayControls({gui: guiInstance, driver: daydream, host, segments, onGeometryChange});
 
   const segSpawn = shaderWorkbench ? null : createSegmentedPovControls({

@@ -113,6 +113,7 @@ export class Daydream {
    * @param {Window & typeof globalThis} [dependencies.win] - Window the pixel
    *   ratio, the reload, the resize observer and the frame timer are read off.
    * @param {Navigator} [dependencies.nav] - Navigator carrying the webdriver flag.
+   * @param {HTMLCanvasElement|null} [dependencies.canvas] - Canvas for a multi-view page.
    * @param {boolean} [dependencies.pipOnRight] - Anchor the PiP at the bottom right.
    * @param {Pick<import('../ui/global_stats_view.js').GlobalStatsView, 'update'|'clear'>|null} [dependencies.statsView] - Optional frame metrics view.
    */
@@ -121,6 +122,7 @@ export class Daydream {
     win = /** @type {Window & typeof globalThis} */ (globalThis),
     nav = globalThis.navigator,
     statsView = null,
+    canvas = /** @type {HTMLCanvasElement|null} */ (doc.querySelector('#canvas')),
     pipOnRight = false,
   } = {}) {
     THREE.ColorManagement.enabled = true;
@@ -143,7 +145,6 @@ export class Daydream {
     /** @type {Map<string, Float32Array>} */
     this.matrixCache = new Map();
 
-    const canvas = /** @type {HTMLCanvasElement|null} */ (this.doc.querySelector('#canvas'));
     const canvasParent = canvas?.parentElement;
     if (!canvas || !canvasParent) {
       throw new Error(canvas
@@ -375,8 +376,9 @@ export class Daydream {
    *   `getArenaMetrics()` feeds the stats overlay, `captureReady()` gates the
    *   recorder, and `retainsDisplay()` preserves the displayed frame until its
    *   replacement is ready.
+   * @param {number} [frameDelta] - Elapsed seconds from a synchronized viewport.
    */
-  render(adapter) {
+  render(adapter, frameDelta) {
     if (this.contextLost) return;
 
     ensurePovSweep(this);
@@ -385,7 +387,7 @@ export class Daydream {
     // the fixed-timestep clock has accrued a full interval; the frame clock still
     // advances once per frame either way.
     const previousSweepTime = this.timeAccumulator;
-    const clockReady = this.advanceFrameClock();
+    const clockReady = this.advanceFrameClock(frameDelta);
     const advanced =
       (clockReady || this.stepFrames !== 0) && this.stepSimulation(adapter);
     const captureReady = typeof adapter?.captureReady === 'function'
@@ -448,11 +450,12 @@ export class Daydream {
    * enough has accrued to advance a frame. Backlog beyond the clamp is dropped,
    * not replayed: at most one frame advances per call. POV fidelity drops overdue
    * whole intervals and retains the current sweep phase.
+   * @param {number} [frameDelta] - Shared elapsed seconds.
    * @returns {boolean} True when a frame interval was consumed and the sim should advance.
    */
-  advanceFrameClock() {
+  advanceFrameClock(frameDelta) {
     this.clock.update();
-    const delta = this.clock.getDelta();
+    const delta = frameDelta ?? this.clock.getDelta();
     // Drain getDelta each frame but don't accrue while paused, so unpause neither
     // stalls on an emptied accumulator nor replays the paused span as backlog.
     if (this.paused) return false;

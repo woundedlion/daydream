@@ -1,7 +1,9 @@
 import { test } from 'node:test';
+import { Vector3, Quaternion } from 'three';
+import { fakeGui } from './helpers/fake_gui.js';
+import { fakeDriver } from './helpers/fake_app.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as THREE from 'three';
 import {
   fakeElement,
   installDocument,
@@ -18,9 +20,7 @@ import {
   sanitizeBranchingParams,
 } from '../src/workbench/branching/branching_params.js';
 import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js';
-import { createBranchingScene } from '../src/workbench/branching/branching_scene.js';
-import { createBranchingPhantasm } from '../src/workbench/branching/branching_phantasm.js';
-import { PHANTASM_DISPLAY } from '../src/renderer/frame_constants.js';
+import createModule from '../generated/holosphere_wasm.js';
 import {
   BRANCHING_STORAGE_KEY,
   createBranchingController,
@@ -28,6 +28,8 @@ import {
   resolveBranchingStorage,
   saveBranchingState,
 } from '../src/workbench/branching/branching_controller.js';
+
+const [primary, secondary] = await Promise.all([createModule(), createModule()]);
 
 restoreDocumentAfterEach();
 restoreWindowAfterEach();
@@ -56,291 +58,6 @@ test('branching selects offer accepted modes and include every authored preset m
       if (params[key] === undefined) continue;
       assert.ok(values.includes(params[key]), `${id} is missing ${params[key]} from ${preset}`);
     }
-  }
-});
-
-test('createBranchingScene syncs GPU state, split-viewport comparison scissors, visibility pause, and disposal', (t) => {
-  const sim = new BranchingSimulator({ growthMode: 'continuous', showTips: true, compareNoise: 'off' });
-  t.after(() => sim.dispose());
-  const compareSim = new BranchingSimulator({ growthMode: 'continuous', noiseType: 'none', compareNoise: 'off' });
-  t.after(() => compareSim.dispose());
-  /** @type {(() => void)|null} */
-  let animateCb = null;
-  /** @type {(() => void)|null} */
-  let afterRenderCb = null;
-  /** @type {(() => void)|null} */
-  let afterResizeCb = null;
-  let sceneDisposed = 0;
-  let controlUpdates = 0;
-  /** @type {boolean[]} */
-  const scissorStates = [];
-  /** @type {Array<[number, number, number, number]>} */
-  const viewports = [];
-  let scissor;
-  const pane = () => ({ enabled: scissorStates.at(-1), viewport: viewports.at(-1), scissor });
-  const compareRenders = [];
-
-  const stageEl = { clientWidth: 800, clientHeight: 600 };
-  const fakeDoc = /** @type {any} */ ({
-    hidden: false,
-    listeners: new Map(),
-    getElementById: (/** @type {string} */ id) => (id === 'canvasContainer' ? stageEl : null),
-    addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
-      this.listeners.set(type, fn);
-    },
-    removeEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
-      if (this.listeners.get(type) === fn) this.listeners.delete(type);
-    },
-  });
-
-  const fakeSceneHandle = () => {
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    camera.position.set(5, 5, 5);
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 8), new THREE.MeshBasicMaterial());
-    scene.add(sphere);
-    const controls = /** @type {any} */ ({
-      autoRotate: false,
-      target: new THREE.Vector3(1, 2, 3),
-      update() { controlUpdates += 1; },
-      dispose() {},
-    });
-    const renderer = /** @type {any} */ ({
-      setScissorTest(/** @type {boolean} */ on) { scissorStates.push(on); },
-      setViewport(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
-        viewports.push([x, y, w, h]);
-      },
-      setScissor(...bounds) { scissor = bounds; },
-      render() { compareRenders.push(pane()); },
-    });
-    return {
-      scene,
-      camera,
-      renderer,
-      controls,
-      sphere,
-      lights: [],
-      resize() {},
-      dispose() { sceneDisposed += 1; },
-    };
-  };
-
-  let frameSteps = 0;
-  const handle = createBranchingScene(sim, {
-    compareSim,
-    doc: fakeDoc,
-    onFrame: (dt) => {
-      frameSteps += 1;
-      sim.step(dt);
-      if (sim.params.compareNoise !== 'off') compareSim.step(dt);
-    },
-    initSceneFn: (containerId, canvasId, opts = {}) => {
-      animateCb = /** @type {() => void} */ (opts.onAnimate ?? null);
-      afterRenderCb = /** @type {() => void} */ (opts.onAfterRender ?? null);
-      afterResizeCb = /** @type {() => void} */ (opts.onAfterResize ?? null);
-      animateCb?.();
-      return fakeSceneHandle();
-    },
-  });
-
-  assert.ok(handle.segmentMesh.geometry.instanceCount > 0);
-  assert.ok(handle.compareSegmentMesh);
-  assert.equal(handle.tipPoints.visible, true);
-
-  // Single-view frame renders primary only (no compare pass).
-  animateCb?.();
-  afterRenderCb?.();
-  assert.equal(frameSteps, 1);
-  assert.equal(compareRenders.length, 0);
-  assert.equal(handle.camera.fov, 45);
-
-  sim.setParams({ compareNoise: 'none' });
-  for (const width of [800, 801]) {
-    stageEl.clientWidth = width;
-    const left = [0, 0, 400, 600];
-    const right = [400, 0, width - 400, 600];
-    animateCb?.();
-    assert.deepEqual(pane(), { enabled: true, viewport: left, scissor: left });
-    afterRenderCb?.();
-    assert.deepEqual(compareRenders.splice(0), [{ enabled: true, viewport: right, scissor: right }]);
-    assert.ok(handle.camera.fov > 45);
-  }
-
-  handle.resetCamera();
-  const sphereRadiusAngle = Math.asin(1 / handle.camera.position.length());
-  const assertFits = () => {
-    const horizontalHalfAngle = Math.atan(1 / handle.camera.projectionMatrix.elements[0]);
-    assert.ok(horizontalHalfAngle > sphereRadiusAngle);
-  };
-  stageEl.clientWidth = 585;
-  stageEl.clientHeight = 768;
-  afterResizeCb?.();
-  animateCb?.();
-  assert.equal(handle.camera.aspect, 292 / 768);
-  assertFits();
-  afterRenderCb?.();
-  assert.equal(handle.camera.aspect, 293 / 768);
-  assertFits();
-
-  handle.camera.position.multiplyScalar(0.7);
-  const zoomedPosition = handle.camera.position.clone();
-  stageEl.clientWidth = 801;
-  stageEl.clientHeight = 600;
-
-  // Resize hook + returning to single view disables scissor test and restores full viewport.
-  afterResizeCb?.();
-  sim.setParams({ compareNoise: 'off' });
-  viewports.length = 0;
-  animateCb?.();
-  afterRenderCb?.();
-  assert.equal(scissorStates.at(-1), false);
-  assert.deepEqual(viewports, [[0, 0, 801, 600]]);
-  assert.deepEqual(handle.camera.position, zoomedPosition);
-  assert.equal(handle.camera.fov, 45);
-
-  // Hidden-tab visibility guard skips frame stepping cleanly.
-  fakeDoc.hidden = true;
-  fakeDoc.listeners.get('visibilitychange')?.();
-  const stepsBeforeHidden = frameSteps;
-  animateCb?.();
-  assert.equal(frameSteps, stepsBeforeHidden);
-  fakeDoc.hidden = false;
-
-  sim.setParams({
-    showNoiseField: true,
-    noiseType: 'curl',
-    palette: 'ember',
-    fadeCurve: 'afterglow',
-    colorMode: 'lineage',
-    showWireframe: false,
-    autoRotate: true,
-    lineWidth: 3.0,
-  });
-  handle.syncGpuState();
-  assert.equal(handle.backdropMesh.material.depthWrite, true);
-  assert.equal(handle.backdropMesh.material.uniforms.uNoiseType.value, 1);
-  assert.ok(Math.abs(handle.segmentMesh.material.uniforms.uBaseWorldWidth.value - 3.0 * Math.PI / 144) < 1e-6);
-  assert.equal(handle.controls.autoRotate, true);
-
-  handle.resetCamera();
-  assert.ok(Math.abs(handle.camera.position.x - 1.55) < 1e-6);
-  assert.equal(handle.controls.target.x, 0);
-  assert.ok(controlUpdates > 0);
-
-  const disposed = [];
-  handle.backdropMesh.geometry.addEventListener('dispose', () => disposed.push('primaryBackdrop'));
-  handle.compareSegmentMesh.geometry.addEventListener('dispose', () => disposed.push('compareRibbon'));
-
-  handle.dispose();
-  assert.equal(sceneDisposed, 1);
-  assert.equal(fakeDoc.listeners.size, 0);
-  assert.deepEqual(disposed, ['primaryBackdrop', 'compareRibbon']);
-});
-
-test('ribbon uploads cover the latest packed segments after steps and regrows', (t) => {
-  const sim = new BranchingSimulator({
-    noiseType: 'none', growthMode: 'continuous', growthSpeed: 4,
-    rootCount: 16, maxDepth: 6, subdivisions: 0, spawnRate: 16,
-  });
-  t.after(() => sim.dispose());
-  const handle = createBranchingScene(sim, {
-    doc: /** @type {any} */ (null),
-    initSceneFn: () => ({
-      scene: new THREE.Scene(),
-      camera: new THREE.PerspectiveCamera(),
-      renderer: /** @type {any} */ ({}),
-      controls: /** @type {any} */ ({}),
-      sphere: null,
-      lights: [],
-      resize() {},
-      dispose() {},
-    }),
-  });
-  t.after(handle.dispose);
-  const geometry = handle.segmentMesh.geometry;
-  const attrs = ['aStart', 'aEnd', 'aMeta', 'aTiming', 'aExtra'].map((name) =>
-    /** @type {THREE.InstancedBufferAttribute} */ (geometry.getAttribute(name)));
-  /** @param {{start: number, count: number}[]} ranges Ranges in segment slots. */
-  const assertRanges = (ranges) => {
-    for (const { itemSize, updateRanges } of attrs) {
-      assert.deepEqual(updateRanges, ranges.map(({start, count}) => ({
-        start: start * itemSize, count: count * itemSize,
-      })));
-    }
-    assert.equal(geometry.instanceCount, sim.segmentTotal);
-  };
-  const recordUpload = () => {
-    for (const attr of attrs) attr.onUploadCallback();
-  };
-
-  assertRanges([{ start: 0, count: sim.segmentTotal }]);
-  recordUpload();
-
-  sim.step(0.1);
-  handle.syncGpuState();
-  sim.step(0.1);
-  handle.syncGpuState();
-  assertRanges([{ start: 0, count: sim.segmentTotal }]);
-  recordUpload();
-
-  sim.regrow();
-  handle.syncGpuState();
-  assertRanges(sim.segmentTotal > 0 ? [{ start: 0, count: sim.segmentTotal }] : []);
-  recordUpload();
-  sim.step(0.1);
-  handle.syncGpuState();
-  assertRanges([{ start: 0, count: sim.segmentTotal }]);
-  recordUpload();
-});
-
-test('Phantasm binds the GPU capture to the LED material and restores the render target', () => {
-  const previousTarget = new THREE.WebGLCubeRenderTarget(1);
-  /** @type {THREE.WebGLRenderTarget|null} */
-  let target = previousTarget;
-  let face = 3;
-  /** @type {THREE.WebGLRenderTarget[]} */
-  const captures = [];
-  const renderer = /** @type {any} */ ({
-    coordinateSystem: THREE.WebGLCoordinateSystem,
-    xr: { enabled: false },
-    getRenderTarget: () => target,
-    getActiveCubeFace: () => face,
-    getActiveMipmapLevel: () => 0,
-    setRenderTarget(/** @type {THREE.WebGLRenderTarget|null} */ next, nextFace = 0) {
-      target = next;
-      face = nextFace;
-    },
-    render() {
-      if (target && !(target instanceof THREE.WebGLCubeRenderTarget)) captures.push(target);
-    },
-  });
-  const phantasm = createBranchingPhantasm(renderer, new THREE.Scene(), new THREE.Scene());
-  try {
-    const { w, h } = PHANTASM_DISPLAY;
-    const compile = /** @type {any} */ ({
-      uniforms: {},
-      vertexShader: THREE.ShaderLib.basic.vertexShader,
-      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
-    });
-    phantasm.mesh.material.onBeforeCompile(compile, renderer);
-    const texture = compile.uniforms.uDotColorTexture.value;
-    assert.equal(texture.format, THREE.RGBAIntegerFormat);
-    assert.equal(texture.type, THREE.UnsignedShortType);
-    assert.equal(phantasm.mesh.count, w * h);
-    for (let frame = 0; frame < 2; frame++) {
-      phantasm.update();
-      assert.equal(captures.length, 2 * (frame + 1));
-      const captured = captures.at(-1);
-      assert.ok(captured);
-      assert.equal(captured.texture, texture);
-      assert.equal(captured.width, w);
-      assert.equal(captured.height, h);
-      assert.equal(target, previousTarget);
-      assert.equal(face, 3);
-    }
-  } finally {
-    phantasm.dispose();
-    previousTarget.dispose();
   }
 });
 
@@ -381,12 +98,7 @@ function buildFakeBranchingDom() {
     }
   }
 
-  for (const id of [
-    'toggleAnimateNoise', 'toggleNoiseBackdrop',
-    'toggleTips', 'toggleWireframe', 'toggleRotate',
-  ]) {
-    register(id, 'button');
-  }
+  register('toggleAnimateNoise', 'button');
 
   for (const key of Object.keys(SLIDER_SPECS)) {
     register(`${key}_container`, 'div');
@@ -419,13 +131,14 @@ function buildFakeBranchingDom() {
 
 test('branching steering and lacunarity follow the active noise and midpoint modes', () => {
   const { byId, doc, win } = buildFakeBranchingDom();
-  const sim = new BranchingSimulator({
+  const sim = new BranchingSimulator(primary, {
     growthMode: 'burst', rootCount: 1, subdivisions: 2,
     noiseType: 'none', compareNoise: 'none', steeringMode: 'modulated',
   });
-  const compareSim = new BranchingSimulator({ noiseType: 'none' });
+  const compareSim = new BranchingSimulator(secondary, { noiseType: 'none' });
   const controller = createBranchingController(sim, {
     compareSim,
+    stepFrame() {},
     syncScene() {},
     resetCamera() {},
     doc: /** @type {any} */ (doc),
@@ -470,8 +183,9 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
 
 test('branching stats surface an engine-refused params write until one applies', () => {
   const { byId, doc, win } = buildFakeBranchingDom();
-  const sim = new BranchingSimulator({ growthMode: 'burst', rootCount: 1, compareNoise: 'off' });
+  const sim = new BranchingSimulator(primary, { growthMode: 'burst', rootCount: 1, compareNoise: 'off' });
   const controller = createBranchingController(sim, {
+    stepFrame() {},
     syncScene() {},
     resetCamera() {},
     doc: /** @type {any} */ (doc),
@@ -497,8 +211,8 @@ test('branching stats surface an engine-refused params write until one applies',
 
 test('createBranchingController wires split comparison, noise ladder disabling, seed input, persistence, and reset', () => {
   const { byId, doc, win, winHost } = buildFakeBranchingDom();
-  const sim = new BranchingSimulator();
-  const compareSim = new BranchingSimulator({ noiseType: 'none' });
+  const sim = new BranchingSimulator(primary);
+  const compareSim = new BranchingSimulator(secondary, { noiseType: 'none' });
   /** @type {Map<string, string>} */
   const backingStore = new Map();
   const mockStorage = {
@@ -511,6 +225,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   const controller = createBranchingController(sim, {
     compareSim,
+    stepFrame() { sim.drawFrame(); compareSim.drawFrame(); },
     syncScene: () => { syncCalls += 1; },
     resetCamera: () => { cameraResets += 1; },
     doc: /** @type {any} */ (doc),
@@ -555,20 +270,9 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   byId.noiseTypeSelect.dispatch('change');
   assert.equal(sim.params.noiseType, 'ridged');
 
-  // Lockstep tick advances both primary and compare simulators identically.
-  const t0 = sim.simTime;
-  controller.tick(0.05);
-  assert.ok(sim.simTime > t0);
-  assert.equal(compareSim.simTime, sim.simTime);
-
-  // Switch toggles (animateNoise clears preset; autoRotate preserves preset) & presetSelect dropdown.
   byId.presetSelect.value = 'storm';
   byId.presetSelect.dispatch('change');
   assert.equal(sim.params.palette, 'plasma');
-
-  byId.toggleRotate.dispatch('click');
-  assert.equal(sim.params.autoRotate, true);
-  assert.equal(byId.presetSelect.value, 'storm');
 
   const stormBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'storm');
   assert.equal(stormBtn.getAttribute('aria-pressed'), 'true');
@@ -611,11 +315,11 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 0);
   assert.equal(compareSim.params.seed, 0);
 
-  const segmentVersions = () => [sim.segmentsVersion, compareSim.segmentsVersion];
-  const afterInput = segmentVersions();
+  const regrowths = () => [sim.generation, compareSim.generation];
+  const afterInput = regrowths();
   byId.seedInput.value = '000';
   byId.seedInput.dispatch('change');
-  assert.deepEqual(segmentVersions(), afterInput);
+  assert.deepEqual(regrowths(), afterInput);
   assert.equal(byId.seedInput.value, '0');
   assert.equal(byId.seedStatus.textContent, 'Seed 0');
 
@@ -624,12 +328,12 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedStatus.textContent, 'Seed 4000000000');
 
-  const afterChange = segmentVersions();
+  const afterChange = regrowths();
   byId.seedInput.value = '';
   byId.seedInput.dispatch('change');
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedInput.value, '4000000000');
-  assert.deepEqual(segmentVersions(), afterChange);
+  assert.deepEqual(regrowths(), afterChange);
 
   byId.reseedBtn.dispatch('click');
   assert.equal(sim.params.seed, 246813579);
@@ -660,10 +364,10 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   byId.playPauseBtn.dispatch('click');
   assert.equal(controller.isPaused(), true);
-  const pausedTime = sim.simTime;
+  const pausedTime = sim.getStats().simTimeSec;
   byId.stepBtn.dispatch('click');
-  assert.ok(sim.simTime > pausedTime);
-  assert.equal(compareSim.simTime, sim.simTime);
+  assert.ok(sim.getStats().simTimeSec > pausedTime);
+  assert.equal(compareSim.getStats().simTimeSec, sim.getStats().simTimeSec);
 
   winHost.dispatch('keydown', { key: '.', target: doc.body });
   winHost.dispatch('keydown', { key: ' ', target: byId.seedInput });
@@ -676,11 +380,12 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(controller.isPaused(), false);
 
   for (const target of [range, byId.playPauseBtn]) {
-    controller.tick(0.04);
-    assert.ok(sim.simTime > 0);
+    sim.drawFrame();
+    controller.tick();
+    assert.ok(sim.getStats().simTimeSec > 0);
     winHost.dispatch('keydown', { key: 'r', target });
-    assert.equal(sim.simTime, 0);
-    assert.equal(compareSim.simTime, 0);
+    assert.equal(sim.getStats().simTimeSec, 0);
+    assert.equal(compareSim.getStats().simTimeSec, 0);
   }
 
   byId.resetDefaultsBtn.dispatch('click');
@@ -697,46 +402,22 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(winHost.listeners.length, 0);
 });
 
-test('render model stays a shared view setting across presets and storage', (t) => {
+test('Plot locks width and taper while keeping glow available', () => {
   const { byId, doc, win } = buildFakeBranchingDom();
-  const sim = new BranchingSimulator({ compareNoise: 'simplex' });
-  const compareSim = new BranchingSimulator({ noiseType: 'simplex' });
-  const values = new Map();
-  const storage = {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
-    removeItem: (key) => values.delete(key),
-  };
+  const sim = new BranchingSimulator(primary);
   const controller = createBranchingController(sim, {
-    compareSim, doc, win, storage, syncScene: () => {}, resetCamera: () => {},
+    syncScene() {}, resetCamera() {}, stepFrame() {}, doc, win, storage: null,
   });
-
-  byId.presetGrid.children.find((button) => button.dataset.preset === 'cesaro').dispatch('click');
-  assert.equal(byId.renderModeSelect.value, 'ribbons');
-  const versions = [sim.segmentsVersion, compareSim.segmentsVersion];
-  const exported = byId.branching_code_output.textContent;
-
-  byId.renderModeSelect.value = 'phantasm';
-  byId.renderModeSelect.dispatch('change');
-  assert.equal(sim.params.renderMode, 'phantasm');
-  assert.equal(compareSim.params.renderMode, 'phantasm');
-  assert.deepEqual([sim.segmentsVersion, compareSim.segmentsVersion], versions);
-  assert.equal(byId.branching_code_output.textContent, exported);
-  assert.equal(byId.presetSelect.value, 'cesaro');
-  assert.match(byId.threeCanvas.getAttribute('aria-label'), /Phantasm LED preview/);
-
-  byId.presetGrid.children.find((button) => button.dataset.preset === 'storm').dispatch('click');
-  assert.equal(byId.renderModeSelect.value, 'phantasm');
-  const saved = loadSavedBranchingState(storage);
-  assert.equal(saved.activePresetId, 'storm');
-  const restored = new BranchingSimulator(saved.params);
-  t.after(() => restored.dispose());
-  assert.equal(restored.params.renderMode, 'phantasm');
-
-  byId.renderModeSelect.value = 'ribbons';
-  byId.renderModeSelect.dispatch('change');
-  assert.equal(sim.params.renderMode, 'ribbons');
-  assert.equal(compareSim.params.renderMode, 'ribbons');
+  const width = byId.lineWidth_container.querySelector('input');
+  const taper = byId.widthTaper_container.querySelector('input');
+  assert.equal(width.disabled, true);
+  assert.equal(taper.disabled, true);
+  assert.equal(byId.glowIntensity_container.querySelector('input').disabled, false);
+  byId.strokeSelect.value = 'scan';
+  byId.strokeSelect.dispatch('change');
+  assert.equal(width.disabled, false);
+  assert.equal(taper.disabled, false);
+  assert.equal(sim.params.stroke, 'scan');
   controller.dispose();
 });
 
@@ -744,8 +425,7 @@ test('saved palette arrays fall back to the default in the branching export', ()
   const storage = { getItem: () => JSON.stringify({ params: { palette: ['ember'] } }) };
   const saved = loadSavedBranchingState(storage);
   assert.equal(saved.params.palette, BRANCHING_DEFAULTS.palette);
-  const sim = new BranchingSimulator(saved.params);
-  assert.ok(branchingCodeString(sim.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
+  assert.ok(branchingCodeString(saved.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
 });
 
 test('storage helpers and sparse/throwing environments degrade safely without throwing', () => {
@@ -782,38 +462,13 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   assert.equal(loadSavedBranchingState(throwingStore), null);
   saveBranchingState(throwingStore, BRANCHING_DEFAULTS, 'storm');
 
-  const sim = new BranchingSimulator({ compareNoise: 'curl' });
-  const compareSim = new BranchingSimulator({ noiseType: 'curl' });
-  /** @type {(() => void)|null} */
-  let bareAnim = null;
-  /** @type {(() => void)|null} */
-  let bareAfter = null;
-  const bareScene = createBranchingScene(sim, {
-    doc: /** @type {any} */ (null),
-    initSceneFn: (containerId, canvasId, opts = {}) => {
-      bareAnim = /** @type {() => void} */ (opts.onAnimate ?? null);
-      bareAfter = /** @type {() => void} */ (opts.onAfterRender ?? null);
-      return {
-        scene: new THREE.Scene(),
-        camera: new THREE.PerspectiveCamera(45, 1, 0.1, 100),
-        renderer: /** @type {any} */ ({}),
-        controls: /** @type {any} */ ({ autoRotate: false, update() {}, dispose() {} }),
-        sphere: null,
-        lights: [],
-        resize() {},
-        dispose() {},
-      };
-    },
-  });
-  bareAnim?.();
-  bareAfter?.();
-  bareScene.resetCamera();
-  bareScene.dispose();
-
+  const sim = new BranchingSimulator(primary, { compareNoise: 'curl' });
+  const compareSim = new BranchingSimulator(secondary, { noiseType: 'curl' });
   const { byId: throwById, doc: throwDoc, win: throwWin } = buildFakeBranchingDom();
   throwDoc.activeElement = throwById.seedInput;
   const throwingController = createBranchingController(sim, {
     compareSim,
+    stepFrame() {},
     syncScene() {},
     resetCamera() {},
     doc: /** @type {any} */ (throwDoc),
@@ -839,7 +494,8 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     addEventListener: emptyWinHost.addEventListener.bind(emptyWinHost),
     removeEventListener: emptyWinHost.removeEventListener.bind(emptyWinHost),
   });
-  const minimal = createBranchingController(sim, {
+  const minimal = createBranchingController(new BranchingSimulator(primary), {
+    stepFrame() {},
     syncScene() {},
     resetCamera() {},
     doc: /** @type {any} */ (emptyDoc),
@@ -849,4 +505,72 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   });
   assert.equal(minimal.isPaused(), true);
   minimal.dispose();
+});
+
+test('shared Daydream views present both live engine buffers with synchronized display settings', async (t) => {
+  buildFakeBranchingDom();
+  const drivers = [];
+  const gui = fakeGui('view');
+  class Driver {
+    constructor() {
+      const driver = Object.assign(fakeDriver(), {
+        canvasParent: { hidden: drivers.length === 1 },
+        camera: { position: new Vector3(), quaternion: new Quaternion() },
+        controls: Object.assign(new EventTarget(), { target: new Vector3(), update() {} }),
+        setCanvasSize() {},
+        clock: { reset() {}, getDelta: () => 1 / 16 },
+      });
+      drivers.push(driver);
+      return driver;
+    }
+  }
+  t.mock.module('../src/renderer/driver.js', { namedExports: { Daydream: Driver } });
+  t.mock.module('../src/ui/gui.js', { namedExports: { GUI: class { constructor() { return gui; } } } });
+  const { createBranchingScene } = await import('../src/workbench/branching/branching_scene.js');
+  const sim = new BranchingSimulator(primary, {compareNoise: 'curl'});
+  const peer = new BranchingSimulator(secondary, {noiseType: 'curl'});
+  const scene = createBranchingScene(sim, peer);
+  t.after(() => {
+    scene.dispose();
+    sim.dispose();
+    peer.dispose();
+    assert.ok(drivers.every((driver) => driver.disposed));
+  });
+  let paused = false;
+  scene.start({ isPaused: () => paused, tick() {} });
+  const [main, other] = drivers;
+  const frame = main.renderer.frame;
+  frame();
+  assert.equal(other.canvasParent.hidden, false);
+  assert.equal(main.pixels, sim.host.view());
+  assert.equal(main.pixels.buffer, sim.engine.getPixels().buffer);
+  assert.equal(other.pixels, peer.host.view());
+  assert.equal(sim.getStats().simTimeSec, peer.getStats().simTimeSec);
+  main.camera.position.set(1, 2, 3);
+  main.controls.dispatchEvent(new Event('change'));
+  assert.deepEqual(other.camera.position, main.camera.position);
+  gui.ctrl('povFidelity').setValue(true);
+  gui.ctrl('labelAxes').setValue(true);
+  gui.ctrl('topCap').setValue(3);
+  gui.ctrl('poleLod').setValue(1);
+  frame();
+  assert.ok(other.povFidelity && other.labelAxes);
+  assert.equal(peer.engine.getPoleLod(), 1);
+  assert.equal(other.DISPLAY_NORTH_PHI, main.DISPLAY_NORTH_PHI);
+  assert.ok(main.DISPLAY_NORTH_PHI > 0);
+  paused = true;
+  const at = sim.getStats().simTimeSec;
+  frame();
+  assert.equal(sim.getStats().simTimeSec, at);
+  scene.stepFrame();
+  frame();
+  assert.equal(sim.getStats().simTimeSec, at + 1 / 16);
+  assert.equal(peer.getStats().simTimeSec, at + 1 / 16);
+  gui.ctrl('resolution').setValue('Holosphere (96x20)');
+  frame();
+  assert.equal(main.pixels.length, 96 * 20 * 3);
+  assert.equal(other.pixels.length, main.pixels.length);
+  sim.setParams({compareNoise: 'off'});
+  scene.sync();
+  assert.equal(other.canvasParent.hidden, true);
 });

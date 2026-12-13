@@ -7,6 +7,7 @@ import {fakeGui} from './helpers/fake_gui.js';
 function fixture({hydratedView = {}} = {}) {
   const gui = fakeGui('view', {hydrated: hydratedView});
   const driver = {
+    labelAxes: false, cullBackSphere: true, showPip: true,
     povFidelity: false, povResponseScale: 1, showSweepBoundary: false,
     noBlackColumns: false, paused: false, invalidated: false,
     invalidate() { this.invalidated = true; },
