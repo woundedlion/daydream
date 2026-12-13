@@ -588,6 +588,7 @@ export function createBranchingController(sim, deps) {
 
     if (event.key === ' ' && tag !== 'BUTTON') {
       event.preventDefault();
+      if (event.repeat) return;
       setPaused(!paused);
     } else if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();

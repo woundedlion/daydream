@@ -369,7 +369,12 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.ok(sim.getStats().simTimeSec > pausedTime);
   assert.equal(compareSim.getStats().simTimeSec, sim.getStats().simTimeSec);
 
-  winHost.dispatch('keydown', { key: '.', target: doc.body });
+  const beforePeriod = sim.getStats().simTimeSec;
+  winHost.dispatch('keydown', { key: '.', target: doc.body, repeat: true });
+  assert.ok(sim.getStats().simTimeSec > beforePeriod);
+  const repeatedSpace = winHost.dispatch('keydown', { key: ' ', target: doc.body, repeat: true });
+  assert.equal(repeatedSpace.defaultPrevented, true);
+  assert.equal(controller.isPaused(), true);
   winHost.dispatch('keydown', { key: ' ', target: byId.seedInput });
   assert.equal(controller.isPaused(), true);
   winHost.dispatch('keydown', { key: ' ', target: byId.playPauseBtn });
