@@ -229,6 +229,116 @@ test('a streaming write failure after Stop reaches the save-error UI', async (t)
   assert.match(errors[0].message, /chosen file was not updated/);
 });
 
+test('a throwing empty-session hook does not escape the stop event', (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('warn', 'error');
+  t.after(captured.restore);
+  const rec = new VideoRecorder(recordableCanvas());
+  let notified = 0;
+  rec.onEmptySession = () => { notified++; throw new Error('hook failed'); };
+  rec.start('empty');
+  const encoder = rec.mediaRecorder;
+  rec.stop();
+  assert.doesNotThrow(() => encoder.onstop());
+  assert.equal(notified, 1);
+  assert.equal(rec.isRecording, false);
+  assert.match(captured.messages.join(), /host notification failed/);
+});
+
+test('a throwing save-error hook does not escape a failed buffered download', (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('error');
+  t.after(captured.restore);
+  const rec = new VideoRecorder(recordableCanvas());
+  rec.download = () => { throw new Error('download blocked'); };
+  const errors = [];
+  rec.onSaveError = (error) => { errors.push(error.message); throw new Error('hook failed'); };
+  rec.start('blocked');
+  const encoder = rec.mediaRecorder;
+  encoder.ondataavailable({ data: { size: 10 } });
+  rec.stop();
+  assert.doesNotThrow(() => encoder.onstop());
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /buffered video could not be saved/);
+  assert.match(captured.messages.join(), /host notification failed/);
+});
+
+for (const failing of ['write', 'close']) test(`a throwing save-error hook reports a failed streaming ${failing} once`, async (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('warn', 'error');
+  t.after(captured.restore);
+  globalThis.showSaveFilePicker = async () => ({ name: 'chosen.mp4', createWritable: async () => ({
+    write: async () => { if (failing === 'write') throw new Error('disk full'); },
+    close: async () => { if (failing === 'close') throw new Error('flush failed'); },
+  }) });
+  const rec = new VideoRecorder(recordableCanvas());
+  const finished = trackSinkFinish(rec);
+  const errors = [];
+  rec.onSaveError = (error) => { errors.push(error.message); throw new Error('hook failed'); };
+  rec.start('stream');
+  const encoder = rec.mediaRecorder;
+  await drainSink();
+  encoder.ondataavailable({ data: { size: 10 } });
+  await drainSink();
+  rec.stop();
+  encoder.onstop();
+  await finished();
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], failing === 'write' ? /saved file is truncated/ : /finalizing the file failed/);
+  assert.doesNotMatch(captured.messages.join(), /saved to Downloads/);
+  assert.match(captured.messages.join(), /host notification failed/);
+});
+
+test('a throwing save-error hook is contained when finishing a streamed file faults', async (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('warn', 'error');
+  t.after(captured.restore);
+  globalThis.showSaveFilePicker = async () => ({ name: 'chosen.mp4',
+    createWritable: async () => ({ write: async () => {}, close: async () => {} }) });
+  const rec = new VideoRecorder(recordableCanvas());
+  const finished = trackSinkFinish(rec);
+  rec.reportPendingOverflow = () => { throw new Error('finalizer failed'); };
+  const errors = [];
+  rec.onSaveError = (error) => { errors.push(error.message); throw new Error('hook failed'); };
+  rec.start('stream');
+  const encoder = rec.mediaRecorder;
+  await drainSink();
+  encoder.ondataavailable({ data: { size: 10 } });
+  await drainSink();
+  rec.stop();
+  encoder.onstop();
+  await finished();
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /streaming save failed/);
+  assert.match(captured.messages.join(), /host notification failed/);
+});
+
+for (const sink of ['memory', 'streaming']) test(`a throwing error hook cannot escape a ${sink} overflow`, async (t) => {
+  t.after(installRecorderEnv());
+  const captured = installConsoleCapture('error');
+  t.after(captured.restore);
+  let bound = MEMORY_BUFFER_LIMIT_BYTES;
+  if (sink === 'streaming') {
+    globalThis.showSaveFilePicker = async () => ({
+      createWritable: async () => ({ write: () => new Promise(() => {}), close: async () => {} }),
+    });
+    bound = (DEFAULT_BITRATE_MBPS * 1_000_000 / 8) * WRITE_BACKLOG_SECONDS;
+  }
+  const rec = new VideoRecorder(recordableCanvas());
+  rec.download = () => {};
+  const errors = [];
+  rec.onError = (error) => { errors.push(error); throw new Error('hook failed'); };
+  rec.start('overflow');
+  const encoder = rec.mediaRecorder;
+  await drainSink();
+  encoder.ondataavailable({ data: { size: bound } });
+  assert.doesNotThrow(() => encoder.ondataavailable({ data: { size: 1 } }));
+  assert.equal(rec.isRecording, false);
+  assert.equal(errors.length, 1);
+  assert.match(captured.messages.join(), /host notification failed/);
+  encoder.onstop();
+});
+
 test('superseded memory overflow reports only the truncated download', async (t) => {
   const save = installRecorderSaveEnv();
   t.after(save.restore);

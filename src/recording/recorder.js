@@ -630,14 +630,10 @@ export class VideoRecorder {
       bufferedBytes += data.size;
       if (bufferedBytes > MEMORY_BUFFER_LIMIT_BYTES) {
         full = true;
-        if (this.stopLive(recorder)) {
-          this.reportFailure(
-            `${cause}, so the whole video is held in memory and reached `
-            + `${Math.round(MEMORY_BUFFER_LIMIT_BYTES / 1_000_000)} MB. `
-            + 'What was captured up to that point is saved.');
-        } else {
-          this.pendingOverflow.add(recorder);
-        }
+        this.overflow(recorder,
+          `${cause}, so the whole video is held in memory and reached `
+          + `${Math.round(MEMORY_BUFFER_LIMIT_BYTES / 1_000_000)} MB. `
+          + 'What was captured up to that point is saved.');
         return;
       }
       chunks.push(data);
@@ -671,6 +667,18 @@ export class VideoRecorder {
     };
   }
 
+  /**
+   * Ends a session whose buffered data exceeded its bound: stops and reports a
+   * live session, or marks a superseded one for a truncation notice at save.
+   * @param {MediaRecorder} recorder - Session recorder that overflowed.
+   * @param {string} message - Failure description for a live session.
+   * @returns {void}
+   */
+  overflow(recorder, message) {
+    if (this.stopLive(recorder)) notifyHost(() => this.reportFailure(message));
+    else this.pendingOverflow.add(recorder);
+  }
+
   /** @param {MediaRecorder} recorder @param {string} filename */
   reportPendingOverflow(recorder, filename) {
     if (!this.pendingOverflow.delete(recorder)) return;
@@ -689,7 +697,7 @@ export class VideoRecorder {
     if (chunks.length === 0) {
       if (!reportEmpty || this.lastRecorder !== recorder) return;
       console.warn('VideoRecorder: session produced no data; nothing to download');
-      this.onEmptySession?.();
+      notifyHost(() => this.onEmptySession?.());
       return;
     }
     try {
@@ -697,7 +705,7 @@ export class VideoRecorder {
     } catch (cause) {
       const message = 'buffered video could not be saved.';
       console.error(`VideoRecorder: ${message}`, cause);
-      this.onSaveError?.(new Error(message, { cause }), filename);
+      notifyHost(() => this.onSaveError?.(new Error(message, { cause }), filename));
     }
   }
 
@@ -720,7 +728,7 @@ export class VideoRecorder {
     /** @param {string} message @param {unknown} cause */
     const saveFailure = (message, cause) => {
       console.warn(`VideoRecorder: ${message}`, cause);
-      this.onSaveError?.(new Error(message, { cause }), filename);
+      notifyHost(() => this.onSaveError?.(new Error(message, { cause }), filename));
     };
 
     /** @type {StreamingSession} */
@@ -766,15 +774,11 @@ export class VideoRecorder {
     if (!session.handle && session.backlogBytes === 0) { session.hold(data); return; }
     if (session.backlogBytes + data.size > session.maxBacklogBytes) {
       session.overflowed = true;
-      if (this.stopLive(session.recorder)) {
-        this.reportFailure(
-          'the streaming save could not keep up '
-          + `while ${Math.round(session.maxBacklogBytes / 1_000_000)} MB of video `
-          + `(${WRITE_BACKLOG_SECONDS}s at ${session.bitrateMbps} Mbps) piled up in memory. `
-          + 'Queued video will be saved if writing completes.');
-      } else {
-        this.pendingOverflow.add(session.recorder);
-      }
+      this.overflow(session.recorder,
+        'the streaming save could not keep up '
+        + `while ${Math.round(session.maxBacklogBytes / 1_000_000)} MB of video `
+        + `(${WRITE_BACKLOG_SECONDS}s at ${session.bitrateMbps} Mbps) piled up in memory. `
+        + 'Queued video will be saved if writing completes.');
       return;
     }
     session.backlogBytes += data.size;
@@ -849,7 +853,8 @@ export class VideoRecorder {
             message = 'the recording could not be saved; the chosen file was not updated.';
           }
           console.error(`VideoRecorder: ${message}`);
-          this.onSaveError?.(new Error(message), session.handle?.name ?? session.filename);
+          const filename = session.handle?.name ?? session.filename;
+          notifyHost(() => this.onSaveError?.(new Error(message), filename));
           return;
         }
         // A close() failure can still leave the file unflushed or truncated.
@@ -857,9 +862,10 @@ export class VideoRecorder {
           await session.writable.close();
         } catch (err) {
           console.error('VideoRecorder: finalizing the streamed file failed; it may be truncated or incomplete.', err);
-          this.onSaveError?.(new Error(
+          const filename = session.handle?.name ?? session.filename;
+          notifyHost(() => this.onSaveError?.(new Error(
             'finalizing the file failed; it may be truncated or incomplete.',
-            { cause: err }), session.handle?.name ?? session.filename);
+            { cause: err }), filename));
         }
       })
       .catch((err) => {
