@@ -837,8 +837,8 @@ export function createShaderDocumentController({
 
   const onHashChange = async () => {
     const hash = win.location?.hash ?? '';
-    const request = ++sourceRequest;
     if (!hash.startsWith('#shader=')) return;
+    const request = ++sourceRequest;
     linkWriter.discardPending();
     try {
       const linked = await decodeShaderStateHash(hash);

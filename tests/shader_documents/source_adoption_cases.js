@@ -62,6 +62,18 @@ test('file import asks again before discarding edits made while reading', async 
   assert.equal(sampleFrequencySlider(harness).value, '8');
 });
 
+test('a non-shader hash change leaves a pending source selection intact', async () => {
+  const harness = await editorWorkbench({ source: null, patternCatalog: STUDY_PATTERN_CATALOG });
+  const source = harness.elements.get('shader-document-select');
+  source.value = 'ChainStudy';
+  const pending = onChange(source)();
+  harness.win.location.hash = '#details';
+  await harness.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await pending;
+  assert.equal(source.value, 'ChainStudy');
+  assert.ok(stripChip(harness, 'lens'));
+});
+
 test('a later source selection supersedes a pending file read', async () => {
   const harness = await editorWorkbench();
   const input = harness.elements.get('shader-document-file');
