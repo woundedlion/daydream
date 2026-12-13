@@ -82,6 +82,29 @@ function upgrade(candidate, label, legacy, planar) {
   candidate.descriptor.chain.find((/** @type {*} */ entry) => entry.label === label).operator = planar.id;
 }
 
+/** @param {string} prefix @param {string} family @param {string} id */
+function simplifiedParameterId(prefix, family, id) {
+  const field = id.slice(prefix.length);
+  if (SOURCE_FIELDS.has(field)) return id;
+  const familyPrefix = family + '-';
+  return field.startsWith(familyPrefix) ? prefix + field.slice(familyPrefix.length) : null;
+}
+
+/** @param {*} document @param {string} label @param {string} operator
+ * @returns {boolean} Whether all inactive source settings still have their declared defaults. */
+export function simplifiedSourcePreservesSettings(document, label, operator) {
+  const family = legacySourceFamily(operator);
+  if (!family) return false;
+  const prefix = label + '.';
+  const {presets} = /** @type {Bank} */ (document.preset_bank);
+  for (const parameter of /** @type {ParameterDeclaration[]} */ (document.descriptor.parameters)) {
+    if (!parameter.id.startsWith(prefix)) continue;
+    if (parameter.id === prefix + 'source' || simplifiedParameterId(prefix, family, parameter.id)) continue;
+    if (presets.some(({values}) => values[parameter.id] !== parameter.default)) return false;
+  }
+  return true;
+}
+
 /** @param {*} candidate @param {string} label @param {Map<string, CatalogOperator>} operators
  * @returns {boolean} Whether a single-kind source was simplified. */
 export function simplifyPlanarSource(candidate, label, operators) {
@@ -119,12 +142,7 @@ export function simplifyPlanarSource(candidate, label, operators) {
       declaration.default = defaults[field.id];
       return declaration;
     });
-  rewriteDeclarations(candidate, label, (id) => {
-    const field = id.slice(prefix.length);
-    if (SOURCE_FIELDS.has(field)) return id;
-    const familyPrefix = family + '-';
-    return field.startsWith(familyPrefix) ? prefix + field.slice(familyPrefix.length) : null;
-  }, appended);
+  rewriteDeclarations(candidate, label, (id) => simplifiedParameterId(prefix, family, id), appended);
   for (const preset of bank.presets)
     for (const [field, value] of Object.entries(compound)) preset.values[prefix + field] = value;
   entry.operator = legacy.id;

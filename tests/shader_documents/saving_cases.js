@@ -159,19 +159,36 @@ test('Export still prompts before discarding an edited stage omitted from the cl
   assert.ok(stripChip(harness, 'warp'));
 });
 
+function choosePlanar(harness, kind) {
+  const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+  select.value = `planar:${kind}`;
+  select.dispatch('change');
+}
+
 for (const action of ['exportShader', 'saveAs']) {
+  test(`${action} clears the dirty marker when source simplification preserves the edits`, async () => {
+    const harness = await editorWorkbench({ source: null, patternCatalog: STUDY_PATTERN_CATALOG });
+    choosePlanar(harness, 'grid');
+    stageEditor(harness, 'sample')('sample.grid-pattern-freq', 4);
+    assert.equal(await harness.controller[action](), true);
+    const copy = JSON.parse(harness.copied.at(-1) ?? harness.downloads.at(-1)[1]);
+    assert.equal(copy.descriptor.chain.find(({label}) => label === 'sample').operator, 'sample.grid.v4');
+    assert.equal(copy.preset_bank.presets[0].values['sample.pattern-freq'], 4);
+
+    harness.win.confirm = () => assert.fail('unexpected discard prompt');
+    const source = harness.elements.get('shader-document-select');
+    source.value = source.options[1].value;
+    await onChange(source)();
+    assert.ok(stripChip(harness, 'lens'));
+  });
+
   test(`${action} protects settings omitted by source simplification`, async () => {
     const harness = await editorWorkbench({ source: null, patternCatalog: STUDY_PATTERN_CATALOG });
-    const choose = (kind) => {
-      const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
-      select.value = `planar:${kind}`;
-      select.dispatch('change');
-    };
-    choose('grid');
-    choose('spiral');
+    choosePlanar(harness, 'grid');
+    choosePlanar(harness, 'spiral');
     const frequency = 'sample.spiral-pattern-freq';
     stageEditor(harness, 'sample')(frequency, 4);
-    choose('grid');
+    choosePlanar(harness, 'grid');
     assert.equal(await harness.controller[action](), true);
     const copy = JSON.parse(harness.copied.at(-1) ?? harness.downloads.at(-1)[1]);
     assert.equal(copy.descriptor.chain.find(({label}) => label === 'sample').operator, 'sample.grid.v4');
@@ -183,7 +200,7 @@ for (const action of ['exportShader', 'saveAs']) {
     source.value = source.options[1].value;
     await onChange(source)();
     assert.equal(confirmations, 1);
-    choose('spiral');
+    choosePlanar(harness, 'spiral');
     assert.equal(Number(displayedParameter(harness, 'sample', frequency)), 4);
   });
 }

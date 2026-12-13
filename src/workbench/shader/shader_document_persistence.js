@@ -4,6 +4,7 @@
  */
 
 import {errorDetail} from '../../shared/banner.js';
+import {PLANAR_SOURCE, simplifiedSourcePreservesSettings} from './chain_planar_source.js';
 
 /** Creates the clipboard and file export actions for the current shader document.
  * @param {{state: import('./shader_document_state.js').PersistenceState,
@@ -61,8 +62,12 @@ export function createShaderDocumentPersistence({state, win, download, flushDeep
       const exported = exportableDocument();
       const chain = document.descriptor.chain;
       const coversAllStages = exported.descriptor.chain.length === chain.length
-        && exported.descriptor.chain.every((/** @type {*} */ stage, /** @type {number} */ index) =>
-          stage.label === chain[index].label && stage.operator === chain[index].operator);
+        && exported.descriptor.chain.every((/** @type {*} */ stage, /** @type {number} */ index) => {
+          const original = chain[index];
+          return stage.label === original.label && (stage.operator === original.operator
+            || (original.operator === PLANAR_SOURCE
+              && simplifiedSourcePreservesSettings(document, stage.label, stage.operator)));
+        });
       const documentBaseline = JSON.stringify(document);
       if (saveCopy) exported.document_id = `${exported.document_id}-copy${copies + 1}`;
       const source = state.compiler.exportShaderDocumentJson(exported);
