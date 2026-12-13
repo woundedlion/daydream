@@ -548,11 +548,8 @@ test('every operator primitive count matches the installed engine lowering', { s
 });
 
 test('Lissajous initializer follows the engine aggregate member order', { skip: engineSkip }, () => {
-  const source = header('core/math/spherical.h');
-  const body = source.match(/struct LissajousParams\s*\{([\s\S]*?)\};/);
-  assert.ok(body, 'LissajousParams aggregate exists');
-  const members = [...body[1].matchAll(/\bfloat\s+(\w+)\s*;/g)].map((match) => match[1]);
-  assert.deepEqual(members, ['m1', 'm2', 'a', 'domain']);
+  assert.deepEqual(engineStructFields(header('core/math/spherical.h'), 'LissajousParams'),
+    ['m1', 'm2', 'a', 'domain'].map((field) => ({ type: 'float', field })));
   const emitted = lissajousCodeString(2, 3, 0.25, 1.5);
   assert.equal(emitted, 'math::LissajousParams{2.0f, 3.0f, 0.25f, 1.5f}');
 });
@@ -570,9 +567,8 @@ test('engine struct reader ignores semicolons inside member comments', () => {
 });
 
 test('closingDomain follows the pinned Comets traversal', { skip: engineSkip }, () => {
-  const match = /static float closing_domain\([^)]*\)\s*\{([\s\S]*?)\n {2}\}/.exec(header('effects/Comets.h'));
-  assert.ok(match);
-  const body = match[1].replace(/HS_CHECK\([\s\S]*?\);/, '').replace(/\s+/g, '');
+  const body = functionBody(header('effects/Comets.h'), 'static float closing_domain')
+    .replace(/HS_CHECK\([\s\S]*?\);/, '').replace(/\s+/g, '');
   assert.equal(body, 'floatclosing_cycles=std::round(config.m2*config.domain/(2*math::PI_F));'
     + 'if(closing_cycles<1.0f)closing_cycles=1.0f;return2*math::PI_F*closing_cycles/config.m2;');
   const f32 = Math.fround;

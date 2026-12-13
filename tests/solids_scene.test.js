@@ -16,6 +16,7 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   const labels = fakeElement('div');
   const disposals = [];
   const teardown = [];
+  const wired = [];
   const mounted = {scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
     renderer: {}, controls: {autoRotate: true}, dispose: () => disposals.push('scene')};
   let options;
@@ -24,7 +25,7 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   const actions = {
     scheduleUpdate: {cancel: () => disposals.push('frame')},
     wireViewToggles: () => disposals.push('toggles-wired'),
-    wireCanvasTap: element => assert.equal(element, canvas),
+    wireCanvasTap: element => wired.push(element),
     updateLabels() {},
     setAutoRotate(on) { page.view.autoRotate = on; },
   };
@@ -52,6 +53,7 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
     },
   });
   scene.mountSolidScene();
+  assert.deepEqual(wired, [canvas]);
   assert.equal(page.scene.camera, mounted.camera);
   assert.equal(page.scene.renderer, mounted.renderer);
   assert.equal(page.scene.controls, mounted.controls);

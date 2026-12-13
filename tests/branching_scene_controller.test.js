@@ -266,9 +266,12 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.match(byId.threeCanvas.getAttribute('aria-label'), /Split 3D comparison/);
 
   // Changing primary noiseType while compareNoise is active regrows both viewports in lockstep.
+  const beforeNoise = [sim.generation, compareSim.generation];
   byId.noiseTypeSelect.value = 'ridged';
   byId.noiseTypeSelect.dispatch('change');
   assert.equal(sim.params.noiseType, 'ridged');
+  assert.ok(sim.generation > beforeNoise[0], 'primary regrows');
+  assert.ok(compareSim.generation > beforeNoise[1], 'compare pane regrows');
 
   byId.presetSelect.value = 'storm';
   byId.presetSelect.dispatch('change');
@@ -286,7 +289,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   byId.regrowBtn.dispatch('click');
 
-  // Fork depth 0 disables midpointForkChance; forkDepth > 0 re-enables it even at subdivisions=0.
+  // Fork depth 0 disables midpointForkChance; forkDepth > 0 re-enables it.
   const forkDepthInput = byId.forkDepth_container.querySelector('input');
   forkDepthInput.value = '0';
   forkDepthInput.dispatch('input');
@@ -295,14 +298,16 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   forkDepthInput.dispatch('input');
   assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
 
-  // Selecting Flow Tendrils (subdivisions === 0) disables midpoint displacement sliders;
-  // picking 'dragon' promotes subdivisions to 4.
+  // Selecting Flow Tendrils (subdivisions === 0, forkDepth > 0) disables midpoint
+  // displacement sliders while keeping midpointForkChance enabled; picking 'dragon'
+  // promotes subdivisions to 4.
   const tendrilsBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'tendrils');
   assert.ok(tendrilsBtn);
   tendrilsBtn.dispatch('click');
   assert.equal(sim.params.subdivisions, 0);
   assert.equal(sim.params.compareNoise, 'simplex', 'preset switch keeps compare pane active');
   assert.equal(byId.jaggedness_container.querySelector('input').disabled, true);
+  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
 
   byId.midpointModeSelect.value = 'dragon';
   byId.midpointModeSelect.dispatch('change');
