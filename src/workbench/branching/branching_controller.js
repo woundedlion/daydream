@@ -474,8 +474,10 @@ export function createBranchingController(sim, deps) {
     if (canvasEl) {
       const label = isComparing && p.compareNoise !== 'off'
         ? `Split 3D comparison: ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]}, seed ${p.seed}; drag to orbit both in lockstep`
-        : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit, Space pauses, R regrows`;
-      canvasEl.setAttribute('aria-label', `${label}. Use arrow keys to orbit and plus or minus to zoom.`);
+        : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit`;
+      canvasEl.setAttribute('aria-label', `${label}. Use arrow keys to orbit and plus or minus to zoom. ` +
+        'Space pauses or resumes, and R regrows. ' +
+        'While paused, Period or Right steps one frame, and Shift+Right orbits.');
     }
   };
 

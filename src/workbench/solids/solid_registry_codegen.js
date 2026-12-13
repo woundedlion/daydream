@@ -141,9 +141,8 @@ export async function validateRegistryFaces(validator, item, baseRecipe = null) 
 }
 
 /**
- * solids.h names a recipe's tables after the generator, camelCase segments
- * split into UPPER_SNAKE: truncatedIcosahedron_hk58_chamfer63 ->
- * TRUNCATED_ICOSAHEDRON_HK58_CHAMFER63.
+ * Converts a generator or registry name to UPPER_SNAKE for solids.h tables.
+ * `truncated_icosahedron_hk58_chamfer63` becomes `TRUNCATED_ICOSAHEDRON_HK58_CHAMFER63`.
  * @param {string} name - The generator / registry name.
  * @returns {string} The UPPER_SNAKE form.
  */
