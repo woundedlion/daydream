@@ -653,6 +653,9 @@ const CONTRAST_EXEMPT = {
       + ' #gui-container .lil-controller.lil-option option']:
       'lil-gui sets --text-color and --background-color in its own vendored stylesheet',
   },
+  'branching.css': {
+    '.branch-pane .labelLayer': 'text over the live canvas',
+  },
   'solids.css': {
     '#footer::-webkit-scrollbar-thumb:hover': 'scrollbar graphics contain no text',
     '.drag-handle': 'an SVG grip, not text; SC 1.4.3 is a text criterion',
