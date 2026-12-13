@@ -13,8 +13,7 @@ test('the workbench route carries the requested shader document', () => {
   );
 });
 
-// A document id is a workbench effect the simulator's favorites never list, so
-// without the route it fails validation and the page opens on its default.
+// A canonical document id without view=simulator opens in the workbench.
 test('the Ash Cloud document deep link routes the simulator to the workbench', () => {
   const replaced = [];
   const win = {

@@ -511,9 +511,9 @@ export function createShaderDocumentController({
 
   /**
    * Opens the default chain on catalog defaults through the ordinary load path.
+   * @param {() => boolean} [allowAdoption] - Whether to replace the editor.
    * @returns {Promise<boolean>} Whether the scratch document is on screen.
    */
-  /** @param {() => boolean} [allowAdoption] */
   const loadScratch = (allowAdoption) =>
     loadSource(scratchChainDocument(state.operatorCatalog), null, null, allowAdoption);
 
