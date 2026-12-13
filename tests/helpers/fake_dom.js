@@ -111,15 +111,15 @@ function listenerRegistry(listeners, onMissing) {
 }
 
 /**
- * Matches ID, class, attribute-presence, tag and tag-plus-attribute selectors.
+ * Matches ID, class, attribute-presence, tag and compound tag selectors.
  * Other selector forms throw.
  * @param {Object} node - Candidate element.
- * @param {string} selector - '#id', '.class', '[attr]', a tag name, or 'tag[attr]'.
+ * @param {string} selector - '#id', '.class', '[attr]', a tag name, 'tag.class', or 'tag[attr]'.
  * @returns {boolean} True when the node matches.
  */
 function matchesOne(node, selector) {
-  const tagAttribute = /^([a-z][\w-]*)(\[[\w-]+\])$/i.exec(selector);
-  if (tagAttribute) return matchesOne(node, tagAttribute[1]) && matchesOne(node, tagAttribute[2]);
+  const compound = /^([a-z][\w-]*)(\.[\w-]+|\[[\w-]+\])$/i.exec(selector);
+  if (compound) return matchesOne(node, compound[1]) && matchesOne(node, compound[2]);
   if (!/^(?:[.#][\w-]+|\[[\w-]+\]|[a-z][\w-]*)$/i.test(selector)) {
     throw new Error(`unsupported selector: ${selector}`);
   }
@@ -230,6 +230,13 @@ const STYLE_VALUES = {
 // number or object it interpolated was missing.
 const STYLE_REJECTED = /undefined|NaN|Infinity|\[object [A-Za-z]*\]/;
 const FOCUSABLE_TAGS = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
+
+/** @param {Object} node - Candidate summary. */
+function isDetailsSummary(node) {
+  return node.tagName === 'SUMMARY' && node.parentElement?.tagName === 'DETAILS'
+    && node.parentElement.children.find((child) => child.tagName === 'SUMMARY') === node;
+}
+
 // Tags carrying a `disabled` IDL attribute, which reads false until written.
 const DISABLEABLE_TAGS = new Set(
   ['BUTTON', 'FIELDSET', 'INPUT', 'OPTGROUP', 'OPTION', 'SELECT', 'TEXTAREA']);
@@ -585,7 +592,7 @@ export function fakeElement(tag = 'div', options = {}) {
     focus(options) {
       if (this.disabled === true) return;
       if (this.getAttribute('tabindex') === null && !FOCUSABLE_TAGS.has(this.tagName)
-          && !(this.tagName === 'A' && this.getAttribute('href') !== null)) return;
+          && !isDetailsSummary(this) && !(this.tagName === 'A' && this.getAttribute('href') !== null)) return;
       const doc = activeDocument();
       if (!this.isConnected || !doc) return;
       this.focusCalls++;
@@ -613,7 +620,7 @@ export function fakeElement(tag = 'div', options = {}) {
         const parsed = Number.parseInt(attribute, 10);
         return Number.isNaN(parsed) ? -1 : parsed;
       }
-      return FOCUSABLE_TAGS.has(element.tagName) || element.tagName === 'A' ? 0 : -1;
+      return FOCUSABLE_TAGS.has(element.tagName) || isDetailsSummary(element) || element.tagName === 'A' ? 0 : -1;
     },
     set(value) { element.attributes.tabindex = String(value); },
   });

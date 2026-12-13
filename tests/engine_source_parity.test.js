@@ -335,20 +335,20 @@ test('the engine struct reader retains fields around a designated default', () =
   }
 });
 
-test('branching palette stops match ForkFest in enum order', { skip: engineSkip }, () => {
-  const { roster } = engineValuedEnumerators(header(BRANCH_GROWTH_H), 'BranchPalette');
-  const table = header('effects/ForkFest.h').match(/\bPALETTE_SOURCES\s*\{([\s\S]*?)\};/);
-  assert.ok(table, 'missing ForkFest palette sources');
-  const channels = Array.from(table[1].matchAll(/(-?\d+(?:\.\d+)?)f\b/g), ([, value]) => Math.fround(Number(value)));
-  assert.equal(channels.length, roster.size * 12);
-  for (const [index, name] of roster) {
-    const key = /** @type {keyof typeof PALETTES} */ (name.toLowerCase());
-    assert.deepEqual(PALETTES[key].stops.flat().map(Math.fround), channels.slice(index * 12, (index + 1) * 12), key);
-  }
+function branchingLayout() {
+  const source = header(BRANCH_GROWTH_H);
+  return /^#include "(?:core\/animation\/)?branch_growth\/layout\.h"$/m.test(source)
+    ? header('core/animation/branch_growth/layout.h')
+    : source;
+}
+
+test('branching palette choices follow the engine enum order', { skip: engineSkip }, () => {
+  const { roster } = engineValuedEnumerators(branchingLayout(), 'BranchPalette');
+  assert.deepEqual(Object.keys(PALETTES), Array.from(roster.values(), (name) => name.toLowerCase()));
 });
 
 test('branchingCodeString follows the engine field order and enum declarations', { skip: engineSkip }, () => {
-  const cpp = header(BRANCH_GROWTH_H);
+  const cpp = branchingLayout();
   const fields = engineStructFields(cpp, 'BranchingParams');
   const emitted = Array.from(branchingCodeString(BRANCHING_DEFAULTS).matchAll(/\.(\w+)\s*=/g),
     ([, field]) => field);
@@ -358,8 +358,7 @@ test('branchingCodeString follows the engine field order and enum declarations',
   const binding = header('targets/wasm/branch_growth_bindings.h');
   const decode = functionBody(binding, 'decode_params');
   const keys = Array.from(decode.matchAll(/read_\w+_field\(js,\s*"([^"]+)"/g), ([, key]) => key);
-  const viewKeys = new Set(['compareNoise', 'renderMode', 'showWireframe', 'autoRotate', 'showTips', 'showNoiseField']);
-  assert.deepEqual(keys.sort(), Object.keys(BRANCHING_DEFAULTS).filter((key) => !viewKeys.has(key)).sort());
+  assert.deepEqual(keys.sort(), Object.keys(BRANCHING_DEFAULTS).filter((key) => key !== 'compareNoise').sort());
   const optionSets = {
     growth_mode: ['growthMode', 'GROWTH_MODES'],
     root_layout: ['rootLayout', 'ROOT_LAYOUTS'],

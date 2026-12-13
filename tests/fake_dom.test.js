@@ -40,8 +40,8 @@ test('an event runs capture root-first, then the target, then bubbles back up', 
   const { leaf, log, listen } = chain();
   listen('root', 'root-capture', true);
   listen('mid', 'mid-capture', true);
-  listen('leaf', 'leaf-capture', true);
   listen('leaf', 'leaf-bubble');
+  listen('leaf', 'leaf-capture', true);
   listen('mid', 'mid-bubble');
   listen('root', 'root-bubble');
 

@@ -72,6 +72,33 @@ test('the preset rail copies the preceding preset and edits it independently', a
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 });
 
+test('promotion issues focus their edges and an off-rail edge can be selected', async () => {
+  const document = withPreset(JSON.parse(CHAIN_STUDY), 'third-preset');
+  const {choreography} = document.preset_bank;
+  const [first, second] = choreography.generated_order;
+  for (const id of choreography.generated_order) choreography.dwell[id] = 12;
+  document.preset_bank.edges = [
+    {from: first, to: second, duration: 20, easing: 'LINEAR', path_policy: 'parallel'},
+    {from: second, to: first, duration: 7, easing: 'LINEAR', path_policy: 'parallel'},
+  ];
+
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const edge = rail.querySelectorAll('.shader-preset-edge').find((element) =>
+    element.dataset.from === first && element.dataset.to === second);
+  assert.equal(edge.open, false);
+  click(rail, `Preset ${first}'s departure must be shorter than its dwell`);
+  assert.equal(edge.open, true);
+  assert.ok(globalThis.document.activeElement === edge.querySelector('summary'));
+
+  const offRail = rail.querySelector('[data-offrail]');
+  click(rail, `Preset ${second} edge does not target its successor`);
+  assert.ok(globalThis.document.activeElement === offRail);
+  offRail.dispatch('click');
+  assert.equal(selected(rail).dataset.preset, second);
+  assert.equal(byLabel(rail, 'input', 'Transition frame').max, '7');
+});
+
 test('a saved blank preset name falls back to its id in the rail and toolbar', async () => {
   const document = JSON.parse(CHAIN_STUDY);
   const {presets, choreography} = document.preset_bank;
