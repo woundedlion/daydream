@@ -67,7 +67,7 @@ export function createSolidsEngine(page, actions, dependencies = {}) {
       const fmt = (x) => `${env.formatKB(x.lifetime_high_water_mark, 0)} / ${env.formatKB(x.capacity, 0)} KiB`;
       const statsEl = env.document.getElementById('arenaStats');
       if (statsEl) {
-        statsEl.innerText = `Live ${fmt(m.tooling_arena)} · `
+        statsEl.innerText = `Lifetime peaks · Live ${fmt(m.tooling_arena)} · `
           + `Scratch A ${fmt(m.tooling_scratch_a)} · Scratch B ${fmt(m.tooling_scratch_b)}`;
       }
     } catch (error) {

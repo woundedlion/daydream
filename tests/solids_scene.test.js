@@ -264,7 +264,7 @@ test('default timers and cloning retain the browser global receiver', async () =
     });
     engine.updateArenaMetrics();
     assert.equal(page.engine.arenaMetricsTimer, 7);
-    assert.match(stats.innerText, /Live .*Scratch A .*Scratch B/);
+    assert.match(stats.innerText, /^Lifetime peaks · Live .*Scratch A .*Scratch B/);
     page.registry.simpleSolids = ['cube'];
     const disposals = [];
     const abort = new AbortController();
