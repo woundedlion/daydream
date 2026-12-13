@@ -315,6 +315,15 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(byId.jaggedness_container.querySelector('input').disabled, false);
 
   // Direct editable 32-bit seed input + crypto Reseed button.
+  doc.activeElement = byId.seedInput;
+  byId.seedInput.value = '007';
+  byId.seedInput.dispatch('input');
+  assert.equal(sim.params.seed, 7);
+  assert.equal(byId.seedInput.value, '007');
+  byId.seedInput.dispatch('change');
+  assert.equal(byId.seedInput.value, '7');
+  doc.activeElement = null;
+
   byId.seedInput.value = '0';
   byId.seedInput.dispatch('input');
   assert.equal(sim.params.seed, 0);
@@ -487,6 +496,7 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     reducedMotion: true,
   });
   throwById.reseedBtn.dispatch('click');
+  assert.equal(throwById.seedInput.value, '246813579');
   assert.equal(sim.params.seed, 246813579);
   assert.equal(compareSim.params.seed, 246813579);
   throwById.resetDefaultsBtn.dispatch('click');

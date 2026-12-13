@@ -446,6 +446,8 @@ test('live composed groups cover every parameter and both planar-warp slots', ()
   const unassigned = [];
   const misplaced = [];
   const dualWarpRosters = [];
+  const requiredEffects = new Set(['KaleidoscopeMelt', 'KaleidoscopeSmooth', 'AshCloud', 'ChromaticLichen']);
+  const checkedEffects = new Set();
   let checked = 0;
   for (const resolution of [[W, H], [288, 144]]) {
     assert.ok(resolutionOk(engine.setResolution(...resolution)), `${resolution.join('x')} must stay buildable`);
@@ -456,7 +458,8 @@ test('live composed groups cover every parameter and both planar-warp slots', ()
         if (preset > 0) assert.equal(engine.selectPreset(preset), true, `${resolution.join('x')} ${effect} preset ${preset}`);
         const definitions = Array.from(engine.getParameterDefinitions());
         const assignments = stageGrouping(definitions)?.assignments;
-        if (['KaleidoscopeMelt', 'KaleidoscopeSmooth', 'AshCloud', 'ChromaticLichen'].includes(effect)) {
+        if (requiredEffects.has(effect)) {
+          checkedEffects.add(effect);
           assert.ok(assignments, `${resolution.join('x')} ${effect} preset ${preset}`);
           if (effect === 'KaleidoscopeSmooth')
             assert.equal(assignments.get('Mirror Rotation'), 'Planar Warp 2');
@@ -479,6 +482,7 @@ test('live composed groups cover every parameter and both planar-warp slots', ()
       }
     }
   }
+  assert.deepEqual(checkedEffects, requiredEffects);
   assert.ok(checked > 0, 'the live engine exposes no registered pipeline groups');
   assert.deepEqual(unassigned, [], `unassigned parameters: ${unassigned.join(', ')}`);
   assert.deepEqual(misplaced, [], `misplaced parameters: ${misplaced.join(', ')}`);

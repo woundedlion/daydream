@@ -952,15 +952,13 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
   let measured = 0;
   for (const { page, sheets } of SERVED_PAGES) {
     const cascade = sheets.map((sheet) => read(...sheet)).join('\n');
-    const swept = sheets.filter(([dir, name]) => (dir === 'tools' && name !== 'tailwind.css')
-      || (dir === 'styles' && name === 'index.css'));
-    for (const sheet of swept) {
+    for (const sheet of sheets.filter(([, name]) => name !== 'tailwind.css')) {
       const name = sheet.at(-1);
-      sweptNames.add(name);
       const surfaces = CONTRAST_SURFACES[name] ?? {};
       const exempt = CONTRAST_EXEMPT[name] ?? {};
       const selectors = [...new Set(rules(read(...sheet)).filter(([, body]) => declaresColor(body))
         .map(([selector]) => selector))];
+      if (selectors.length) sweptNames.add(name);
       for (const selector of selectors) {
         if (exempt[selector]) continue;
         assert.ok(surfaces[selector],
