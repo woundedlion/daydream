@@ -94,9 +94,10 @@ export function knotworkMotif(motif, ports) {
 
 /** @type {ParameterGroup[]} */
 export const COLOR_PARAMETER_GROUPS = [
-  { name: 'Palette', fields: ['palette-type', 'palette-mode', 'palette-harmony',
-    'palette-name', 'palette-name-b', 'palette-mutation', 'palette-hue', 'palette-spread',
-    'palette-chroma', 'palette-lightness', 'palette-lightness-range', 'palette-lightness-curve'] },
+  { name: 'Palette', fields: ['palette-type', 'palette-mode', 'palette-cycle-speed',
+    'palette-harmony', 'palette-name', 'palette-name-b', 'palette-mutation', 'palette-hue',
+    'palette-spread', 'palette-chroma', 'palette-lightness', 'palette-lightness-range',
+    'palette-lightness-curve'] },
   ...['start', 'middle', 'end'].map((stop) => ({ name: `Gradient ${stop}`,
     fields: ['r', 'g', 'b'].map((channel) => `gradient-${stop}-${channel}`) })),
   { name: 'Color mapping', fields: ['palette-mapping', 'mapping-frequency', 'mapping-phase',
@@ -143,7 +144,8 @@ export const POTENTIAL_PARAMETER_GROUPS = [
 
 /** @type {Record<string, string>} */
 export const COLOR_PARAMETER_NAMES = {
-  'palette-type': 'Type', 'palette-mode': 'Harmony', 'palette-harmony': 'Harmony',
+  'palette-type': 'Type', 'palette-mode': 'Harmony', 'palette-cycle-speed': 'Cycle speed',
+  'palette-harmony': 'Harmony',
   'palette-chroma': 'Chroma', 'palette-name': 'Palette', 'palette-name-b': 'Second palette',
   'palette-mutation': 'Blend', 'palette-hue': 'Hue', 'palette-spread': 'Spread',
   'palette-lightness': 'Lightness', 'palette-lightness-range': 'Lightness range',

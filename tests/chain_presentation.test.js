@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { createChainPresentation, formatNumericValue, colorParameterHidden, deactivatedParameterIds, labelOf, PALETTE_OPERATOR } from '../src/workbench/shader/chain_presentation.js';
+import { COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, createChainPresentation, formatNumericValue, colorParameterHidden, deactivatedParameterIds, labelOf, PALETTE_OPERATOR } from '../src/workbench/shader/chain_presentation.js';
 
 const CATALOG = JSON.parse(readFileSync(
   new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
@@ -139,6 +139,23 @@ test('catalog palette gates own numeric family visibility', () => {
       assert.equal(off.has(`color.${parameter.id}`), !parameter.gated_by.values.includes(type));
       assert.equal(colorParameterHidden(parameter.id, () => type), false);
     }
+  }
+});
+
+test('palette-cycle-speed is labeled and active only for cycling-generated palettes', () => {
+  const paletteFields = COLOR_PARAMETER_GROUPS[0].fields;
+  assert.equal(paletteFields[paletteFields.indexOf('palette-mode') + 1], 'palette-cycle-speed');
+  assert.equal(COLOR_PARAMETER_NAMES['palette-cycle-speed'], 'Cycle speed');
+  const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
+  const speed = operator.params.find(({id}) => id === 'palette-cycle-speed');
+  assert.equal(speed.default, 1);
+  assert.equal(speed.min, 0);
+  assert.equal(speed.max, 16);
+  assert.deepEqual(speed.gated_by, {field: 'palette-type', values: ['cycling-generated']});
+  for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
+    const off = deactivatedParameterIds([{id: 'color.palette-cycle-speed'}],
+      {'color.palette-type': type}, [{label: 'color', operator: PALETTE_OPERATOR}], CATALOG);
+    assert.equal(off.has('color.palette-cycle-speed'), type !== 'cycling-generated');
   }
 });
 

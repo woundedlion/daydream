@@ -1080,6 +1080,7 @@ test('the scratch document compiles clean against the catalog', async () => {
   assert.equal(units.get('sample.center-azimuth'), 'radian');
   assert.equal(units.get('sample.center-polar'), 'radian');
   assert.equal(units.get('colorize.palette-mapping'), 'mode');
+  assert.equal(units.get('colorize.palette-cycle-speed'), 'ratio');
 });
 
 test('the store adopts the scratch document and edits it', async () => {
