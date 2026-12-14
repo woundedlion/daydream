@@ -113,9 +113,10 @@ export function createChipElements({
    * @param {ChainEntry} entry - The chain entry.
    * @param {import('./chain_presentation.js').CatalogOperator} op - The socket operator.
    * @param {import('./chain_presentation.js').ParameterDeclaration[]} declared - The entry's parameters.
+   * @param {() => void} pinChip - Expands and pins the existing chip.
    * @returns {void}
    */
-  const buildSocketHeader = (header, index, entry, op, declared) => {
+  const buildSocketHeader = (header, index, entry, op, declared, pinChip) => {
     const functionLabel = el('label', 'chain-chip-function-label');
     const socketFunction = SOCKET_FUNCTIONS[op.output] ?? {
       name: titleCase(op.output),
@@ -124,7 +125,8 @@ export function createChipElements({
     functionLabel.textContent = `${socketFunction.name}: `;
     const paletteType = entry.operator === PALETTE_OPERATOR
       ? declared.find((parameter) => fieldOf(parameter.id) === 'palette-type') : undefined;
-    const replacement = paletteType ? parameterRows.enumControl(paletteType) : el('select', 'chain-chip-replace');
+    const replacement = paletteType ? parameterRows.enumControl(paletteType, pinChip)
+      : el('select', 'chain-chip-replace');
     if (paletteType) {
       replacement.classList.remove('chain-param-control');
       replacement.classList.add('chain-chip-replace', 'chain-palette-type');
@@ -191,7 +193,10 @@ export function createChipElements({
         if (!result.ok) {
           replacement.value = 'planar:' + currentKind;
           report(result);
-        } else commit(entry.label, '.chain-chip-replace');
+        } else {
+          pinnedLabels.add(entry.label);
+          commit(entry.label, '.chain-chip-replace');
+        }
         return;
       }
       const choice = choices.get(event.target.value);
@@ -203,7 +208,10 @@ export function createChipElements({
         report(result);
         return;
       }
-      commit(store.chain()[choice.start]?.label ?? null, '.chain-chip-replace');
+      // The final crossing still performs the function chosen in this dropdown.
+      const label = store.chain()[choice.start + choice.operators.length - 1].label;
+      pinnedLabels.add(label);
+      commit(label, '.chain-chip-replace');
     });
     functionLabel.appendChild(replacement);
     header.appendChild(functionLabel);
@@ -267,10 +275,8 @@ export function createChipElements({
     const isBypassed = bypassed.has(entry.label);
     const declared = view.declarations.filter(
       (declaration) => declaration.id.startsWith(`${entry.label}.`));
-    const expanded = pinnedLabels.has(entry.label);
     const chip = el('div', 'chain-chip'
       + (crossing ? ' chain-chip--socket' : ' chain-chip--stage')
-      + (expanded ? ' chain-chip--expanded' : '')
       + (isBypassed ? ' chain-chip--bypassed' : ''));
     chip.dataset.label = entry.label;
     chip.dataset.index = String(index);
@@ -285,7 +291,10 @@ export function createChipElements({
     const header = el('div', 'chain-chip-header');
 
     if (crossing) {
-      buildSocketHeader(header, index, entry, op, declared);
+      buildSocketHeader(header, index, entry, op, declared, () => {
+        pinnedLabels.add(entry.label);
+        syncPin();
+      });
     } else {
       const name = el('span', 'chain-chip-name');
       name.textContent = op.name;
@@ -336,13 +345,13 @@ export function createChipElements({
       const pinned = pinnedLabels.has(entry.label);
       pin.setAttribute('aria-pressed', String(pinned));
       pin.setAttribute('title', pinned ? 'Unpin panel' : 'Pin panel');
+      chip.classList.toggle('chain-chip--expanded', pinned);
     };
     syncPin();
     pin.addEventListener('click', (/** @type {*} */ event) => {
       event.stopPropagation();
       if (!pinnedLabels.delete(entry.label)) pinnedLabels.add(entry.label);
       syncPin();
-      chip.classList.toggle('chain-chip--expanded', pinnedLabels.has(entry.label));
       parameterRows.syncParameterRows();
     });
     header.appendChild(pin);

@@ -14,6 +14,9 @@ test('spherical cells expose Seed for scattered placement or cell values at eith
   select.value = 'sample.spherical-cells.v1';
   select.dispatch('change');
   const {label} = h.store.chain().find(({operator}) => operator === select.value);
+  const chip = chipByLabel(h, label);
+  assert.equal(chip.classList.contains('chain-chip--expanded'), true);
+  assert.equal(chip.querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
   const seed = rowFor(h, label, `${label}.seed`);
   const layout = `${label}.layout`;
   const output = `${label}.output`;
@@ -31,6 +34,33 @@ test('spherical cells expose Seed for scattered placement or cell values at eith
   show('fibonacci', 'borders', {[output]: {from: 'borders', to: 'cell-value', mix: 0.5}});
   assert.equal(seed.hidden, false);
   assert.deepEqual(h.store.document(), before);
+});
+
+test('a source dropdown pins the chosen source across in-place and multi-tile changes', async () => {
+  const h = await makeStrip();
+  const select = (label, value) => {
+    const dropdown = chipByLabel(h, label).querySelector('.chain-chip-replace');
+    dropdown.value = value;
+    dropdown.dispatch('change');
+  };
+
+  select('sample', 'planar:grid');
+  assert.equal(chipByLabel(h, 'sample').classList.contains('chain-chip--expanded'), true);
+
+  select('sample', 'sample.spherical-noise.v1');
+  const spherical = h.store.chain().find(({operator}) => operator === 'sample.spherical-noise.v1');
+  select(spherical.label, 'project.equirectangular.v2 sample.spiral.v3');
+
+  const source = h.store.chain().find(({operator}) => operator === 'sample.spiral.v3');
+  const projection = h.store.chain().find(({operator}) => operator === 'project.equirectangular.v2');
+  const chip = chipByLabel(h, source.label);
+  const pin = chip.querySelector('.chain-chip-pin');
+  assert.equal(chip.classList.contains('chain-chip--expanded'), true);
+  assert.equal(pin.getAttribute('aria-pressed'), 'true');
+  assert.equal(h.doc.activeElement, chip.querySelector('.chain-chip-replace'));
+  assert.equal(chipByLabel(h, projection.label).classList.contains('chain-chip--expanded'), false);
+  pin.dispatch('click');
+  assert.equal(chip.classList.contains('chain-chip--expanded'), false);
 });
 
 test('stage controls ignore hover and toggle immediately with the pin button', async () => {

@@ -295,9 +295,10 @@ export function createChainParamRows({
 
   /**
    * @param {ParameterDeclaration} declaration - An enum8 declaration.
+   * @param {() => void} [onSelection] - Runs after an accepted dropdown choice.
    * @returns {HTMLInputElement|HTMLSelectElement} The control for its domain values.
    */
-  const enumControl = (declaration) => {
+  const enumControl = (declaration, onSelection) => {
     if (fieldOf(declaration.id) === 'random-center'
       && declaration.domain?.values?.join(',') === 'off,on') {
       const toggle = el('input', 'chain-param-control');
@@ -329,6 +330,7 @@ export function createChainParamRows({
         return;
       }
       store.endValueRun();
+      onSelection?.();
       commitParameter();
     });
     return select;

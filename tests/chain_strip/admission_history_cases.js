@@ -384,7 +384,9 @@ test('Ripple random center toggles manual coordinates and follows synchronized v
 
 test('the Palette selector supports every family with family-specific controls', async () => {
   const h = await makeStrip({writeThrough: true});
-  const type = chipByLabel(h, 'colorize').querySelector('.chain-palette-type');
+  const chip = chipByLabel(h, 'colorize');
+  const type = chip.querySelector('.chain-palette-type');
+  assert.equal(chip.classList.contains('chain-chip--expanded'), false);
   assert.equal(rowFor(h, 'colorize', 'colorize.palette-type'), undefined);
   assert.deepEqual(type.children.map((option) => option.value),
     h.store.parameterDeclarations().find((p) => p.id === 'colorize.palette-type').domain.values);
@@ -398,6 +400,8 @@ test('the Palette selector supports every family with family-specific controls',
   ]) {
     type.value = family;
     type.dispatch('change');
+    assert.equal(chip.classList.contains('chain-chip--expanded'), true);
+    assert.equal(chip.querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
     assert.equal(visible(shown), true, `${family}: ${shown}`);
     assert.equal(visible(hidden), false, `${family}: ${hidden}`);
     assert.equal(visible('palette-chroma'), true);
