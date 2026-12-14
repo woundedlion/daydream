@@ -100,7 +100,7 @@ export const COLOR_PARAMETER_GROUPS = [
   ...['start', 'middle', 'end'].map((stop) => ({ name: `Gradient ${stop}`,
     fields: ['r', 'g', 'b'].map((channel) => `gradient-${stop}-${channel}`) })),
   { name: 'Color mapping', fields: ['palette-mapping', 'mapping-frequency', 'mapping-phase',
-    'phase-motion', 'phase-oscillation-speed', 'phase-oscillation-depth'] },
+    'mapping-gap', 'phase-motion', 'phase-oscillation-speed', 'phase-oscillation-depth'] },
   { name: 'Brightness & opacity', fields: ['brightness-envelope', 'brightness-bottom',
     'brightness-top', 'value-opacity-low', 'value-opacity-high'] },
 ];
@@ -150,7 +150,7 @@ export const COLOR_PARAMETER_NAMES = {
   'palette-lightness': 'Lightness', 'palette-lightness-range': 'Lightness range',
   'palette-lightness-curve': 'Lightness curve',
   'palette-mapping': 'Shape', 'mapping-frequency': 'Repeats', 'mapping-phase': 'Phase',
-  'phase-motion': 'Phase motion',
+  'mapping-gap': 'Black gap', 'phase-motion': 'Phase motion',
   'phase-oscillation-depth': 'Phase motion depth', 'phase-oscillation-speed': 'Phase motion speed',
   'modulation-enabled': 'Enabled', 'modulation-source': 'Source',
   'modulation-mechanic': 'Affects', 'modulation-amount': 'Amount',
