@@ -160,6 +160,35 @@ test('a source output edit carries a read its new output supplies in one batch a
   assert.deepEqual(await activeValues(), original);
 });
 
+test('switching fragment coordinate to a periodic read snaps fractional mapping repeats in one batch and undo', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const active = document.preset_bank.choreography.generated_order[0];
+  const harness = await editorWorkbench({ source: JSON.stringify(document) });
+  const activeValues = async () => {
+    assert.equal(await harness.controller.exportShader(), true);
+    return JSON.parse(harness.copied.at(-1)).preset_bank.presets
+      .find((/** @type {*} */ preset) => preset.preset_id === active).values;
+  };
+  stageEditor(harness, 'coordinate')('coordinate.read', 'identity');
+  stageEditor(harness, 'colorize')('colorize.mapping-frequency', 0.5);
+  const before = await activeValues();
+  assert.equal(before['coordinate.read'], 'identity');
+  assert.equal(before['colorize.mapping-frequency'], 0.5);
+
+  const batches = recordParameterBatches(harness.engine);
+  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
+  assert.deepEqual(batches.map(({writes}) => writes), [[
+    { name: 'coordinate.read', value: optionIndex(FRAGMENT_COORDINATE_OPERATOR, 'read', 'progress') },
+    { name: 'colorize.mapping-frequency', value: 1 },
+  ]]);
+  const after = await activeValues();
+  assert.equal(after['coordinate.read'], 'progress');
+  assert.equal(after['colorize.mapping-frequency'], 1);
+
+  undo(harness);
+  assert.deepEqual(await activeValues(), before);
+});
+
 test('Grid Space keeps baked sampling for a source within the baked band', async () => {
   const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
   const edit = stageEditor(harness, 'modulation');

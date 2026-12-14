@@ -9,8 +9,8 @@ import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
 import { createFrameScheduler } from '../../shared/page_lifecycle.js';
 import {
-  deactivatedParameterIds, formatNumericValue,
-  numericSliderPosition, numericSliderValue, fieldOf, labelOf,
+  deactivatedParameterIds, effectiveNumericDeclaration, formatNumericValue,
+  mappingRepeatsWholeNumber, numericSliderPosition, numericSliderValue, fieldOf, labelOf,
   COLOR_PARAMETER_GROUPS, MODULATION_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES,
   POTENTIAL_OPERATOR, POTENTIAL_PARAMETER_GROUPS,
   KNOTWORK_PARAMETER_GROUPS, knotworkFaceLabel, knotworkMotif,
@@ -97,6 +97,22 @@ export function createChainParamRows({
 
   /** @type {Map<string, ParameterRange>} */
   let admittedRanges = new Map();
+
+  /**
+   * Resolves a binary32 declaration with loop-aware repeat snapping applied.
+   * @param {string} id - Parameter id.
+   * @param {ReadonlyArray<ChainEntry>} [activeChain] - Chain entries.
+   * @returns {ParameterDeclaration|undefined}
+   */
+  const numericDeclaration = (id, activeChain = store.chain()) => {
+    const declaration = declarations.find((parameter) => parameter.id === id);
+    if (!declaration || declaration.storage !== 'binary32') return declaration;
+    const label = labelOf(id);
+    const operator = activeChain.find((entry) => entry.label === label)?.operator;
+    const whole = operator === PALETTE_OPERATOR && fieldOf(id) === 'mapping-frequency'
+      && mappingRepeatsWholeNumber(activeChain, (parameterId) => values[parameterId]);
+    return effectiveNumericDeclaration(declaration, whole);
+  };
   /**
    * Updates admitted ranges, topology visibility and read-only diagnostics.
    * @param {boolean} [refreshRanges] - Recompute limits after committed edits.
@@ -179,7 +195,8 @@ export function createChainParamRows({
         }
       }
       if (declaration?.storage === 'binary32') {
-        const domain = declaration.domain;
+        const effective = numericDeclaration(id, chain) ?? declaration;
+        const domain = effective.domain;
         let minimum = Number(domain?.minimum);
         let maximum = Number(domain?.maximum);
         const range = ranges.get(id);
@@ -194,10 +211,13 @@ export function createChainParamRows({
         }
         for (const control of row.querySelectorAll('input')) {
           const slider = control.type === 'range';
-          control.min = String(slider ? numericSliderPosition(declaration, minimum) : minimum);
-          control.max = String(slider ? numericSliderPosition(declaration, maximum) : maximum);
-          if (slider && Object.hasOwn(updates, id)) {
-            control.value = String(numericSliderPosition(declaration, Number(values[id])));
+          const nextStep = effective.unit === 'count' ? '1' : 'any';
+          const stepChanged = slider && control.step !== nextStep;
+          control.min = String(slider ? numericSliderPosition(effective, minimum) : minimum);
+          control.max = String(slider ? numericSliderPosition(effective, maximum) : maximum);
+          if (slider) control.step = nextStep;
+          if (slider && (Object.hasOwn(updates, id) || stepChanged)) {
+            control.value = String(numericSliderPosition(effective, Number(values[id])));
             control.setAttribute('aria-valuetext', formatNumericValue(Number(values[id])));
           }
         }
@@ -257,11 +277,12 @@ export function createChainParamRows({
     }
     if (typeof value === 'number') {
       if (control?.type === 'range') {
-        const declaration = declarations.find((parameter) => parameter.id === parameterId);
-        const minimum = numericSliderValue(declaration, Number((/** @type {HTMLInputElement} */ (control)).min));
-        const maximum = numericSliderValue(declaration, Number((/** @type {HTMLInputElement} */ (control)).max));
+        const effective = numericDeclaration(parameterId);
+        const minimum = numericSliderValue(effective, Number((/** @type {HTMLInputElement} */ (control)).min));
+        const maximum = numericSliderValue(effective, Number((/** @type {HTMLInputElement} */ (control)).max));
         value = Math.min(maximum, Math.max(minimum, value));
-        control.value = String(numericSliderPosition(declaration, value));
+        if (effective?.unit === 'count') value = Math.min(maximum, Math.max(minimum, Math.round(value)));
+        control.value = String(numericSliderPosition(effective, value));
         control.setAttribute('aria-valuetext', formatNumericValue(value));
         const row = /** @type {HTMLElement} */ (rows.get(parameterId));
         /** @type {HTMLInputElement} */ (row.querySelector('.chain-param-value')).value = formatNumericValue(value);
@@ -341,20 +362,24 @@ export function createChainParamRows({
    * @returns {HTMLInputElement} The slider over its domain.
    */
   const sliderControl = (declaration, readout) => {
+    const activeDeclaration = () => numericDeclaration(declaration.id) ?? declaration;
+    const initial = activeDeclaration();
     const slider = el('input', 'chain-param-control');
-    const minimum = Number(declaration.domain?.minimum);
-    const maximum = Number(declaration.domain?.maximum);
+    const minimum = Number(initial.domain?.minimum);
+    const maximum = Number(initial.domain?.maximum);
     slider.type = 'range';
-    slider.min = String(numericSliderPosition(declaration, minimum));
-    slider.max = String(numericSliderPosition(declaration, maximum));
+    slider.min = String(numericSliderPosition(initial, minimum));
+    slider.max = String(numericSliderPosition(initial, maximum));
     // A step grid would re-snap continuous values on first touch.
-    slider.step = declaration.unit === 'count' ? '1' : 'any';
-    slider.value = String(numericSliderPosition(declaration, /** @type {number} */ (values[declaration.id])));
+    slider.step = initial.unit === 'count' ? '1' : 'any';
+    slider.value = String(numericSliderPosition(initial, /** @type {number} */ (values[declaration.id])));
     slider.setAttribute('aria-valuetext', formatNumericValue(/** @type {number} */ (values[declaration.id])));
     slider.addEventListener('input', (/** @type {*} */ event) => {
+      const active = activeDeclaration();
       const position = Math.min(Number(slider.max), Math.max(Number(slider.min), Number(event.target.value)));
-      const value = numericSliderValue(declaration, position);
-      slider.value = String(position);
+      let value = numericSliderValue(active, position);
+      if (active.unit === 'count') value = Math.round(value);
+      slider.value = String(numericSliderPosition(active, value));
       slider.setAttribute('aria-valuetext', formatNumericValue(value));
       readout.value = formatNumericValue(value);
       pendingSliderEdit = { parameterId: declaration.id, value };
@@ -404,7 +429,7 @@ export function createChainParamRows({
 
   const appendParameterControl = createParameterRowControls({
     el, enumControl, sliderControl, getValues: () => values, editParameter, store,
-    commitParameter,
+    commitParameter, getDeclaration: (id) => numericDeclaration(id),
   });
 
   /**

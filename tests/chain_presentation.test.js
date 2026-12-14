@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, createChainPresentation, formatNumericValue, colorParameterHidden, deactivatedParameterIds, labelOf, PALETTE_OPERATOR } from '../src/workbench/shader/chain_presentation.js';
+import {
+  COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, createChainPresentation,
+  effectiveNumericDeclaration, formatNumericValue, colorParameterHidden,
+  deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
+  snapWholeMappingRepeats,
+} from '../src/workbench/shader/chain_presentation.js';
 
 const CATALOG = JSON.parse(readFileSync(
   new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
@@ -246,6 +251,42 @@ test('deactivatedParameterIds follows the engine topology gates', () => {
     [{ id: 'sample.edge-width', storage: 'binary32' }],
     { 'sample.edge-width': 0.1 }, chain, CATALOG)],
   [], 'an unset gate field deactivates nothing');
+});
+
+test('mappingRepeatsWholeNumber detects periodic fragment reads directly feeding colorize', () => {
+  const base = [
+    { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
+    { label: 'coord', operator: 'field.transfer.fragment-coordinate.v1' },
+    { label: 'color', operator: 'colorize.generated-palette.v4' },
+  ];
+  assert.equal(mappingRepeatsWholeNumber(base, () => 'progress'), true);
+  assert.equal(mappingRepeatsWholeNumber(base, () => 'segment'), true);
+  assert.equal(mappingRepeatsWholeNumber(base, () => 'identity'), false);
+  assert.equal(mappingRepeatsWholeNumber(base, () => 'depth'), false);
+  assert.equal(mappingRepeatsWholeNumber([base[0], base[2]], () => 'progress'), false);
+  assert.equal(mappingRepeatsWholeNumber([
+    base[0], base[1], { label: 'cut', operator: 'field.coverage.value-cutout.v2' }, base[2],
+  ], () => 'progress'), true);
+  assert.equal(mappingRepeatsWholeNumber([
+    base[0], base[1], { label: 'ridge', operator: 'field.transfer.ridge.v2' }, base[2],
+  ], () => 'progress'), false);
+
+  assert.equal(snapWholeMappingRepeats(0.31498), 1);
+  assert.equal(snapWholeMappingRepeats(2.6), 3);
+  assert.equal(snapWholeMappingRepeats(40), 32);
+
+  const continuous = {
+    id: 'color.mapping-frequency',
+    storage: 'binary32',
+    domain: { minimum: 0.125, maximum: 32 },
+    interpolation: { kind: 'LOG_POSITIVE' },
+  };
+  assert.equal(effectiveNumericDeclaration(continuous, false), continuous);
+  const snapped = effectiveNumericDeclaration(continuous, true);
+  assert.equal(snapped.unit, 'count');
+  assert.equal(snapped.interpolation.kind, 'SNAP');
+  assert.equal(snapped.domain.minimum, 1);
+  assert.equal(snapped.domain.maximum, 32);
 });
 
 test('parameter gate predicates match every catalog live value', () => {

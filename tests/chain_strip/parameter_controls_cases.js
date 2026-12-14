@@ -584,6 +584,42 @@ test('fragment coordinate repeats use whole bands on the slider and keyboard', a
   assert.equal(h.store.document().preset_bank.presets[0].values['coordinate.repeats'], 2);
 });
 
+test('color mapping repeats snap to whole numbers on periodic fragment coordinates and stay continuous otherwise', async () => {
+  const source = scratchChainDocument(CATALOG, [
+    { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
+    { label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1' },
+    { label: 'color', operator: 'colorize.generated-palette.v4' },
+  ]);
+  source.preset_bank.presets[0].values['coordinate.read'] = 'progress';
+  const h = await makeStrip({ source, writeThrough: true });
+  const row = rowFor(h, 'color', 'color.mapping-frequency');
+  const slider = controlIn(row);
+  const readout = row.querySelector('.chain-param-value');
+
+  assert.equal(slider.step, '1');
+  assert.equal(slider.min, '1');
+  assert.equal(slider.max, '32');
+  assert.equal(readout.min, '1');
+  readout.dispatch('keydown', { key: 'ArrowUp' });
+  assert.equal(Number(slider.value), 2);
+  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 2);
+
+  readout.value = '0.3';
+  readout.dispatch('change');
+  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 1);
+
+  const readSelect = controlIn(rowFor(h, 'coordinate', 'coordinate.read'));
+  readSelect.value = 'identity';
+  readSelect.dispatch('change');
+  assert.equal(slider.step, 'any');
+  assert.equal(Number(slider.min), Math.log2(0.125));
+  assert.equal(readout.min, '0.125');
+
+  readout.value = '0.5';
+  readout.dispatch('change');
+  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 0.5);
+});
+
 test('Knotwork ports filter only redundant motifs and preserve a stored Nested Rosette', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },

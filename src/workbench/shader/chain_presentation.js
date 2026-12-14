@@ -41,6 +41,7 @@ export const presetDisplayName = (id, name) => name?.trim() || id;
 
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
+export const FRAGMENT_COORDINATE_OPERATOR = 'field.transfer.fragment-coordinate.v1';
 /** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */
 export const BAKED_MODULATION_SCALE_MAX = 8;
 /** Largest summed axial frequency a baked cube admits; mirror of `Pattern::MAX_BAKED_AXIAL_FREQUENCY`. */
@@ -231,6 +232,59 @@ export function colorParameterHidden(field, value) {
   if (field === 'palette-name') return !['procedural', 'mutating'].includes(type);
   if (field === 'palette-name-b') return type !== 'mutating';
   return false;
+}
+
+/**
+ * Whether the chain feeds a periodic curve coordinate (`progress` or `segment`)
+ * directly into color mapping, where only whole-number repeats >= 1 wrap seamlessly.
+ * @param {ReadonlyArray<{label: string, operator: string}>} chain
+ * @param {(id: string) => *} valueOf
+ * @returns {boolean}
+ */
+export function mappingRepeatsWholeNumber(chain, valueOf) {
+  const paletteIndex = chain.findIndex((entry) => entry.operator === PALETTE_OPERATOR);
+  const limit = paletteIndex >= 0 ? paletteIndex : chain.length;
+  let fragmentIndex = -1;
+  for (let i = limit - 1; i >= 0; i--) {
+    if (chain[i].operator === FRAGMENT_COORDINATE_OPERATOR) {
+      fragmentIndex = i;
+      break;
+    }
+  }
+  if (fragmentIndex < 0) return false;
+  for (let i = fragmentIndex + 1; i < limit; i++) {
+    if (chain[i].operator.startsWith('field.transfer.')) return false;
+  }
+  const read = valueOf(`${chain[fragmentIndex].label}.read`);
+  return read === 'progress' || read === 'segment';
+}
+
+/**
+ * Snaps a repeat count to an integer within `[min, max]`.
+ * @param {number} value
+ * @param {number} [min]
+ * @param {number} [max]
+ * @returns {number}
+ */
+export const snapWholeMappingRepeats = (value, min = 1, max = 32) =>
+  Math.min(max, Math.max(min, Math.round(value)));
+
+/**
+ * Adapts a numeric declaration when a wrapping curve field requires whole-number repeats.
+ * @param {ParameterDeclaration|undefined} declaration
+ * @param {boolean} wholeNumber
+ * @returns {ParameterDeclaration|undefined}
+ */
+export function effectiveNumericDeclaration(declaration, wholeNumber) {
+  if (!declaration || !wholeNumber) return declaration;
+  const minimum = Math.max(1, Math.ceil(Number(declaration.domain?.minimum ?? 1)));
+  const maximum = Math.max(minimum, Math.floor(Number(declaration.domain?.maximum ?? 32)));
+  return {
+    ...declaration,
+    unit: 'count',
+    interpolation: { kind: 'SNAP' },
+    domain: { ...declaration.domain, minimum, maximum },
+  };
 }
 
 /**

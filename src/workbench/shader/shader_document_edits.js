@@ -4,7 +4,11 @@
  */
 
 import {enumConstantName, replayParameterWrites} from '../../effects/param_sync.js';
-import {fieldOf, labelOf, MODULATION_OPERATOR, modulationBandClamps, modulationValueLimits} from './chain_presentation.js';
+import {
+  fieldOf, labelOf, MODULATION_OPERATOR, PALETTE_OPERATOR,
+  mappingRepeatsWholeNumber, modulationBandClamps, modulationValueLimits,
+  snapWholeMappingRepeats,
+} from './chain_presentation.js';
 import {resolveParameterWrite, writeChainParameters} from './chain_apply.js';
 import {BAKED_CONSTANT_IDS, documentModulationBinding, fragmentReadCoupling, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
 import {errorDetail} from '../../shared/banner.js';
@@ -223,6 +227,16 @@ function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf
     if (field === 'modulation-evaluation') {
       for (const [band, limit] of Object.entries(modulationBandClamps(valueOf)))
         values[`${label}.${band}`] = limit;
+    }
+  }
+  const resolvedValue = (/** @type {string} */ id) => values[id] ?? presetValues[id] ?? defaultOf(id);
+  const palette = descriptor.chain.find((/** @type {*} */ entry) => entry.operator === PALETTE_OPERATOR);
+  if (palette && mappingRepeatsWholeNumber(descriptor.chain, resolvedValue)) {
+    const repeatId = `${palette.label}.mapping-frequency`;
+    const current = Number(resolvedValue(repeatId));
+    if (Number.isFinite(current)) {
+      const snapped = snapWholeMappingRepeats(current);
+      if (snapped !== current) values[repeatId] = snapped;
     }
   }
   return values;

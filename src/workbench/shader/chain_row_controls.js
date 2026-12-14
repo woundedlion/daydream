@@ -18,9 +18,10 @@ import {formatNumericValue, numericSliderPosition, numericSliderValue, nudgeStep
  * @param {(id: string, value: number|string) => void} deps.editParameter
  * @param {import('./chain_document_store.js').ChainStore} deps.store
  * @param {() => void} deps.commitParameter
+ * @param {(id: string) => ParameterDeclaration|undefined} [deps.getDeclaration]
  */
 export function createParameterRowControls({el, enumControl, sliderControl, getValues,
-  editParameter, store, commitParameter}) {
+  editParameter, store, commitParameter, getDeclaration}) {
   /** @param {HTMLElement} row @param {ParameterDeclaration} declaration @param {string} name */
   function appendEnumControl(row, declaration, name) {
     const control = enumControl(declaration);
@@ -30,28 +31,33 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
 
   /** @param {HTMLElement} row @param {ParameterDeclaration} declaration @param {string} name */
   function appendNumericControl(row, declaration, name) {
+    const activeDeclaration = () => getDeclaration?.(declaration.id) ?? declaration;
+    const initial = activeDeclaration();
     const readout = el('input', 'chain-param-value');
     readout.type = 'number';
     readout.value = formatNumericValue(/** @type {number} */ (getValues()[declaration.id]));
     const slider = sliderControl(declaration, readout);
     slider.setAttribute('aria-label', name);
-    readout.min = String(declaration.domain?.minimum);
-    readout.max = String(declaration.domain?.maximum);
+    readout.min = String(initial.domain?.minimum);
+    readout.max = String(initial.domain?.maximum);
     // Any step grid would report a stored binary32 as stepMismatch.
     readout.step = 'any';
     readout.setAttribute('aria-label', `${name} value`);
     /** @param {string} raw - The entered text. @returns {void} */
     const enterValue = (raw) => {
+      const active = activeDeclaration();
       // Unparseable number-input content reads as '', which Number() makes 0.
       const trimmed = raw.trim();
       const typed = trimmed === '' ? Number.NaN : Number(trimmed);
       const current = Number(getValues()[declaration.id]);
-      const value = Number.isFinite(typed)
+      let value = Number.isFinite(typed)
         ? Math.min(Number(readout.max), Math.max(Number(readout.min), typed))
         : current;
+      if (active.unit === 'count')
+        value = Math.min(Number(readout.max), Math.max(Number(readout.min), Math.round(value)));
       readout.value = formatNumericValue(value);
       if (value === current) return;
-      slider.value = String(numericSliderPosition(declaration, value));
+      slider.value = String(numericSliderPosition(active, value));
       editParameter(declaration.id, value);
     };
     readout.addEventListener('change', (event) => {
@@ -64,10 +70,11 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
         : event.key === 'ArrowDown' ? -1 : 0;
       if (direction === 0) return;
       event.preventDefault();
+      const active = activeDeclaration();
       const shown = readout.value.trim() === '' ? NaN : Number(readout.value);
       const from = Number.isFinite(shown) ? shown : Number(getValues()[declaration.id]);
-      enterValue(String(numericSliderValue(declaration,
-        numericSliderPosition(declaration, from) + direction * nudgeStep(declaration))));
+      enterValue(String(numericSliderValue(active,
+        numericSliderPosition(active, from) + direction * nudgeStep(active))));
       store.endValueRun();
       commitParameter();
     });
