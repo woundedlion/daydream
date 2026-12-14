@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
+import { suppliesFragment } from "../../src/workbench/shader/chain_document_legality.js";
 import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { withoutDeclaration } from "../helpers/chain_study.js";
 
@@ -100,7 +101,7 @@ test('every catalog operator exposes its parameter controls without declarations
       && operator.output === CATALOG.carriers[index + 1]));
   for (const operator of CATALOG.operators) {
     const prefix = operator.fragment_input
-      ? [CATALOG.operators.find((op) => op.fragment_output === operator.fragment_input)]
+      ? [CATALOG.operators.find((op) => suppliesFragment(op.fragment_output, 'curve'))]
       : crossings.slice(0, CATALOG.carriers.indexOf(operator.input));
     const suffix = crossings.slice(CATALOG.carriers.indexOf(operator.output));
     const chain = [...prefix, operator, ...suffix].map((stage, index) => ({

@@ -1,4 +1,5 @@
 import { enumeration } from './fake_enums.js';
+import { suppliesFragment } from '../../src/workbench/shader/chain_document_legality.js';
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION, supportedSnapshotSchema } from '../../src/workbench/shader/shader_deeplink.js';
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {
@@ -239,7 +240,7 @@ export class FakeChainEngine {
     if (chain.at(-1).output !== 'color') return refusal('EXIT_FAMILY', chain.length - 1);
     for (let index = 1; index < chain.length; index++) {
       if (chain[index].input !== chain[index - 1].output) return refusal('CARRIER_MISMATCH', index);
-      if (chain[index].fragment_input && chain[index].fragment_input !== chain[index - 1].fragment_output)
+      if (chain[index].fragment_input && !suppliesFragment(chain[index - 1].fragment_output, chain[index].fragment_input))
         return refusal('FRAGMENT_MISMATCH', index);
     }
     if (definitions.length > this.catalog.budgets.max_params) return refusal('PARAM_OVERFLOW');

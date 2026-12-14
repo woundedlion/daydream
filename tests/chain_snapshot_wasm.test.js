@@ -390,15 +390,16 @@ test('real modulation snapshots import every authored preset field', () => {
   }
 });
 
-test('a strand chase preserves its clock through a document clone, seek and restore', () => {
+test('curve bands drifting with the palette survive a document clone, seek and restore', () => {
   const document = scratchChainDocument(catalog, [
     {label: 'sample', operator: 'sample.spherical-knotwork.v1'},
-    {label: 'chase', operator: 'field.transfer.strand-phase.v1'},
+    {label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1'},
     {label: 'colorize', operator: 'colorize.generated-palette.v4'},
   ]);
   const preset = document.preset_bank.presets[0];
-  Object.assign(preset.values, {'sample.output': 'ribbons', 'chase.repeats': 3,
-    'chase.speed': -0.25, 'colorize.palette-mapping': 'bell'});
+  Object.assign(preset.values, {'sample.output': 'ribbons', 'coordinate.read': 'progress',
+    'coordinate.repeats': 3, 'coordinate.spacing': 'equal-length', 'colorize.phase-motion': 'continuous',
+    'colorize.phase-oscillation-speed': -0.004, 'colorize.palette-mapping': 'bell'});
   const compiled = compileShaderDocument(JSON.stringify(document), {catalog});
   assert.equal(compiled.status, 'VALID', JSON.stringify(compiled.diagnostics));
   engine.setResolution(96, 20);
@@ -409,13 +410,17 @@ test('a strand chase preserves its clock through a document clone, seek and rest
     syncEffectGui() {}, invalidate() {}}), null);
   for (let i = 0; i < 5; ++i) engine.drawFrame();
   const saved = capture();
-  const clock = (snapshot) => snapshot.runtime.find(({instance}) => instance === 'chase').state.phase;
+  const clock = (snapshot) =>
+    snapshot.runtime.find(({instance}) => instance === 'colorize').state.oscillationPhase;
   assert.ok(clock(saved) > 0);
   const clone = documentFromChainSnapshot(structuredClone(saved), catalog);
-  assert.equal(clone.preset_bank.presets[0].values['chase.repeats'], 3);
+  const values = clone.preset_bank.presets[0].values;
+  assert.equal(values['coordinate.repeats'], 3);
+  assert.equal(values['coordinate.spacing'], 'equal-length');
   const seek = () => {
     const result = writeChainParameters(engine, module, engine.getParameterDefinitions(),
-      [['chase.speed', 0], ['chase.offset', 0.25]], {transition: true, seek: true});
+      [['colorize.phase-oscillation-speed', 0], ['coordinate.read', 'segment'], ['coordinate.repeats', 2]],
+      {transition: true, seek: true});
     assert.deepEqual(result, {refusal: null, code: null});
     engine.drawFrame();
     assert.equal(clock(capture()), clock(saved));

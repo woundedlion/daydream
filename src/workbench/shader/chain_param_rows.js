@@ -204,8 +204,7 @@ export function createChainParamRows({
       }
       row.hidden = off.has(id) || faceLabel === null
         || (operator === 'sample.spherical-cells.v1' && field === 'seed'
-          && !includesOption(`${label}.layout`, 'scattered')
-          && !includesOption(`${label}.output`, 'cell-value'))
+          && !includesOption(`${label}.layout`, 'scattered'))
         || (color && colorParameterHidden(field, (field) => values[`${label}.${field}`]))
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');

@@ -9,6 +9,18 @@
 /** @typedef {import('./chain_document_store.js').LegalityEntry} LegalityEntry */
 /** @typedef {import('./chain_document_store.js').SequenceEntry} SequenceEntry */
 
+/** @type {Record<string, string[]>} */
+const FRAGMENT_REFINEMENTS = {curve: ['identity'], 'closed-curve': ['curve', 'identity'], region: ['identity']};
+
+/** Whether a supplied fragment convention carries every register a reader needs; mirror of the engine's `Pullback::supplies`.
+ * @param {string|undefined} supplied - Producer convention.
+ * @param {string} required - Reader convention.
+ * @returns {boolean} True when the producer refines the reader's convention. */
+export function suppliesFragment(supplied, required) {
+  if (!supplied) return false;
+  return supplied === required || FRAGMENT_REFINEMENTS[supplied]?.includes(required) === true;
+}
+
 /** Creates catalog and carrier legality queries over a live chain.
  * @param {{compiler: *, budgets: *, catalog: *, entryCarrier: string, exitCarrier: string,
  * chain: () => ChainEntry[], operatorOf: (entry: ChainEntry) => CatalogOperator}} dependencies */
@@ -26,7 +38,7 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
   /** @param {CatalogOperator[]} ops @returns {string|null} */
   const chainReason = (ops) => {
     for (const [index, op] of ops.entries()) {
-      if (op.fragment_input && ops[index - 1]?.fragment_output !== op.fragment_input)
+      if (op.fragment_input && !suppliesFragment(ops[index - 1]?.fragment_output, op.fragment_input))
         return `${op.name ?? op.id} requires ${op.fragment_input} fragments from the preceding source`;
     }
     return budgetReason(ops);

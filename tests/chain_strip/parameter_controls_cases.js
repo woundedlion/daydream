@@ -8,7 +8,7 @@ import { operatorName, renameIn } from "./fixture.js";
 
 // ── Inline stage parameters ─────────────────────────────────────────────────
 
-test('spherical cells expose Seed for scattered placement or cell values at either preview endpoint', async () => {
+test('spherical cells expose Seed for scattered placement at either preview endpoint', async () => {
   const h = await makeStrip();
   const select = chipByLabel(h, 'sample').querySelector('.chain-chip-replace');
   select.value = 'sample.spherical-cells.v1';
@@ -24,15 +24,15 @@ test('spherical cells expose Seed for scattered placement or cell values at eith
     h.strip.showTransitionValues({[layout]: placement, [output]: mode}, preview, false);
   const before = h.store.document();
   for (const placement of ['icosahedron', 'fibonacci', 'scattered']) {
-    for (const mode of ['borders', 'centers', 'cell-value']) {
+    for (const mode of ['borders', 'cells']) {
       show(placement, mode);
-      assert.equal(seed.hidden, placement !== 'scattered' && mode !== 'cell-value');
+      assert.equal(seed.hidden, placement !== 'scattered');
     }
   }
-  show('icosahedron', 'centers', {[layout]: {from: 'scattered', to: 'icosahedron', mix: 0.5}});
+  show('icosahedron', 'cells', {[layout]: {from: 'scattered', to: 'icosahedron', mix: 0.5}});
   assert.equal(seed.hidden, false);
-  show('fibonacci', 'borders', {[output]: {from: 'borders', to: 'cell-value', mix: 0.5}});
-  assert.equal(seed.hidden, false);
+  show('fibonacci', 'borders', {[output]: {from: 'borders', to: 'cells', mix: 0.5}});
+  assert.equal(seed.hidden, true);
   assert.deepEqual(h.store.document(), before);
 });
 
@@ -568,19 +568,20 @@ test('an enum renders its declared values and edits by option id', async () => {
     'the document stores the option id, never an index');
 });
 
-test('strand repeats use whole bands on the slider and keyboard', async () => {
+test('fragment coordinate repeats use whole bands on the slider and keyboard', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
-    { label: 'chase', operator: 'field.transfer.strand-phase.v1' },
+    { label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1' },
     { label: 'color', operator: 'colorize.generated-palette.v4' },
   ]);
+  source.preset_bank.presets[0].values['coordinate.read'] = 'progress';
   const h = await makeStrip({ source, writeThrough: true });
-  const row = rowFor(h, 'chase', 'chase.repeats');
+  const row = rowFor(h, 'coordinate', 'coordinate.repeats');
   const slider = controlIn(row);
   assert.equal(slider.step, '1');
   row.querySelector('.chain-param-value').dispatch('keydown', { key: 'ArrowUp' });
   assert.equal(Number(slider.value), 2);
-  assert.equal(h.store.document().preset_bank.presets[0].values['chase.repeats'], 2);
+  assert.equal(h.store.document().preset_bank.presets[0].values['coordinate.repeats'], 2);
 });
 
 test('Knotwork ports filter only redundant motifs and preserve a stored Nested Rosette', async () => {
@@ -686,7 +687,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   choose('center', 'flower');
   choose('vertex', 'medallion');
   choose('material', 'twisted-cord');
-  choose('output', 'strand-id');
+  choose('identity', 'topology');
   const border = control('border');
   border.value = '0.4';
   border.dispatch('input');
@@ -694,7 +695,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   const stored = h.store.document().preset_bank.presets[0].values;
   assert.equal(stored['weave.small-curve'], 'inherit');
   assert.equal(stored['weave.middle-motif'], 'nested-rosette');
-  assert.equal(stored['weave.output'], 'strand-id');
+  assert.equal(stored['weave.identity'], 'topology');
   assert.equal(stored['weave.material'], 'twisted-cord');
   assert.ok(Math.abs(stored['weave.border'] - 0.4) < 1e-6);
 });
