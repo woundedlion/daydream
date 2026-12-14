@@ -5,6 +5,7 @@ import { ParamSetResult } from "../helpers/fake_engine.js";
 import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
 import { optionIndex } from "./fixture.js";
+import { FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR } from "../../generated/shader/shader_workbench.mjs";
 
 test('each stage renders only its own rows and the source function is directly selectable', async () => {
   const harness = await editorWorkbench();
@@ -132,6 +133,31 @@ test('Grid Space switches to a source above the baked band with direct sampling 
     'sphere-interference');
   undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
+});
+
+test('a source output edit carries a read its new output supplies in one batch and undo', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const active = document.preset_bank.choreography.generated_order[0];
+  const harness = await editorWorkbench({ source: JSON.stringify(document) });
+  const activeValues = async () => {
+    assert.equal(await harness.controller.exportShader(), true);
+    return JSON.parse(harness.copied.at(-1)).preset_bank.presets
+      .find((/** @type {*} */ preset) => preset.preset_id === active).values;
+  };
+  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
+  const original = await activeValues();
+  assert.equal(original['coordinate.read'], 'progress');
+  const batches = recordParameterBatches(harness.engine);
+  stageEditor(harness, 'sample')('sample.output', 'cell-glow');
+  assert.deepEqual(batches.map(({writes}) => writes), [[
+    { name: 'sample.output', value: optionIndex(KNOTWORK_OPERATOR, 'output', 'cell-glow') },
+    { name: 'coordinate.read', value: optionIndex(FRAGMENT_COORDINATE_OPERATOR, 'read', 'depth') },
+  ]]);
+  const values = await activeValues();
+  assert.equal(values['sample.output'], 'cell-glow');
+  assert.equal(values['coordinate.read'], 'depth');
+  undo(harness);
+  assert.deepEqual(await activeValues(), original);
 });
 
 test('Grid Space keeps baked sampling for a source within the baked band', async () => {

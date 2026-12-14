@@ -6,7 +6,7 @@
 import {enumConstantName, replayParameterWrites} from '../../effects/param_sync.js';
 import {fieldOf, labelOf, MODULATION_OPERATOR, modulationBandClamps, modulationValueLimits} from './chain_presentation.js';
 import {resolveParameterWrite, writeChainParameters} from './chain_apply.js';
-import {BAKED_CONSTANT_IDS, documentModulationBinding, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
+import {BAKED_CONSTANT_IDS, documentModulationBinding, fragmentReadCoupling, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
 import {errorDetail} from '../../shared/banner.js';
 /** @typedef {import('./chain_apply.js').ParameterDefinition} ParameterDefinition */
 /** @typedef {import('./chain_apply.js').CompiledDocument} CompiledDocument */
@@ -188,7 +188,7 @@ export function applyFixedShaderDocument(engine, module, compiled, presetId,
   return applyDocumentValues(engine, module, compiled, values, baked, derived, catalog);
 }
 
-/** Resolves coupled modulation edits into one preset write.
+/** Resolves coupled modulation and fragment-read edits into one preset write.
  * @param {string} parameterId Edited parameter id.
  * @param {*} value Edited value.
  * @param {*} descriptor Current chain descriptor.
@@ -196,7 +196,8 @@ export function applyFixedShaderDocument(engine, module, compiled, presetId,
  * @param {(id: string) => *} defaultOf Default of a parameter the preset omits.
  * @returns {Record<string, *>} Values to commit atomically. */
 function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf) {
-  const values = { [parameterId]: value };
+  const values = { [parameterId]: value, ...fragmentReadCoupling(descriptor.chain, parameterId, value,
+    (/** @type {string} */ id) => presetValues[id] ?? defaultOf(id)) };
   const label = labelOf(parameterId);
   const field = fieldOf(parameterId);
   const modulated = descriptor.chain.some((/** @type {*} */ entry) =>
