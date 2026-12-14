@@ -168,7 +168,7 @@ test('mapping-gap is labeled in color mapping and active for every palette type'
   const gap = operator.params.find(({id}) => id === 'mapping-gap');
   assert.equal(gap.default, 0);
   assert.equal(gap.min, 0);
-  assert.equal(gap.max, 1);
+  assert.equal(gap.max, 8);
   assert.equal(gap.curve, 'lerp');
   assert.equal(gap.gated_by, undefined);
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
