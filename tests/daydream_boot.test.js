@@ -238,21 +238,33 @@ for (const change of ['effect', 'resolution']) {
   });
 }
 
-test('the workbench restores a column override after its initial effect switch', async (t) => {
+test('the workbench shows the loader until it paints the preset with the restored column override', async (t) => {
   const {default: createModule} = await import('../generated/holosphere_wasm.js');
   const module = await createModule({print: () => {}});
   const documentIds = ['shader-document-select', 'shader-preset-select', 'shader-document-open',
     'shader-document-export', 'shader-document-save-as', 'shader-document-clear',
     'shader-document-file', 'shader-document-status'];
-  t.mock.method(globalThis, 'fetch', async (url) => ({ok: true, text: async () => readFileSync(url, 'utf8')}));
+  const sourceGate = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    await sourceGate.promise;
+    return {ok: true, text: async () => readFileSync(url, 'utf8')};
+  });
   const app = await bootedApp({daydreamMode: 'shader-workbench',
     search: '?effect=AlienBrain&view.noBlackColumns=true', hydratedView: {noBlackColumns: true},
     documentIds, loadModule: async () => module});
+  const overlay = app.elements.get('loading-overlay');
+  app.driver.renderer.frame();
+  assert.equal(overlay.isConnected, true);
+  sourceGate.resolve();
   for (let attempts = 0; attempts < 1000 && !app.elements.get('shader-document-status').textContent; attempts++)
     await new Promise((resolve) => setTimeout(resolve, 1));
   await new Promise((resolve) => setImmediate(resolve));
   assert.match(app.elements.get('shader-document-status').textContent, /Alien Brain/);
   assert.equal(app.driver.noBlackColumns, true);
+  assert.equal(overlay.isConnected, true);
+  app.driver.renderMainView = () => assert.equal(overlay.isConnected, true);
+  app.driver.renderer.frame();
+  assert.equal(overlay.isConnected, false);
   getActiveURLSync().flush();
   assert.equal(new URL(app.urlWrites.at(-1), 'https://example.test').searchParams.get('view.noBlackColumns'), 'true');
 });

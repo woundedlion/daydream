@@ -29,7 +29,8 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
  * The adapter the driver calls each frame.
  * @typedef {{drawFrame: () => void, prepareFrame?: () => void, sync: (advanced: boolean) => void,
  *   getArenaMetrics: () => ArenaMetrics|null, captureReady: (advanced?: boolean) => boolean,
- *   pausedStepReady?: () => boolean, refreshPixelView: () => void, retainsDisplay: () => boolean}} RenderAdapter
+ *   pausedStepReady?: () => boolean, refreshPixelView: () => void, retainsDisplay: () => boolean,
+ *   afterPaint?: () => void}} RenderAdapter
  */
 
 /**

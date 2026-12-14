@@ -369,7 +369,8 @@ export class Daydream {
    * this.recorder each newly completed frame the adapter reports capture-ready.
    * @param {{drawFrame: () => void, prepareFrame?: () => void, sync?: (advanced: boolean) => void,
    *   getArenaMetrics?: () => ArenaMetrics|null, captureReady?: (advanced: boolean) => boolean,
-   *   refreshPixelView?: () => void, pausedStepReady?: () => boolean, retainsDisplay?: () => boolean}} adapter - Per-frame render adapter:
+   *   refreshPixelView?: () => void, pausedStepReady?: () => boolean, retainsDisplay?: () => boolean,
+   *   afterPaint?: () => void}} adapter - Per-frame render adapter:
    *   `prepareFrame()` runs ahead of a simulation step, `drawFrame()` paints
    *   the pixel buffer, and `refreshPixelView()` re-fetches a detached pixel view.
    *   `sync(advanced)` reconciles the effect panel with the frame's step status,
@@ -442,6 +443,7 @@ export class Daydream {
       if (this.povSweep && colorAttribute)
         colorAttribute.array = /** @type {Uint16Array|null} */ (sourcePixels);
     }
+    adapter?.afterPaint?.();
   }
 
   /**

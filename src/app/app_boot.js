@@ -86,7 +86,9 @@ export function createAppBoot({doc, win, host, loaded, daydream, display, segmen
         // the hydrated effect against its allow-list, before first paint.
         applyInitialState(
           () => apply.applyResolution({ preserveParams: true }),
-          () => loadingOverlay?.remove(),
+          () => {
+            if (!shaderDocuments) loadingOverlay?.remove();
+          },
         );
         shaderDocuments?.init().then(() => {
           if (getTeardown()?.disposed() || abandonOnModuleDeath(undefined)) return;
@@ -99,7 +101,14 @@ export function createAppBoot({doc, win, host, loaded, daydream, display, segmen
             `The shader workbench could not be initialized: ${errorDetail(err)}`,
             WORKBENCH_NOTICE);
         }).finally(() => {
-          if (!getTeardown()?.disposed()) viewDisplay.finishColumnDefaults();
+          if (getTeardown()?.disposed()) return;
+          viewDisplay.finishColumnDefaults();
+          if (!loadingOverlay) return;
+          renderAdapter.afterPaint = () => {
+            loadingOverlay.remove();
+            delete renderAdapter.afterPaint;
+          };
+          daydream.stepOnce();
         });
       } catch (err) {
         console.error('Initial resolution/effect could not be applied:', err);

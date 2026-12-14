@@ -5,10 +5,12 @@
 
 import {createFrameLoopGuard} from './frame_loop_guard.js';
 import {showFatalError, clearFatalError} from '../shared/banner.js';
+import {MODULE_TRAP_NOTICE} from '../shared/engine_halt.js';
+import {showBootstrapFailure} from './bootstrap.js';
 
 /** @param {import('./app_context.js').BootContext & {
  * getTeardown: () => import('./app_teardown.js').AppTeardown|null}} deps */
-export function startAppFrameLoop({daydream, host, recording, getTeardown}) {
+export function startAppFrameLoop({daydream, host, recording, doc, win, getTeardown}) {
   daydream.startFrameLoop(createFrameLoopGuard({
     frame: () => {
       if (host.adapter) {
@@ -16,7 +18,11 @@ export function startAppFrameLoop({daydream, host, recording, getTeardown}) {
       }
       recording.tick();
     },
-    report: showFatalError,
+    report: (message) => {
+      if (message === MODULE_TRAP_NOTICE
+          && showBootstrapFailure(message, {document: doc, location: win.location})) return;
+      showFatalError(message);
+    },
     clearReport: clearFatalError,
     moduleDead: (error) => host.moduleDead(error),
     onModuleDead: () => getTeardown()?.dispose(),
