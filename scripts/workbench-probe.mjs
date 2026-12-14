@@ -245,7 +245,7 @@ export async function probeStrip(tab) {
   await tab.mouse.move(0, 0);
   check(await tab.$$eval('.chain-chip-pin[aria-pressed="true"]', (pins) =>
     pins.length === 2 && pins.every((pin) =>
-      pin.getAttribute('aria-label').startsWith('Unpin ')
+      pin.getAttribute('title') === 'Unpin panel'
       && pin.closest('.chain-chip').classList.contains('chain-chip--expanded'))),
   'clicking multiple headers independently pins their panels');
   check(await tab.$eval(projectChip,
