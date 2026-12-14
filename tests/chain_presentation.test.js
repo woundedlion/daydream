@@ -122,7 +122,8 @@ test('palette families reveal their own controls and keep mapping brightness and
     for (const field of Object.values(owned).flat())
       assert.equal(colorParameterHidden(field, value), !fields.includes(field), `${type}: ${field}`);
     for (const field of ['palette-type', 'palette-chroma', 'palette-mapping', 'mapping-frequency',
-      'mapping-gap', 'brightness-envelope', 'value-opacity-low', 'value-opacity-high'])
+      'mapping-gap', 'mapping-gap-mode', 'mapping-gap-profile', 'brightness-envelope',
+      'value-opacity-low', 'value-opacity-high'])
       assert.equal(colorParameterHidden(field, value), false, `${type}: ${field}`);
   }
 });
@@ -162,19 +163,36 @@ test('palette-cycle-speed is labeled and active only for cycling-generated palet
 test('mapping-gap is labeled in color mapping and active for every palette type', () => {
   const mappingGroup = COLOR_PARAMETER_GROUPS.find(({name}) => name === 'Color mapping');
   assert.ok(mappingGroup);
-  assert.equal(mappingGroup.fields[mappingGroup.fields.indexOf('mapping-phase') + 1], 'mapping-gap');
+  const gapIndex = mappingGroup.fields.indexOf('mapping-phase') + 1;
+  assert.equal(mappingGroup.fields[gapIndex], 'mapping-gap');
+  assert.equal(mappingGroup.fields[gapIndex + 1], 'mapping-gap-mode');
+  assert.equal(mappingGroup.fields[gapIndex + 2], 'mapping-gap-profile');
   assert.equal(COLOR_PARAMETER_NAMES['mapping-gap'], 'Black gap');
+  assert.equal(COLOR_PARAMETER_NAMES['mapping-gap-mode'], 'Gap mode');
+  assert.equal(COLOR_PARAMETER_NAMES['mapping-gap-profile'], 'Gap profile');
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
+  const freq = operator.params.find(({id}) => id === 'mapping-frequency');
+  assert.equal(freq.min, 0.125);
+  assert.equal(freq.max, 32);
   const gap = operator.params.find(({id}) => id === 'mapping-gap');
   assert.equal(gap.default, 0);
   assert.equal(gap.min, 0);
   assert.equal(gap.max, 8);
   assert.equal(gap.curve, 'lerp');
   assert.equal(gap.gated_by, undefined);
+  const mode = operator.params.find(({id}) => id === 'mapping-gap-mode');
+  assert.deepEqual(mode.values, ['fit', 'mask']);
+  assert.equal(mode.default, 'fit');
+  const profile = operator.params.find(({id}) => id === 'mapping-gap-profile');
+  assert.deepEqual(profile.values, ['symmetric', 'comet', 'pulse']);
+  assert.equal(profile.default, 'symmetric');
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
-    const off = deactivatedParameterIds([{id: 'color.mapping-gap'}],
+    const off = deactivatedParameterIds(
+      [{id: 'color.mapping-gap'}, {id: 'color.mapping-gap-mode'}, {id: 'color.mapping-gap-profile'}],
       {'color.palette-type': type}, [{label: 'color', operator: PALETTE_OPERATOR}], CATALOG);
     assert.equal(off.has('color.mapping-gap'), false);
+    assert.equal(off.has('color.mapping-gap-mode'), false);
+    assert.equal(off.has('color.mapping-gap-profile'), false);
   }
 });
 
