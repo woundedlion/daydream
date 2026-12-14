@@ -6,7 +6,7 @@
 import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind} from './chain_planar_source.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {fieldOf, presetDisplayName, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
+import {choiceName, fieldOf, presetDisplayName, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
 /** @typedef {import('./chain_presentation.js').ChainEntry} ChainEntry */
@@ -171,8 +171,7 @@ export function createChipElements({
         || (planarEnabled && source && legacySourceFamily(source.id) !== null))) continue;
       const option = el('option', 'chain-chip-replace-option');
       option.value = key;
-      option.textContent = choice.operators.map((candidate) => candidate.name)
-        .join(' → ');
+      option.textContent = choiceName(choice.operators);
       option.selected = key === entry.operator;
       const groupName = op.output === 'field'
         ? SOURCE_GROUP_NAMES[source?.input ?? ''] : undefined;

@@ -3,6 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {choiceName} from './chain_presentation.js';
+
 /** @typedef {import('./chain_presentation.js').SpanChoice} SpanChoice */
 
 const PALETTE_MARGIN = 8;
@@ -157,8 +159,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       const option = el('div', 'chain-palette-entry');
       option.dataset.operator = key;
       const name = el('span', 'chain-palette-name');
-      name.textContent = choice.operators.map((candidate) => candidate.name)
-        .join(' → ');
+      name.textContent = choiceName(choice.operators);
       option.appendChild(name);
       addOption(option);
     }

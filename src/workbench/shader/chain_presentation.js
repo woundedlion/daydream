@@ -25,6 +25,16 @@ import { float32Decimal } from '../../shared/cpp_format.js';
  */
 
 const READOUT_STEPS = 1000;
+const DEFAULT_SOURCE_PROJECTION = 'project.equirectangular.v2';
+
+/** @param {CatalogOperator[]} operators @returns {boolean} Whether the choice opens a planar source band. */
+const isProjectedSource = (operators) => operators.length === 2
+  && operators[0].input === 'sphere' && operators[0].output === 'plane'
+  && operators[1].input === 'plane' && operators[1].output === 'field';
+
+/** @param {CatalogOperator[]} operators @returns {string} The choice's display name. */
+export const choiceName = (operators) => isProjectedSource(operators)
+  ? operators[1].name ?? operators[1].id : operators.map((op) => op.name).join(' → ');
 
 /** @param {string} id @param {string} [name] @returns {string} Visible preset name. */
 export const presetDisplayName = (id, name) => name?.trim() || id;
@@ -405,6 +415,7 @@ export function createChainPresentation({ catalog, chain: readChain, legalSequen
      */
     const offer = (start, deleteCount, maxLength) => {
       for (const { operators } of legalSequences(start, deleteCount, maxLength)) {
+        if (isProjectedSource(operators) && operators[0].id !== DEFAULT_SOURCE_PROJECTION) continue;
         const key = choiceKey(operators);
         if (!choices.has(key)) choices.set(key, { start, deleteCount, operators });
       }

@@ -168,7 +168,7 @@ for (const operator of ['sample.spherical-noise.v1', 'sample.spherical-cells.v1'
   });
 }
 
-test('a spherical source selector can restore a planar route and undo it', async () => {
+test('a spherical source selector offers each planar source once and restores Equirectangular', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'camera', operator: 'sphere.rotate.v2' },
     { label: 'source', operator: 'sample.spherical-noise.v1' },
@@ -179,7 +179,10 @@ test('a spherical source selector can restore a planar route and undo it', async
   const select = chipByLabel(h, 'source').querySelector('.chain-chip-replace');
   const key = 'project.equirectangular.v2 sample.spiral.v3';
   const planar = select.querySelectorAll('optgroup').find((group) => group.label === 'Planar sources');
-  assert.ok(planar.children.some((option) => option.value === key));
+  const sources = CATALOG.operators.filter((op) => op.input === 'plane' && op.output === 'field'
+    && op.id !== 'sample.planar.v1');
+  assert.deepEqual(planar.children.map((option) => [option.value, option.textContent]),
+    sources.map((op) => [`project.equirectangular.v2 ${op.id}`, op.name]));
   select.value = key;
   select.dispatch('change');
   assert.deepEqual(h.store.chain().map((entry) => entry.operator), [
@@ -187,8 +190,11 @@ test('a spherical source selector can restore a planar route and undo it', async
     'colorize.generated-palette.v4',
   ]);
   assert.ok(bandFor(h, 'plane'));
-  assert.equal(h.container.querySelectorAll('.chain-chip-replace')
-    .some((control) => control.getAttribute('aria-label') === 'Projection'), true);
+  const projection = h.container.querySelectorAll('.chain-chip-replace')
+    .find((control) => control.getAttribute('aria-label') === 'Projection');
+  assert.equal(projection.value, 'project.equirectangular.v2');
+  assert.ok(projection.querySelectorAll('option')
+    .some((option) => option.value === 'project.stereographic.v2'));
   assert.equal(h.store.compile().status, 'VALID');
   h.container.querySelector('.chain-undo').dispatch('click');
   assert.deepEqual(h.store.document(), before);
