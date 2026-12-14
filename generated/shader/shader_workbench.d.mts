@@ -26,9 +26,13 @@ export type ModulationMorph = {
   mix: number;
 };
 export type PaletteMorph = ModulationMorph;
+export function presetSegue(descriptor: object, edge: object): 'SNAP'|'LERP'|'FADE'|'COLLAPSE';
 export function evaluateTransition(descriptor: object, bank: object, fromId: string, toId: string, evaluation: number, catalog?: object): {
   evaluation: number;
   duration: number;
+  segue: ReturnType<typeof presetSegue>;
+  opacity: number;
+  height_scale: number;
   raw_progress: number;
   eased_progress: number;
   values: Record<string, number|string|{from: string; to: string; mix: number}>;

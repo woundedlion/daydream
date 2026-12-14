@@ -222,6 +222,26 @@ test('Show waits for authored dwell and loops the neighbour rail', () => {
   assert.equal(transport.view().showing, true);
 });
 
+test('Show switches Snap edges at the dwell boundary without a transition', () => {
+  let preset = 'a';
+  const bank = {edges: [{from: 'a', to: 'b', segue: 'SNAP', duration: 480},
+    {from: 'b', to: 'a', segue: 'SNAP', duration: 480}],
+    choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 3}}};
+  const transport = createPresetTransport({
+    bank: () => bank, preset: () => preset,
+    snap: (id) => { preset = id; return true; },
+    adopt: assert.fail, start: assert.fail, evaluate: assert.fail,
+    update() {}, requestFrame() {}, announce: assert.fail,
+  });
+  transport.show();
+  for (const expected of ['a', 'b', 'b', 'b', 'a']) {
+    transport.tick();
+    assert.equal(preset, expected);
+    assert.equal(transport.view().active, null);
+    assert.equal(transport.view().showing, true);
+  }
+});
+
 test('scrubbing during a show dwell previews the next edge', () => {
   const edges = [
     {from: 'a', to: 'b', duration: 2},

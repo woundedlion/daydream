@@ -72,6 +72,63 @@ test('the preset rail copies the preceding preset and edits it independently', a
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 });
 
+test('the edge editor saves and previews each segue with its applicable settings', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  const [from, to] = document.preset_bank.choreography.generated_order;
+  document.preset_bank.edges = [{from, to, duration: 4, easing: 'EASE_IN_OUT_SIN', path_policy: 'parallel'}];
+  const id = 'camera.wander';
+  document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
+  document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
+  const frames = [];
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
+    prepare(engine) {
+      const getBindings = engine.getShaderChainBindings.bind(engine);
+      engine.getShaderChainBindings = () => {
+        const binding = getBindings();
+        if (binding) binding.setShaderChainSegueParameters = (writes, opacity, scale) => {
+          frames.push([writes.find(({name}) => name === id).value, opacity, scale]);
+          return ParamSetResult.APPLIED;
+        };
+        return binding;
+      };
+    }});
+  const rail = harness.elements.get('shader-preset-rail');
+  const edge = () => rail.querySelectorAll('.shader-preset-edge').find((edge) => edge.dataset.from === from);
+  const selector = () => byLabel(edge(), 'select', 'Segue');
+  const setSegue = (segue) => {
+    const control = selector();
+    control.value = segue;
+    control.dispatch('change');
+    assert.equal(selector().value, segue);
+  };
+  assert.equal(selector().value, 'LERP');
+  setSegue('COLLAPSE');
+  assert.equal(byLabel(edge(), 'select', 'Easing'), undefined);
+  assert.equal((await linkState(harness)).document.preset_bank.edges[0].segue, 'COLLAPSE');
+  click(rail, 'Next');
+  for (let tick = 0; tick < 4; ++tick) harness.controller.stepPreview();
+  assert.deepEqual(frames, [[0, 1, 0.5], [0.5, 1, 0], [0.5, 1, 0.5], [0.5, 1, 1]]);
+  click(rail, 'Stop');
+  setSegue('FADE');
+  const scrubber = byLabel(rail, 'input', 'Transition frame');
+  scrubber.valueAsNumber = 3;
+  scrubber.dispatch('input');
+  harness.controller.stepPreview();
+  assert.deepEqual(frames.at(-1), [0.5, 0.5, 1]);
+  click(rail, 'Stop');
+  setSegue('SNAP');
+  assert.equal(byLabel(edge(), 'input', 'Transition duration frames'), undefined);
+  assert.equal(scrubber.disabled, true);
+  undo(harness);
+  assert.equal(selector().value, 'FADE');
+  setSegue('LERP');
+  assert.equal(byLabel(edge(), 'select', 'Easing').value, 'EASE_IN_OUT_SIN');
+  setSegue('SNAP');
+  click(rail, 'Next');
+  assert.equal(selected(rail).dataset.preset, to);
+  assert.equal(frames.length, 5);
+});
+
 test('promotion issues focus their edges and an off-rail edge can be selected', async () => {
   const document = withPreset(JSON.parse(CHAIN_STUDY), 'third-preset');
   const {choreography} = document.preset_bank;

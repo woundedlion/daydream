@@ -43,8 +43,8 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       if (!current || !state.active) return false;
       if (seek && state.active.compiledSide && !toInterpreter()) return false;
       const document = current.compile().document;
-      const {values, sourceMorph, modulationMorphs, paletteMorph} = state.compiler.evaluateTransition(document.descriptor, document.preset_bank,
-        edge.from, edge.to, frame, state.operatorCatalog);
+      const {values, sourceMorph, modulationMorphs, paletteMorph, segue, opacity, height_scale: heightScale} =
+        state.compiler.evaluateTransition(document.descriptor, document.preset_bank, edge.from, edge.to, frame, state.operatorCatalog);
       if (!state.active.compiledSide) {
         const engine = getEngine();
         const module = getModule();
@@ -53,6 +53,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
         const entries = Object.entries(values).filter(([id]) => !bypassed.has(labelOf(id)));
         const written = writeChainParameters(engine, module, definitions(), entries, {
           transition: true,
+          envelope: segue === 'FADE' || segue === 'COLLAPSE' ? {opacity, heightScale} : undefined,
           sourceMorph: sourceMorph && !bypassed.has(sourceMorph.instance) ? sourceMorph : undefined,
           modulationMorphs: modulationMorphs?.filter(
             (/** @type {import('../../../generated/shader/shader_workbench.mjs').ModulationMorph} */ layer) =>

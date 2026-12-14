@@ -45,6 +45,16 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
 
   /** @param {Edge} edge */
   function begin(edge) {
+    if (edge.segue === 'SNAP') {
+      if (!snap(edge.to)) {
+        clear();
+        return false;
+      }
+      selected = null;
+      if (showing) setDwell(edge.to);
+      update(null);
+      return true;
+    }
     if (!start(edge)) {
       clear();
       return false;
@@ -119,7 +129,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       const edge = selected ?? nextEdge(preset());
       if (!edge) return;
       clear();
-      if (snap(edge.from) && begin(edge)) requestFrame();
+      if ((edge.segue === 'SNAP' || snap(edge.from)) && begin(edge)) requestFrame();
     },
     show() {
       const id = preset();
@@ -141,7 +151,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     /** @param {number} frame */
     seek(frame) {
       const edge = selected ?? nextEdge(preset());
-      if (edge === null) return;
+      if (edge === null || edge.segue === 'SNAP') return;
       showing = false;
       active = {edge, frame: Math.min(edge.duration, Math.max(0, frame)), playing: false};
       seeking = true;

@@ -7,7 +7,7 @@ import {refusal} from './chain_document_history.js';
 import {presetDisplayName} from './chain_presentation.js';
 
 /** @typedef {{preset_id: string, display_name?: string, values: Record<string, *>}} Preset */
-/** @typedef {{from: string, to: string, duration: number, easing: string, path_policy: string}} Edge */
+/** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string}} Edge */
 /** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
@@ -113,7 +113,7 @@ export function createPresetBankEdits({document, commit}) {
         order.splice(index, 0, id);
       });
     },
-    /** @param {string} from @param {string} to @param {Partial<Pick<Edge, 'duration'|'easing'|'path_policy'>>} settings */
+    /** @param {string} from @param {string} to @param {Partial<Pick<Edge, 'segue'|'duration'|'easing'|'path_policy'>>} settings */
     setPresetEdge(from, to, settings) {
       const previous = document();
       const candidate = structuredClone(previous);

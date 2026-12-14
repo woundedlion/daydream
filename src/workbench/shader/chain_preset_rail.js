@@ -3,6 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
@@ -99,12 +100,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   function sync() {
     const {active, selected, showing} = transport.view();
     const frame = active?.frame ?? 0;
-    const total = selected?.duration ?? 0;
+    const total = selected?.segue === 'SNAP' ? 0 : selected?.duration ?? 0;
     scrubber.max = String(total);
     scrubber.value = String(frame);
     scrubber.disabled = total === 0;
     progress.textContent = total === 0 ? '' : Math.round(frame * 100 / total) + '%';
-    nextButton.disabled = total === 0;
+    nextButton.disabled = selected === null;
     stopButton.disabled = !active && !showing;
     showButton.setAttribute('aria-pressed', String(showing));
   }
@@ -250,8 +251,11 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const summary = doc.createElement('summary');
       summary.dataset.railFocus = 'edge';
       const toSource = sourceName(pair.to);
-      summary.textContent = (edge ? secondsLabel(edge.duration) : 'Add edge')
-        + (sourceLabel.textContent && toSource && sourceLabel.textContent !== toSource
+      const segue = edge && presetSegue(document.descriptor, edge);
+      const nameAndTime = !edge || !segue ? 'Add edge' : segue === 'SNAP' ? 'Snap'
+        : titleCase(segue.toLowerCase()) + ' ' + secondsLabel(edge.duration);
+      summary.textContent = nameAndTime
+        + (segue === 'LERP' && sourceLabel.textContent && toSource && sourceLabel.textContent !== toSource
           ? ' · morph ' + sourceLabel.textContent + ' → ' + toSource : ' →');
       details.open = openEdge === id;
       details.addEventListener('toggle', () => {
@@ -259,23 +263,28 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         else if (openEdge === id) openEdge = null;
       });
       details.appendChild(summary);
-      if (edge) {
+      if (edge && segue) {
         const refusal = issues.find((issue) => issue.from === edge.from && issue.to === edge.to);
         if (refusal) summary.title = refusal.message;
         /** @param {Partial<Edge>} settings */
         const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
         const settings = doc.createElement('div');
         settings.className = 'shader-preset-edge-settings';
-        const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
-        const more = doc.createElement('details');
-        const moreLabel = doc.createElement('summary');
-        moreLabel.textContent = 'More';
-        moreLabel.dataset.railFocus = 'more-edge-settings';
-        more.append(moreLabel, labelled('Path', selector('Path policy', edge.path_policy,
-          document.descriptor.path_policies.map((/** @type {*} */ policy) => policy.id), (path_policy) => save({path_policy}))));
         settings.append(button('Preview edge', () => transport.selectEdge(edge)),
-          labelled('Duration frames', frameCount(edge.duration, 'Transition duration frames', (duration) => save({duration}))),
-          labelled('Easing', easing), more);
+          labelled('Segue', selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'SNAP'], (segue) => save({segue}))));
+        if (segue !== 'SNAP')
+          settings.append(labelled('Duration frames', frameCount(edge.duration, 'Transition duration frames',
+            (duration) => save({duration}))));
+        if (segue === 'LERP') {
+          const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
+          const more = doc.createElement('details');
+          const moreLabel = doc.createElement('summary');
+          moreLabel.textContent = 'More';
+          moreLabel.dataset.railFocus = 'more-edge-settings';
+          more.append(moreLabel, labelled('Path', selector('Path policy', edge.path_policy,
+            document.descriptor.path_policies.map((/** @type {*} */ policy) => policy.id), (path_policy) => save({path_policy}))));
+          settings.append(labelled('Easing', easing), more);
+        }
         details.appendChild(settings);
       } else {
         details.appendChild(button('Add edge', () => edit(current.setPresetEdge(id, pair.to, {}))));

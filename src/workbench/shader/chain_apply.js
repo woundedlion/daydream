@@ -71,10 +71,10 @@ function resolveMorph(definitions, morph, seek) {
  * @param {*} module - Engine module and admission codes.
  * @param {ParameterDefinition[]} definitions - Active parameter definitions.
  * @param {Array<[string, *]>} entries - Parameter ids and authored values.
- * @param {{transition?: boolean, sourceMorph?: SourceMorph, modulationMorphs?: ModulationMorph[], paletteMorph?: PaletteMorph, seek?: boolean}} [options] - Preview writes and their sampled endpoints.
+ * @param {{transition?: boolean, envelope?: {opacity: number, heightScale: number}|undefined, sourceMorph?: SourceMorph, modulationMorphs?: ModulationMorph[], paletteMorph?: PaletteMorph, seek?: boolean}} [options] - Preview writes and their sampled endpoints.
  * @returns {{refusal: string|null, code: number|null}} Resolution refusal, admission failure, or success.
  */
-export function writeChainParameters(engine, module, definitions, entries, {transition = false, sourceMorph, modulationMorphs = [], paletteMorph, seek = false} = {}) {
+export function writeChainParameters(engine, module, definitions, entries, {transition = false, envelope, sourceMorph, modulationMorphs = [], paletteMorph, seek = false} = {}) {
   const writes = [];
   for (const [id, value] of entries) {
     if (transition && value !== null && typeof value === 'object') {
@@ -88,6 +88,11 @@ export function writeChainParameters(engine, module, definitions, entries, {tran
       if (typeof write === 'string') return {refusal: write, code: null};
       writes.push({name: write.name, value: write.stored});
     }
+  }
+  if (envelope) {
+    const code = callWorkbenchBinding(engine, 'setShaderChainSegueParameters',
+      [writes, envelope.opacity, envelope.heightScale], module.ParamSetResult.NO_EFFECT);
+    return {refusal: null, code: code === module.ParamSetResult.APPLIED ? null : code};
   }
   const source = sourceMorph ? resolveMorph(definitions, sourceMorph, seek) : null;
   if (typeof source === 'string') return {refusal: source, code: null};
