@@ -67,7 +67,7 @@ test('Potential Lens opens loaded active terms and keeps unused terms collapsed'
   assert.deepEqual(h.store.document(), source);
 });
 
-test('Potential Lens keeps explicit section choices across rerenders and renaming', async () => {
+test('Potential Lens keeps explicit section choices across rerenders', async () => {
   const h = await makeStrip({source: potentialDocument()});
   chipByLabel(h, 'potential').dispatch('click');
   const term2 = potentialToggle(h, 2);
@@ -89,37 +89,21 @@ test('Potential Lens keeps explicit section choices across rerenders and renamin
   assert.equal(h.store.setPresetValue(preset, 'potential.term-3-amplitude', 0.75).ok, true);
   h.strip.render();
   assert.equal(potentialFields(h, 3).hidden, true);
-  const rename = paramsOf(h, 'potential').querySelector('.chain-chip-rename');
-  rename.value = 'motion';
-  rename.dispatch('change');
-  assert.equal(potentialFields(h, 1, 'motion').hidden, true);
-  assert.equal(potentialFields(h, 2, 'motion').hidden, false);
-  assert.equal(potentialFields(h, 3, 'motion').hidden, true);
-  assert.equal(h.store.undo(), true);
-  h.strip.render();
-  assert.equal(potentialFields(h, 2).hidden, true, 'the retired label uses default section choices');
+  assert.equal(potentialFields(h, 1).hidden, true);
+  assert.equal(potentialFields(h, 2).hidden, false);
 });
 
-for (const retirement of ['rename', 'delete']) {
-  test(`a Potential stage added after ${retirement} starts with default section choices`, async () => {
-    const h = await makeStrip({source: potentialDocument({}, ['displace'])});
-    potentialToggle(h, 1, 'displace').dispatch('click');
-    potentialToggle(h, 2, 'displace').dispatch('click');
-    if (retirement === 'rename') {
-      const rename = paramsOf(h, 'displace').querySelector('.chain-chip-rename');
-      rename.value = 'motion';
-      rename.dispatch('change');
-      assert.equal(potentialFields(h, 2, 'motion').hidden, false);
-    } else {
-      assert.equal(h.store.replaceSpan(0, 1, []).ok, true);
-      h.strip.render();
-    }
-    assert.equal(h.store.replaceSpan(0, 0, [{operator: 'sphere.displace.potential.v1'}]).ok, true);
-    h.strip.render();
-    assert.equal(potentialFields(h, 1, 'displace').hidden, false);
-    assert.equal(potentialFields(h, 2, 'displace').hidden, true);
-  });
-}
+test('a replacement Potential stage starts with default section choices', async () => {
+  const h = await makeStrip({source: potentialDocument({}, ['displace'])});
+  potentialToggle(h, 1, 'displace').dispatch('click');
+  potentialToggle(h, 2, 'displace').dispatch('click');
+  assert.equal(h.store.replaceSpan(0, 1, []).ok, true);
+  h.strip.render();
+  assert.equal(h.store.replaceSpan(0, 0, [{operator: 'sphere.displace.potential.v1'}]).ok, true);
+  h.strip.render();
+  assert.equal(potentialFields(h, 1, 'displace').hidden, false);
+  assert.equal(potentialFields(h, 2, 'displace').hidden, true);
+});
 
 test('Potential Lens term edits retain typed input ranges topology gates and undo', async () => {
   let maximum = 1;

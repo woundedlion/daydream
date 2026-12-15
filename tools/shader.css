@@ -548,9 +548,11 @@
   bottom: -5px;
 }
 
-.chain-chip-index {
-  flex: 1;
-  font-variant-numeric: tabular-nums;
+.chain-chip-name {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex: 1 1 90px;
 }
 
 .chain-chip:hover,
@@ -577,7 +579,7 @@
   background: #0e1117;
 }
 
-.chain-chip--bypassed .chain-chip-index {
+.chain-chip--bypassed .chain-chip-name {
   color: var(--muted-text);
   text-decoration: line-through;
 }
@@ -714,8 +716,7 @@
   }
 }
 
-.chain-param,
-.chain-chip-rename-row {
+.chain-param {
   display: contents;
 }
 
@@ -813,18 +814,6 @@ input[type="checkbox"].chain-param-control {
 
 .chain-chip-params > .chain-strip-note {
   grid-column: 1 / -1;
-}
-
-.chain-chip-rename {
-  grid-column: 2 / span 2;
-  min-width: 0;
-  padding: 0.0625rem 0.25rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.25rem;
-  background: var(--panel-bg);
-  color: var(--panel-text);
-  font-family: monospace;
-  font-size: 0.625rem;
 }
 
 select.chain-param-control {
@@ -1631,7 +1620,6 @@ select.chain-param-control {
     box-sizing: border-box;
   }
 
-  .chain-chip-rename,
   input[type="checkbox"].chain-param-control,
   select.chain-param-control {
     grid-column: 1 / -1;

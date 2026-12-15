@@ -115,7 +115,7 @@ export async function probeStrip(tab) {
     };
   });
   check(closedHeaders.icons.join('') === '◉×'
-      && closedHeaders.rotateChildren.join(' ') === 'chain-chip-index '
+      && closedHeaders.rotateChildren.join(' ') === 'chain-chip-name '
         + 'chain-chip-bypass chain-chip-reset chain-chip-pin chain-chip-remove'
       && closedHeaders.projectChildren.join(' ') === 'chain-chip-function-label chain-chip-reset chain-chip-pin'
       && closedHeaders.projectPrefix === 'Projection: '
@@ -176,7 +176,7 @@ export async function probeStrip(tab) {
   check(await tab.$eval(projectChip, (node) =>
     node.classList.contains('chain-chip--expanded')
       && node.querySelector('.chain-chip-pin').getAttribute('aria-pressed') === 'true'
-      && node.querySelector('.chain-chip-index') === null
+      && node.querySelector('.chain-chip-name') === null
       && getComputedStyle(node.querySelector('.chain-chip-function-label')).display !== 'none'),
   'clicking a transition header expands and pins its selector-only card');
   await tab.mouse.move(0, 0);
@@ -403,11 +403,11 @@ export async function probeStrip(tab) {
   const wave = '.chain-band[data-carrier="plane"] .chain-chip--stage[aria-label^="Wave Shear · "]';
   await tab.waitForSelector(wave);
   const landed = await tab.$eval(wave, (node) => ({
-    number: node.querySelector('.chain-chip-index').textContent,
+    title: node.querySelector('.chain-chip-name').textContent,
     current: node.getAttribute('aria-current'),
     expanded: String(node.classList.contains('chain-chip--expanded')),
   }));
-  check(/^\d+$/.test(landed.number), 'an inserted stage shows its position');
+  check(landed.title === 'Wave Shear', 'an inserted stage shows its operator');
   check(landed?.current === 'true' && landed?.expanded === 'true',
     'the inserted stage is selected with its controls open');
 
@@ -839,24 +839,20 @@ export async function probeDocumentActions(tab) {
   check(await tab.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-pressed') === 'false', {}, toggle)
     .then(() => true, () => false),
     'the b shortcut restores the stage');
-  await tab.$eval(`${chip} .chain-chip-rename`, (node) => {
-    node.value = 'camera-rotate';
-    node.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await tab.waitForSelector('.chain-chip[data-label="camera-rotate"]');
-  await tab.click('.chain-undo');
-  check(await tab.waitForSelector(chip).then(() => true, () => false), 'undo restores the original stage name');
-  await tab.click('.chain-redo');
-  check(await tab.waitForSelector('.chain-chip[data-label="camera-rotate"]')
-    .then(() => true, () => false),
-    'redo restores the renamed stage');
+  check(await tab.$('.chain-chip-rename') === null, 'stage controls omit the instance name editor');
   const topology = await tab.$eval('select.chain-param-control', (node) => ({
     id: node.closest('.chain-param').dataset.parameter,
+    original: node.value,
     value: [...node.options].find((option) => option.value !== node.value).value,
   }));
-  await tab.select(`[data-parameter="${topology.id}"] select`, topology.value);
+  const control = `[data-parameter="${topology.id}"] select`;
+  await tab.select(control, topology.value);
+  await tab.click('.chain-undo');
+  check(await tab.$eval(control, (node) => node.value) === topology.original, 'undo restores the original topology');
+  await tab.click('.chain-redo');
+  check(await tab.$eval(control, (node) => node.value) === topology.value, 'redo restores the edited topology');
   const exported = await exportedDocument(tab);
-  check(exported.descriptor.chain[0].label === 'camera-rotate', 'rename reaches the exported chain');
+  check(exported.descriptor.chain[0].label === 'rotate', 'export preserves the stage identifier');
   check(exported.preset_bank.presets[0].values[topology.id] === topology.value,
     'a topology select edit reaches the exported preset');
   check(await tab.$eval('#shader-document-status', (node) => node.textContent)
@@ -870,28 +866,24 @@ export async function probeDocumentActions(tab) {
   check(await tab.waitForFunction(() => /^[a-f0-9]{64}$/.test(window.copiedDigest))
     .then(() => true, () => false),
     'the digest button copies the full descriptor digest');
-  await tab.waitForFunction(() => location.hash.startsWith('#shader='));
-  const linked = await tab.evaluate(async () => {
-    const { decodeShaderStateHash } = await import('../src/workbench/shader/shader_deeplink.js');
-    return decodeShaderStateHash(location.hash);
-  });
-  check(linked.document.descriptor.chain[0].label === 'camera-rotate' && linked.bypassed.length === 0,
-    'the live location hash preserves the edited chain and bypass state');
   await tab.click('#shader-animation-toggle');
-  await tab.waitForFunction(async () => {
+  const linked = await (await tab.waitForFunction(async () => {
     const { decodeShaderStateHash } = await import('../src/workbench/shader/shader_deeplink.js');
-    return (await decodeShaderStateHash(location.hash))?.paused;
-  });
+    const state = await decodeShaderStateHash(location.hash);
+    return state?.paused && state;
+  })).jsonValue();
+  check(linked.document.preset_bank.presets[0].values[topology.id] === topology.value && linked.bypassed.length === 0,
+    'the live location hash preserves the edited chain and bypass state');
   const pausedHash = await tab.evaluate(() => location.hash);
   await tab.click('#shader-document-clear');
-  check(await tab.waitForSelector(chip).then(() => true, () => false),
-    'Clear All restores the default chain');
+  await tab.waitForFunction((hash) => location.hash !== hash, {}, pausedHash);
+  check(await tab.$eval(control, (node) => node.value) === topology.original,
+    'Clear All restores the default topology');
   check(await tab.$eval('#shader-preset-select', (node) => node.value) === 'catalog-defaults',
     'Clear All restores Catalog Defaults');
   check(await tab.$eval('#shader-animation-toggle', (node) => node.getAttribute('aria-pressed')) === 'false',
     'Clear All resumes preset animations');
   check(await tab.$eval('.chain-undo', (node) => node.disabled), 'Clear All resets chain history');
-  await tab.waitForFunction((hash) => location.hash !== hash, {}, pausedHash);
   const reset = await tab.evaluate(async () => {
     const { decodeShaderStateHash } = await import('../src/workbench/shader/shader_deeplink.js');
     return decodeShaderStateHash(location.hash);
@@ -1159,16 +1151,16 @@ export async function probeColorStageDrag(tab) {
   const labels = () => tab.$$eval(`${band} .chain-chip`, (nodes) => nodes.map((node) => node.dataset.label));
   const before = await labels();
   const stage = `${band} .chain-chip[data-label="${before[0]}"]`;
-  const number = `${stage} .chain-chip-index`;
-  await (await tab.waitForSelector(number)).click();
+  const title = `${stage} .chain-chip-name`;
+  await (await tab.waitForSelector(title)).click();
   check(await tab.$eval(stage, (node) => node.classList.contains('chain-chip--expanded')),
     'clicking a Color stage opens its own parameter panel');
-  await (await tab.waitForSelector(number)).click();
+  await (await tab.waitForSelector(title)).click();
   check(await tab.$eval(stage, (node) => !node.classList.contains('chain-chip--expanded')),
     'clicking the Color header again closes its parameter panel');
   await tab.$eval(band, (node) => node.scrollIntoView({block: 'center'}));
-  const first = await boxOf(tab, number);
-  const second = await boxOf(tab, `${band} .chain-chip[data-label="${before[1]}"] .chain-chip-index`);
+  const first = await boxOf(tab, title);
+  const second = await boxOf(tab, `${band} .chain-chip[data-label="${before[1]}"] .chain-chip-name`);
   await dragBetween(tab, {x: second.x + 8, y: second.y + second.height / 2},
     {x: first.x + 8, y: first.y + 1});
   check((await labels()).join() === [...before].reverse().join(),

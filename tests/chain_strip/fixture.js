@@ -1,5 +1,5 @@
 import { fakeElement } from "../helpers/fake_dom.js";
-import { CATALOG, chipByLabel, bandFor, paramsOf } from "../helpers/chain_strip_harness.js";
+import { CATALOG, chipByLabel, bandFor } from "../helpers/chain_strip_harness.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
 
 export const PROJECT = STUDY_CHAIN.findIndex((entry) => entry.label === 'project');
@@ -68,6 +68,3 @@ export const dragGeometry = (h, carrier = 'sphere', labels = ['camera', 'lens'])
 export const dragPointer = (clientY, extra = {}) => ({
   clientX: 20, clientY, pointerId: 7, isPrimary: true, button: 0, ...extra,
 });
-
-export const renameIn = (h, label) =>
-  paramsOf(h, label).querySelector('.chain-chip-rename');

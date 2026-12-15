@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { formatNumericValue } from "../../src/workbench/shader/chain_presentation.js";
-import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, lastAnnounced, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor } from "../helpers/chain_strip_harness.js";
 import { withPreset } from "../helpers/chain_study.js";
-import { operatorName, renameIn } from "./fixture.js";
+import { operatorName } from "./fixture.js";
 
 // ── Inline stage parameters ─────────────────────────────────────────────────
 
@@ -164,7 +164,7 @@ test('Enter and Space toggle a tile while focus and Tab leave it collapsed', asy
   assert.equal(h.store.selectedLabel(), null);
 });
 
-test('a fixed stage expands to explain its parameters and allow renaming', async () => {
+test('a fixed stage explains that it has no adjustable parameters', async () => {
   const h = await makeStrip();
   bandFor(h, 'field').querySelector('.chain-band-add').dispatch('click');
   const fixed = paletteEntries(h).find((entry) => CATALOG.operators
@@ -180,7 +180,7 @@ test('a fixed stage expands to explain its parameters and allow renaming', async
   assert.equal(chip.querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
   assert.equal(paramsOf(h, label).querySelector('.chain-strip-note').textContent,
     'No adjustable parameters');
-  assert.ok(paramsOf(h, label).querySelector('.chain-chip-rename'));
+  assert.equal(paramsOf(h, label).querySelector('input'), null);
 });
 
 test('stage and socket pins are independent of selection and each other', async () => {
@@ -217,18 +217,14 @@ test('stage and socket pins are independent of selection and each other', async 
   assert.equal(chipByLabel(h, 'project').classList.contains('chain-chip--expanded'), true);
 });
 
-test('pins survive reorder and rename and disappear with removed instances', async () => {
+test('pins survive reorder and disappear with removed instances', async () => {
   const h = await makeStrip();
   chipByLabel(h, 'camera').querySelector('.chain-chip-pin').dispatch('click');
   chipByLabel(h, 'camera').dispatch('keydown', { key: 'ArrowRight', altKey: true });
   assert.equal(chipByLabel(h, 'camera').querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
-  const rename = chipByLabel(h, 'camera').querySelector('.chain-chip-rename');
-  rename.value = 'renamed';
-  rename.dispatch('change');
-  assert.equal(chipByLabel(h, 'renamed').querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
-  chipByLabel(h, 'renamed').querySelector('.chain-chip-remove').dispatch('click');
+  chipByLabel(h, 'camera').querySelector('.chain-chip-remove').dispatch('click');
   h.container.querySelector('.chain-undo').dispatch('click');
-  assert.equal(chipByLabel(h, 'renamed').querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'false');
+  assert.equal(chipByLabel(h, 'camera').querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'false');
 });
 
 test('a slider edit calls back with the parameter and its value', async () => {
@@ -521,49 +517,17 @@ test('an unparsable numeric entry restores the stored value', async () => {
   assert.deepEqual(h.edits, []);
 });
 
-test('a chip renames its instance through the store', async () => {
+test('expanded stages and sockets omit the instance name editor', async () => {
   const h = await makeStrip();
-  chipByLabel(h, 'warp2').dispatch('click');
-  const field = renameIn(h, 'warp2');
-  assert.equal(field.value, 'warp2');
-
-  field.value = ' mirror ';
-  field.dispatch('change');
-
-  assert.equal(labels(h)[3], 'mirror');
-  assert.equal(h.store.selectedLabel(), 'mirror', 'the selection follows the rename');
-  assert.ok(h.store.document().descriptor.parameters.some(
-    (parameter) => parameter.id === 'mirror.rotation'));
-  assert.equal(h.applied.length, 1, 'the program is re-applied under the new ids');
-  assert.equal(renameIn(h, 'mirror').value, 'mirror');
-});
-
-test('a modulation chip can rename its instance', async () => {
-  const h = await makeStrip();
-  chipByLabel(h, 'modulation').dispatch('click');
-  const field = renameIn(h, 'modulation');
-  field.value = 'motion';
-  field.dispatch('change');
-  assert.equal(renameIn(h, 'motion').value, 'motion');
-  assert.ok(h.store.chain().some(entry => entry.label === 'motion'));
-});
-
-test('a refused rename reports and restores the field', async () => {
-  const h = await makeStrip();
-  chipByLabel(h, 'warp2').dispatch('click');
-  const field = renameIn(h, 'warp2');
-
-  field.value = 'Not.Valid';
-  field.dispatch('change');
-
-  assert.equal(field.value, 'warp2');
-  assert.equal(labels(h)[3], 'warp2');
-  assert.match(lastAnnounced(h), /kebab-case/);
-
-  field.value = 'sample';
-  field.dispatch('change');
-  assert.equal(labels(h)[3], 'warp2');
-  assert.match(lastAnnounced(h), /already carries/);
+  for (const label of labels(h)) {
+    chipByLabel(h, label).querySelector('.chain-chip-pin').dispatch('click');
+    const panel = paramsOf(h, label);
+    assert.equal(panel.querySelector('.chain-chip-rename'), null);
+    assert.ok(panel.querySelectorAll('.chain-param-name').every((node) => node.textContent !== 'Name'));
+  }
+  const modulation = chipByLabel(h, 'modulation');
+  assert.equal(modulation.querySelector('.chain-chip-name').textContent, 'Modulation');
+  assert.ok(modulation.querySelectorAll('.chain-param-group-title').every((node) => node.textContent !== 'Modulation'));
 });
 
 test('an enum renders its declared values and edits by option id', async () => {

@@ -135,7 +135,7 @@ test('the viewport offset survives the rebuild a committed edit forces', async (
 
 test('clicking a chip header toggles its pin and selection', async () => {
   const h = await makeStrip();
-  chipByLabel(h, 'warp2').querySelector('.chain-chip-index').dispatch('click');
+  chipByLabel(h, 'warp2').querySelector('.chain-chip-name').dispatch('click');
 
   assert.equal(h.store.selectedLabel(), 'warp2');
   const chip = chipByLabel(h, 'warp2');

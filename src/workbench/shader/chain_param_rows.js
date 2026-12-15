@@ -50,15 +50,11 @@ function paintEnumPreview(output, preview) {
  *   parameterRanges: () => ParameterRange[],
  *   onEditParameter: (id: string, value: number|string) => boolean|void,
  *   onCommitParameter: () => void, beforeEditParameter: () => void,
- *   afterClick: (action: () => void) => void,
- *   render: () => void,
- *   commit: (label: string|null) => boolean,
- *   report: (result: import('./chain_document_store.js').EditResult) => boolean,
- *   pinnedLabels: Set<string>}} deps
+ *   render: () => void}} deps
  */
 export function createChainParamRows({
   el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, activePresetId, parameterRanges,
-  onEditParameter, onCommitParameter, beforeEditParameter, afterClick, render, commit, report, pinnedLabels,
+  onEditParameter, onCommitParameter, beforeEditParameter, render,
 }) {
   /** @type {ParameterDeclaration[]} */
   let declarations = [];
@@ -395,43 +391,6 @@ export function createChainParamRows({
     return slider;
   };
 
-  /**
-   * The instance label as an editable field. A rename is a document edit
-   * through the store; a refusal restores the field.
-   * @param {ChainEntry} entry - The chain entry.
-   * @returns {*} The rename row.
-   */
-  const renameRow = (entry) => {
-    const row = el('div', 'chain-chip-rename-row');
-    const label = el('span', 'chain-param-name');
-    label.textContent = 'Name';
-    row.appendChild(label);
-    const field = el('input', 'chain-chip-rename');
-    field.type = 'text';
-    field.value = entry.label;
-    field.setAttribute('aria-label', `${opOf(entry).name} · ${entry.label} name`);
-    field.addEventListener('change', (/** @type {*} */ event) => {
-      const next = String(event.target.value ?? '').trim();
-      if (next === entry.label) return;
-      afterClick(() => {
-        if (!store.chainView().some((stage) => stage.label === entry.label)) return;
-        const result = store.relabel(entry.label, next);
-        if (!result.ok) {
-          field.value = entry.label;
-          report(result);
-          return;
-        }
-        if (pinnedLabels.delete(entry.label)) pinnedLabels.add(next);
-        const sections = potentialSectionChoices.get(entry.label);
-        if (sections) potentialSectionChoices.set(next, sections);
-        potentialSectionChoices.delete(entry.label);
-        commit(next);
-      });
-    });
-    row.appendChild(field);
-    return row;
-  };
-
   const appendParameterControl = createParameterRowControls({
     el, enumControl, sliderControl, getValues: () => values, editParameter, store,
     commitParameter, getDeclaration: (id) => numericDeclaration(id),
@@ -456,7 +415,6 @@ export function createChainParamRows({
     region.dataset.label = entry.label;
     region.setAttribute('role', 'group');
     region.setAttribute('aria-label', `${opOf(entry).name} · ${entry.label} parameters`);
-    if (!color) region.appendChild(renameRow(entry));
     if (declared.length === 0) {
       const note = el('p', 'chain-strip-note');
       note.textContent = 'No adjustable parameters';
@@ -490,7 +448,7 @@ export function createChainParamRows({
           const heading = el(term === undefined ? 'div' : 'button',
             'chain-param-group-title' + (term === undefined ? '' : ' chain-param-group-toggle'));
           heading.textContent = groupName;
-          group.appendChild(heading);
+          if (!modulation || groupName !== opOf(entry).name) group.appendChild(heading);
           let content = group;
           if (term !== undefined) {
             content = el('div', 'chain-param-group-fields');
@@ -541,7 +499,6 @@ export function createChainParamRows({
       rows.set(declaration.id, row);
       parent.appendChild(row);
     }
-    if (color) region.appendChild(renameRow(entry));
     return region;
   };
 

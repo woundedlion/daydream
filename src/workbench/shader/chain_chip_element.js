@@ -295,9 +295,9 @@ export function createChipElements({
         syncPin();
       });
     } else {
-      const number = el('span', 'chain-chip-index');
-      number.textContent = String(index + 1);
-      header.appendChild(number);
+      const name = el('span', 'chain-chip-name');
+      name.textContent = op.name;
+      header.appendChild(name);
       const toggle = el('button', 'chain-chip-bypass');
       const modulation = entry.operator === MODULATION_OPERATOR;
       const bypassable = modulation ? parameterLive(`${entry.label}.modulation-enabled`) : bypassAvailable();
@@ -372,7 +372,7 @@ export function createChipElements({
 
     const movable = !crossing && (sharesBand(index, -1) || sharesBand(index, 1));
     header.classList.toggle('chain-chip-header--draggable', movable);
-    const consumeDragClick = movable ? wireChipDrag(chip, header, index) : () => false;
+    const consumeDragClick = movable ? wireChipDrag(chip, header, index, op.name) : () => false;
     chip.addEventListener('click', (/** @type {*} */ event) => {
       const clickedHeader = event.target === chip
         || event.target?.closest?.('.chain-chip-header') === header;

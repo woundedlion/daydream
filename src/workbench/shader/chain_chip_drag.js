@@ -23,9 +23,10 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
    * @param {HTMLElement} chip - The movable chip.
    * @param {HTMLElement} header - Its drag surface.
    * @param {number} index - The chip's chain index.
+   * @param {string|null} name - The stage name shown while dragging.
    * @returns {() => boolean} Whether a completed drag consumes the next click.
    */
-  const wireChipDrag = (chip, header, index) => {
+  const wireChipDrag = (chip, header, index, name) => {
     let originX = 0;
     let originY = 0;
     let offsetX = 0;
@@ -111,7 +112,7 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
           chip.classList.add('chain-chip--dragging');
           preview = el('div', 'chain-drag-preview');
           preview.setAttribute('aria-hidden', 'true');
-          preview.textContent = String(index + 1);
+          preview.textContent = name;
           preview.style.width = `${header.getBoundingClientRect().width}px`;
           doc.body.appendChild(preview);
         }

@@ -589,7 +589,7 @@ const CONTRAST_SURFACES = {
     '.chain-drag-preview': '.chain-drag-preview',
     '.chain-chip:hover, .chain-chip:focus-visible': '.chain-chip',
     '.chain-chip[aria-current="true"]': '.chain-chip[aria-current="true"]',
-    '.chain-chip--bypassed .chain-chip-index': '.chain-chip',
+    '.chain-chip--bypassed .chain-chip-name': '.chain-chip',
     '.chain-chip-pin, .chain-chip-reset, .chain-chip-remove, .chain-chip-bypass': '.chain-chip',
     ['.chain-chip-pin:hover, .chain-chip-pin:focus-visible, .chain-chip-reset:hover:not(:disabled), .chain-chip-reset:focus-visible,'
       + ' .chain-chip-remove:hover, .chain-chip-remove:focus-visible,'
@@ -597,7 +597,6 @@ const CONTRAST_SURFACES = {
     '.chain-chip-pin[aria-pressed="true"], .chain-chip-bypass[aria-pressed="true"]': '.chain-chip',
     '.chain-chip-function-label': '.chain-chip',
     '.chain-chip-replace': '.chain-chip-replace',
-    '.chain-chip-rename': '.chain-chip-rename',
     '.chain-param-name': '.chain-chip',
     '.chain-param-group-title': '.chain-chip',
     '.chain-param-note': '.chain-chip',

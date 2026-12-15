@@ -3,7 +3,6 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {createPointerDeferral} from './chain_pointer.js';
 import {createChainPalette} from './chain_palette.js';
 import {createChainParamRows} from './chain_param_rows.js';
 import { titleCase } from '../../shared/labels.js';
@@ -53,7 +52,7 @@ import {createStripHistory} from './chain_strip_history.js';
  * @param {(message: string) => void} options.announce - Writes the shared live
  *   status region; refusals report through it, and a committed edit clears it.
  * @param {() => void} options.onApply - Runs after every committed chain edit
- *   (structural replacement, rename, parameter reset), undo/redo and session
+ *   (structural replacement, parameter reset), undo/redo and session
  *   bypass toggle.
  * @param {() => string|null} [options.presetId] - The preset the inline stage
  *   controls read and write; null or an unknown id falls back to the first in
@@ -159,13 +158,7 @@ export function createChainStrip({
   const paletteController = createChainPalette({
     doc, el, store, presentation, commit, report, announce, pinnedLabels,
   });
-  const {close: closePalette} = paletteController;
-  const pointer = createPointerDeferral(doc);
-  /** @param {PointerEvent} event */
-  const pointerDown = (event) => {
-    if (container.contains(/** @type {Node} */ (event.target))) pointer.pointerDown(event);
-    paletteController.pointerDown(event);
-  };
+  const {close: closePalette, pointerDown} = paletteController;
 
   /**
    * Moves keyboard focus to the chip at a chain index, updating the roving
@@ -185,8 +178,7 @@ export function createChainStrip({
 
   const parameterRows = createChainParamRows({
     el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
-    onEditParameter, onCommitParameter, beforeEditParameter, render: () => render(), commit, report, pinnedLabels,
-    afterClick: pointer.run,
+    onEditParameter, onCommitParameter, beforeEditParameter, render: () => render(),
   });
 
   const {buildChip, bandAddButton} = createChipElements({
@@ -330,7 +322,6 @@ export function createChainStrip({
      * @returns {void}
      */
     destroy() {
-      pointer.destroy();
       parameterRows.destroy();
       container.removeEventListener('keydown', history.keydown);
       doc.removeEventListener('pointerdown', pointerDown, true);
