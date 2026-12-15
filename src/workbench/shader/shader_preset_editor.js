@@ -128,18 +128,21 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   }
 
   /** @param {ReadonlyArray<{operator: string, source_morph?: boolean}>} chain */
-  function supportsAuthoredPalette(chain) {
+  function promotionPolicies(chain) {
     const official = state.active?.official;
-    if (official) return official.authoredPalette === true;
 
-    // Instance labels and parameter defaults affect the digest, not the palette provider.
-    const matches = Array.from(state.sourceCatalog.values()).filter((entry) => {
+    // Renamed stages and edited defaults change the digest. For imported chains
+    // only assume capabilities shared by every matching compiled pipeline.
+    const matches = official ? [official] : Array.from(state.sourceCatalog.values()).filter((entry) => {
       const candidate = entry.compiled.document.descriptor.chain;
       return candidate.length === chain.length && chain.every((slot, index) =>
         slot.operator === candidate[index].operator
         && Boolean(slot.source_morph) === Boolean(candidate[index].source_morph));
     });
-    return matches.length > 0 && matches.every((entry) => entry.authoredPalette === true);
+    return {
+      authoredTopology: matches.length > 0 && matches.every((entry) => entry.authoredTopology === true),
+      authoredPalette: matches.length > 0 && matches.every((entry) => entry.authoredPalette === true),
+    };
   }
 
   /** @returns {PromotionIssue[]} */
@@ -148,8 +151,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     if (!document) return [];
     return state.compiler.promotionDiagnostics?.(document, {
       catalog: state.operatorCatalog,
-      authoredTopology: state.active?.official?.authoredTopology === true,
-      authoredPalette: supportsAuthoredPalette(document.descriptor.chain),
+      ...promotionPolicies(document.descriptor.chain),
     }) ?? [];
   }
 

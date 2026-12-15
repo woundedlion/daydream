@@ -178,12 +178,20 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.equal(frames.length, 5);
 });
 
-test('scratch Knotwork inherits palette support without enabling compiled playback', async () => {
+test('scratch Knotwork inherits topology and palette support without enabling compiled playback', async () => {
   const knotwork = promotedDocument('knotwork.shader.json');
   const chain = knotwork.descriptor.chain.map(({label, operator}) =>
     ({label: label === 'coordinate' ? 'transfer' : label, operator}));
   const scratch = scratchChainDocument(JSON.parse(ENGINE_CATALOG), chain);
-  scratch.preset_bank.presets[0].values['colorize.phase-motion'] = 'continuous';
+  Object.assign(scratch.preset_bank.presets[0].values, {
+    'colorize.phase-motion': 'continuous', 'transfer.read': 'segment', 'sample.center': 'auto',
+    'sample.curve': 'gothic', 'sample.motif': 'counter-weave', 'sample.solid': 'snub-dodecahedron',
+  });
+  scratch.preset_bank.absent_edge_fallback.automatic = 'SNAP';
+  withPreset(scratch, 'spiral', {
+    'transfer.read': 'progress', 'sample.center': 'none', 'sample.curve': 'spiral',
+    'sample.motif': 'triskele', 'sample.solid': 'truncated-cuboctahedron',
+  });
   const harness = await editorWorkbench({
     source: JSON.stringify(scratch), withPresetRail: true,
     patternCatalog: singlePatternCatalog('knotwork', 'knotwork.shader.json', 'Knotwork'),
@@ -199,9 +207,13 @@ test('scratch Knotwork inherits palette support without enabling compiled playba
 
   const other = scratchChainDocument(JSON.parse(ENGINE_CATALOG), chain.slice(1));
   other.preset_bank.presets[0].values['colorize.phase-motion'] = 'continuous';
+  other.preset_bank.presets[0].values['sample.curve'] = 'lobed';
+  other.preset_bank.absent_edge_fallback.automatic = 'SNAP';
+  withPreset(other, 'changed', {'sample.curve': 'spiral'});
   assert.equal(await harness.controller.loadSource(other), true);
   assert.equal(report().textContent, 'Promotion issues');
   assert.ok(byLabel(rail, 'button', 'Composed palettes require sine phase motion'));
+  assert.ok(byLabel(rail, 'button', 'Composed topology must be uniform: sample.curve'));
 });
 
 test('promotion issues focus their edges and an off-rail edge can be selected', async () => {
