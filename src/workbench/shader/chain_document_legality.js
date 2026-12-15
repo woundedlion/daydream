@@ -3,23 +3,13 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {suppliesFragment} from '../../../generated/shader/shader_workbench.mjs';
+
 /** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
 /** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
 
 /** @typedef {import('./chain_document_store.js').LegalityEntry} LegalityEntry */
 /** @typedef {import('./chain_document_store.js').SequenceEntry} SequenceEntry */
-
-/** @type {Record<string, string[]>} */
-const FRAGMENT_REFINEMENTS = {curve: ['identity'], 'closed-curve': ['curve', 'identity'], region: ['identity']};
-
-/** Whether a supplied fragment convention carries every register a reader needs; mirror of the engine's `Pullback::supplies`.
- * @param {string|undefined} supplied - Producer convention.
- * @param {string} required - Reader convention.
- * @returns {boolean} True when the producer refines the reader's convention. */
-export function suppliesFragment(supplied, required) {
-  if (!supplied) return false;
-  return supplied === required || FRAGMENT_REFINEMENTS[supplied]?.includes(required) === true;
-}
 
 /** Creates catalog and carrier legality queries over a live chain.
  * @param {{compiler: *, budgets: *, catalog: *, entryCarrier: string, exitCarrier: string,

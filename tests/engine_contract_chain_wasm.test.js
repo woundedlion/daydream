@@ -4,8 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import createHolosphereModule from '../generated/holosphere_wasm.js';
-import { suppliesFragment } from '../src/workbench/shader/chain_document_legality.js';
-import { declarationFromCatalogField } from '../generated/shader/shader_workbench.mjs';
+import { declarationFromCatalogField, suppliesFragment } from '../generated/shader/shader_workbench.mjs';
 
 import { callWorkbenchBinding } from '../src/engine/workbench_bindings.js';
 import { applyChainDocument } from '../src/workbench/shader/chain_apply.js';

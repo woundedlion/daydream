@@ -1,5 +1,5 @@
 import { enumeration } from './fake_enums.js';
-import { suppliesFragment } from '../../src/workbench/shader/chain_document_legality.js';
+import { suppliesFragment } from '../../generated/shader/shader_workbench.mjs';
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION, supportedSnapshotSchema } from '../../src/workbench/shader/shader_deeplink.js';
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {

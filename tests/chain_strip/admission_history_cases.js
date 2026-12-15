@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { suppliesFragment } from "../../src/workbench/shader/chain_document_legality.js";
+import { suppliesFragment } from "../../generated/shader/shader_workbench.mjs";
 import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { withoutDeclaration } from "../helpers/chain_study.js";
 
