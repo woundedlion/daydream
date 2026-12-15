@@ -75,6 +75,7 @@ function resolveMorph(definitions, morph, seek) {
  * @returns {{refusal: string|null, code: number|null}} Resolution refusal, admission failure, or success.
  */
 export function writeChainParameters(engine, module, definitions, entries, {transition = false, envelope, sourceMorph, modulationMorphs = [], paletteMorph, seek = false} = {}) {
+  /** @type {Parameters<import('../../../generated/holosphere_wasm.js').ShaderChainBindings['setShaderChainTransitionParameters']>[0]} */
   const writes = [];
   for (const [id, value] of entries) {
     if (transition && value !== null && typeof value === 'object') {
