@@ -84,6 +84,7 @@ export function start({
   createDriver = () => new Daydream({
     doc, win, nav, statsView: new GlobalStatsView(doc),
     pipOnRight: doc.documentElement?.dataset.daydreamMode === 'shader-workbench',
+    presetArrowKeys: doc.documentElement?.dataset.daydreamMode === 'shader-workbench',
   }),
   createGui = (options, namespace) => new GUI(options, namespace, null, win),
   loadModule = createHolosphereModule,
@@ -117,7 +118,10 @@ export function start({
   const effects = createAppEffects(panels);
   const effectContext = {...panels, ...effects};
   const shaderDocuments = createAppShaderDocuments(effectContext);
-  const controls = createAppControls({...effectContext, onGeometryChange: () => shaderDocuments?.refreshHeldPreview()});
+  const controls = createAppControls({...effectContext,
+    moveWorkbenchPreset: (delta) => shaderDocuments?.movePreset(delta) ?? false,
+    onGeometryChange: () => shaderDocuments?.refreshHeldPreview(),
+  });
   effects.connectViewDisplay(controls.viewDisplay);
   const context = {...effectContext, ...controls, shaderDocuments};
   /** @type {import('./app_teardown.js').AppTeardown|null} */

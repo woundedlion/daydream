@@ -30,7 +30,10 @@ export function setupKeyboardOrbit(driver, config) {
   driver.onCanvasKeyDown = (/** @type {KeyboardEvent} */ e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (!driver.canvas.classList.contains("keyboard-focus")) return;
-    if (driver.paused && e.key === "ArrowRight" && !e.shiftKey) return;
+    if (!e.shiftKey) {
+      if (driver.paused && e.key === "ArrowRight") return;
+      if (!driver.paused && driver.presetArrowKeys && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+    }
 
     let dTheta = 0;
     let dPhi = 0;

@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, displayedParameter, editorWorkbench, linkState,
@@ -35,7 +35,7 @@ test('a dwell commit preserves the pressed preset until its click', async () => 
   assert.equal(selected(rail).dataset.preset, first.dataset.preset);
 });
 
-test('the preset rail copies the preceding preset and edits it independently', async () => {
+test('the preset rail copies the active preset and edits it independently', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
   assert.equal(tiles(rail).length, 1);
@@ -92,6 +92,25 @@ test('the preset rail copies the preceding preset and edits it independently', a
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.edges.find((edge) => edge.from === second),
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
+});
+
+test('Add preset appends a copy of the active preset and selects it', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  stageEditor(harness, 'sample')('sample.pattern-freq', 3);
+  click(rail, 'Add preset');
+  stageEditor(harness, 'sample')('sample.pattern-freq', 7);
+  const first = tiles(rail)[0];
+  const [firstId, secondId] = tiles(rail).map((tile) => tile.dataset.preset);
+  first.children[0].dispatch('click');
+  click(rail, 'Add preset');
+  const copy = selected(rail).dataset.preset;
+  assert.notEqual(copy, firstId);
+  const {document, preset} = await linkState(harness);
+  assert.equal(preset, copy);
+  assert.deepEqual(document.preset_bank.choreography.generated_order, [firstId, secondId, copy]);
+  assert.deepEqual(document.preset_bank.presets.map(({values}) => values['sample.pattern-freq']), [3, 7, 3]);
+  assert.ok(document.preset_bank.edges.some(({from, to}) => from === firstId && to === secondId));
 });
 
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
@@ -152,8 +171,11 @@ test('the edge editor saves and previews each segue with its applicable settings
   setSegue('COLLAPSE');
   assert.equal(byLabel(edge(), 'select', 'Easing'), undefined);
   assert.equal((await linkState(harness)).document.preset_bank.edges[0].segue, 'COLLAPSE');
-  click(rail, 'Next');
-  for (let tick = 0; tick < 4; ++tick) harness.controller.stepPreview();
+  assert.equal(harness.controller.movePreset(1), true);
+  for (let tick = 0; tick < 4; ++tick) {
+    harness.controller.stepPreview();
+    assert.equal(harness.controller.movePreset(1), true);
+  }
   assert.deepEqual(frames, [[0, 1, 0.5], [0.5, 1, 0], [0.5, 1, 0.5], [0.5, 1, 1]]);
   click(rail, 'Stop');
   setSegue('FADE');
@@ -173,6 +195,8 @@ test('the edge editor saves and previews each segue with its applicable settings
   setSegue('SNAP');
   click(rail, 'Next');
   assert.equal(selected(rail).dataset.preset, to);
+  assert.equal(harness.controller.movePreset(-1), true);
+  assert.equal(selected(rail).dataset.preset, from);
   assert.equal(frames.length, 5);
 });
 

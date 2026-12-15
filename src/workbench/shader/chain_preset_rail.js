@@ -284,9 +284,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const header = doc.createElement('div');
     header.className = 'preset-actions';
     const add = button('+ Preset', () => {
-      const result = current.duplicatePreset(active);
+      const id = preset();
+      if (id === null) return;
+      const result = current.appendPreset(id);
       edit(result, result.ok ? result.presetId : undefined);
     }, 'Add preset');
+    add.dataset.railFocus = 'add-preset';
     const total = doc.createElement('span');
     total.className = 'preset-total';
     total.title = 'Total dwell and transitions, including the return to the first preset';
@@ -435,7 +438,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     track.scrollTop = scrollTop;
     lastTrack = track;
     const dwellInput = /** @type {HTMLInputElement} */ (track.querySelector('#shader-preset-dwell'));
-    if (active !== lastActive && lastActive && (!focused || toolbar.contains(focused))) {
+    if (active !== lastActive && lastActive
+      && (!focused || toolbar.contains(focused) || focused.closest('.preset-actions'))) {
       const tile = dwellInput?.closest('.shader-preset-tile');
       if (tile && track.scrollHeight > track.clientHeight) {
         const item = tile.getBoundingClientRect();

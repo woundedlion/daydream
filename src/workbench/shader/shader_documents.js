@@ -915,6 +915,17 @@ export function createShaderDocumentController({
   return {
     init, loadSource, exportShader, saveAs, applyPreset,
     refreshHeldPreview: presetEditor.transport.refreshHeldPreview,
+    /** @param {number} delta */
+    movePreset(delta) {
+      try {
+        return presetEditor.transport.move(delta);
+      } catch (error) {
+        if (markHalted(error)) presetEditor.transport.clear();
+        else presetEditor.transport.stop();
+        showError(`Preview failed: ${errorDetail(error)}`);
+        return true;
+      }
+    },
     stepPreview() {
       try {
         presetEditor.transport.tick();

@@ -121,15 +121,39 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     }
   }
 
+  /** @param {Edge} edge */
+  function play(edge) {
+    clear();
+    if ((edge.segue === 'SNAP' || snap(edge.from)) && begin(edge)) requestFrame();
+  }
+
   return {
     tick,
     clear,
     inProgress: () => active !== null || showing,
     next() {
       const edge = selected ?? nextEdge(preset());
-      if (!edge) return;
-      clear();
-      if ((edge.segue === 'SNAP' || snap(edge.from)) && begin(edge)) requestFrame();
+      if (edge) play(edge);
+    },
+    /** @param {number} delta */
+    move(delta) {
+      const current = bank();
+      const from = preset();
+      if (!current || from === null) return false;
+      const order = current.choreography.generated_order;
+      const index = order.indexOf(from);
+      if (index < 0 || order.length < 2) return false;
+      const to = order[(index + delta + order.length) % order.length];
+      if (active?.playing && active.edge.from === from && active.edge.to === to) return true;
+      const edge = current.edges.find((edge) => edge.from === from && edge.to === to);
+      if (edge) play(edge);
+      else if (current.absent_edge_fallback.manual === 'SNAP') {
+        clear();
+        if (snap(to)) requestFrame();
+      } else {
+        announce(`Transition from ${from} to ${to} was refused because the edge is missing.`);
+      }
+      return true;
     },
     show() {
       const id = preset();

@@ -1797,6 +1797,17 @@ test('horizontal arrow keys orbit and request a repaint', () => {
 
 });
 
+test('the workbench canvas reserves plain horizontal arrows for preset transport', () => {
+  const {ctx, keydown} = keyboardOrbitRig();
+  ctx.presetArrowKeys = true;
+  const before = ctx.camera.position.clone();
+  assert.deepEqual(keydown('ArrowLeft'), {prevented: false, stopped: false});
+  assert.deepEqual(keydown('ArrowRight'), {prevented: false, stopped: false});
+  assert.deepEqual(ctx.camera.position, before);
+  assert.deepEqual(keydown('ArrowRight', true), {prevented: true, stopped: true});
+  assert.ok(ctx.camera.position.x > before.x);
+});
+
 test('keyboard orbit preserves the radius about a panned target and faces it', () => {
   const {ctx, keydown, spherical} = keyboardOrbitRig();
   const target = ctx.controls.target.set(12, -7, 9);

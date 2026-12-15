@@ -62,11 +62,11 @@
         <div id="apply-notice" class="apply-notice" role="alert">
           <div id="apply-notice-body" class="apply-notice-body" hidden><span id="apply-notice-text"></span><button id="apply-notice-dismiss" class="apply-notice-dismiss" type="button" aria-label="Dismiss message">&times;</button></div>
         </div>
-        <canvas id="canvas" tabindex="0" role="application" aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown Plus - Shift+ArrowRight"
+        <canvas id="canvas" tabindex="0" role="application" aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown Plus - Shift+ArrowLeft Shift+ArrowRight"
                         aria-label="Shader document preview" aria-describedby="canvas-help"></canvas>
         <p id="canvas-help" class="visually-hidden">Use Reset viewport to reset the view orientation.
-          When the canvas is focused, arrow keys orbit the view; plus and minus zoom.
-          Space pauses; while paused, Right steps one frame and Shift+Right orbits.</p>
+          Space toggles pause. While playing, Left and Right transition between presets. While paused, Right steps one frame.
+          With the canvas focused, Up, Down, and Shift+Left or Shift+Right orbit the view. Plus and minus zoom.</p>
       </div>
       <div id="gui-container" class="gui-container"></div>
     </main>

@@ -115,6 +115,7 @@ export class Daydream {
    * @param {Navigator} [dependencies.nav] - Navigator carrying the webdriver flag.
    * @param {HTMLCanvasElement|null} [dependencies.canvas] - Canvas for a multi-view page.
    * @param {boolean} [dependencies.pipOnRight] - Anchor the PiP at the bottom right.
+   * @param {boolean} [dependencies.presetArrowKeys] - Reserve plain horizontal arrows for running preset transport.
    * @param {Pick<import('../ui/global_stats_view.js').GlobalStatsView, 'update'|'clear'>|null} [dependencies.statsView] - Optional frame metrics view.
    */
   constructor({
@@ -124,6 +125,7 @@ export class Daydream {
     statsView = null,
     canvas = /** @type {HTMLCanvasElement|null} */ (doc.querySelector('#canvas')),
     pipOnRight = false,
+    presetArrowKeys = false,
   } = {}) {
     THREE.ColorManagement.enabled = true;
 
@@ -131,6 +133,7 @@ export class Daydream {
     this.win = win;
     this.nav = nav;
     this.pipOnRight = pipOnRight;
+    this.presetArrowKeys = presetArrowKeys;
 
     this.W = Daydream.DEFAULT_W;
     this.H = Daydream.DEFAULT_H;

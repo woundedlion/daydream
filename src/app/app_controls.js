@@ -24,18 +24,22 @@ const INTERACTIVE_KEY_TARGET =
 /**
  * Build the window keydown handler for the global playback shortcuts.
  *
- * A key landing in an INTERACTIVE_KEY_TARGET element is ignored; a non-node
- * target falls through to the shortcuts.
+ * A key landing in an INTERACTIVE_KEY_TARGET element stays with the control,
+ * except for enabled preset rail shortcuts.
  *
  * @param {Object} deps - Injected app collaborators.
  * @param {(e: KeyboardEvent) => void} deps.dispatch - Runs the shortcut.
+ * @param {() => boolean} [deps.allowPresetRailArrows] - Enables arrows on preset selection controls.
  * @returns {(e: KeyboardEvent) => void} The handler.
  */
-export function createGlobalKeydownHandler({ dispatch }) {
+export function createGlobalKeydownHandler({ dispatch, allowPresetRailArrows = () => false }) {
   return (e) => {
     const target = /** @type {Element|null} */ (e.target);
-    if (typeof target?.closest === 'function'
-        && target.closest(INTERACTIVE_KEY_TARGET)) return;
+    if (typeof target?.closest === 'function' && target.closest(INTERACTIVE_KEY_TARGET)) {
+      if (!allowPresetRailArrows() || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      const focus = target.closest('button')?.getAttribute('data-rail-focus');
+      if (focus !== 'select-preset' && focus !== 'add-preset') return;
+    }
     dispatch(e);
   };
 }
@@ -97,9 +101,10 @@ export function createTestAllTicker({
   };
 }
 
-/** @param {import('./app_context.js').EffectContext & {onGeometryChange: () => void}} deps */
+/** @param {import('./app_context.js').EffectContext & {
+ * onGeometryChange: () => void, moveWorkbenchPreset: (delta: number) => boolean}} deps */
 export function createAppControls({doc, win, nav, host, daydream, display, segments, appState,
-  availableEffects, effectGui, applyNotice, shell, shaderWorkbench, onGeometryChange}) {
+  availableEffects, effectGui, applyNotice, shell, shaderWorkbench, onGeometryChange, moveWorkbenchPreset}) {
   const {guiInstance} = shell;
   const testAllTicker = createTestAllTicker({
     intervalMs: TEST_ALL_INTERVAL_MS,
@@ -138,7 +143,10 @@ export function createAppControls({doc, win, nav, host, daydream, display, segme
     showNotice: (message, gesture) => applyNotice.show(message, RECORD_NOTICE, gesture),
   });
   const onKeyDown = createGlobalKeydownHandler({
-    dispatch: (e) => daydream.keydown(e, (delta) => !shaderWorkbench && effectGui.movePreset(delta)),
+    allowPresetRailArrows: () => shaderWorkbench && !daydream.paused,
+    dispatch: (e) => daydream.keydown(e, (delta) => shaderWorkbench
+      ? !e.shiftKey && moveWorkbenchPreset(delta)
+      : effectGui.movePreset(delta)),
   });
   win.addEventListener("keydown", onKeyDown);
 

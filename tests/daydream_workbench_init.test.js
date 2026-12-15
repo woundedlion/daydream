@@ -6,11 +6,14 @@ import { installConsoleCapture } from './helpers/fake_console.js';
 import { getActiveURLSync, URL_FLUSH_DEBOUNCE_MS } from '../src/app/state.js';
 import { canonicalEffectId } from '../src/effects/effect_identity.js';
 import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
+import { keydown } from '../src/renderer/driver_input.js';
+import { fakeElement } from './helpers/fake_dom.js';
 
 let initFailure = null;
 let initResult = null;
 let preserveLink = false;
 let callbacks;
+const presetMoves = [];
 beforeEach(() => { initFailure = null; initResult = null; preserveLink = false; });
 afterEach(() => mock.timers.reset());
 let controllers = 0;
@@ -23,6 +26,7 @@ mock.module('../src/workbench/shader/shader_documents.js', {
         init: () => initFailure ? Promise.reject(initFailure()) : initResult,
         preservesOriginalLink: () => preserveLink,
         refreshHeldPreview() {},
+        movePreset(delta) { presetMoves.push(delta); return true; },
         dispose() {},
       };
     },
@@ -154,15 +158,29 @@ test('workbench effect selection resolves a legacy alias to its canonical URL id
     canonicalEffectId('AshCloud'));
 });
 
-test('workbench global arrows leave compiled presets under toolbar control', async () => {
+test('workbench arrows move the document preset only while playing', async () => {
   initResult = Promise.resolve(true);
   const module = fakeWasmModule();
   module.HolosphereEngine.prototype.getPresetCount = () => 3;
   const app = startApp({ daydreamMode: 'shader-workbench', loadModule: async () => module });
   await app.teardown.ready;
   await new Promise((resolve) => setImmediate(resolve));
-  const move = [];
-  app.driver.keydown = (event, movePreset) => move.push(movePreset(1));
-  app.listeners.find(({ type }) => type === 'keydown').handler({ key: 'ArrowRight' });
-  assert.deepEqual(move, [false]);
+  app.driver.keydown = (event, movePreset) => keydown(app.driver, event, movePreset);
+  const handle = app.listeners.find(({ type }) => type === 'keydown').handler;
+  const presetControl = fakeElement('button');
+  presetControl.setAttribute('data-rail-focus', 'select-preset');
+  let prevented = 0;
+  const event = (key, target) => ({key, target, preventDefault: () => prevented++});
+  handle(event('ArrowRight', null));
+  handle(event('ArrowLeft', presetControl));
+  handle(event('ArrowRight', fakeElement('input')));
+  assert.deepEqual(presetMoves, [1, -1]);
+  assert.equal(prevented, 2);
+  app.driver.paused = true;
+  app.driver.stepFrames = 0;
+  handle(event('ArrowRight', presetControl));
+  handle(event('ArrowRight', null));
+  assert.equal(app.driver.stepFrames, 1);
+  assert.equal(prevented, 3);
+  assert.deepEqual(presetMoves, [1, -1]);
 });

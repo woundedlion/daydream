@@ -7,7 +7,7 @@ import {refusal} from './chain_document_history.js';
 
 /** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
 /** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string}} Edge */
-/** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
+/** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string, manual: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 export const DEFAULT_PRESET_DWELL = 600;
@@ -75,8 +75,8 @@ export function createPresetBankEdits({document, commit}) {
     return commit(candidate);
   }
 
-  /** @param {string} id */
-  function duplicatePreset(id) {
+  /** @param {string} id @param {boolean} append */
+  function duplicatePreset(id, append) {
     let presetId = id + '-copy';
     const result = edit(id, (bank, preset) => {
       const {generated_order: order, dwell} = bank.choreography;
@@ -84,22 +84,25 @@ export function createPresetBankEdits({document, commit}) {
         presetId = id + '-copy-' + suffix;
       const copy = structuredClone(preset);
       copy.preset_id = presetId;
-      bank.presets.splice(bank.presets.indexOf(preset) + 1, 0, copy);
-      const index = order.indexOf(id);
-      const successor = order[(index + 1) % order.length];
-      const departure = bank.edges.find((edge) => edge.from === id && edge.to === successor);
+      const afterSource = order.indexOf(id) + 1;
+      const insertion = append ? order.length : afterSource;
+      const departure = bank.edges.find((edge) => edge.from === id && edge.to === order[afterSource % order.length]);
       if (departure) {
-        bank.edges.push({...departure, from: presetId});
-        departure.to = presetId;
+        bank.edges.push({...departure, from: presetId, to: order[insertion % order.length]});
+        if (insertion === afterSource) departure.to = presetId;
       }
-      order.splice(index + 1, 0, presetId);
+      bank.presets.splice(append ? bank.presets.length : bank.presets.indexOf(preset) + 1, 0, copy);
+      order.splice(insertion, 0, presetId);
       if (dwell) dwell[presetId] = dwell[id];
     });
     return result.ok ? {...result, presetId} : result;
   }
 
   return {
-    duplicatePreset,
+    /** @param {string} id */
+    appendPreset: (id) => duplicatePreset(id, true),
+    /** @param {string} id */
+    duplicatePreset: (id) => duplicatePreset(id, false),
     /** @param {string} id */
     deletePreset(id) {
       if (document().preset_bank.presets.length === 1)
