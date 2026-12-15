@@ -48,6 +48,7 @@ class FakeEngine {
     this.clip = null;
     this.effect = null;
     this.params = [];
+    this.definitions = [];
     this.paused = false;
     this.poleLod = null;
     this.presetCount = 3;
@@ -110,6 +111,7 @@ class FakeEngine {
     this.calls.push(['setAnimationsPaused', p]);
     this.paused = p;
   }
+  getParameterDefinitions() { return this.definitions; }
   getPresetCount() { return this.presetCount; }
   getPresetIndex() { return this.presetIndex; }
   selectPreset(index) {
@@ -1306,6 +1308,40 @@ test('a refused parameter marks frames until a successful write or effect change
   await dispatch({ type: 'render' });
   assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined,
     'the rebuilt effect starts converged');
+});
+
+test('an applied preset clears refusals only for the parameters it carries', async () => {
+  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  engineInstance.definitions = [
+    { name: 'Preset control', preset: true },
+    { name: 'Live control', preset: false },
+  ];
+  engineInstance.paramResult = ParamSetResult.READONLY;
+  const capture = installConsoleCapture('error');
+  try {
+    await dispatch({ type: 'setParameter', name: 'Preset control', value: 0.5 });
+    await dispatch({ type: 'setParameter', name: 'Live control', value: 0.5 });
+  } finally {
+    capture.restore();
+  }
+
+  const selectPreset = engineInstance.selectPreset;
+  engineInstance.selectPreset = () => false;
+  await dispatch({ type: 'selectPreset', index: 0 });
+  posted.length = 0;
+  await dispatch({ type: 'render' });
+  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings, [
+    'setParameter(Preset control) rejected: READONLY',
+    'setParameter(Live control) rejected: READONLY',
+  ]);
+
+  engineInstance.selectPreset = selectPreset;
+  await dispatch({ type: 'selectPreset', index: 1 });
+  posted.length = 0;
+  await dispatch({ type: 'render' });
+  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings, [
+    'setParameter(Live control) rejected: READONLY',
+  ]);
 });
 
 test('a refused preset index reaches the frame as a warning', async () => {

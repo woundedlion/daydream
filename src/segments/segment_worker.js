@@ -203,9 +203,15 @@ function createSegmentWorkerSession() {
    */
   function applyPreset(index, method = 'selectPreset') {
     if (!engine) return;
-    if ((method === 'synchronizePreset' && engine.getPresetIndex() === index)
-        || engine[method](index) || engine.getPresetIndex() === index) {
+    const alreadySynchronized = method === 'synchronizePreset' && engine.getPresetIndex() === index;
+    const applied = !alreadySynchronized && engine[method](index);
+    if (alreadySynchronized || applied || engine.getPresetIndex() === index) {
       divergenceWarnings.delete('preset');
+      if (applied && divergenceWarnings.size > 0) {
+        for (const {name, preset} of engine.getParameterDefinitions()) {
+          if (preset) clearParamRejection(name);
+        }
+      }
       return;
     }
     const detail = `${method}(${index}) rejected: ${engine.getPresetCount()} `
