@@ -6,7 +6,7 @@
 import { canonicalEffectId, effectDisplayName } from "../../effects/effect_identity.js";
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
-import {fieldOf, labelOf} from './chain_presentation.js';
+import {labelOf} from './chain_presentation.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
 import {
@@ -14,7 +14,7 @@ import {
 } from './chain_document_store.js';
 import { createChainStrip } from './chain_strip.js';
 import * as composedRoster from '../../../generated/shader/composed_effect_roster.mjs';
-import { BAKED_CONSTANT_IDS, bakedTopologyFields } from '../../../generated/shader/shader_workbench.mjs';
+import { bakedTopologyFields } from '../../../generated/shader/shader_workbench.mjs';
 import { CHAIN_SNAPSHOT_STORAGE_KEY } from '../../effects/effect_persistence.js';
 import { copyToClipboard } from '../../shared/copy_text.js';
 import { downloadBlob } from '../../shared/download_file.js';
@@ -362,13 +362,10 @@ export function createShaderDocumentController({
     const descriptor = { chain: store?.chainView() ?? compiled.document.descriptor.chain };
     const control = engineControlName(parameterId, liveDefinitions());
     if (control.name !== null) return true;
-    if (control.refusal) {
-      const definition = documentControlFor(descriptor, parameterId,
-        state.cachedDocumentDefinitions ??= definitionEngine?.getDocumentParameterDefinitions?.() ?? []);
-      if (definition) return !definition.readonly;
-    }
-    if (BAKED_CONSTANT_IDS.has(parameterId) || bakedFields.has(fieldOf(parameterId)))
-      return false;
+    if (control.refusal === null) return false;
+    const definition = documentControlFor(descriptor, parameterId,
+      state.cachedDocumentDefinitions ??= definitionEngine?.getDocumentParameterDefinitions?.() ?? []);
+    if (definition) return !definition.readonly;
     const values = (presetId === null ? null : store?.presetValuesView(presetId))
       ?? compiled.document.preset_bank.presets.find(
         (/** @type {{preset_id: string}} */ preset) => preset.preset_id === presetId)?.values ?? {};
