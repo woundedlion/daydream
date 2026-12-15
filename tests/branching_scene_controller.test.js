@@ -314,6 +314,14 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.subdivisions, 4);
   assert.equal(byId.jaggedness_container.querySelector('input').disabled, false);
 
+  const midBiasInput = byId.midpointBias_container.querySelector('input');
+  byId.midpointModeSelect.value = 'flowsnake';
+  byId.midpointModeSelect.dispatch('change');
+  assert.equal(midBiasInput.disabled, true);
+  byId.midpointModeSelect.value = 'koch';
+  byId.midpointModeSelect.dispatch('change');
+  assert.equal(midBiasInput.disabled, false);
+
   // Direct editable 32-bit seed input + crypto Reseed button.
   doc.activeElement = byId.seedInput;
   byId.seedInput.value = '007';

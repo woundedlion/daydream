@@ -441,7 +441,7 @@ export function createBranchingController(sim, deps) {
 
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);
-    setSliderDisabled('midpointBias', !hasMidpoint);
+    setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
     setSliderDisabled('forkDepth', inertForks);
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
