@@ -903,10 +903,15 @@ select.chain-param-control {
   width: 100%;
 }
 
+#chain-strip select {
+  field-sizing: content;
+  width: auto;
+  max-width: 100%;
+  justify-self: start;
+}
+
 #chain-strip .chain-chip-replace {
   font-weight: 550;
-  flex: 1;
-  width: 0;
 }
 
 /* ── Global controls ─────────────────────────────────────────────────────── */
