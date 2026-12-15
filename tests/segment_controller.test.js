@@ -1070,6 +1070,43 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
 });
 
 
+test('recorded worker intervals remain contiguous across an overrun', async (t) => {
+  const pixels = new Uint16Array(4 * 2 * 3);
+  const captured = [];
+  const renderer = Object.assign(fakeDriver(), {
+    W: 4, H: 2, pixels,
+    frameInterval: 1 / Daydream.FPS,
+    dotMesh: { instanceColor: fakeColorAttribute(pixels) },
+    recorder: { isRecording: true, captureFrame() { captured.push(pixels[0]); } },
+  });
+  const controller = readyController(2, { driver: renderer });
+  t.after(() => controller.destroy());
+  controller.active = true;
+  controller.showBoundaries = false;
+  const adapter = createRenderAdapter({
+    driver: renderer, segments: controller, syncEffectGui() {},
+    host: { engine: { drawFrame() { assert.fail('main engine stepped'); } } },
+  });
+  const repaint = () => Daydream.prototype.render.call(renderer, adapter);
+
+  repaint();
+  await deliverGeneration(controller, gridHalves(100));
+  repaint();
+  repaint();
+  assert.deepEqual(captured, [100]);
+  assert.equal(pixels[0], 100, 'the overrun re-blits the held frame');
+
+  await deliverGeneration(controller, gridHalves(200));
+  repaint();
+  assert.deepEqual(captured, [100, 200]);
+  for (const worker of controller.workers) {
+    const intervals = worker.posted.filter(({type}) => type === 'render').map(({interval}) => interval);
+    assert.equal(intervals.length, 3);
+    assert.equal(intervals[1].t0, intervals[0].t1);
+    assert.equal(intervals[2].t0, intervals[1].t1);
+  }
+});
+
 test('temporal sampling reaches workers and survives pool recreation', () => {
   const c = readyController(2);
   assert.equal(c.temporalSampling, false);

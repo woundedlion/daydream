@@ -239,8 +239,9 @@ export class SegmentController {
     return this.#frameComposited;
   }
 
-  /** @returns {boolean} Whether the current generation has finished painting. */
-  get pausedStepReady() {
+  /** @returns {boolean} Whether the pool can accept a fixed presentation step. */
+  get presentationStepReady() {
+    if (!this.driver.paused) return !this.#renderInFlight;
     return !this.#frameComposited && (!this.#renderInFlight || this.#inflightGen !== this.#renderGen);
   }
 

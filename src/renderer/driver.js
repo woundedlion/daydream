@@ -380,7 +380,7 @@ export class Daydream {
    * this.recorder each newly completed frame the adapter reports capture-ready.
    * @param {{drawFrame: () => void, prepareFrame?: () => void, sync?: (advanced: boolean) => void,
    *   getArenaMetrics?: () => ArenaMetrics|null, captureReady?: (advanced: boolean) => boolean,
-   *   refreshPixelView?: () => void, pausedStepReady?: () => boolean, retainsDisplay?: () => boolean,
+   *   refreshPixelView?: () => void, presentationStepReady?: () => boolean, retainsDisplay?: () => boolean,
    *   afterPaint?: () => void}} adapter - Per-frame render adapter:
    *   `prepareFrame()` runs ahead of a simulation step, `drawFrame()` paints
    *   the pixel buffer, and `refreshPixelView()` re-fetches a detached pixel view.
@@ -495,18 +495,20 @@ export class Daydream {
   /**
    * Advance the simulation one frame when running or single-stepping: clear the
    * pixel buffer, draw the effect, refresh stats.
-   * @param {{drawFrame: () => void, prepareFrame?: () => void, pausedStepReady?: () => boolean,
+   * @param {{drawFrame: () => void, prepareFrame?: () => void, presentationStepReady?: () => boolean,
    *   retainsDisplay?: () => boolean,
    *   getArenaMetrics?: () => ArenaMetrics|null}} adapter - Per-frame render adapter.
    * @returns {boolean} Whether the simulation actually advanced (false while paused without a queued step), so the caller can gate the recorder on the same decision.
    */
   stepSimulation(adapter) {
     const advanced = !this.paused || this.stepFrames !== 0;
-    if (!advanced || (this.paused && adapter?.pausedStepReady?.() === false)) return false;
+    if (!advanced || (this.paused && adapter?.presentationStepReady?.() === false)) return false;
 
     adapter?.prepareFrame?.();
     if (this.stepFrames !== 0) this.stepFrames--;
-    this.presentation.present(this.frameInterval, this.paused || !!this.recorder?.isRecording);
+    const recording = !!this.recorder?.isRecording;
+    if (this.paused || !recording || adapter?.presentationStepReady?.() !== false)
+      this.presentation.present(this.frameInterval, this.paused || recording);
 
     // A WASM-detached Uint16Array is still truthy but fill() on it throws; the
     // next drawFrame heals the view.
