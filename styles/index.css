@@ -848,6 +848,11 @@
 @media only screen and (width > 900px) {
   .canvas-container .segment-stats {
     bottom: 44px;
+    z-index: 2001;
+  }
+
+  .canvas-container .context-lost-overlay {
+    z-index: 2002;
   }
 
   .gui-container {
