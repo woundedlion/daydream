@@ -613,7 +613,6 @@ export class Daydream {
       ));
       mesh.instanceColor.setUsage(THREE.StreamDrawUsage);
       this.pixels = mesh.instanceColor.array;
-      if (isViewLive(this.pixels)) this.pixels.fill(0);
       mesh.instanceColor.needsUpdate = true;
     }
 
