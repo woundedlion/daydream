@@ -1480,9 +1480,18 @@ select.chain-param-control {
 @media (forced-colors: active) {
   .chain-scroll-icon,
   .chain-chip-pin-icon,
-  .chain-chip-reset-icon {
+  .chain-chip-reset-icon,
+  .preset-icon::before {
     forced-color-adjust: none;
     background: ButtonText;
+  }
+
+  .chain-chip--drop-before::before,
+  .chain-chip--drop-after::after,
+  .preset-before::after,
+  .preset-after::after {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }
 

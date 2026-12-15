@@ -744,6 +744,25 @@ const rules = (css) => {
   return found;
 };
 
+test('the shader workbench keeps masked icons and drop markers visible in forced colors', () => {
+  const css = read('tools', 'shader.css');
+  const forcedColors = new Map(rules(css)
+    .filter(([, , scope]) => scope.includes('@media (forced-colors: active)'))
+    .flatMap(([selectors, body]) => selectors.split(',').map((selector) => [selector.trim(), body])));
+  const pseudoElements = [
+    ['.preset-icon::before', 'ButtonText'],
+    ['.chain-chip--drop-before::before', 'Highlight'],
+    ['.chain-chip--drop-after::after', 'Highlight'],
+    ['.preset-before::after', 'Highlight'],
+    ['.preset-after::after', 'Highlight'],
+  ];
+  for (const [selector, color] of pseudoElements) {
+    const body = forcedColors.get(selector) ?? '';
+    assert.match(body, /forced-color-adjust:\s*none;/, selector);
+    assert.match(body, new RegExp(`background:\\s*${color};`), selector);
+  }
+});
+
 /** Whether a declaration block sets `color` itself, not `background-color`. */
 const declaresColor = (declarations) => /(?:^|;)\s*color\s*:/.test(declarations);
 
