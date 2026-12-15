@@ -131,6 +131,16 @@ export function createShaderDocumentController({
   const stripMount = doc.getElementById('chain-strip');
   const railMount = doc.getElementById('shader-preset-rail');
 
+  const header = doc.getElementById('shader-toolbar')?.parentElement;
+  for (const toggle of Array.from(header?.querySelectorAll('.shader-panel-toggle') ?? [])) {
+    const panel = doc.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    if (!panel) continue;
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+  }
+
   const state = createDocumentControllerState();
   let selectedSource = '';
   let sourceRequest = 0;

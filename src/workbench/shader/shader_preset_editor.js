@@ -107,12 +107,13 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       return;
     }
     if (issue.from && issue.to) {
-      const edge = [...(mount?.querySelectorAll('details.shader-preset-edge') ?? [])]
+      const edge = [...(mount?.querySelectorAll('.shader-preset-edge') ?? [])]
         .find((element) => element.getAttribute('data-from') === issue.from
           && element.getAttribute('data-to') === issue.to);
       if (edge) {
-        /** @type {HTMLDetailsElement} */ (edge).open = true;
-        /** @type {HTMLElement|null} */ (edge.querySelector('summary'))?.focus();
+        const details = edge.querySelector('details');
+        if (details) details.open = true;
+        /** @type {HTMLElement|null} */ (edge.querySelector('summary, button'))?.focus();
         return;
       }
       const offRail = /** @type {HTMLElement|undefined} */ ([...(mount?.querySelectorAll('[data-offrail]') ?? [])]

@@ -385,7 +385,8 @@ const NON_RENDERING_CLASS_SOURCES = new Map([
     'src/workbench/shader/chain_strip_commands.js', 'src/workbench/shader/chain_strip_history.js',
     'src/workbench/shader/chain_palette.js', 'src/workbench/shader/chain_param_rows.js',
     'src/workbench/shader/chain_chip_drag.js', 'src/workbench/shader/chain_viewport.js',
-    'src/workbench/shader/chain_row_controls.js', 'src/workbench/shader/chain_preset_rail.js'])],
+    'src/workbench/shader/chain_row_controls.js', 'src/workbench/shader/chain_preset_rail.js',
+    'src/workbench/shader/chain_preset_drag.js'])],
 ]);
 
 const classSourcesFor = ({ page, scripts }) => scripts
@@ -531,9 +532,40 @@ const CONTRAST_SURFACES = {
     '.tab-btn.active': '.tab-btn.active',
   },
   'shader.css': {
+    '.nav-tabs .tab': '.layout-container',
+    '.nav-tabs .tab:first-child': '.layout-container',
+    '.nav-tabs .tab svg': '.layout-container',
+    '.nav-tabs .tab:hover': '.layout-container',
+    '.shader-header :is(button, select), .shader-document-digest': '.shader-header :is(button, select), .shader-document-digest',
+    '#shader-document-export': '#shader-document-export',
+    '#shader-document-clear': '.shader-toolbar',
+    '.shader-document-digest': '.shader-document-digest',
+    '#reset-view': '#reset-view',
+    '#chain-strip :is(select, input:not([type="range"], [type="checkbox"]))': '#chain-strip :is(select, input:not([type="range"], [type="checkbox"]))',
+    '.shader-preset-transport output': '.shader-preset-rail',
+    '.shader-preset-transport .preset-icon': '.shader-preset-rail',
+    '.shader-preset-transport .preset-show': '.shader-preset-transport .preset-show',
+    '.preset-actions > button, .preset-popover button[aria-label="Preview edge"]': '.preset-actions > button, .preset-popover button[aria-label="Preview edge"]',
+    '.preset-total': '.shader-preset-rail',
+    '.preset-units button': '.preset-units',
+    '.preset-units button[aria-pressed="true"]': '.preset-units button[aria-pressed="true"]',
+    '.shader-preset-rail summary': '.shader-preset-rail',
+    '.shader-preset-tile:has(> [aria-pressed="true"])': '.shader-preset-tile:has(> [aria-pressed="true"])',
+    '.shader-preset-tile > button[aria-pressed="true"]': '.shader-preset-tile:has(> [aria-pressed="true"])',
+    '.shader-preset-edge': '.shader-preset-tile',
+    '.shader-preset-edge > select': '.shader-preset-tile',
+    '.preset-time': '.shader-preset-tile',
+    '.preset-time > span': '.preset-time input[type="number"]',
+    '.preset-time input[type="number"]': '.preset-time input[type="number"]',
+    '.preset-time input[type="number"]:is(:hover, :focus)': '.preset-time input[type="number"]:is(:hover, :focus)',
+    '.shader-preset-tile summary': '.shader-preset-tile',
+    '.shader-preset-tile details[open] summary': '.shader-preset-tile details[open] summary',
+    '.preset-popover': '.preset-popover',
+    '.preset-popover button[aria-label="Delete"]': '.shader-preset-tile',
+    '.preset-drag-preview': '.preset-drag-preview',
     '.chain-strip-region': ['.chain-strip-region', '.layout-container'],
-    '.chain-band-title': ['.chain-band::before', '.chain-strip-region', '.layout-container'],
-    '.chain-band-add': ['.chain-band::before', '.chain-strip-region', '.layout-container'],
+    '.chain-band-title': ['.chain-strip-region', '.layout-container'],
+    '.chain-band-add': ['.chain-strip-region', '.layout-container'],
     '.chain-strip-actions button': ['.chain-strip-region', '.layout-container'],
     '.chain-strip-note': ['.chain-strip-region', '.layout-container'],
     '.shader-toolbar': ['.shader-toolbar', '.layout-container'],
@@ -547,8 +579,8 @@ const CONTRAST_SURFACES = {
     '.shader-toolbar button': ['.shader-toolbar', '.layout-container'],
     '.shader-toolbar button:hover:not(:disabled), .shader-toolbar button:focus-visible':
       ['.shader-toolbar', '.layout-container'],
-    '.shader-parity-toggle[aria-pressed="true"]:not(:disabled), #shader-animation-toggle[aria-pressed="true"]:not(:disabled)':
-      ['.shader-toolbar', '.layout-container'],
+    '.shader-panel-toggle[aria-expanded="true"], .shader-toolbar button[aria-pressed="true"]:not(:disabled)':
+      '.shader-panel-toggle[aria-expanded="true"], .shader-toolbar button[aria-pressed="true"]:not(:disabled)',
     '.shader-document-status': ['.shader-toolbar', '.layout-container'],
     '.shader-document-status[data-status="error"]': ['.shader-toolbar', '.layout-container'],
     '.chain-scroll-button': '.chain-scroll-button',
@@ -641,6 +673,8 @@ const CONTRAST_EXEMPT = {
     '.segment-stats .seg-notices': 'measured separately over a white canvas',
   },
   'shader.css': {
+    '#gui-container .lil-boolean input:checked': 'the switch track has no text',
+    '#gui-container .lil-boolean input:checked::after': 'the switch thumb has no text',
     '.shader-toolbar button:disabled':
       'inactive control, which SC 1.4.3 exempts from the contrast floor',
     '.chain-strip-actions button:disabled':
@@ -964,7 +998,7 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
         assert.ok(surfaces[selector],
           `${page}: ${name} colours ${selector} against no listed surface and no exemption`);
         const fills = [].concat(surfaces[selector]);
-        const carriers = name === 'shader.css' && fills[0] === '.chain-band::before'
+        const carriers = name === 'shader.css' && ['.chain-band-title', '.chain-band-add'].includes(selector)
           ? ['sphere', 'plane', 'field', 'color'] : [''];
         for (const carrier of carriers) {
           const carrierRule = carrier ? `[data-carrier="${carrier}"]` : '';

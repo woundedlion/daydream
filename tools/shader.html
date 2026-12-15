@@ -23,54 +23,32 @@
 <body>
   <h1 class="visually-hidden">Holosphere Shader authoring workbench</h1>
   <div id="layout-container" class="layout-container">
-    <nav class="nav-tabs" aria-label="Shader workbench navigation">
-      <a href="shader.html" class="tab" aria-current="page">Shader Workbench</a>
-      <a href="palettes.html" target="_blank" rel="noopener" class="tab">Palettes <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new window)</span></a>
-    </nav>
-    <div id="shader-toolbar" class="shader-toolbar">
-      <label for="shader-document-select">Source</label>
-      <select id="shader-document-select">
-        <option value="">Scratch Chain</option>
-      </select>
-      <label for="shader-preset-select">Preset</label>
-      <select id="shader-preset-select" disabled>
-        <option value="">No document loaded</option>
-      </select>
-      <button id="shader-document-open" type="button">Open…</button>
-      <button id="shader-document-export" type="button" disabled>Export</button>
-      <button id="shader-document-save-as" type="button" disabled>Save As</button>
-      <button id="shader-document-clear" type="button" disabled>Clear All</button>
-      <button id="shader-parity-toggle" class="shader-parity-toggle" type="button" disabled aria-pressed="false">Compiled build</button>
-      <button id="shader-animation-toggle" type="button" disabled aria-pressed="false">Pause Presets</button>
-      <button id="shader-document-digest" class="shader-document-digest" type="button" disabled aria-label="Copy the descriptor digest —">—</button>
-      <input id="shader-document-file" type="file" accept=".json,.shader.json,application/json" hidden>
-      <output id="shader-document-status" class="shader-document-status" role="none" aria-live="off">Loading source documents…</output>
-      <div id="shader-document-notice" class="visually-hidden" role="status" aria-live="polite"></div>
-      <div id="shader-document-error" class="visually-hidden" role="alert" aria-live="assertive"></div>
-      <div id="global-stats-desktop" role="region" aria-label="Engine statistics" tabindex="0">
-        <table class="global-stats global-stats--desktop">
-          <caption class="visually-hidden">Engine memory and compute. Arena cells read usage | high-water | capacity in KiB; Stack reads high-water | capacity.</caption>
-          <thead>
-            <tr class="stats-head"><th scope="col" title="usage | high-water | capacity in KiB">Scratch A KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Scratch B KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Persistent KiB</th><th scope="col" title="high-water | capacity in KiB">Stack KiB</th><th scope="col">Compute</th></tr>
-          </thead>
-          <tbody>
-            <tr><td id="stat-scratch-a"></td><td id="stat-scratch-b"></td><td id="stat-persistent"></td><td id="stat-stack"></td><td id="perf-stats" class="perf-time"></td></tr>
-          </tbody>
-        </table>
+    <header class="shader-header">
+      <nav class="nav-tabs" aria-label="Shader workbench navigation">
+        <a href="shader.html" class="tab" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M12 2c-6 5-6 15 0 20 6-5 6-15 0-20 M2 12h20 M4 6q8 4 16 0 M4 18q8-4 16 0"/></svg>Shader Workbench</a>
+        <a href="palettes.html" target="_blank" rel="noopener" class="tab">Palettes <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new window)</span></a>
+      </nav>
+      <div id="shader-toolbar" class="shader-toolbar">
+        <label for="shader-document-select">Source</label>
+        <select id="shader-document-select">
+          <option value="">Scratch Chain</option>
+        </select>
+        <label for="shader-preset-select">Preset</label>
+        <select id="shader-preset-select" disabled>
+          <option value="">No document loaded</option>
+        </select>
+        <button id="shader-document-open" type="button">Open…</button>
+        <button id="shader-document-export" type="button" disabled>Export</button>
+        <button id="shader-document-save-as" type="button" disabled>Save As</button>
+        <button id="shader-document-clear" type="button" disabled>Clear All</button>
+        <button id="shader-parity-toggle" class="shader-parity-toggle" type="button" disabled aria-pressed="false">Compiled build</button>
+        <button id="shader-animation-toggle" type="button" disabled aria-pressed="false">Pause Presets</button>
+        <input id="shader-document-file" type="file" accept=".json,.shader.json,application/json" hidden>
       </div>
-    </div>
-    <div id="stats-bar" class="stats-bar" role="region" aria-label="Engine statistics" tabindex="0">
-      <table class="global-stats global-stats--mobile">
-        <caption class="visually-hidden">Engine memory and compute. Arena cells read usage | high-water | capacity in KiB; Stack reads high-water | capacity.</caption>
-        <thead>
-          <tr class="stats-head"><th scope="col" title="usage | high-water | capacity in KiB">Scratch A KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Scratch B KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Persistent KiB</th><th scope="col" title="high-water | capacity in KiB">Stack KiB</th><th scope="col">Compute</th></tr>
-        </thead>
-        <tbody>
-          <tr><td id="stat-scratch-a-m"></td><td id="stat-scratch-b-m"></td><td id="stat-persistent-m"></td><td id="stat-stack-m"></td><td id="perf-stats-mobile" class="perf-time"></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <section id="shader-preset-rail" class="shader-preset-rail" aria-label="Show presets"></section>
+      <button type="button" class="shader-panel-toggle" aria-controls="chain-strip" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12m4 0h2M3 12h2m4 0h12M3 18h9m4 0h5M15 4v4M9 10v4m7 2v4"/></svg>Chain</button>
+      <button type="button" class="shader-panel-toggle" aria-controls="shader-preset-rail" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M9 5v14m6-14v14"/></svg>Presets</button>
+      <button type="button" class="shader-panel-toggle" aria-controls="gui-container" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M9 12a3 3 0 1 1 6 0a3 3 0 1 1 -6 0"/></svg>View</button>
+    </header>
     <main class="main-area">
       <section id="chain-strip" class="chain-strip-region" aria-label="Shader chain"></section>
       <div id="canvas-container" class="canvas-container">
@@ -92,6 +70,35 @@
       </div>
       <div id="gui-container" class="gui-container"></div>
     </main>
+    <section id="shader-preset-rail" class="shader-preset-rail" aria-label="Show presets"></section>
+    <footer class="shader-footer">
+      <button id="shader-document-digest" class="shader-document-digest" type="button" disabled aria-label="Copy the descriptor digest —">—</button>
+      <output id="shader-document-status" class="shader-document-status" role="none" aria-live="off">Loading source documents…</output>
+      <div id="shader-document-notice" class="visually-hidden" role="status" aria-live="polite"></div>
+      <div id="shader-document-error" class="visually-hidden" role="alert" aria-live="assertive"></div>
+      <div id="global-stats-desktop" role="region" aria-label="Engine statistics" tabindex="0">
+        <table class="global-stats global-stats--desktop">
+          <caption class="visually-hidden">Engine memory and compute. Arena cells read usage | high-water | capacity in KiB; Stack reads high-water | capacity.</caption>
+          <thead>
+            <tr class="stats-head"><th scope="col" title="usage | high-water | capacity in KiB">Scratch A KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Scratch B KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Persistent KiB</th><th scope="col" title="high-water | capacity in KiB">Stack KiB</th><th scope="col">Compute</th></tr>
+          </thead>
+          <tbody>
+            <tr><td id="stat-scratch-a"></td><td id="stat-scratch-b"></td><td id="stat-persistent"></td><td id="stat-stack"></td><td id="perf-stats" class="perf-time"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="stats-bar" class="stats-bar" role="region" aria-label="Engine statistics" tabindex="0">
+        <table class="global-stats global-stats--mobile">
+          <caption class="visually-hidden">Engine memory and compute. Arena cells read usage | high-water | capacity in KiB; Stack reads high-water | capacity.</caption>
+          <thead>
+            <tr class="stats-head"><th scope="col" title="usage | high-water | capacity in KiB">Scratch A KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Scratch B KiB</th><th scope="col" title="usage | high-water | capacity in KiB">Persistent KiB</th><th scope="col" title="high-water | capacity in KiB">Stack KiB</th><th scope="col">Compute</th></tr>
+          </thead>
+          <tbody>
+            <tr><td id="stat-scratch-a-m"></td><td id="stat-scratch-b-m"></td><td id="stat-persistent-m"></td><td id="stat-stack-m"></td><td id="perf-stats-mobile" class="perf-time"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </footer>
   </div>
   <script src="../src/shared/module_load_guard.js"></script>
   <script type="module" src="../src/app/main.js"></script>

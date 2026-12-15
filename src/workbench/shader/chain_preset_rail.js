@@ -7,6 +7,7 @@ import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {presetDrag} from './chain_preset_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
 import {presetDisplayName} from './chain_presentation.js';
 import {presetSourceKind} from './chain_planar_source.js';
@@ -24,13 +25,74 @@ import {presetSourceKind} from './chain_planar_source.js';
  */
 export function createPresetRail({doc, mount, store, preset, choose, edit, transport, catalog,
   diagnostics, jump}) {
-  /** @param {number} frames */
-  const secondsLabel = (frames) => (frames / FPS).toFixed(2).replace(/\.?0+$/, '') + ' s';
   let prior = '';
-  /** @type {string|null} */
-  let openEdge = null;
-  /** @type {string|null} */
-  let dragged = null;
+  let seconds = true;
+  /** @type {ReturnType<typeof presetDrag>|undefined} */
+  let drag;
+  /** @type {HTMLElement|undefined} */
+  let lastTrack;
+  let lastActive = '';
+  /** @type {HTMLDetailsElement|null} */
+  let opened = null;
+  const win = doc.defaultView;
+
+  function positionMenu() {
+    if (!win || !opened) return;
+    const anchor = opened.querySelector('summary')?.getBoundingClientRect();
+    const panel = /** @type {HTMLElement|null} */ (opened.querySelector('.preset-popover'));
+    if (!anchor || !panel) return;
+    const left = Math.min(win.innerWidth - panel.offsetWidth - 8, anchor.right - panel.offsetWidth);
+    const above = anchor.top - panel.offsetHeight - 6;
+    const below = Math.min(win.innerHeight - panel.offsetHeight - 6, anchor.bottom + 6);
+    panel.style.left = Math.max(8, left) + 'px';
+    panel.style.top = Math.max(6, above >= 6 ? above : below) + 'px';
+  }
+
+  /** @param {Event} event */
+  function outside(event) {
+    if (!opened?.contains(/** @type {Node} */ (event.target))) closeMenu();
+  }
+
+  function closeMenu() {
+    if (!opened) return;
+    opened.open = false;
+    opened = null;
+    doc.removeEventListener('pointerdown', outside, true);
+    doc.removeEventListener('focusin', outside, true);
+    win?.removeEventListener('resize', positionMenu);
+    win?.removeEventListener('scroll', positionMenu, true);
+  }
+
+  /** @param {HTMLDetailsElement} details @param {string} title @param {string} key */
+  function menu(details, title, key) {
+    const label = doc.createElement('summary');
+    label.textContent = key === 'edge' ? '⋮' : '•••';
+    label.title = title;
+    label.setAttribute('aria-label', title);
+    label.dataset.railFocus = key;
+    const panel = doc.createElement('div');
+    panel.className = 'preset-popover';
+    details.append(label, panel);
+    details.addEventListener('toggle', () => {
+      if (!details.isConnected || !details.open) {
+        if (opened === details) closeMenu();
+        return;
+      }
+      closeMenu();
+      opened = details;
+      positionMenu();
+      doc.addEventListener('pointerdown', outside, true);
+      doc.addEventListener('focusin', outside, true);
+      win?.addEventListener('resize', positionMenu);
+      win?.addEventListener('scroll', positionMenu, true);
+    });
+    details.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      details.open = false;
+      label.focus();
+    });
+    return panel;
+  }
 
   /** @param {string} text @param {() => void} action @param {string} [label] */
   function button(text, action, label = text) {
@@ -42,22 +104,59 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return control;
   }
 
-  /** @param {number} value @param {string} label @param {(value: number) => void} change */
-  function frameCount(value, label, change) {
+  /**
+   * @param {number} frames
+   * @param {string} name
+   * @param {'dwell'|'duration'} kind
+   * @param {(value: number) => void} change
+   */
+  function timing(frames, name, kind, change) {
+    const scale = seconds ? FPS : 1;
+    const hold = kind === 'dwell';
+    const label = doc.createElement('label');
+    label.className = 'preset-time';
+    if (hold) label.textContent = 'Hold';
+    const unit = doc.createElement('span');
+    unit.textContent = seconds ? 's' : 'fr';
     const input = doc.createElement('input');
     input.type = 'number';
-    input.min = '1';
-    input.step = '1';
-    input.value = String(value);
-    input.setAttribute('aria-label', label);
+    input.inputMode = seconds ? 'decimal' : 'numeric';
+    input.min = input.step = String(1 / scale);
+    input.value = String(frames / scale);
+    input.dataset.railFocus = kind;
+    input.setAttribute('aria-label', (hold ? 'Dwell' : 'Transition duration') + ' for ' + name
+      + (seconds ? ' in seconds' : ' in frames'));
+    input.title = name + ' · ' + frames + ' frames · ' + frames / FPS + ' s';
+    const fit = () => { input.style.width = 'calc(' + Math.max(2, input.value.length) + 'ch + 22px)'; };
+    fit();
+    input.addEventListener('input', fit);
+    input.addEventListener('focus', () => input.select());
     input.addEventListener('change', () => {
-      if (input.value === '' || !input.checkValidity()) {
-        input.value = String(value);
-        return;
-      }
-      change(input.valueAsNumber);
+      const next = Math.round(input.valueAsNumber * scale);
+      const valid = Number.isSafeInteger(next) && next > 0 && (seconds || Number.isInteger(input.valueAsNumber));
+      input.value = String((valid ? next : frames) / scale);
+      fit();
+      if (valid && next !== frames) change(next);
     });
-    return input;
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        input.value = String(frames / scale);
+        fit();
+        input.blur();
+      } else if (event.key === 'Enter') {
+        input.blur();
+      } else if (event.key === 'Tab' && input.value !== String(frames / scale)
+          && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        const fields = Array.from(mount.querySelectorAll('input[type="number"]'));
+        const next = fields.indexOf(input) + (event.shiftKey ? -1 : 1);
+        if (!fields[next]) return;
+        event.preventDefault();
+        input.blur();
+        /** @type {HTMLInputElement|undefined} */ (mount.querySelectorAll('input[type="number"]')[next])?.focus();
+      }
+    });
+    label.append(input, unit);
+    return label;
   }
 
   /** @param {string} label @param {string} value @param {string[]} choices @param {(value: string) => void} change */
@@ -88,6 +187,11 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   const nextButton = button('Next', transport.next);
   const showButton = button('Show', () => transport.view().showing ? transport.stop() : transport.show());
   const stopButton = button('Stop', transport.stop);
+  previous.className = 'preset-icon preset-previous';
+  nextButton.className = 'preset-icon preset-next';
+  showButton.className = 'preset-icon preset-show';
+  stopButton.className = 'preset-icon preset-stop';
+  for (const control of [previous, nextButton, showButton, stopButton]) control.title = control.textContent;
   const scrubber = doc.createElement('input');
   scrubber.type = 'range';
   scrubber.min = '0';
@@ -150,8 +254,13 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   function renderRail() {
     const current = store();
     const active = preset();
+    const focused = mount.contains(doc.activeElement) ? doc.activeElement : null;
+    closeMenu();
+    drag?.cancel();
     if (!current || active === null) {
       mount.replaceChildren();
+      lastTrack = undefined;
+      lastActive = '';
       return;
     }
     const bank = current.presetBankView();
@@ -170,46 +279,54 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       return kind ? titleCase(kind) : definition?.name ?? '';
     };
 
-    const focused = mount.contains(doc.activeElement) ? doc.activeElement : null;
     prior = order[(order.indexOf(active) + order.length - 1) % order.length];
     previous.disabled = order.length < 2;
 
-    const dwell = bank.choreography.dwell;
-    const frames = dwell?.[active] ?? DEFAULT_PRESET_DWELL;
-    const timing = doc.createElement('div');
-    timing.className = 'shader-preset-timing';
-    timing.id = 'shader-preset-dwell';
-    timing.tabIndex = -1;
-    const dwellInput = frameCount(frames, 'Dwell frames',
-      (value) => edit(current.setPresetDwell(active, value)));
-    const seconds = doc.createElement('span');
-    seconds.textContent = secondsLabel(frames);
-    timing.append(labelled('Dwell frames', dwellInput), seconds);
-
+    const header = doc.createElement('div');
+    header.className = 'preset-actions';
+    const add = button('+ Preset', () => {
+      const result = current.duplicatePreset(active);
+      edit(result, result.ok ? result.presetId : undefined);
+    }, 'Add preset');
+    const total = doc.createElement('span');
+    total.className = 'preset-total';
+    total.title = 'Total dwell and transitions, including the return to the first preset';
+    const units = doc.createElement('div');
+    units.className = 'preset-units';
+    units.setAttribute('role', 'group');
+    units.setAttribute('aria-label', 'Timing units');
+    for (const name of ['Seconds', 'Frames']) {
+      const useSeconds = name === 'Seconds';
+      const toggle = button(name, () => {
+        if (seconds === useSeconds) return;
+        seconds = useSeconds;
+        render();
+      }, 'Show timings in ' + name.toLowerCase());
+      toggle.setAttribute('aria-pressed', String(seconds === useSeconds));
+      units.appendChild(toggle);
+    }
+    header.append(add, total, units);
+    let frames = 0;
+    let missing = false;
+    const names = new Map(bank.presets.map((record) =>
+      [record.preset_id, presetDisplayName(record.preset_id, record.display_name)]));
     const track = doc.createElement('div');
     track.className = 'shader-preset-track';
     track.setAttribute('role', 'group');
     track.setAttribute('aria-label', 'Preset order');
 
+    drag = presetDrag(doc, track, (id, index) => edit(current.movePreset(id, index)));
     for (const [index, id] of order.entries()) {
-      const presetRecord = bank.presets.find((candidate) => candidate.preset_id === id);
-      const name = presetDisplayName(id, presetRecord?.display_name);
+      const name = names.get(id) ?? id;
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
-      tile.draggable = true;
-      tile.addEventListener('dragstart', (event) => {
-        dragged = id;
-        event.dataTransfer?.setData('text/plain', id);
-      });
-      tile.addEventListener('dragend', () => { dragged = null; });
-      tile.addEventListener('dragover', (event) => { if (dragged !== null) event.preventDefault(); });
-      tile.addEventListener('drop', (event) => {
-        event.preventDefault();
-        if (dragged !== null && dragged !== id) edit(current.movePreset(dragged, index));
-        dragged = null;
-      });
       const select = button(name, () => choose(id));
+      select.title = [name, sourceName(id), 'Drag to reorder · Alt + ← / →'].filter(Boolean).join(' · ');
+      const grip = doc.createElement('span');
+      grip.className = 'preset-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      select.appendChild(grip);
       select.setAttribute('aria-pressed', String(id === active));
       select.dataset.railFocus = 'select-preset';
       select.addEventListener('keydown', (event) => {
@@ -219,19 +336,17 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         event.preventDefault();
         if (order[index + offset] !== undefined) edit(current.movePreset(id, index + offset));
       });
-      const sourceLabel = doc.createElement('span');
-      sourceLabel.textContent = sourceName(id);
+      const dwell = bank.choreography.dwell?.[id] ?? DEFAULT_PRESET_DWELL;
+      frames += dwell;
+      const hold = timing(dwell, name, 'dwell', (value) => edit(current.setPresetDwell(id, value)));
+      if (id === active) /** @type {HTMLInputElement} */ (hold.querySelector('input')).id = 'shader-preset-dwell';
       const actions = doc.createElement('details');
-      const label = doc.createElement('summary');
-      label.textContent = 'Edit';
-      label.setAttribute('aria-label', 'Edit ' + name);
-      label.dataset.railFocus = 'edit-preset';
+      const panel = menu(actions, 'Edit ' + name, 'edit-preset');
       const rename = doc.createElement('input');
       rename.value = name;
-      rename.draggable = true;
-      rename.addEventListener('dragstart', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
+      rename.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') rename.value = name;
+        if (event.key === 'Enter') rename.blur();
       });
       rename.setAttribute('aria-label', 'Preset name');
       rename.addEventListener('change', () => edit(current.renamePreset(id, rename.value)));
@@ -245,70 +360,70 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       earlier.disabled = index === 0;
       const later = button('Move right', () => edit(current.movePreset(id, index + 1)));
       later.disabled = index === order.length - 1;
-      actions.append(label, rename, duplicate, earlier, later, remove);
-      tile.append(select, sourceLabel, actions);
+      panel.append(labelled('Preset name', rename), duplicate, earlier, later, remove);
+      tile.append(select, actions, hold);
+      drag.attach(select, id, index);
       track.appendChild(tile);
 
       const pair = edges.find((edge) => edge.from === id);
       if (!pair) continue;
       const edge = bank.edges.find((edge) => edge.from === id && edge.to === pair.to);
-      const details = doc.createElement('details');
-      details.className = 'shader-preset-edge';
-      details.dataset.from = id;
-      details.dataset.to = pair.to;
-      const summary = doc.createElement('summary');
-      summary.dataset.railFocus = 'edge';
-      const toSource = sourceName(pair.to);
       const segue = edge && presetSegue(document.descriptor, edge);
-      const nameAndTime = !edge || !segue ? 'Add edge' : segue === 'SNAP' ? 'Snap'
-        : titleCase(segue.toLowerCase()) + ' ' + secondsLabel(edge.duration);
-      summary.textContent = nameAndTime
-        + (segue === 'LERP' && sourceLabel.textContent && toSource && sourceLabel.textContent !== toSource
-          ? ' · morph ' + sourceLabel.textContent + ' → ' + toSource : ' →');
-      details.open = openEdge === id;
-      details.addEventListener('toggle', () => {
-        if (details.open) openEdge = id;
-        else if (openEdge === id) openEdge = null;
-      });
-      details.appendChild(summary);
-      if (edge && segue) {
-        const refusal = issues.find((issue) => issue.from === edge.from && issue.to === edge.to);
-        if (refusal) summary.title = refusal.message;
-        /** @param {Partial<Edge>} settings */
-        const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
-        const settings = doc.createElement('div');
-        settings.className = 'shader-preset-edge-settings';
-        settings.append(button('Preview edge', () => transport.selectEdge(edge)),
-          labelled('Segue', selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'SNAP'], (segue) => save({segue}))));
-        if (segue !== 'SNAP')
-          settings.append(labelled('Duration frames', frameCount(edge.duration, 'Transition duration frames',
-            (duration) => save({duration}))));
-        if (segue === 'LERP') {
-          const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
-          const more = doc.createElement('details');
-          const moreLabel = doc.createElement('summary');
-          moreLabel.textContent = 'More';
-          moreLabel.dataset.railFocus = 'more-edge-settings';
-          more.append(moreLabel, labelled('Path', selector('Path policy', edge.path_policy,
-            document.descriptor.path_policies.map((/** @type {*} */ policy) => policy.id), (path_policy) => save({path_policy}))));
-          settings.append(labelled('Easing', easing), more);
-        }
-        details.appendChild(settings);
-      } else {
-        details.appendChild(button('Add edge', () => edit(current.setPresetEdge(id, pair.to, {}))));
+      const group = doc.createElement('div');
+      group.className = 'shader-preset-edge';
+      group.dataset.from = id;
+      group.dataset.to = pair.to;
+      const route = name + ' → ' + (names.get(pair.to) ?? pair.to);
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', 'Transition ' + route);
+      tile.appendChild(group);
+      if (!edge || !segue) {
+        missing = true;
+        group.appendChild(button('Add edge', () => edit(current.setPresetEdge(id, pair.to, {}))));
+        continue;
       }
-      track.appendChild(details);
+      const fromSource = sourceName(id);
+      const toSource = sourceName(pair.to);
+      const morph = segue === 'LERP' && fromSource && toSource && fromSource !== toSource
+        ? ' · morph ' + fromSource + ' → ' + toSource : '';
+      const refusal = issues.find((issue) => issue.from === edge.from && issue.to === edge.to);
+      group.title = [route + morph, refusal?.message].filter(Boolean).join(' · ');
+      /** @param {Partial<Edge>} settings */
+      const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
+      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'SNAP'], (segue) => save({segue}));
+      type.dataset.railFocus = 'segue';
+      group.appendChild(type);
+      if (segue === 'SNAP') {
+        const instant = doc.createElement('span');
+        instant.textContent = 'Instant';
+        group.appendChild(instant);
+      } else {
+        frames += edge.duration;
+        group.appendChild(timing(edge.duration, route, 'duration', (duration) => save({duration})));
+      }
+      const details = doc.createElement('details');
+      const settings = menu(details, 'Transition settings for ' + route, 'edge');
+      const heading = doc.createElement('span');
+      heading.textContent = route + morph;
+      settings.appendChild(heading);
+      if (segue === 'LERP') {
+        const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
+        const path = selector('Path policy', edge.path_policy,
+          document.descriptor.path_policies.map((/** @type {*} */ policy) => policy.id),
+          (path_policy) => save({path_policy}));
+        settings.append(labelled('Easing', easing), labelled('Path', path));
+      }
+      settings.appendChild(button('Preview edge', () => transport.selectEdge(edge)));
+      group.appendChild(details);
     }
-    track.appendChild(button('+', () => {
-      const result = current.duplicatePreset(active);
-      edit(result, result.ok ? result.presetId : undefined);
-    }, 'Add preset'));
+    total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
 
     const report = doc.createElement('details');
     const summary = doc.createElement('summary');
     summary.dataset.railFocus = 'promotion-report';
     const extras = bank.edges.filter((edge) => !edges.some((pair) => pair.from === edge.from && pair.to === edge.to));
     summary.textContent = issues.length || extras.length ? 'Promotion issues' : 'Promotable';
+    summary.title = 'Checks for converting this document to a compiled effect';
     report.appendChild(summary);
     for (const issue of issues) {
       report.appendChild(button(issue.message, () => jump(issue)));
@@ -320,13 +435,27 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       control.dataset.to = edge.to;
       report.appendChild(control);
     }
+    const scrollTop = lastTrack?.scrollTop ?? 0;
     // Keep the range input mounted during a drag, including interpreter handoff.
     if (toolbar.parentElement === mount) {
       for (const section of Array.from(mount.children).slice(1)) section.remove();
-      mount.append(timing, track, report);
+      mount.append(header, track, report);
     } else {
-      mount.replaceChildren(toolbar, timing, track, report);
+      mount.replaceChildren(toolbar, header, track, report);
     }
+    track.scrollTop = scrollTop;
+    lastTrack = track;
+    const dwellInput = /** @type {HTMLInputElement} */ (track.querySelector('#shader-preset-dwell'));
+    if (active !== lastActive && lastActive && (!focused || toolbar.contains(focused))) {
+      const tile = dwellInput?.closest('.shader-preset-tile');
+      if (tile && track.scrollHeight > track.clientHeight) {
+        const item = tile.getBoundingClientRect();
+        const bounds = track.getBoundingClientRect();
+        if (item.top < bounds.top) track.scrollTop += item.top - bounds.top;
+        else if (item.bottom > bounds.bottom) track.scrollTop += item.bottom - bounds.bottom;
+      }
+    }
+    lastActive = active;
     sync();
     if (focused && (!mount.contains(focused) || /** @type {{disabled?: boolean}} */ (focused).disabled)) {
       restoreFocus(focused, dwellInput);

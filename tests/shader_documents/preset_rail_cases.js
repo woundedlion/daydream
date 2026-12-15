@@ -9,6 +9,7 @@ const byLabel = (root, tag, label) =>
 const click = (root, label) => byLabel(root, 'button', label).dispatch('click');
 const tiles = (rail) => rail.querySelectorAll('.shader-preset-tile');
 const selected = (rail) => tiles(rail).find((tile) => tile.children[0].getAttribute('aria-pressed') === 'true');
+const time = (root, kind) => root.querySelectorAll('input').find((input) => input.dataset.railFocus === kind);
 const numericInput = (element, value) => {
   element.value = String(value);
   element.valueAsNumber = value;
@@ -23,7 +24,7 @@ test('a dwell commit preserves the pressed preset until its click', async () => 
   const first = tiles(rail)[0];
   const target = first.children[0];
   rail.dispatch('pointerdown', {target, pointerId: 1, isPrimary: true});
-  numericInput(byLabel(rail, 'input', 'Dwell frames'), 640);
+  numericInput(time(selected(rail), 'dwell'), 40);
   assert.ok(tiles(rail)[0] === first);
   /** @type {*} */ (globalThis.document).dispatch('pointerup', {pointerId: 1});
   assert.ok(tiles(rail)[0] === first);
@@ -39,7 +40,7 @@ test('the preset rail copies the preceding preset and edits it independently', a
   assert.equal(byLabel(rail, 'button', 'Next').disabled, true);
   const first = selected(rail).dataset.preset;
   stageEditor(harness, 'sample')('sample.pattern-freq', 3);
-  numericInput(byLabel(rail, 'input', 'Dwell frames'), 640);
+  numericInput(time(selected(rail), 'dwell'), 40);
 
   click(rail, 'Add preset');
   const second = selected(rail).dataset.preset;
@@ -58,13 +59,14 @@ test('the preset rail copies the preceding preset and edits it independently', a
   assert.equal(selected(rail).children[0].textContent, 'Night study');
 
   stageEditor(harness, 'sample')('sample.pattern-freq', 7);
-  numericInput(byLabel(rail, 'input', 'Dwell frames'), 720);
+  click(rail, 'Show timings in frames');
+  numericInput(time(selected(rail), 'dwell'), 720);
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.presets.map(({values}) => values['sample.pattern-freq']), [3, 7]);
   assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 640, [second]: 720});
 
   const outgoing = () => rail.querySelectorAll('.shader-preset-edge').find((edge) => edge.dataset.from === second);
-  numericInput(byLabel(outgoing(), 'input', 'Transition duration frames'), 45);
+  numericInput(time(outgoing(), 'duration'), 45);
   const easing = byLabel(outgoing(), 'select', 'Easing');
   easing.value = 'LINEAR';
   easing.dispatch('change');
@@ -72,11 +74,15 @@ test('the preset rail copies the preceding preset and edits it independently', a
   assert.deepEqual(document.preset_bank.edges.find((edge) => edge.from === second),
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 
-  const origin = selected(rail);
-  const target = tiles(rail)[0];
-  origin.dispatch('dragstart');
-  assert.equal(target.dispatch('dragover').defaultPrevented, true);
-  target.dispatch('drop');
+  const origin = selected(rail).children[0];
+  const track = rail.querySelector('.shader-preset-track');
+  Object.assign(track, {offsetWidth: 420, offsetHeight: 60});
+  tiles(rail).forEach((tile, index) => Object.assign(tile, {offsetLeft: 210 * index, offsetWidth: 200, offsetHeight: 55}));
+  const pointer = {pointerId: 2, isPrimary: true, button: 0, clientX: 215, clientY: 10};
+  origin.dispatch('pointerdown', pointer);
+  origin.dispatch('pointermove', {...pointer, clientX: 10});
+  assert.ok(tiles(rail)[0].classList.contains('preset-before'));
+  origin.dispatch('pointerup', {...pointer, clientX: 10});
   assert.deepEqual(tiles(rail).map((tile) => tile.dataset.preset), [second, first]);
 
   click(selected(rail), 'Delete');
@@ -86,6 +92,31 @@ test('the preset rail copies the preceding preset and edits it independently', a
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.edges.find((edge) => edge.from === second),
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
+});
+
+test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const [from, active] = tiles(rail).map((tile) => tile.dataset.preset);
+  const field = (kind) => time(tiles(rail)[0], kind);
+  numericInput(field('dwell'), 20);
+  numericInput(field('duration'), 3.0625);
+  assert.equal(selected(rail).dataset.preset, active);
+  click(rail, 'Show timings in frames');
+  assert.equal(field('dwell').value, '320');
+  assert.equal(field('duration').value, '49');
+  numericInput(field('duration'), 3.5);
+  assert.equal(field('duration').value, '49');
+  numericInput(field('duration'), 48);
+  const {document, preset} = await linkState(harness);
+  assert.equal(preset, active);
+  assert.equal(document.preset_bank.choreography.dwell[from], 320);
+  assert.equal(document.preset_bank.edges.find((edge) => edge.from === from).duration, 48);
+  click(rail, 'Show timings in seconds');
+  assert.equal(field('duration').value, '3');
+  undo(harness);
+  assert.equal(field('duration').value, '3.0625');
 });
 
 test('the edge editor saves and previews each segue with its applicable settings', async () => {
@@ -133,7 +164,7 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.deepEqual(frames.at(-1), [0.5, 0.5, 1]);
   click(rail, 'Stop');
   setSegue('SNAP');
-  assert.equal(byLabel(edge(), 'input', 'Transition duration frames'), undefined);
+  assert.equal(time(edge(), 'duration'), undefined);
   assert.equal(scrubber.disabled, true);
   undo(harness);
   assert.equal(selector().value, 'FADE');
@@ -159,9 +190,9 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   const rail = harness.elements.get('shader-preset-rail');
   const edge = rail.querySelectorAll('.shader-preset-edge').find((element) =>
     element.dataset.from === first && element.dataset.to === second);
-  assert.equal(edge.open, false);
+  assert.ok(!edge.querySelector('details').open);
   click(rail, `Preset ${first}'s departure must be shorter than its dwell`);
-  assert.equal(edge.open, true);
+  assert.equal(edge.querySelector('details').open, true);
   assert.ok(globalThis.document.activeElement === edge.querySelector('summary'));
 
   const offRail = rail.querySelector('[data-offrail]');
@@ -260,13 +291,13 @@ test('rail edits reopen the focused menu and fall back when a move button become
   click(rail, 'Add preset');
   const first = tiles(rail)[0].dataset.preset;
   const rename = byLabel(tiles(rail)[0], 'input', 'Preset name');
-  rename.parentElement.open = true;
+  rename.closest('details').open = true;
   rename.value = 'Renamed';
   rename.focus();
   rename.dispatch('change');
   const replacement = byLabel(tiles(rail)[0], 'input', 'Preset name');
   assert.ok(globalThis.document.activeElement === replacement);
-  assert.equal(replacement.parentElement.open, true);
+  assert.equal(replacement.closest('details').open, true);
 
   const move = byLabel(tiles(rail)[0], 'button', 'Move right');
   move.focus();

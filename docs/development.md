@@ -69,10 +69,18 @@ source in one undoable edit. The strip hides the skipped Plane band and
 Projection selector. Choosing a planar route restores its projection and source
 with catalog defaults; undo restores the previous route and its authored values.
 Within a planar route, filling the Source socket with a different kind updates
-the active preset. Parameter and dwell edits write to the selected preset.
-Adding a preset inserts a copy after the selected one. The preset rail edits
-order, dwell and transitions. Open the arrow between two presets and choose
-**Segue**. **Lerp** interpolates parameters using the selected easing and path.
+the active preset. Stage parameter edits write to the selected preset.
+
+Adding a preset copies the selected preset and its outgoing transition.
+Each card shows its **Hold** time and outgoing transition. Edit them in seconds or
+frames without selecting a card. Seconds round to the nearest frame.
+Drag the preset name or grip, or focus the name and use Alt+Left or
+Alt+Right to reorder. The outgoing
+transition follows its preset unless the new pair already has a saved
+transition. For promotion, a timed transition must be shorter than the hold.
+
+Choose the transition type on the card. **Lerp** interpolates parameters
+using the easing and path in the transition menu.
 **Fade** dims to black and **Collapse** compresses the image toward the screen
 equator. Both switch presets halfway through the duration and reverse the
 effect on the incoming preset. **Snap** switches immediately. Next plays one
@@ -386,6 +394,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/workbench/shader/chain_planar_source.js` | Planar source kinds, legacy source families, and source changes and simplification |
 | `src/workbench/shader/chain_pointer.js` | Deferral of strip and preset rail updates during a pointer press |
 | `src/workbench/shader/chain_preset_bank.js` | Preset bank edits, dwell, and edge reconciliation with the preset order |
+| `src/workbench/shader/chain_preset_drag.js` | Pointer reordering across wrapped rows of preset cards |
 | `src/workbench/shader/chain_preset_rail.js` | Preset rail controls, edge settings, transition scrubbing and promotion diagnostics |
 | `src/workbench/shader/chain_preset_transport.js` | Preset show playback, transition previews, seeking and dwell timing |
 | `src/workbench/shader/chain_row_controls.js` | Inline enum, slider and numeric controls for stage parameters |

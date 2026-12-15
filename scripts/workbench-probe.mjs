@@ -135,7 +135,7 @@ export async function probeStrip(tab) {
     return {
       domain: box('.chain-chip[data-label="rotate"]'),
       transition: box('.chain-chip[data-label="project"]'),
-      frameTop: Number.parseFloat(getComputedStyle(band, '::before').top),
+      titleTop: band.querySelector('.chain-band-title').getBoundingClientRect().top - band.getBoundingClientRect().top,
     };
   });
   check(closedGeometry.transition.top >= closedGeometry.domain.bottom
@@ -146,8 +146,8 @@ export async function probeStrip(tab) {
     + `/${Math.round(closedGeometry.transition.top)}px and stand `
     + `${Math.round(closedGeometry.domain.height)}`
     + `/${Math.round(closedGeometry.transition.height)}px tall`);
-  check(closedGeometry.frameTop >= 0,
-    'domain frames begin inside the vertical clipping boundary');
+  check(closedGeometry.titleTop >= 0,
+    'domain titles begin inside the vertical clipping boundary');
   check(await tab.$('.chain-band[data-carrier="sphere"]') !== null
       && await tab.$('.chain-band[data-carrier="plane"]') !== null,
     'sphere and plane carriers render bands');
@@ -248,10 +248,9 @@ export async function probeStrip(tab) {
       pin.getAttribute('title') === 'Unpin panel'
       && pin.closest('.chain-chip').classList.contains('chain-chip--expanded'))),
   'clicking multiple headers independently pins their panels');
-  check(await tab.$eval(projectChip,
-    (node, expected) => getComputedStyle(node).backgroundColor === expected,
-    closedBackground),
-  `a pinned stage keeps its opaque ${closedBackground} panel`);
+  const pinnedBackground = await tab.$eval(projectChip, (node) => getComputedStyle(node).backgroundColor);
+  check(pinnedBackground.startsWith('rgb(') && pinnedBackground !== closedBackground,
+    'a pinned stage has a distinct opaque panel');
   await tab.$eval(rotatePin, (node) => node.focus());
   await tab.keyboard.press('Space');
   check(await tab.$eval(rotateChip, (node) =>
@@ -267,19 +266,17 @@ export async function probeStrip(tab) {
       && node.querySelector('.chain-chip-pin').getAttribute('aria-pressed') === 'false'),
   'Enter toggles the focused pin button and collapses its tile');
 
-  const collapsedDomain = await tab.$eval('.chain-band[data-carrier="sphere"]', (node) => ({
+  const domainGeometry = () => tab.$eval('.chain-band[data-carrier="sphere"]', (node) => ({
     band: node.getBoundingClientRect().height,
-    frame: Number.parseFloat(getComputedStyle(node, '::before').height),
+    card: node.querySelector('.chain-chip').getBoundingClientRect().height,
   }));
+  const collapsedDomain = await domainGeometry();
   await clickHeader(rotateHeader);
-  const openDomain = await tab.$eval('.chain-band[data-carrier="sphere"]', (node) => ({
-    band: node.getBoundingClientRect().height,
-    frame: Number.parseFloat(getComputedStyle(node, '::before').height),
-  }));
+  const openDomain = await domainGeometry();
   check(openDomain.band > collapsedDomain.band
-      && Math.abs((openDomain.frame - collapsedDomain.frame)
+      && Math.abs((openDomain.card - collapsedDomain.card)
         - (openDomain.band - collapsedDomain.band)) < 1,
-  `an open stage grows its enclosing domain frame to ${Math.round(openDomain.frame)}px`);
+  `an open stage grows its enclosing domain to ${Math.round(openDomain.band)}px`);
   await clickHeader(rotateHeader);
   await tab.mouse.move(0, 0);
 
@@ -308,6 +305,7 @@ export async function probeStrip(tab) {
       separate,
       strip: box(document.getElementById('chain-strip')),
       main: box(document.querySelector('.main-area')),
+      footer: box(document.querySelector('.shader-footer')),
       presetRail: box(document.getElementById('shader-preset-rail')),
       preview: box(document.getElementById('canvas-container')),
       stripOpacity: getComputedStyle(document.getElementById('chain-strip')).opacity,
@@ -336,9 +334,11 @@ export async function probeStrip(tab) {
       && layout.textOpacities.every((opacity) => opacity === 1),
   'the pipeline sits beside the preview with fully opaque active text');
   check(layout.presetRail.height > 0 && layout.presetRail.height <= VIEWPORT.height * 0.35 + 1
-      && Math.abs(layout.preview.top - layout.presetRail.bottom) < 1
-      && Math.abs(layout.preview.bottom - VIEWPORT.height) < 1,
-  `the preview fills ${Math.round(layout.preview.height)}px below the preset rail`);
+      && Math.abs(layout.preview.bottom - layout.main.bottom) < 1
+      && layout.preview.bottom <= layout.presetRail.top
+      && layout.presetRail.bottom <= layout.footer.top
+      && Math.abs(layout.footer.bottom - VIEWPORT.height) < 1,
+  `the preview fills ${Math.round(layout.preview.height)}px above the preset rail`);
 
   const scrollHits = await tab.$$eval('.chain-scroll-button', (nodes) => nodes.map((node) => {
     const rect = node.getBoundingClientRect();
@@ -529,7 +529,7 @@ export async function probeStrip(tab) {
     (pins) => pins.map((pin) => `${pin.closest('.chain-chip').getAttribute('data-label')}:${pin.getAttribute('aria-pressed')}`)
       .sort().join());
   const pinsBeforeDrag = await pinState();
-  await (await tab.waitForSelector(firstHeader)).scrollIntoView();
+  await tab.$eval('.chain-strip-viewport', (node) => { node.scrollTop = 0; });
   const dragged = await boxOf(tab, firstHeader);
   const onto = await boxOf(tab, lastHeader);
   await tab.mouse.move(dragged.x + 12, centre(dragged).y);
@@ -685,9 +685,13 @@ export async function probeStrip(tab) {
   });
   check(view.y + view.height <= mainArea.y + mainArea.height + 1 && scrolls,
     'the View panel fits the short preview and scrolls to its remaining controls');
+  const togglePresets = '.shader-panel-toggle[aria-controls="shader-preset-rail"]';
+  await tab.click(togglePresets);
+  check(await tab.$eval('#shader-preset-rail', (node) => node.hidden && !node.getClientRects().length),
+    'the Presets toggle frees the rail space on a short screen');
   await tab.mouse.move(0, 0);
   await tab.$eval(add, (node) => {
-    node.scrollIntoView({block: 'center'});
+    node.scrollIntoView({block: 'end'});
     node.focus();
   });
   await (await tab.waitForSelector(add)).click();
@@ -697,9 +701,10 @@ export async function probeStrip(tab) {
   check(liftedPalette.y < liftedAnchor.y + liftedAnchor.height
       && liftedPalette.y >= 8
       && liftedPalette.y + liftedPalette.height <= SHORT_POINTER_VIEWPORT.height - 8 + 1,
-  'the palette lifts above its anchor inside a short usable sidebar');
+  `the palette ${JSON.stringify(liftedPalette)} lifts above its anchor ${JSON.stringify(liftedAnchor)} inside a short sidebar`);
   await tab.keyboard.press('Escape');
 
+  await tab.click(togglePresets);
   await resizeViewport(tab, { width: VIEWPORT.width, height: SHORT_HEIGHT });
   await tab.$eval(add, (node) => node.focus());
   await tab.keyboard.press('Enter');

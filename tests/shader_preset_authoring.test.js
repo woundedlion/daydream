@@ -1,7 +1,7 @@
 ﻿import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compileShaderDocument, validateShaderDocument} from '../generated/shader/shader_workbench.mjs';
+import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} from '../generated/shader/shader_workbench.mjs';
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
 
@@ -37,7 +37,7 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.equal(store.movePreset(third, 1).ok, true);
   assert.deepEqual(bank(store).choreography.generated_order, [first, third, second]);
   assert.deepEqual(edges(store), [
-    [first, third, 480, 'EASE_IN_OUT_SIN'], [third, second, 480, 'EASE_IN_OUT_SIN'], [second, first, 480, 'EASE_IN_OUT_SIN'],
+    [first, third, 63, 'LINEAR'], [third, second, 480, 'EASE_IN_OUT_SIN'], [second, first, 480, 'EASE_IN_OUT_SIN'],
   ]);
   const moved = store.document();
   assert.equal(store.undo(), true);
@@ -45,8 +45,35 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.equal(store.redo(), true);
   assert.deepEqual(store.document(), moved);
   assert.equal(store.deletePreset(third).ok, true);
-  assert.deepEqual(edges(store), [[second, first, 480, 'EASE_IN_OUT_SIN'], [first, second, 480, 'EASE_IN_OUT_SIN']]);
+  assert.deepEqual(edges(store), [[second, first, 480, 'EASE_IN_OUT_SIN'], [first, second, 63, 'LINEAR']]);
   assert.deepEqual(validateShaderDocument(store.exportDocument(), {catalog}), []);
+});
+
+test('reordering keeps each outgoing transition shorter than its Knotwork hold', async () => {
+  const document = JSON.parse(readFileSync(new URL('../generated/shader/patterns/knotwork.shader.json', import.meta.url)));
+  const store = await open(document);
+  const original = bank(store);
+  const order = [...original.choreography.generated_order];
+  const [girih] = order.splice(3, 1);
+  order.splice(2, 0, girih);
+  assert.equal(store.movePreset(girih, 2).ok, true);
+  assert.deepEqual(bank(store).choreography.generated_order, order);
+  for (const [i, from] of order.entries()) {
+    const before = original.edges.find((edge) => edge.from === from);
+    const after = bank(store).edges.find((edge) => edge.from === from);
+    assert.deepEqual(after, {...before, to: order[(i + 1) % order.length]});
+  }
+  assert.deepEqual(promotionDiagnostics(store.document(), {catalog}).filter(
+    (issue) => issue.code === 'DEPARTURE_OUTLASTS_DWELL'), []);
+  assert.equal(store.undo(), true);
+  assert.deepEqual(bank(store), original);
+  assert.equal(store.redo(), true);
+  assert.deepEqual(bank(store).choreography.generated_order, order);
+  const {presetId} = store.duplicatePreset(girih);
+  const outgoing = bank(store).edges.find((edge) => edge.from === girih);
+  assert.equal(outgoing.to, presetId);
+  assert.deepEqual(bank(store).edges.find((edge) => edge.from === presetId),
+    {...outgoing, from: presetId, to: order[3]});
 });
 
 test('renaming trims the preset label and removes a blank name', async () => {
@@ -71,6 +98,8 @@ test('off-rail edges remain available to review after dwell and bank edits', asy
   assert.deepEqual(edges(store).at(-1), [first, third, 91, 'LINEAR']);
   assert.equal(store.undo(), true);
   assert.deepEqual(bank(store).choreography.dwell, {[first]: 600, [second]: 300, [third]: 600});
+  assert.equal(store.movePreset(third, 1).ok, true);
+  assert.deepEqual(edges(store).filter(([from]) => from === first), [[first, third, 91, 'LINEAR']]);
 });
 
 test('active preset writes coalesce and a rejected batch leaves the bank intact', async () => {

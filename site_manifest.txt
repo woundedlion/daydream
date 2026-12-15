@@ -211,6 +211,7 @@ src/workbench/shader/chain_viewport.js
 src/workbench/palettes/hue_key_handles.js
 src/workbench/palettes/strip_copy_feedback.js
 src/workbench/shader/chain_preset_bank.js
+src/workbench/shader/chain_preset_drag.js
 src/workbench/shader/chain_preset_rail.js
 src/workbench/shader/chain_preset_transport.js
 src/workbench/shader/chain_row_controls.js

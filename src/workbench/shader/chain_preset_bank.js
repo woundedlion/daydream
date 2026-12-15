@@ -38,6 +38,16 @@ export function reconcilePresetEdges(candidate, previous, requested) {
     && (!formerlyAdjacent.has(edgeKey(edge)) || (edge.from === requested?.from && edge.to === requested?.to)));
   if (missing.length === 0) return;
 
+  const departures = new Map(previous.edges.filter((edge) => formerlyAdjacent.has(edgeKey(edge)))
+    .map((edge) => [edge.from, edge]));
+  const defaults = [];
+  for (const pair of missing) {
+    const departure = departures.get(pair.from);
+    if (departure) bank.edges.push({...departure, to: pair.to});
+    else defaults.push(pair);
+  }
+  if (!defaults.length) return;
+
   const policies = candidate.descriptor.path_policies;
   let parallel = policies.find((/** @type {*} */ policy) => policy.kind === 'PARALLEL');
   if (!parallel) {
@@ -47,7 +57,7 @@ export function reconcilePresetEdges(candidate, previous, requested) {
     parallel = {id, kind: 'PARALLEL'};
     policies.push(parallel);
   }
-  for (const pair of missing)
+  for (const pair of defaults)
     bank.edges.push({...pair, path_policy: parallel.id, easing: 'EASE_IN_OUT_SIN', duration: 480});
 }
 
@@ -77,7 +87,14 @@ export function createPresetBankEdits({document, commit}) {
       copy.preset_id = presetId;
       copy.display_name = presetDisplayName(id, preset.display_name) + ' Copy';
       bank.presets.splice(bank.presets.indexOf(preset) + 1, 0, copy);
-      order.splice(order.indexOf(id) + 1, 0, presetId);
+      const index = order.indexOf(id);
+      const successor = order[(index + 1) % order.length];
+      const departure = bank.edges.find((edge) => edge.from === id && edge.to === successor);
+      if (departure) {
+        bank.edges.push({...departure, from: presetId});
+        departure.to = presetId;
+      }
+      order.splice(index + 1, 0, presetId);
       if (dwell) dwell[presetId] = dwell[id];
     });
     return result.ok ? {...result, presetId} : result;
