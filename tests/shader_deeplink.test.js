@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {compileShaderDocument, DEFAULT_LIMITS} from '../generated/shader/shader_workbench.mjs';
@@ -116,6 +117,19 @@ test('shader links bound the expanded UTF-8 state including its wrapper', async 
         /shader link state is too large/);
     }
   }
+});
+
+test('shader links reject an oversized compressed payload', async () => {
+  const compact = {d: {metadata: randomBytes(67500).toString('base64')}, p: 'night', b: [], a: false};
+  const json = JSON.stringify(compact);
+  const payload = gzipSync(json).toString('base64url');
+  assert.ok(Buffer.byteLength(json) < 524288);
+  assert.ok(payload.length > 65536);
+
+  await assert.rejects(encodeShaderStateHash({
+    document: compact.d, preset: compact.p, bypassed: compact.b, paused: compact.a,
+  }), /shader link is too large/);
+  await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`), /invalid shader link payload/);
 });
 
 test('a deep-linked document is held to the reader string limit', async () => {

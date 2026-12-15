@@ -63,7 +63,6 @@ export function fakeDriver() {
     stepSimulation: Daydream.prototype.stepSimulation,
     startFrameLoop(frame) { this.renderer.setAnimationLoop(frame); },
     keys: [],
-    frames: 0,
     stepFrames: 0,
     heldCaptures: 0,
     needsRender: true,
@@ -82,10 +81,7 @@ export function fakeDriver() {
       this.resolution = [w, h, dotSize];
       this.dotMesh = { instanceColor: fakeColorAttribute(null) };
     },
-    render(adapter) {
-      this.frames += 1;
-      Daydream.prototype.render.call(this, adapter);
-    },
+    render: Daydream.prototype.render,
     dispose() { this.disposed = true; this.recorder = null; },
   };
 }

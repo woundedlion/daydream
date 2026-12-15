@@ -304,6 +304,7 @@ test('every served page carries a CSP permitting no Tailwind CDN origin or blank
       `${page} CSP grants blanket 'unsafe-eval'; instantiating WASM needs only 'wasm-unsafe-eval'`);
     assert.deepEqual(directive(csp, 'default-src'), ["'self'"], page);
     assert.deepEqual(directive(csp, 'object-src'), ["'none'"], page);
+    assert.deepEqual(directive(csp, 'base-uri'), ["'self'"], page);
   }
 });
 

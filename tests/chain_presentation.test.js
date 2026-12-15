@@ -157,10 +157,14 @@ test('palette-cycle-speed is active only for cycling-generated palettes', () => 
   }
 });
 
-test('mapping-gap is active for every palette type', () => {
+test('whole mapping repeats clamp to the catalog maximum', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   const freq = operator.params.find(({id}) => id === 'mapping-frequency');
   assert.equal(snapWholeMappingRepeats(Number.MAX_VALUE), freq.max);
+});
+
+test('mapping-gap is active for every palette type', () => {
+  const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
     const off = deactivatedParameterIds(
       [{id: 'color.mapping-gap'}, {id: 'color.mapping-gap-mode'}, {id: 'color.mapping-gap-profile'}],

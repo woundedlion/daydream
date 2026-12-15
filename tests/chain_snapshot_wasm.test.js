@@ -131,18 +131,32 @@ test('a same-kind tessellation scrub renders the authored endpoint fields', () =
   assert.equal(applyChainDocument({engine, module, compiled, presetId: from.preset_id,
     syncEffectGui: () => {}, invalidate: () => {}}), null);
   const origin = capture();
-  const draw = (morph) => {
+  const draw = (parameters, options) => {
     assert.equal(restore(origin), module.ChainSnapshotRestoreResult.APPLIED);
     const result = writeChainParameters(engine, module, engine.getParameterDefinitions(),
-      Object.entries(values), {transition: true, sourceMorph: morph, seek: true});
+      Object.entries(parameters), options);
     assert.deepEqual(result, {refusal: null, code: null});
     engine.drawFrame();
     return Uint16Array.from(engine.getPixels());
   };
-  const interpolatedControls = draw(undefined);
-  const sampledFields = draw(sourceMorph);
+  const drawMorph = (evaluation) => draw(values, {
+    transition: true, sourceMorph: {...sourceMorph, evaluation}, seek: true,
+  });
+  const interpolatedControls = draw(values, {transition: true});
+  const sampledFields = drawMorph(sourceMorph.evaluation);
   assert.ok(sampledFields.some((channel) => channel !== 0));
   assert.notDeepEqual(sampledFields, interpolatedControls);
+
+  const start = draw(from.values);
+  const end = draw(to.values);
+  const morphStart = drawMorph(0);
+  const morphEnd = drawMorph(sourceMorph.duration);
+  const pixelDelta = (frame, reference) =>
+    frame.reduce((total, channel, index) => total + Math.abs(channel - reference[index]), 0);
+  assert.ok(pixelDelta(morphStart, start) < pixelDelta(morphStart, end),
+    'the first scrub frame is closer to the source preset');
+  assert.ok(pixelDelta(morphEnd, end) < pixelDelta(morphEnd, start),
+    'the last scrub frame is closer to the destination preset');
 });
 
 test('Ash Cloud applies its real compiled controls and validates unregistered readonly fields', () => {

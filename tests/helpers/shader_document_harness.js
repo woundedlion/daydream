@@ -575,6 +575,12 @@ const linkState = async (harness) => {
   return structuredClone(await decodeShaderStateHash(harness.win.location.hash));
 };
 
+const activePresetValues = async (harness) => {
+  const state = await linkState(harness);
+  return state.document.preset_bank.presets.find(
+    (/** @type {*} */ preset) => preset.preset_id === state.preset).values;
+};
+
 const exportedValues = async (harness) => {
   assert.equal(await harness.controller.exportShader(), true);
   return JSON.parse(harness.copied.at(-1)).preset_bank.presets[0].values;
@@ -638,6 +644,6 @@ export {
   KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, compiledBuildEngine, singlePatternCatalog,
   editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, stripBand, paramRow, paramControl,
   displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, undo, redo, exportedValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
+  expectStageAbsent, stageEditor, undo, redo, exportedValues, activePresetValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
   applyFixed,
 };

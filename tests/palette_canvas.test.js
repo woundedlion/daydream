@@ -337,6 +337,7 @@ test('wave graph reference lines follow a supplied generated-value range', () =>
   const {toY} = waveGraphBand(100, range);
   for (const value of [0, 1]) {
     assert.ok(ctx.ops.some(([name, x, y]) => name === 'moveTo' && x === 0 && y === toY(value)));
+    assert.ok(ctx.ops.some(([name, x, y]) => name === 'lineTo' && x === 16 && y === toY(value)));
   }
 });
 

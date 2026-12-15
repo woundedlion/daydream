@@ -1,4 +1,4 @@
-import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, exportedValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, exportedValues, activePresetValues, linkState, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
@@ -137,7 +137,6 @@ test('Grid Space switches to a source above the baked band with direct sampling 
 
 test('a bypassed reader follows source edits in the document alone', async () => {
   const document = promotedDocument('knotwork.shader.json');
-  const active = document.preset_bank.choreography.generated_order[0];
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
   stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
   stripChip(harness, 'coordinate').querySelector('.chain-chip-bypass').dispatch('click');
@@ -146,61 +145,48 @@ test('a bypassed reader follows source edits in the document alone', async () =>
   assert.deepEqual(batches.map(({writes}) => writes), [[
     { name: 'sample.output', value: optionIndex(KNOTWORK_OPERATOR, 'output', 'cell-glow') },
   ]]);
-  const {values} = (await linkState(harness)).document.preset_bank.presets
-    .find((/** @type {*} */ preset) => preset.preset_id === active);
+  const values = await activePresetValues(harness);
   assert.equal(values['sample.output'], 'cell-glow');
   assert.equal(values['coordinate.read'], 'depth');
 });
 
 test('a source reset restores a supplied read in one undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
-  const active = document.preset_bank.choreography.generated_order[0];
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
-  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
-    .find((/** @type {*} */ preset) => preset.preset_id === active).values;
   stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
   stageEditor(harness, 'sample')('sample.output', 'cell-glow');
-  const before = await activeValues();
+  const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'depth');
   stripChip(harness, 'sample').querySelector('.chain-chip-reset').dispatch('click');
-  const after = await activeValues();
+  const after = await activePresetValues(harness);
   assert.equal(after['sample.output'], 'ribbons');
   assert.equal(after['coordinate.read'], 'progress');
   undo(harness);
-  assert.deepEqual(await activeValues(), before);
+  assert.deepEqual(await activePresetValues(harness), before);
 });
 
 test('replacing a region source reconciles the fragment read in one undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
-  const active = document.preset_bank.choreography.generated_order[0];
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
-  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
-    .find((/** @type {*} */ preset) => preset.preset_id === active).values;
   stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
   stageEditor(harness, 'sample')('sample.output', 'cell-glow');
-  const before = await activeValues();
+  const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'depth');
   const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
   select.value = 'sample.spherical-cells.v1';
   select.dispatch('change');
-  const after = await activeValues();
+  const after = await activePresetValues(harness);
   assert.equal(after['sample.output'], 'borders');
   assert.equal(after['coordinate.read'], 'progress');
   undo(harness);
-  assert.deepEqual(await activeValues(), before);
+  assert.deepEqual(await activePresetValues(harness), before);
 });
 
 test('a source output edit carries a read its new output supplies in one batch and undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
-  const active = document.preset_bank.choreography.generated_order[0];
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
-  const activeValues = async () => {
-    assert.equal(await harness.controller.exportShader(), true);
-    return JSON.parse(harness.copied.at(-1)).preset_bank.presets
-      .find((/** @type {*} */ preset) => preset.preset_id === active).values;
-  };
   stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
-  const original = await activeValues();
+  const original = await activePresetValues(harness);
   assert.equal(original['coordinate.read'], 'progress');
   const batches = recordParameterBatches(harness.engine);
   stageEditor(harness, 'sample')('sample.output', 'cell-glow');
@@ -208,25 +194,19 @@ test('a source output edit carries a read its new output supplies in one batch a
     { name: 'sample.output', value: optionIndex(KNOTWORK_OPERATOR, 'output', 'cell-glow') },
     { name: 'coordinate.read', value: optionIndex(FRAGMENT_COORDINATE_OPERATOR, 'read', 'depth') },
   ]]);
-  const values = await activeValues();
+  const values = await activePresetValues(harness);
   assert.equal(values['sample.output'], 'cell-glow');
   assert.equal(values['coordinate.read'], 'depth');
   undo(harness);
-  assert.deepEqual(await activeValues(), original);
+  assert.deepEqual(await activePresetValues(harness), original);
 });
 
 test('switching fragment coordinate to a periodic read snaps fractional mapping repeats in one batch and undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
-  const active = document.preset_bank.choreography.generated_order[0];
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
-  const activeValues = async () => {
-    assert.equal(await harness.controller.exportShader(), true);
-    return JSON.parse(harness.copied.at(-1)).preset_bank.presets
-      .find((/** @type {*} */ preset) => preset.preset_id === active).values;
-  };
   stageEditor(harness, 'coordinate')('coordinate.read', 'identity');
   stageEditor(harness, 'colorize')('colorize.mapping-frequency', 0.5);
-  const before = await activeValues();
+  const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'identity');
   assert.equal(before['colorize.mapping-frequency'], 0.5);
 
@@ -236,12 +216,12 @@ test('switching fragment coordinate to a periodic read snaps fractional mapping 
     { name: 'coordinate.read', value: optionIndex(FRAGMENT_COORDINATE_OPERATOR, 'read', 'progress') },
     { name: 'colorize.mapping-frequency', value: 1 },
   ]]);
-  const after = await activeValues();
+  const after = await activePresetValues(harness);
   assert.equal(after['coordinate.read'], 'progress');
   assert.equal(after['colorize.mapping-frequency'], 1);
 
   undo(harness);
-  assert.deepEqual(await activeValues(), before);
+  assert.deepEqual(await activePresetValues(harness), before);
 });
 
 test('unrelated slider edits preserve fractional periodic repeats and undo together', async () => {
@@ -250,18 +230,16 @@ test('unrelated slider edits preserve fractional periodic repeats and undo toget
   const preset = harness.elements.get('shader-preset-select');
   preset.value = 'dodeca-baroque';
   preset.dispatch('change');
-  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
-    .find((/** @type {*} */ item) => item.preset_id === 'dodeca-baroque').values;
-  const before = await activeValues();
+  const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'progress');
   assert.equal(Number.isInteger(before['colorize.mapping-frequency']), false);
 
   const edit = stageEditor(harness, 'sample');
   edit('sample.line-thickness', 0.09375);
   edit('sample.line-thickness', 0.125);
-  assert.deepEqual(await activeValues(), {...before, 'sample.line-thickness': 0.125});
+  assert.deepEqual(await activePresetValues(harness), {...before, 'sample.line-thickness': 0.125});
   undo(harness);
-  assert.deepEqual(await activeValues(), before);
+  assert.deepEqual(await activePresetValues(harness), before);
 });
 
 test('Grid Space keeps baked sampling for a source within the baked band', async () => {

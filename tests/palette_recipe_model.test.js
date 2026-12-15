@@ -332,6 +332,26 @@ test('scenario: LOOP domain under SWEEP, then the preset reloads clean', () => {
   assert.equal(exported(model), generativePaletteCpp(preset));
 });
 
+test('moving a custom hue key preserves the adjacent-key travel limit', () => {
+  for (const { turns, key } of [
+    {turns: [0, 16, 0, 0], key: 0},
+    {turns: [0, 16, 0, 0], key: 2},
+    {turns: [0, 0, 16, 0], key: 1},
+  ]) {
+    const recipe = defaultPaletteRecipe();
+    recipe.hue.mode = PaletteV4.hueMode.CUSTOM;
+    recipe.hue.baseTurns = 0;
+    recipe.hue.customTurns = turns;
+    const model = new PaletteRecipeModel(recipe);
+
+    model.moveHueKey(key, 0.7);
+
+    const [first, middle, last] = model.recipe().hue.customTurns;
+    assert.ok(Math.abs(middle - first) <= 16, `key ${key} in [${turns}]`);
+    assert.ok(Math.abs(last - middle) <= 16, `key ${key} in [${turns}]`);
+  }
+});
+
 test('moving custom key A leaves the base and other authored keys unchanged', () => {
   const offsets = [0, 0.25, -0.125];
   const recipe = defaultPaletteRecipe();

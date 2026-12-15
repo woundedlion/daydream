@@ -1,6 +1,4 @@
-// Workbench branching preset fields against ForkFest's preset parameters,
-// read back through the shipped WASM engine. The workbench is for
-// experimenting: its presets need not match ForkFest's.
+// Workbench branching presets round-trip through the WASM engine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -61,7 +59,7 @@ const ENGINE_NAMES = {
   glowIntensity: 'Glow',
 };
 
-test('the field map covers every ForkFest preset parameter and workbench preset key', () => {
+test('the engine applies and reports every workbench preset field', () => {
   const presetNames = engine.getParameterDefinitions()
     .filter((def) => def.preset && !def.readonly)
     .map((def) => def.name);
@@ -69,5 +67,23 @@ test('the field map covers every ForkFest preset parameter and workbench preset 
   for (const { id, values } of BRANCHING_PRESETS) {
     const keys = Object.keys(values);
     assert.deepEqual(new Set(keys), new Set(Object.keys(ENGINE_NAMES)), id);
+    assert.equal(engine.setBranchingParams({ ...values, seed: 1 }, true),
+      M.ParamSetResult.APPLIED, id);
+    const definitions = new Map(engine.getParameterDefinitions().map((def) => [def.name, def]));
+    for (const [key, name] of Object.entries(ENGINE_NAMES)) {
+      const def = definitions.get(name);
+      const expected = values[key];
+      const context = `${id}: ${key} (${name})`;
+      assert.ok(def, context);
+      if (typeof expected === 'string') {
+        assert.equal(def.exportOptions?.[def.value]?.split('::').at(-1),
+          expected.toUpperCase(), context);
+      } else if (typeof expected === 'number') {
+        const radians = key === 'branchAngle' ? expected * Math.PI / 180 : expected;
+        assert.ok(Math.abs(def.value - radians) <= Math.abs(radians) * 2 ** -23, context);
+      } else {
+        assert.equal(def.value, expected, context);
+      }
+    }
   }
 });

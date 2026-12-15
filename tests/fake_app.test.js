@@ -52,7 +52,7 @@ test('fake driver matches the real driver method and data surface', () => {
     if (typeof value === 'function') {
       assert.equal(typeof Daydream.prototype[name], 'function', name);
     } else {
-      assert.ok(name === 'keys' || name === 'frames' || fields.has(name), name);
+      assert.ok(name === 'keys' || fields.has(name), name);
     }
   }
 });

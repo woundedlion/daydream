@@ -5,7 +5,7 @@ import {oklchLinearRgb, HUE_KEY_GRAB_RADIUS, HUE_KEY_NAMES, canvasPoint, createH
 import { fakeContext, withPixelRatio } from './helpers/fake_canvas.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linearToSrgbFloat } from '../src/shared/color.js';
+import { linearToSrgbByte, linearToSrgbFloat } from '../src/shared/color.js';
 
 /**
  * Rasters one wheel.
@@ -47,6 +47,22 @@ test('the wheel raster reaches the sRGB encoding of the OKLCH slice it draws', (
 
   for (const channel of [r, g, b])
     assert.ok(Math.abs(channel - neutral) <= 2, `${channel} is near ${neutral}`);
+});
+
+test('the wheel raster agrees with pointer hue in every quadrant', () => {
+  const lightness = 0.62;
+  const { at, size } = raster(lightness, 64);
+  const center = size / 2;
+  const radius = size * RASTER_RADIUS;
+  const maximumChroma = maxSrgbGamutChroma(lightness);
+  for (const [x, y] of [[25, 25], [38, 25], [25, 38], [38, 38]]) {
+    const px = x + 0.5;
+    const py = y + 0.5;
+    const chroma = Math.hypot(px - center, py - center) / radius * maximumChroma;
+    const turns = wheelTurnAt(px, py, size, size);
+    const rgb = oklchLinearRgb(lightness, chroma, turns).map(linearToSrgbByte);
+    assert.deepEqual(at(x, y), [...rgb, 255], `wheel pixel (${x}, ${y})`);
+  }
 });
 
 test('a brighter slice rasters brighter than a darker one', () => {
