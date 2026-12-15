@@ -255,10 +255,8 @@ export class Daydream {
     this.setCanvasSize();
     this.setupViewReset();
 
-    this.resizeObserver = new this.win.ResizeObserver(() => {
-      this.setCanvasSize();
-    });
-    this.resizeObserver.observe(this.canvasParent);
+    this.resizePending = false;
+    this.resizeObserver = this.observeCanvasSize();
 
     this.labelAxes = false;
     this.cullBackSphere = true;
@@ -266,6 +264,16 @@ export class Daydream {
     this.noBlackColumns = false;
 
     this.statsView = statsView;
+  }
+
+  /** @returns {ResizeObserver} Container observer that defers buffer changes until paint. */
+  observeCanvasSize() {
+    const observer = new this.win.ResizeObserver(() => {
+      this.resizePending = true;
+      this.invalidate();
+    });
+    observer.observe(this.canvasParent);
+    return observer;
   }
 
   /** Bind canvas context-loss and restore handling. */
@@ -400,7 +408,6 @@ export class Daydream {
     this.controls.update();
 
     if (!advanced && !this.needsRender) return;
-    this.needsRender = false;
 
     const captureSession = this.recorder?.captureSession ?? null;
     if (this.heldCaptures > 0 && this.heldCaptureSession !== captureSession) {
@@ -425,6 +432,13 @@ export class Daydream {
       this.needsRender = true;
       return;
     }
+
+    // Resizing clears the drawing buffer, so wait until the frame can paint.
+    if (this.resizePending) {
+      this.resizePending = false;
+      this.setCanvasSize();
+    }
+    this.needsRender = false;
 
     const colorAttribute = this.dotMesh?.instanceColor;
     const sourcePixels = colorAttribute?.array;

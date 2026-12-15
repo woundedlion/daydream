@@ -1068,6 +1068,37 @@ test('render repaints a pending frame while paused', () => {
   assert.equal(ctx.needsRender, false);
 });
 
+test('container changes coalesce into one resize immediately before repaint', () => {
+  const events = [];
+  const ctx = renderCtx(detachedView(), []);
+  ctx.needsRender = false;
+  ctx.invalidate = Daydream.prototype.invalidate;
+  ctx.setCanvasSize = () => { events.push('resize'); ctx.invalidate(); };
+  ctx.renderMainView = () => events.push('paint');
+  ctx.canvasParent = {};
+  ctx.win.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(element) { assert.equal(element, ctx.canvasParent); }
+  };
+  const observer = Daydream.prototype.observeCanvasSize.call(ctx);
+  observer.callback();
+  observer.callback();
+  assert.deepEqual(events, []);
+  assert.equal(ctx.needsRender, true);
+
+  ctx.contextLost = true;
+  Daydream.prototype.render.call(ctx, null);
+  assert.deepEqual(events, []);
+  ctx.contextLost = false;
+  Daydream.prototype.render.call(ctx, null);
+  assert.deepEqual(events, []);
+  ctx.dotMesh.instanceColor.array = new Uint16Array(4);
+  Daydream.prototype.render.call(ctx, null);
+  assert.deepEqual(events, ['resize', 'paint']);
+  Daydream.prototype.render.call(ctx, null);
+  assert.deepEqual(events, ['resize', 'paint']);
+});
+
 test('render preserves the pending frame while the WebGL context is lost', () => {
   const log = [];
   const ctx = renderCtx(new Uint16Array(4), log);
