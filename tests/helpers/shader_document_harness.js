@@ -415,6 +415,15 @@ async function editorWorkbench({
   let current = engine;
   const elements = workbenchMounts();
   elements.set('chain-strip', fakeElement('section'));
+  const header = fakeElement('header');
+  const toolbar = fakeElement('div');
+  const chainToggle = fakeElement('button');
+  chainToggle.className = 'shader-panel-toggle';
+  chainToggle.setAttribute('aria-controls', 'chain-strip');
+  chainToggle.setAttribute('aria-expanded', 'true');
+  header.appendChild(toolbar);
+  header.appendChild(chainToggle);
+  elements.set('shader-toolbar', toolbar);
   if (withPresetRail) elements.set('shader-preset-rail', fakeElement('section', {connected: true}));
   const doc = installDocument({
     body: fakeElement('body'),

@@ -129,14 +129,20 @@ export function createShaderDocumentController({
   const stripMount = doc.getElementById('chain-strip');
   const railMount = doc.getElementById('shader-preset-rail');
 
+  /** @param {HTMLElement} panel @param {Element|null} toggle @param {boolean} visible */
+  const setPanelVisible = (panel, toggle, visible) => {
+    panel.hidden = !visible;
+    toggle?.setAttribute('aria-expanded', String(visible));
+  };
+
   const header = doc.getElementById('shader-toolbar')?.parentElement;
+  /** @type {Element|null} */
+  let chainToggle = null;
   for (const toggle of Array.from(header?.querySelectorAll('.shader-panel-toggle') ?? [])) {
     const panel = doc.getElementById(toggle.getAttribute('aria-controls') ?? '');
     if (!panel) continue;
-    toggle.addEventListener('click', () => {
-      panel.hidden = !panel.hidden;
-      toggle.setAttribute('aria-expanded', String(!panel.hidden));
-    });
+    if (panel === stripMount) chainToggle = toggle;
+    toggle.addEventListener('click', () => setPanelVisible(panel, toggle, Boolean(panel.hidden)));
   }
 
   const state = createDocumentControllerState();
@@ -480,6 +486,7 @@ export function createShaderDocumentController({
       linkWriter.schedule();
     },
     choose: (id) => { presetSelect.value = id; onPresetChange(); },
+    showChainPanel: () => { if (stripMount) setPanelVisible(stripMount, chainToggle, true); },
     onEdit: (result, id) => {
       if (!result.ok) {
         announce(result.diagnostics[0]?.message ?? 'The preset edit was refused.');

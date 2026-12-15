@@ -17,10 +17,11 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * getEngine: () => *, getModule: () => *, definitions: () => import('./chain_apply.js').ParameterDefinition[],
  * adopt: (id: string) => void, snap: (id: string) => boolean, choose: (id: string) => void,
  * onEdit: (result: import('./chain_document_store.js').EditResult, id?: string) => void,
- * toInterpreter: () => boolean, announce: (message: string) => void, requestFrame: () => void
+ * toInterpreter: () => boolean, showChainPanel: () => void,
+ * announce: (message: string) => void, requestFrame: () => void
  * }} deps */
 export function createShaderPresetEditor({state, doc, mount, getEngine, getModule,
-  definitions, adopt, snap, choose, onEdit, toInterpreter, announce, requestFrame}) {
+  definitions, adopt, snap, choose, onEdit, toInterpreter, showChainPanel, announce, requestFrame}) {
   const store = () => state.chainUi?.store ?? null;
   const preset = () => state.active?.presetId ?? null;
   /** @type {Record<string, *>} */
@@ -103,6 +104,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   function jump(issue) {
     if (issue.preset_id) choose(issue.preset_id);
     if (issue.parameter_id) {
+      showChainPanel();
       state.chainUi?.strip.focusParameter(issue.parameter_id);
       return;
     }

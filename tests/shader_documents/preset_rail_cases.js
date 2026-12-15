@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, displayedParameter, editorWorkbench, linkState,
-  promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
+  paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
+import {fakeElement} from '../helpers/fake_dom.js';
 import {withPreset} from '../helpers/chain_study.js';
 
 const byLabel = (root, tag, label) =>
@@ -234,7 +235,16 @@ test('scratch Knotwork inherits topology and palette support without enabling co
   withPreset(other, 'changed', {'sample.curve': 'spiral'});
   assert.equal(await harness.controller.loadSource(other), true);
   assert.equal(report().textContent, 'Promotion issues');
-  assert.ok(byLabel(rail, 'button', 'Composed palettes require sine phase motion'));
+  const strip = harness.elements.get('chain-strip');
+  fakeElement('section', {connected: true}).appendChild(strip);
+  const toggle = harness.elements.get('shader-toolbar').parentElement.querySelector('.shader-panel-toggle');
+  toggle.dispatch('click');
+  assert.equal(strip.hidden, true);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  click(rail, 'Composed palettes require sine phase motion');
+  assert.equal(strip.hidden, false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.ok(globalThis.document.activeElement === paramControl(harness, 'colorize', 'colorize.phase-motion'));
   assert.ok(byLabel(rail, 'button', 'Composed topology must be uniform: sample.curve'));
 });
 
