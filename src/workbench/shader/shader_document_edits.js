@@ -268,9 +268,12 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
     const control = engineControlName(parameterId, definitions);
     const paused = getAnimationsPaused();
     let refusal = control.refusal;
-    if (compiledSide || (refusal === null && control.name !== null)) {
-      if (coupled && !compiledSide) {
-        const written = writeChainParameters(engine, module, definitions, Object.entries(values));
+    const entries = coupled && !compiledSide
+      ? Object.entries(values).filter(([id]) => engineControlName(id, definitions).name !== null)
+      : [];
+    if (compiledSide || (refusal === null && (entries.length || control.name !== null))) {
+      if (entries.length) {
+        const written = writeChainParameters(engine, module, definitions, entries);
         refusal = written.refusal;
         if (written.code !== null)
           refusal = `"${parameterId}" was refused: ${enumConstantName(module.ParamSetResult, written.code)}`;

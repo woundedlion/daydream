@@ -135,6 +135,23 @@ test('Grid Space switches to a source above the baked band with direct sampling 
   assert.deepEqual(await exportedValues(harness), original);
 });
 
+test('a bypassed reader follows source edits in the document alone', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const active = document.preset_bank.choreography.generated_order[0];
+  const harness = await editorWorkbench({ source: JSON.stringify(document) });
+  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
+  stripChip(harness, 'coordinate').querySelector('.chain-chip-bypass').dispatch('click');
+  const batches = recordParameterBatches(harness.engine);
+  stageEditor(harness, 'sample')('sample.output', 'cell-glow');
+  assert.deepEqual(batches.map(({writes}) => writes), [[
+    { name: 'sample.output', value: optionIndex(KNOTWORK_OPERATOR, 'output', 'cell-glow') },
+  ]]);
+  const {values} = (await linkState(harness)).document.preset_bank.presets
+    .find((/** @type {*} */ preset) => preset.preset_id === active);
+  assert.equal(values['sample.output'], 'cell-glow');
+  assert.equal(values['coordinate.read'], 'depth');
+});
+
 test('a source output edit carries a read its new output supplies in one batch and undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
   const active = document.preset_bank.choreography.generated_order[0];
