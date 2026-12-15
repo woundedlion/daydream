@@ -1127,6 +1127,11 @@ test('base-solid arrows focus and select the next radio', () => {
   assert.equal(selected, 'cube');
   assert.deepEqual(choices.map(choice => choice.tabIndex), [0, -1, -1]);
   keydown({ key: 'Enter', currentTarget: choices[0], preventDefault: assert.fail });
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    keydown({ key: 'ArrowLeft', [modifier]: true, currentTarget: choices[0], preventDefault: assert.fail });
+    assert.equal(focused, 'cube');
+    assert.equal(selected, 'cube');
+  }
   assert.equal(prevented, 2);
 });
 

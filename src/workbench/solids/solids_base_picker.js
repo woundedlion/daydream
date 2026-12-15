@@ -26,6 +26,7 @@ export function createSolidsBasePicker(page, actions, dependencies = {}) {
   const env = {...defaultDependencies(), ...dependencies};
   /** @param {KeyboardEvent} event - A base radio's keyboard event. */
   function handleBaseSolidKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const delta = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1
       : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
     if (!delta) return;
