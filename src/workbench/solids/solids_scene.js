@@ -29,30 +29,30 @@ export function createSolidsScene(page, actions, dependencies = {}) {
   const FACE_MATERIAL_OPTIONS = {
     transparent: true,
     opacity: 0.9,
-    side: THREE.DoubleSide,
+    side: env.THREE.DoubleSide,
     flatShading: true,
     shininess: 50,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   };
-  const faceMaterial = new THREE.MeshPhongMaterial({
+  const faceMaterial = new env.THREE.MeshPhongMaterial({
     ...FACE_MATERIAL_OPTIONS,
     color: 0x3b82f6,
   });
-  const faceColorizeMaterial = new THREE.MeshPhongMaterial({
+  const faceColorizeMaterial = new env.THREE.MeshPhongMaterial({
     ...FACE_MATERIAL_OPTIONS,
     color: 0xffffff,
     vertexColors: true,
   });
-  const vertMaterial = new THREE.PointsMaterial({ color: 0xa5b4fc, size: 0.05 });
-  const edgeMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
-  const normalMaterial = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 });
+  const vertMaterial = new env.THREE.PointsMaterial({ color: 0xa5b4fc, size: 0.05 });
+  const edgeMaterial = new env.THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
+  const normalMaterial = new env.THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 });
 
 
   const labelCam = { px: NaN, py: NaN, pz: NaN, qx: NaN, qy: NaN, qz: NaN, qw: NaN };
 
-  const labelSize = new THREE.Vector2();
+  const labelSize = new env.THREE.Vector2();
   /** Mounts the scene and registers its teardown. */
   function mountSolidScene() {
     const result = env.initScene('canvas-container', 'canvas', {

@@ -29,7 +29,15 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
     updateLabels() {},
     setAutoRotate(on) { page.view.autoRotate = on; },
   };
+  const injected = {
+    ...THREE,
+    DoubleSide: THREE.FrontSide,
+    MeshPhongMaterial: class extends THREE.MeshPhongMaterial {},
+    PointsMaterial: class extends THREE.PointsMaterial {},
+    LineBasicMaterial: class extends THREE.LineBasicMaterial {},
+  };
   const scene = createSolidsScene(page, actions, {
+    THREE: injected,
     document: {getElementById: id => id === 'canvas' ? canvas : labels},
     initScene(container, id, settings) {
       assert.equal(container, 'canvas-container');
@@ -62,6 +70,12 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   assert.equal(options.cameraPosition.length, 3);
   assert.ok(options.cameraPosition.every(Number.isFinite));
   assert.ok(options.cameraPosition.some((component) => component !== 0));
+  assert.ok(materials.face instanceof injected.MeshPhongMaterial);
+  assert.ok(materials.faceColorize instanceof injected.MeshPhongMaterial);
+  assert.ok(materials.vert instanceof injected.PointsMaterial);
+  assert.ok(materials.edge instanceof injected.LineBasicMaterial);
+  assert.ok(materials.normal instanceof injected.LineBasicMaterial);
+  assert.equal(materials.face.side, injected.DoubleSide);
   assert.equal(materials.face.polygonOffset, true);
   assert.equal(materials.faceColorize.vertexColors, true);
   options.onAfterResize();
@@ -96,9 +110,14 @@ test('vertex labels cull hidden vertices and reproject only for changed camera o
     new THREE.Vector3(1.4, 0, 0.6), new THREE.Vector3(0, 0, 0.1), new THREE.Vector3(0, 0, 2.95)], faces: []};
   page.view.showIndices = true;
   let projections = 0;
-  page.scene.renderer = {getSize(size) { projections++; return size.set(400, 200); }};
+  class LabelSize extends THREE.Vector2 {}
+  page.scene.renderer = {getSize(size) {
+    assert.ok(size instanceof LabelSize);
+    projections++;
+    return size.set(400, 200);
+  }};
   const actions = {};
-  Object.assign(actions, createSolidsScene(page, actions));
+  Object.assign(actions, createSolidsScene(page, actions, {THREE: {...THREE, Vector2: LabelSize}}));
   actions.updateLabels();
   assert.equal(projections, 1);
   assert.equal(front.style.display, 'block');
