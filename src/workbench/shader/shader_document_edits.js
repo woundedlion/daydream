@@ -200,8 +200,9 @@ export function applyFixedShaderDocument(engine, module, compiled, presetId,
  * @param {(id: string) => *} defaultOf Default of a parameter the preset omits.
  * @returns {Record<string, *>} Values to commit atomically. */
 function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf) {
-  const values = { [parameterId]: value, ...fragmentReadCoupling(descriptor.chain, parameterId, value,
-    (/** @type {string} */ id) => presetValues[id] ?? defaultOf(id)) };
+  const previousValue = (/** @type {string} */ id) => presetValues[id] ?? defaultOf(id);
+  const values = { [parameterId]: value,
+    ...fragmentReadCoupling(descriptor.chain, parameterId, value, previousValue) };
   const label = labelOf(parameterId);
   const field = fieldOf(parameterId);
   const modulated = descriptor.chain.some((/** @type {*} */ entry) =>
@@ -209,7 +210,7 @@ function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf
   if (modulated) {
     const valueOf = (/** @type {string} */ field) => {
       const id = `${label}.${field}`;
-      return values[id] ?? presetValues[id] ?? defaultOf(id);
+      return values[id] ?? previousValue(id);
     };
     if (field === 'modulation-source' && Object.keys(modulationBandClamps(valueOf)).length > 0)
       values[`${label}.modulation-evaluation`] = 'direct';
@@ -229,10 +230,12 @@ function stageEditValues(parameterId, value, descriptor, presetValues, defaultOf
         values[`${label}.${band}`] = limit;
     }
   }
-  const resolvedValue = (/** @type {string} */ id) => values[id] ?? presetValues[id] ?? defaultOf(id);
+  const resolvedValue = (/** @type {string} */ id) => values[id] ?? previousValue(id);
   const palette = descriptor.chain.find((/** @type {*} */ entry) => entry.operator === PALETTE_OPERATOR);
   if (palette && mappingRepeatsWholeNumber(descriptor.chain, resolvedValue)) {
     const repeatId = `${palette.label}.mapping-frequency`;
+    if (parameterId !== repeatId && mappingRepeatsWholeNumber(descriptor.chain, previousValue))
+      return values;
     const current = Number(resolvedValue(repeatId));
     if (Number.isFinite(current)) {
       const snapped = snapWholeMappingRepeats(current);

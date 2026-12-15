@@ -244,6 +244,26 @@ test('switching fragment coordinate to a periodic read snaps fractional mapping 
   assert.deepEqual(await activeValues(), before);
 });
 
+test('unrelated slider edits preserve fractional periodic repeats and undo together', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const harness = await editorWorkbench({source: JSON.stringify(document)});
+  const preset = harness.elements.get('shader-preset-select');
+  preset.value = 'dodeca-baroque';
+  preset.dispatch('change');
+  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
+    .find((/** @type {*} */ item) => item.preset_id === 'dodeca-baroque').values;
+  const before = await activeValues();
+  assert.equal(before['coordinate.read'], 'progress');
+  assert.equal(Number.isInteger(before['colorize.mapping-frequency']), false);
+
+  const edit = stageEditor(harness, 'sample');
+  edit('sample.line-thickness', 0.09375);
+  edit('sample.line-thickness', 0.125);
+  assert.deepEqual(await activeValues(), {...before, 'sample.line-thickness': 0.125});
+  undo(harness);
+  assert.deepEqual(await activeValues(), before);
+});
+
 test('Grid Space keeps baked sampling for a source within the baked band', async () => {
   const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
   const edit = stageEditor(harness, 'modulation');
