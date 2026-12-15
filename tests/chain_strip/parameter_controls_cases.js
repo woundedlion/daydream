@@ -568,6 +568,33 @@ test('an enum renders its declared values and edits by option id', async () => {
     'the document stores the option id, never an index');
 });
 
+test('fragment read options follow the preceding source output', async () => {
+  for (const [operator, curve, region] of [
+    ['sample.spherical-tiling.v1', 'edges', 'faces'],
+    ['sample.spherical-cells.v1', 'borders', 'cells'],
+    ['sample.spherical-truchet.v1', 'ribbons', 'regions'],
+    ['sample.spherical-knotwork.v1', 'ribbons', 'cell-glow'],
+  ]) {
+    const source = scratchChainDocument(CATALOG, [
+      { label: 'shape', operator },
+      { label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1' },
+      { label: 'color', operator: 'colorize.generated-palette.v4' },
+    ]);
+    source.preset_bank.presets[0].values['shape.output'] = curve;
+    const h = await makeStrip({ source });
+    const read = controlIn(rowFor(h, 'coordinate', 'coordinate.read'));
+    const check = (expected) => {
+      assert.deepEqual(read.options.filter(option => !option.hidden).map(option => option.value), expected, operator);
+      for (const option of read.options) assert.equal(option.disabled, option.hidden);
+    };
+    check(['identity', 'progress', 'segment']);
+    h.strip.syncParameterValues({'shape.output': region});
+    check(['identity', 'depth']);
+    h.strip.syncParameterValues({'shape.output': curve});
+    check(['identity', 'progress', 'segment']);
+  }
+});
+
 test('fragment coordinate repeats use whole bands on the slider and keyboard', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },

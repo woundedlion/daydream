@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {KNOTWORK_OPERATOR} from '../../../generated/shader/shader_workbench.mjs';
+import {FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 import {PLANAR_SOURCE, presetSourceKind} from './chain_planar_source.js';
 import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
@@ -165,7 +165,8 @@ export function createChainParamRows({
     }
     for (const [id, row] of rows) {
       const label = labelOf(id);
-      const operator = chain.find((entry) => entry.label === label)?.operator;
+      const stageIndex = chain.findIndex((entry) => entry.label === label);
+      const operator = chain[stageIndex]?.operator;
       const color = operator === PALETTE_OPERATOR;
       const modulation = operator === MODULATION_OPERATOR;
       const knotwork = operator === KNOTWORK_OPERATOR;
@@ -177,11 +178,17 @@ export function createChainParamRows({
         const range = ranges.get(id);
         const bounded = range && Number.isFinite(range.min) && Number.isFinite(range.max);
         const motif = knotwork && (field === 'motif' || field.endsWith('-motif'));
+        const source = operator === FRAGMENT_COORDINATE_OPERATOR && field === 'read'
+          ? chain[stageIndex - 1] : undefined;
+        const outputId = source && `${source.label}.output`;
         const ports = String(values[`${label}.ports`]);
         for (const option of select?.options ?? []) {
           const index = declaration.domain?.values?.indexOf(option.value) ?? -1;
-          const unavailable = motif && knotworkMotif(option.value, ports) !== option.value;
-          if (motif) option.hidden = unavailable;
+          const unavailable = outputId
+            ? fragmentReadCoupling(chain, outputId, values[outputId],
+              (key) => key === id ? option.value : values[key])[id] !== undefined
+            : motif && knotworkMotif(option.value, ports) !== option.value;
+          if (motif || source) option.hidden = unavailable;
           option.disabled = unavailable || Boolean(bounded
             && (index < Math.fround(range.min) || index > Math.fround(range.max)));
         }
