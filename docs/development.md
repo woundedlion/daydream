@@ -71,11 +71,12 @@ with catalog defaults; undo restores the previous route and its authored values.
 Within a planar route, filling the Source socket with a different kind updates
 the active preset. Stage parameter edits write to the selected preset.
 
-Adding a preset copies the selected preset and its outgoing transition.
-Each card shows its **Hold** time and outgoing transition. Edit them in seconds or
-frames without selecting a card. Seconds round to the nearest frame.
-Drag the preset name or grip, or focus the name and use Alt+Left or
-Alt+Right to reorder. The outgoing
+Stage numbers show positions in the chain. Preset numbers follow playback
+order. Adding a preset copies the selected preset and its outgoing transition.
+Each card shows its **Hold** time above its transition type and duration.
+Edit either time in seconds or frames without selecting the card. Seconds
+round to the nearest frame. Drag the preset number or grip to reorder, or
+focus the number and use Alt+Left or Alt+Right. The outgoing
 transition follows its preset unless the new pair already has a saved
 transition. For promotion, a timed transition must be shorter than the hold.
 
