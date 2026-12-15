@@ -20,7 +20,7 @@ import {
   axisControlState, PALETTE_AXIS_CONTROLS,
   paletteTabFromSearch, paletteTabUrl, tablistKeyTarget,
   PALETTE_CONTROL_IDS,
-  PALETTE_RECIPE_PRESETS, paletteRecipeAvailability,
+  PALETTE_RECIPE_PRESETS, PaletteV4, paletteRecipeAvailability,
   waveGraphLabel,
 } from './palette_controls.js';
 import { PaletteRecipeModel } from './palette_recipe_model.js';
@@ -138,12 +138,18 @@ function axisControlElements(axisName) {
 /** @param {'lightness'|'chroma'} axisName */
 function renderAxisControls(axisName) {
   const {
-    label, shortLabel, curve, minimum, maximum, minimumLabel, maximumLabel,
+    label: defaultLabel, shortLabel, curve, minimum, maximum, minimumLabel, maximumLabel,
     minimumValue, maximumValue,
   } = axisControlElements(axisName);
+  const absolute = axisName === 'chroma'
+    && recipeModel.recipe().chroma.basis === PaletteV4.chromaBasis.ABSOLUTE;
+  const label = absolute ? 'Absolute Chroma' : defaultLabel;
+  if (axisName === 'chroma') byId('recipe_chroma_heading', HTMLElement).textContent = label;
   const endpoints = recipeModel.axisEndpoints(axisName);
   const curveName = String(recipeModel.reading(PALETTE_AXIS_CONTROLS[axisName].reading));
   curve.value = String(curveName);
+  curve.setAttribute('aria-label', `${label} Curve`);
+  curve.title = `${label} Curve`;
   minimum.min = maximum.min = '0';
   minimum.max = maximum.max = '1';
   minimum.value = String(endpoints.minimum);

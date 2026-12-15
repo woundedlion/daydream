@@ -15,6 +15,7 @@ import {
   movedHueKeyOffset, PALETTE_AXIS_CONTROLS, paletteControlsFromRecipe,
   paletteEnumOrdinal, wrapTurns,
 } from './palette_controls.js';
+import { controlKeyCount } from './palette_controls/recipe.js';
 
 /** @template T @typedef {import('./palette_controls.js').DeepReadonly<T>} DeepReadonly */
 /** @typedef {import('./palette_controls.js').PaletteRecipe} PaletteRecipe */
@@ -206,8 +207,8 @@ export class PaletteRecipeModel {
   }
 
   /**
-   * Sets an axis curve. A CONSTANT curve has one value, so its endpoints
-   * collapse onto their midpoint.
+   * Sets an axis curve, seeding its endpoints from the active CUSTOM keys
+   * when leaving CUSTOM. A CONSTANT curve uses the endpoints' midpoint.
    * @param {PaletteAxisName} axis - Which axis.
    * @param {string} curve - A PaletteV4.curve member name.
    * @returns {void}
@@ -215,9 +216,15 @@ export class PaletteRecipeModel {
    */
   setAxisCurve(axis, curve) {
     paletteEnumOrdinal('curve', curve);
-    this.#readings[PALETTE_AXIS_CONTROLS[checkedAxis(axis)].reading] = curve;
+    const { reading } = PALETTE_AXIS_CONTROLS[checkedAxis(axis)];
+    const endpoints = this.#readings[axis];
+    if (this.#readings[reading] === 'CUSTOM' && curve !== 'CUSTOM') {
+      const keys = this.#current[axis].custom.slice(0, controlKeyCount(this.#current));
+      endpoints.minimum = Math.min(...keys);
+      endpoints.maximum = Math.max(...keys);
+    }
+    this.#readings[reading] = curve;
     if (curve === 'CONSTANT') {
-      const endpoints = this.#readings[axis];
       const center = (endpoints.minimum + endpoints.maximum) * 0.5;
       endpoints.minimum = center;
       endpoints.maximum = center;

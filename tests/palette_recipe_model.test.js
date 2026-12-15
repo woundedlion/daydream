@@ -157,6 +157,24 @@ test('the span limits the window offset', () => {
   assert.deepEqual({ ...model.recipe().input }, { offset: 0, span: 0.01 });
 });
 
+test('leaving a CUSTOM axis seeds its endpoints from the active keys', () => {
+  const recipe = defaultPaletteRecipe();
+  recipe.hue.mode = PaletteV4.hueMode.CUSTOM;
+  recipe.chroma.basis = PaletteV4.chromaBasis.ABSOLUTE;
+  recipe.chroma.curve = PaletteV4.curve.CUSTOM;
+  recipe.chroma.custom = [0.125, 0.0625, 0.25, 0.875];
+
+  const model = new PaletteRecipeModel(recipe);
+  model.setAxisCurve('chroma', 'ASCENDING');
+  assert.deepEqual(model.axisEndpoints('chroma'), {minimum: 0.0625, maximum: 0.25});
+
+  model.loadRecipe(recipe);
+  model.setAxisCurve('chroma', 'CONSTANT');
+  assert.deepEqual(model.axisEndpoints('chroma'), {minimum: 0.15625, maximum: 0.15625});
+  assert.equal(model.recipe().chroma.center, 0.15625);
+  assert.equal(model.recipe().chroma.range, 0);
+});
+
 test('a CONSTANT curve collapses its endpoints and keeps them together', () => {
   const model = new PaletteRecipeModel(PALETTE_RECIPE_PRESETS.tonalMonochrome());
   model.setAxisEndpoints('lightness', 0.2, 0.6);

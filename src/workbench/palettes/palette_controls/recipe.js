@@ -98,7 +98,7 @@ function resampleKeys(keys, count) {
  * @param {{hue: Pick<PaletteRecipe['hue'], 'mode'|'harmony'>}} recipe - A V4 palette recipe.
  * @returns {number} How many hue keys, and CUSTOM axis points, the recipe reads.
  */
-function controlKeyCount(recipe) {
+export function controlKeyCount(recipe) {
   if (recipe.hue.mode === PaletteV4.hueMode.SWEEP) return 2;
   if (recipe.hue.mode === PaletteV4.hueMode.CUSTOM) return 3;
   switch (recipe.hue.harmony) {
