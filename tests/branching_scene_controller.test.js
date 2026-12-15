@@ -361,20 +361,26 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(loaded.params.compareNoise, 'simplex');
 
   const spanArc = byId.splitInterval_container.querySelector('input');
-  byId.growthModeSelect.value = 'continuous';
-  byId.growthModeSelect.dispatch('change');
-  byId.rootLayoutSelect.value = 'loop';
-  byId.rootLayoutSelect.dispatch('change');
-  assert.equal(spanArc.disabled, true);
-
-  // Transport, keyboard shortcuts, and Reset Defaults.
-  byId.growthModeSelect.value = 'relay';
-  byId.growthModeSelect.dispatch('change');
-  assert.equal(sim.params.growthMode, 'relay');
-  assert.equal(spanArc.disabled, false);
-  byId.rootLayoutSelect.value = 'cage';
-  byId.rootLayoutSelect.dispatch('change');
-  assert.equal(spanArc.disabled, false);
+  const levels = byId.subdivisions_container.querySelector('input');
+  const midFork = byId.midpointForkChance_container.querySelector('input');
+  for (const layout of ['loop', 'cage']) {
+    byId.rootLayoutSelect.value = layout;
+    byId.rootLayoutSelect.dispatch('change');
+    for (const mode of ['continuous', 'burst', 'relay']) {
+      byId.growthModeSelect.value = mode;
+      byId.growthModeSelect.dispatch('change');
+      assert.equal(sim.params.growthMode, mode);
+      assert.equal(spanArc.disabled, mode !== 'relay');
+      levels.value = '0';
+      levels.dispatch('input');
+      assert.equal(forkDepthInput.disabled, mode !== 'relay');
+      assert.equal(midFork.disabled, mode !== 'relay');
+      levels.value = '2';
+      levels.dispatch('input');
+      assert.equal(forkDepthInput.disabled, false);
+      assert.equal(midFork.disabled, false);
+    }
+  }
 
   byId.playPauseBtn.dispatch('click');
   assert.equal(controller.isPaused(), true);

@@ -410,8 +410,8 @@ export function createBranchingController(sim, deps) {
     const p = sim.params;
     const isContinuous = p.growthMode === 'continuous';
     const hasMidpoint = p.subdivisions > 0;
-    const canSideFork = p.forkDepth > 0;
     const isFixedEdgeSeed = p.rootLayout === 'loop' || p.rootLayout === 'cage';
+    const inertForks = isFixedEdgeSeed && !hasMidpoint && p.growthMode !== 'relay';
     const activeKinds = p.compareNoise === 'off'
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
@@ -442,7 +442,8 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);
     setSliderDisabled('midpointBias', !hasMidpoint);
-    setSliderDisabled('midpointForkChance', !canSideFork);
+    setSliderDisabled('forkDepth', inertForks);
+    setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
