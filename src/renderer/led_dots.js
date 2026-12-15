@@ -49,21 +49,9 @@ export function createDotMaterial() {
                transformed *= 0.0;
            }
            vec3 instPos = (instanceMatrix[3]).xyz;
-           // Column gap-fill (uColumnFillArc > 0): extend each
-           // dot east-west into a PILL whose STRAIGHT (full-radius) middle
-           // reaches the column-cell boundary, so a run of lit columns tiles
-           // flush — flat seams, no scalloping — and only the run's terminal
-           // caps stay rounded. The dot's local +x is the longitude (sweep)
-           // tangent after the per-instance lookAt. We TRANSLATE the two
-           // x-halves apart by ext (not scale — scaling a sphere yields an
-           // oval): the bridge between them becomes a full-radius cylinder and
-           // the original rounded caps ride OUT past the cell boundary into the
-           // neighbour cell. Where the neighbour is lit, its own straight body
-           // buries this cap (flat join); where the neighbour is dark (culled
-           // to nothing) the cap shows as the rounded terminal. ext = the cell
-           // half-arc times COLUMN_FILL_OVERLAP = uColumnFillArc * sinPhi; sinPhi (latitude
-           // foreshortening from instPos) shrinks the cell toward the poles.
-           // uColumnFillArc == 0 leaves round dots.
+           // Translate the two x-halves apart by ext to keep the caps round.
+           // ext is the cell half-arc times COLUMN_FILL_OVERLAP and sinPhi.
+           // Overlaps take the per-channel maximum. Zero fill leaves round dots.
            float sinPhi = length(instPos.xz) / max(length(instPos), 1e-6);
            float ext = uColumnFillArc * sinPhi;
            transformed.x += sign(transformed.x) * ext;

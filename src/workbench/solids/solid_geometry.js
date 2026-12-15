@@ -34,7 +34,8 @@ export function faceNormal(vertices, face) {
  *
  * @param {Array<{x:number, y:number, z:number}>} vertices - Mesh vertices.
  * @param {Array<number>} face - Ordered vertex indices for one face.
- * @returns {boolean} True when the face is convex or has fewer than four vertices.
+ * @returns {boolean} True for a convex face, a face with fewer than four
+ * vertices, or a face with a zero area normal.
  */
 export function isConvexFace(vertices, face) {
   if (face.length < 4) return true;
@@ -74,8 +75,9 @@ export function isConvexFace(vertices, face) {
 
 /**
  * Fan-triangulates one polygon face, calling emit() once per triangle with its
- * three corners in the face's winding order. A convex face fans from its first
- * corner; anything else fans from the centroid.
+ * three corners in the face's winding order. Unless forceCentroid is set,
+ * faces accepted by `isConvexFace` fan from the first corner. The rest fan
+ * from the centroid.
  *
  * @param {Array<{x:number, y:number, z:number}>} vertices - Mesh vertices.
  * @param {Array<number>} face - Ordered vertex indices for one face.

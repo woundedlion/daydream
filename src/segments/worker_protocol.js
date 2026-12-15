@@ -84,7 +84,8 @@ export const FAULT_RENDER = -2;
  * @typedef {{ type: 'setParameter', name: string, value: number,
  *   paramRevision: number }} SetParameterMsg */
 
-/** Toggle whether the worker's effect advances its animation clock.
+/** Hold or resume preset advancement and pausable preset-driven animations.
+ * Operator clocks and palettes continue.
  * @typedef {{ type: 'setAnimationsPaused', paused: boolean }} SetAnimationsPausedMsg */
 
 /** Select one effect preset by index.

@@ -59,7 +59,7 @@ export const OP_DEFS = {
   bevel: { params: { t: { val: 0.25, min: 0.01, max: 0.5, step: 0.01 } } },
 };
 
-/** The operators this generator can emit, derived from the shared op table. */
+/** Operator names declared by `OP_DEFS`. */
 export const KNOWN_OPS = new Set(Object.keys(OP_DEFS));
 
 /**

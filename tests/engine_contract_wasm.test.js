@@ -143,7 +143,6 @@ function assertDeclaredShape(name, value) {
   }
 }
 
-// Return-value shapes for the engine binding methods.
 test('an engine without an effect reports no selected preset', () => {
   const alternate = M.HolosphereEngine.getSupportedResolutions()
     .find(([width, height]) => width !== W || height !== H);

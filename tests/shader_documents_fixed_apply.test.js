@@ -11,8 +11,7 @@ import {
   PROMOTED, affinePeriodDocument, applyFixed,
 } from './helpers/shader_document_harness.js';
 
-// The writes also pin the topology skip: sample.weight-mode selects a baked
-// structural variant, so the fixed path never offers it to the engine.
+// This engine registers no control for `sample.weight-mode`, so the fixed path skips it.
 test('a fixed-pipeline preset is staged on the engine preset it names', () => {
   const engine = fixedEngine(() => true);
 
@@ -109,9 +108,8 @@ test('an engine without selectPresetById is refused, not written through', () =>
   assert.deepEqual(engine.writes, []);
 });
 
-// The skip set is the catalog's own topology flag. Palette mapping is the one
-// flagged field a fixed build keeps live, as an ordinary dropdown.
-test('the fixed path skips every topology field the catalog flags', () => {
+// Palette mapping is excluded from the baked topology set.
+test('the fixed path skips topology fields with no registered control', () => {
   const catalog = JSON.parse(ENGINE_CATALOG);
   const flagged = catalog.operators.flatMap((/** @type {*} */ operator) =>
     operator.params.filter((/** @type {*} */ parameter) => parameter.topology === true));

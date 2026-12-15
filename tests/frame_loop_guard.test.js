@@ -1,4 +1,4 @@
-// The render loop guard: frame failure containment and the dead-module latch.
+// The frame guard contains throws so Three.js can re-arm the render loop.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -6,8 +6,6 @@ import {
   FRAME_GUARD_REARM_FRAMES,
 } from '../src/app/frame_loop_guard.js';
 import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
-
-// The render loop guard: a throw escaping the frame callback stops Three.js re-arming it.
 
 /**
  * Guard under test over a frame body the test drives, plus the sinks it writes to.

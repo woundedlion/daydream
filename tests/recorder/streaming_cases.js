@@ -432,8 +432,7 @@ test('a streaming session with no file handle bounds its in-memory fallback', as
 
   rec.start('handleless');
   const recorder = rec.mediaRecorder;
-  // Let the picker's rejection settle, so every chunk below is past the
-  // streaming backlog cap and reaches the in-memory fallback.
+  // With no file handle and no queued writes, chunks go straight to memory.
   await drainSink();
   const CHUNK_BYTES = 1_000_000;
   const underBound = MEMORY_BUFFER_LIMIT_BYTES / CHUNK_BYTES;

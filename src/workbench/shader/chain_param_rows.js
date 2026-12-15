@@ -262,9 +262,8 @@ export function createChainParamRows({
   };
 
   /**
-   * Takes one inline control edit: the document write is the caller's, and the
-   * strip keeps the value it now shows so a topology edit re-dims what the new
-   * selection hides.
+   * Applies an inline edit and refreshes row visibility when topology changes.
+   * The caller writes the document.
    * @param {string} parameterId - The edited parameter.
    * @param {number|string} value - The document value.
    * @returns {boolean}

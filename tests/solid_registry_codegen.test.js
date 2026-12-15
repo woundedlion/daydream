@@ -83,8 +83,7 @@ test('generateRegistryCpp emits an authored Recipe for a hankin-free chain too',
     fixture('registry-0.cpp'));
 });
 
-// A short seed and step-table name leave all three Recipe elements inside the
-// 80-column limit, which is the shape clang-format packs them into.
+// Short seed and step-table names fit the `make_recipe` call on one continuation line.
 test('generateRegistryCpp packs a short Recipe body onto one continuation line', () => {
   const code = generateRegistryCpp({ base: 'cube', ops: ['kis'] });
   assert.match(code, /\n {4}make_recipe\(SEED_CUBE, CUBE_KIS_STEPS\);\n/);

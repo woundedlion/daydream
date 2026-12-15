@@ -6,9 +6,8 @@
 import * as THREE from "three";
 
 /**
- * Give the canvas a keyboard route to the orbit controls, which OrbitControls
- * itself exposes only to pointer input: arrow keys rotate about the orbit
- * target, +/- dolly in and out.
+ * Arrow keys rotate the camera about the orbit target. The + and - keys
+ * dolly in and out.
  * @param {import('./driver.js').Daydream} driver - Display state.
  * @param {{KEY_ORBIT_STEP:number, KEY_ZOOM_STEP:number}} config - Orbit increments.
  */

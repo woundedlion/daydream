@@ -47,9 +47,9 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
   };
 
   /**
-   * Every catalog operator's legality as a one-operator replacement of the
-   * span: carrier agreement with the span's neighbors (chain entry and exit
-   * at the ends) plus the declared budgets over the resulting chain.
+   * Checks each catalog operator as a replacement for the span. Carriers
+   * must match at both ends, each reader must get the required fragments
+   * from its predecessor, and the resulting chain must fit the budgets.
    * @param {number} start - First chain index of the span.
    * @param {number} deleteCount - Entries the span covers (0 = insertion).
    * @returns {LegalityEntry[]} One entry per catalog operator, in catalog order.
@@ -82,8 +82,8 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
    * span, shortest first and in catalog order within a length. A sequence is
    * either the empty removal, one operator the span's neighbors accept, or a
    * run of crossings carrying the chain from the span's entry carrier to its
-   * exit while crossing each carrier at most once. Every candidate is costed
-   * against the declared budgets.
+   * exit while crossing each carrier at most once. The resulting chain must
+   * supply each reader's required fragments and fit the declared budgets.
    * @param {number} start - First chain index of the span.
    * @param {number} deleteCount - Entries the span covers (0 = insertion).
    * @param {number} maxLength - Longest sequence to enumerate.

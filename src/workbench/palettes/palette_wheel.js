@@ -103,15 +103,15 @@ export function maxSrgbGamutChroma(lightness) {
  * @property {number} width - Box width, including both paddings.
  * @property {number} height - Box height.
  * @property {number} paddingX - Inset the caption is drawn at.
- * @property {number} x - Box left, in canvas pixels.
- * @property {number} y - Box top, in canvas pixels.
+ * @property {number} x - Box left in unscaled wheel units.
+ * @property {number} y - Box top in unscaled wheel units.
  */
 
 /** Key captions, in key order. */
 export const HUE_KEY_NAMES = Object.freeze(['A', 'B', 'C', 'D']);
 
 /**
- * Grab radius around a key marker, in canvas pixels.
+ * Grab radius around a key marker in unscaled wheel units.
  */
 export const HUE_KEY_GRAB_RADIUS = 23;
 
