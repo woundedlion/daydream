@@ -323,8 +323,8 @@ export async function probeStrip(tab) {
   });
   check(layout.contained && layout.separate,
     'stage cards stay inside their bands without overlapping');
-  check(layout.chipBoxes.every((box) => box.width <= 560),
-    'collapsed stage headers remain bounded while reserving their open width');
+  check(layout.strip.width <= 340 && layout.chipBoxes.every((box) => box.width <= layout.strip.width),
+    'the chain panel stays compact on wide screens and contains its stage headers');
   check(layout.stripPosition === 'relative'
       && layout.strip.right <= layout.preview.left
       && Math.abs(layout.strip.height - layout.preview.height) < 1

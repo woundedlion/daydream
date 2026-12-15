@@ -302,8 +302,9 @@
 .chain-strip-region {
   position: relative;
   z-index: 2100;
-  flex: 0 0 clamp(325px, 24.8vw, 455px);
-  min-width: 0;
+  flex: 0 1 max-content;
+  min-width: 285px;
+  max-width: 340px;
   box-sizing: border-box;
   background: var(--sidebar-bg);
   display: flex;
@@ -689,7 +690,7 @@
 
 .chain-chip-params {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(48px, 1fr) 81px;
+  grid-template-columns: minmax(0, 88px) minmax(48px, 1fr) 81px;
   align-items: center;
   gap: 5px 7px;
   width: auto;
@@ -707,6 +708,12 @@
   border: 0;
   overflow: hidden;
   visibility: hidden;
+}
+
+@media (width > 900px) {
+  .chain-chip-params input[type="range"] {
+    max-width: 85px;
+  }
 }
 
 .chain-param,
@@ -1592,6 +1599,8 @@ select.chain-param-control {
   #layout-container .chain-strip-region {
     flex: 0 0 50dvh;
     width: 100%;
+    min-width: 0;
+    max-width: none;
     max-height: 600px;
   }
 
