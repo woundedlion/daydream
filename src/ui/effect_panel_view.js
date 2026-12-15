@@ -26,6 +26,10 @@ function panelControlKey(property) {
 export function createEffectPanelView({ focusedElement, guiContainer, isMobile }) {
   /** @type {boolean|undefined} */
   let mountClosedOverride;
+  /** @type {boolean|undefined} */
+  let rememberedClosed;
+  /** @type {PanelRecord|null} */
+  let mounted = null;
   /** @param {PanelFolder|undefined} gui @returns {HTMLElement|null} */
   function scrollElement(gui) {
     return gui?.domElement?.querySelector?.('.lil-children') ?? null;
@@ -123,11 +127,11 @@ export function createEffectPanelView({ focusedElement, guiContainer, isMobile }
   /**
    * Mount one effect record in the current GUI container.
    * @param {PanelRecord|null} fx - Record to mount.
-   * @param {boolean} [closed] - Initial panel state; defaults to a pending
-   *   rebuild state or the mobile layout default.
+   * @param {boolean} [closed] - Panel state from a rebuild, the previous
+   *   mount, or the layout default.
    * @returns {void}
    */
-  function mountEffect(fx, closed = mountClosedOverride ?? isMobile()) {
+  function mountEffect(fx, closed = mountClosedOverride ?? rememberedClosed ?? isMobile()) {
     if (!fx?.gui) return;
     if (closed) fx.gui.close();
     else fx.gui.open();
@@ -136,12 +140,20 @@ export function createEffectPanelView({ focusedElement, guiContainer, isMobile }
     const dom = fx.gui.domElement;
     dom.classList.add('effect-gui');
     container.appendChild(dom);
+    mounted = fx;
   }
 
   return {
     capture: capturePanelFocus,
     restore: restorePanelFocus,
     mount: mountEffect,
+    /** @param {PanelRecord|null} fx */
+    remember(fx) {
+      if (fx && fx === mounted) {
+        rememberedClosed = fx.gui.closed;
+        mounted = null;
+      }
+    },
     /** @param {boolean} closed @param {() => void} apply */
     rebuild(closed, apply) {
       mountClosedOverride = closed;

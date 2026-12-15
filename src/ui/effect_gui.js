@@ -702,6 +702,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
      * @returns {void}
      */
     destroy() {
+      view.remember(activeEffect);
       disposeEffect(activeEffect);
       activeEffect = null;
     },

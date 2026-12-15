@@ -815,6 +815,22 @@ test('the Reset button re-applies the effect', () => {
   assert.deepEqual(h.writes, ['applyEffect']);
 });
 
+test('effect switches preserve the mounted panel state on desktop and mobile', () => {
+  for (const isMobile of [false, true]) {
+    const h = makeHarness({ params: [SPEED], isMobile });
+    h.panel.build();
+    h.panel.mount();
+    assert.equal(h.gui().closed, isMobile);
+    h.gui().open(isMobile);
+
+    h.panel.destroy();
+    h.panel.build();
+    h.panel.mount();
+
+    assert.equal(h.gui().closed, !isMobile);
+  }
+});
+
 test('Reset hands keyboard focus back to the rebuilt Reset button', () => {
   const h = makeHarness({ params: [SPEED], rebuildOnApply: true, isMobile: true });
   h.panel.build();

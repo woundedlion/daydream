@@ -121,10 +121,13 @@ export function fakePanelGui({ hydrated = {}, stored = {} } = {}) {
 function buildGui(namespace, panel, hydrated, stored) {
   const childrenElement = fakeElement('div');
   childrenElement.classList.add('lil-children');
+  const title = fakeElement('button');
+  title.setAttribute('aria-expanded', 'true');
   const gui = {
     namespace,
     domElement: fakeElement('div'),
-    titleElement: fakeElement('button'),
+    titleElement: title,
+    $title: title,
     controllers: [],
     folders: [],
     $children: childrenElement,
@@ -195,7 +198,11 @@ function buildGui(namespace, panel, hydrated, stored) {
       gui.storedWrites.push([prop, value]);
     },
     close() { return gui.open(false); },
-    open(open = true) { gui.closed = !open; return gui; },
+    open(open = true) {
+      gui.closed = !open;
+      title.setAttribute('aria-expanded', String(open));
+      return gui;
+    },
     destroy() {
       gui.destroyed += 1;
       if (gui.destroyThrows) throw gui.destroyThrows;
