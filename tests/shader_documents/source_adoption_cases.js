@@ -28,6 +28,23 @@ test('the Ash Cloud document deep link routes the simulator to the workbench', (
   assert.deepEqual(replaced, ['/daydream/tools/shader.html?effect=ash-cloud']);
 });
 
+test('Open stays disabled until the workbench finishes loading its initial source', async () => {
+  const {promise, resolve} = Promise.withResolvers();
+  const {controller, elements} = workbench({
+    wrapImportCompiler: (importer) => async () => {
+      await promise;
+      return importer();
+    },
+  });
+  const open = elements.get('shader-document-open');
+  assert.equal(open.disabled, true);
+  const initializing = controller.init();
+  assert.equal(open.disabled, true);
+  resolve();
+  assert.equal(await initializing, true);
+  assert.equal(open.disabled, false);
+});
+
 test('a rejected file read is announced and the same file can be picked again', async () => {
   const { controller, elements } = workbench();
   await controller.init();

@@ -578,14 +578,15 @@ export function createShaderDocumentController({
     }
   };
 
-  const init = async () => {
+  const loadInitialSource = async () => {
     try {
       state.compiler = await importCompiler();
-      state.operatorCatalog = JSON.parse(await fetchText(CATALOG_URL));
+      const catalog = JSON.parse(await fetchText(CATALOG_URL));
       const runningCatalog = JSON.parse(shaderChainCatalog(getModule()));
-      if (JSON.stringify(state.operatorCatalog) !== JSON.stringify(runningCatalog))
+      if (JSON.stringify(catalog) !== JSON.stringify(runningCatalog))
         throw new Error('Operator catalog does not match the loaded engine');
-      bakedFields = bakedTopologyFields(state.operatorCatalog);
+      state.operatorCatalog = catalog;
+      bakedFields = bakedTopologyFields(catalog);
       const patternCatalog = JSON.parse(await fetchText(PATTERN_CATALOG_URL));
       const entries = await Promise.all(Object.entries(patternCatalog.source_documents)
         .map(async ([effectId, filename]) => {
@@ -656,6 +657,15 @@ export function createShaderDocumentController({
     selectedSource = sourceSelect.value;
     if (linkError) showLinkError(linkError);
     return loaded;
+  };
+
+  const init = async () => {
+    openButton.disabled = true;
+    try {
+      return await loadInitialSource();
+    } finally {
+      openButton.disabled = state.operatorCatalog === null;
+    }
   };
 
   /** @param {string|null} effectId @param {string} filename @param {string} kind */
@@ -761,7 +771,7 @@ export function createShaderDocumentController({
   const onOpen = () => fileInput.click();
   const onFileChange = async () => {
     const file = fileInput.files?.[0];
-    if (!file) return;
+    if (!file || openButton.disabled) return;
     const request = ++sourceRequest;
     fileInput.value = '';
     try {
