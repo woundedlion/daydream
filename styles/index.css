@@ -851,6 +851,10 @@
     z-index: 2001;
   }
 
+  .canvas-container .apply-notice {
+    z-index: 2001;
+  }
+
   .canvas-container .context-lost-overlay {
     z-index: 2002;
   }

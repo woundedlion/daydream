@@ -707,7 +707,6 @@ select.chain-param-control {
   position: absolute;
   top: 0;
   right: 0;
-  bottom: auto;
   width: auto;
   max-width: 55%;
   z-index: 2000;

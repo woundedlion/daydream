@@ -398,7 +398,7 @@ input.g-thumb::-moz-range-thumb {
 #palette_gallery {
   max-height: 26rem;
   overflow-y: auto;
-  padding-right: 0.25rem;
+  padding: 0.25rem;
 }
 
 @media (min-width: 1024px) and (min-height: 700px) and (min-width: 64em) and (min-height: 43.75em) {

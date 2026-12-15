@@ -675,6 +675,16 @@ export async function probeStrip(tab) {
   await tab.keyboard.press('Escape');
 
   await resizeViewport(tab, SHORT_POINTER_VIEWPORT);
+  const view = await boxOf(tab, '#gui-container > .global-gui');
+  const mainArea = await boxOf(tab, '.main-area');
+  const scrolls = await tab.$eval('#gui-container > .global-gui > .lil-children', (node) => {
+    node.scrollTop = node.scrollHeight;
+    const moved = node.scrollTop > 0;
+    node.scrollTop = 0;
+    return moved && getComputedStyle(node).overflowY === 'auto';
+  });
+  check(view.y + view.height <= mainArea.y + mainArea.height + 1 && scrolls,
+    'the View panel fits the short preview and scrolls to its remaining controls');
   await tab.mouse.move(0, 0);
   await tab.$eval(add, (node) => {
     node.scrollIntoView({block: 'center'});
