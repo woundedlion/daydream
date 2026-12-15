@@ -440,6 +440,20 @@ test('Plot locks width and taper while keeping glow available', () => {
   controller.dispose();
 });
 
+test('saved preset selection requires matching parameters except for seed and comparison', () => {
+  const params = { ...BRANCHING_DEFAULTS, seed: 211, compareNoise: 'curl' };
+  const state = { activePresetId: 'storm', params };
+  const storage = { getItem: () => JSON.stringify(state) };
+  assert.equal(loadSavedBranchingState(storage).activePresetId, 'storm');
+  params.subdivisions = 0;
+  const saved = loadSavedBranchingState(storage);
+  assert.equal(saved.activePresetId, '');
+  assert.equal(saved.params.subdivisions, 0);
+  params.subdivisions = BRANCHING_DEFAULTS.subdivisions;
+  state.activePresetId = 'missing';
+  assert.equal(loadSavedBranchingState(storage).activePresetId, '');
+});
+
 test('saved palette arrays fall back to the default in the branching export', () => {
   const storage = { getItem: () => JSON.stringify({ params: { palette: ['ember'] } }) };
   const saved = loadSavedBranchingState(storage);

@@ -120,8 +120,12 @@ export function loadSavedBranchingState(storage) {
       ? parsed.params
       : {};
     const params = sanitizeBranchingParams(BRANCHING_DEFAULTS, rawParams);
-    const activePresetId = typeof parsed.activePresetId === 'string' ? parsed.activePresetId : '';
-    return { params, activePresetId };
+    const preset = BRANCHING_PRESETS.find(({ id }) => id === parsed.activePresetId);
+    if (!preset) return { params, activePresetId: '' };
+    const expected = sanitizeBranchingParams(BRANCHING_DEFAULTS, preset.values);
+    const keys = /** @type {(keyof BranchingParams)[]} */ (Object.keys(expected));
+    const matches = keys.every((key) => key === 'seed' || key === 'compareNoise' || params[key] === expected[key]);
+    return { params, activePresetId: matches ? preset.id : '' };
   } catch {
     return null;
   }
