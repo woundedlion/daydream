@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {isCatalogFieldLive} from '../../../generated/shader/shader_workbench.mjs';
+import {FRAGMENT_COORDINATE_OPERATOR, isCatalogFieldLive} from '../../../generated/shader/shader_workbench.mjs';
 import { float32Decimal } from '../../shared/cpp_format.js';
 
 /** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
@@ -41,7 +41,6 @@ export const presetDisplayName = (id, name) => name?.trim() || id;
 
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
-export const FRAGMENT_COORDINATE_OPERATOR = 'field.transfer.fragment-coordinate.v1';
 /** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */
 export const BAKED_MODULATION_SCALE_MAX = 8;
 /** Largest summed axial frequency a baked cube admits; mirror of `Pattern::MAX_BAKED_AXIAL_FREQUENCY`. */
