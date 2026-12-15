@@ -126,8 +126,8 @@ const shaderDocument = ({ digest = 'digest-equator', status = 'VALID',
     preset_bank: {
       choreography: { generated_order: ['noon', 'dusk'] },
       presets: [
-        { preset_id: 'noon', display_name: 'Noon', values: { 'sample.pattern-freq': 2 } },
-        { preset_id: 'dusk', display_name: 'Dusk', values: { 'sample.pattern-freq': 5 } },
+        { preset_id: 'noon', values: { 'sample.pattern-freq': 2 } },
+        { preset_id: 'dusk', values: { 'sample.pattern-freq': 5 } },
       ],
     },
   },

@@ -87,11 +87,11 @@ test('returning to the scratch source reopens the default chain', async () => {
   assert.deepEqual(harness.selections, ['shader-chain', 'shader-chain', 'shader-chain']);
   const presets = harness.elements.get('shader-preset-select');
   assert.deepEqual(presets.options.map((option) => option.textContent),
-    ['Catalog Defaults']);
+    ['Preset 1']);
   assert.equal(presets.disabled, false);
   assert.equal(harness.elements.get('shader-document-export').disabled, false);
   assert.match(harness.elements.get('shader-document-status').textContent,
-    /Scratch Chain · Catalog Defaults/);
+    /Scratch Chain · Preset 1/);
 });
 
 // The workbench opens on a valid, rendering document with the whole

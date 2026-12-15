@@ -61,7 +61,7 @@ test('the strip lays the chain out as editable carrier bands with sockets betwee
   const camera = chipByLabel(h, 'camera');
   const rotate = operatorName('camera');
   assert.equal(camera.getAttribute('aria-label'), `${rotate} · camera`);
-  assert.equal(camera.querySelector('.chain-chip-name').textContent, rotate);
+  assert.equal(camera.querySelector('.chain-chip-index').textContent, '1');
   assert.match(chipByLabel(h, 'project').getAttribute('aria-label'),
     /, sphere to plane$/);
 
@@ -82,8 +82,7 @@ test('endomorphisms carry controls; sockets carry only valid selectors', async (
     assert.ok(chip.querySelector('.chain-chip-remove'), `${label} carries ✕`);
     assert.ok(chip.querySelector('.chain-chip-bypass'), `${label} carries bypass`);
     assert.equal(chip.querySelector('.chain-chip-replace'), null);
-    assert.equal(chip.querySelector('.chain-chip-name').textContent.length > 0,
-      true, `${label} names its operator`);
+    assert.equal(chip.querySelector('.chain-chip-index').textContent, String(Number(chip.dataset.index) + 1));
   }
   for (const label of ['project', 'sample', 'colorize']) {
     const chip = chipByLabel(h, label);
@@ -91,7 +90,7 @@ test('endomorphisms carry controls; sockets carry only valid selectors', async (
       'removal across a crossing is illegal by construction, so no ✕');
     assert.equal(chip.querySelector('.chain-chip-bypass'), null);
     assert.ok(chip.querySelector('.chain-chip-replace'));
-    assert.equal(chip.querySelector('.chain-chip-name'), null);
+    assert.equal(chip.querySelector('.chain-chip-index'), null);
     assert.ok(chip.querySelector('.chain-chip-function-label'),
       'a crossing names its function, never its instance');
   }

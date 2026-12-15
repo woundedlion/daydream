@@ -36,9 +36,6 @@ const isProjectedSource = (operators) => operators.length === 2
 export const choiceName = (operators) => isProjectedSource(operators)
   ? operators[1].name ?? operators[1].id : operators.map((op) => op.name).join(' → ');
 
-/** @param {string} id @param {string} [name] @returns {string} Visible preset name. */
-export const presetDisplayName = (id, name) => name?.trim() || id;
-
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
 /** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */

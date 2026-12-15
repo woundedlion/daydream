@@ -9,7 +9,6 @@ import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {presetDrag} from './chain_preset_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
-import {presetDisplayName} from './chain_presentation.js';
 import {presetSourceKind} from './chain_planar_source.js';
 
 /** @typedef {import('./chain_document_store.js').ChainStore} ChainStore */
@@ -308,8 +307,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     header.append(add, total, units);
     let frames = 0;
     let missing = false;
-    const names = new Map(bank.presets.map((record) =>
-      [record.preset_id, presetDisplayName(record.preset_id, record.display_name)]));
     const track = doc.createElement('div');
     track.className = 'shader-preset-track';
     track.setAttribute('role', 'group');
@@ -317,12 +314,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
 
     drag = presetDrag(doc, track, (id, index) => edit(current.movePreset(id, index)));
     for (const [index, id] of order.entries()) {
-      const name = names.get(id) ?? id;
+      const name = `Preset ${index + 1}`;
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
-      const select = button(name, () => choose(id));
-      select.title = [name, sourceName(id), 'Drag to reorder · Alt + ← / →'].filter(Boolean).join(' · ');
+      const select = button(String(index + 1), () => choose(id), name);
+      select.title = 'Drag to reorder · Alt + ← / →';
       const grip = doc.createElement('span');
       grip.className = 'preset-grip';
       grip.setAttribute('aria-hidden', 'true');
@@ -342,14 +339,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       if (id === active) /** @type {HTMLInputElement} */ (hold.querySelector('input')).id = 'shader-preset-dwell';
       const actions = doc.createElement('details');
       const panel = menu(actions, 'Edit ' + name, 'edit-preset');
-      const rename = doc.createElement('input');
-      rename.value = name;
-      rename.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') rename.value = name;
-        if (event.key === 'Enter') rename.blur();
-      });
-      rename.setAttribute('aria-label', 'Preset name');
-      rename.addEventListener('change', () => edit(current.renamePreset(id, rename.value)));
       const duplicate = button('Duplicate', () => {
         const result = current.duplicatePreset(id);
         edit(result, result.ok ? result.presetId : undefined);
@@ -360,7 +349,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       earlier.disabled = index === 0;
       const later = button('Move right', () => edit(current.movePreset(id, index + 1)));
       later.disabled = index === order.length - 1;
-      panel.append(labelled('Preset name', rename), duplicate, earlier, later, remove);
+      panel.append(duplicate, earlier, later, remove);
       tile.append(select, actions, hold);
       drag.attach(select, id, index);
       track.appendChild(tile);
@@ -373,7 +362,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       group.className = 'shader-preset-edge';
       group.dataset.from = id;
       group.dataset.to = pair.to;
-      const route = name + ' → ' + (names.get(pair.to) ?? pair.to);
+      const route = `${name} → Preset ${(index + 1) % order.length + 1}`;
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', 'Transition ' + route);
       tile.appendChild(group);

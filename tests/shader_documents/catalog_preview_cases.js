@@ -168,7 +168,7 @@ test('the source catalog lists each document by its product display name', async
     ['Scratch Chain', 'Kaleidoscope Flowers']);
   const status = elements.get('shader-document-status');
   assert.equal(status.dataset.status, 'ok');
-  assert.match(status.textContent, /Scratch Chain · Catalog Defaults/,
+  assert.match(status.textContent, /Scratch Chain · Preset 1/,
     'the page opens rendering the scratch chain');
 });
 
@@ -240,7 +240,7 @@ test('a deep-linked document id opens that document', async () => {
   assert.deepEqual(harness.engine.chained.at(-1),
     [{ instance: 'sample', operator: 'sample.grid.v4' }]);
   assert.match(harness.elements.get('shader-document-status').textContent,
-    /Kaleidoscope Flowers · Noon/);
+    /Kaleidoscope Flowers · Preset 1/);
 });
 
 // The scratch route names no document, and neither does a
@@ -253,7 +253,7 @@ test('a deep link naming no catalog document opens the scratch chain', async () 
 
     assert.equal(harness.elements.get('shader-document-select').value, '');
     assert.match(harness.elements.get('shader-document-status').textContent,
-      /Scratch Chain · Catalog Defaults/);
+      /Scratch Chain · Preset 1/);
   }
 });
 
@@ -277,7 +277,7 @@ test('choosing a catalog source previews it through the interpreter', async () =
   assert.equal(presets.disabled, false);
   assert.equal(harness.elements.get('shader-document-export').disabled, false);
   assert.match(harness.elements.get('shader-document-status').textContent,
-    /Kaleidoscope Flowers · Noon · interpreter/);
+    /Kaleidoscope Flowers · Preset 1 · interpreter/);
   assert.equal(harness.elements.get('shader-parity-toggle').disabled, false,
     'the digest match arms the toggle');
   assert.deepEqual(harness.ran, { gui: 2, invalidated: 2 });
@@ -296,7 +296,7 @@ test('the parity toggle swaps the preview onto the compiled build and back', asy
   assert.deepEqual(harness.engine.writes.at(-1), ['Pattern Freq', 2],
     'the compiled build takes the preset through the promoted control names');
   assert.match(harness.elements.get('shader-document-status').textContent,
-    /Kaleidoscope Flowers · Noon · compiled build/);
+    /Kaleidoscope Flowers · Preset 1 · compiled build/);
 
   toggle.dispatch('click');
 
@@ -361,7 +361,7 @@ test('an imported study the catalog does not carry has no parity build', async (
     'the preset lands by parameter id, not by alias name');
   const status = harness.elements.get('shader-document-status');
   assert.equal(status.dataset.status, 'ok');
-  assert.equal(status.textContent, 'Kaleidoscope Flowers · Noon');
+  assert.equal(status.textContent, 'Kaleidoscope Flowers · Preset 1');
   assert.equal(harness.elements.get('shader-parity-toggle').disabled, true);
   assert.equal(harness.elements.get('shader-document-export').disabled, false);
   assert.deepEqual(harness.ran, { gui: 2, invalidated: 2 });
@@ -422,7 +422,7 @@ test('choosing a preset previews it without reloading the document', async () =>
   assert.deepEqual(harness.engine.selected, []);
   assert.deepEqual(harness.engine.writes.at(-1), ['sample.pattern-freq', 5]);
   assert.match(harness.elements.get('shader-document-status').textContent,
-    /Kaleidoscope Flowers · Dusk/);
+    /Kaleidoscope Flowers · Preset 2/);
 });
 
 test('a preview with no engine names the engine rather than the preset', async () => {

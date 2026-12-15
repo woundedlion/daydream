@@ -55,10 +55,8 @@ test('the preset rail copies the preceding preset and edits it independently', a
   assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 640, [second]: 640});
   assert.deepEqual(rail.querySelectorAll('.shader-preset-edge').map((edge) =>
     [edge.dataset.from, edge.dataset.to]), [[first, second], [second, first]]);
-  const rename = byLabel(selected(rail), 'input', 'Preset name');
-  rename.value = 'Night study';
-  rename.dispatch('change');
-  assert.equal(selected(rail).children[0].textContent, 'Night study');
+  assert.equal(byLabel(selected(rail), 'input', 'Preset name'), undefined);
+  assert.equal(selected(rail).children[0].textContent, '2');
 
   stageEditor(harness, 'sample')('sample.pattern-freq', 7);
   click(rail, 'Show timings in frames');
@@ -243,22 +241,18 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   assert.equal(byLabel(rail, 'input', 'Transition frame').max, '7');
 });
 
-test('a saved blank preset name falls back to its id in the rail and toolbar', async () => {
-  const document = JSON.parse(CHAIN_STUDY);
-  const {presets, choreography} = document.preset_bank;
-  const id = choreography.generated_order[0];
-  presets.find((entry) => entry.preset_id === id).display_name = '  ';
-  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+test('the rail and toolbar number presets by playback order after a move', async () => {
+  const harness = await editorWorkbench({withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
   const select = harness.elements.get('shader-preset-select');
-  assert.equal(selected(rail).children[0].getAttribute('aria-label'), id);
-  assert.equal(select.options.find((option) => option.value === id).textContent, id);
-
-  click(selected(rail), 'Duplicate');
-  assert.equal(selected(rail).children[0].textContent, id + ' Copy');
+  const first = tiles(rail)[0].dataset.preset;
+  click(tiles(rail)[0], 'Move right');
+  assert.equal(tiles(rail)[1].dataset.preset, first);
+  assert.equal(tiles(rail)[1].children[0].getAttribute('aria-label'), 'Preset 2');
+  assert.equal(select.options.find((option) => option.value === first).textContent, 'Preset 2');
 });
 
-test('a refused preset refresh retains the selected preset after a rename', async () => {
+test('a refused preset refresh retains the selected preset after a timing edit', async () => {
   const harness = await editorWorkbench({withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
   const select = harness.elements.get('shader-preset-select');
@@ -268,16 +262,14 @@ test('a refused preset refresh retains the selected preset after a rename', asyn
   assert.equal(select.value, active.dataset.preset);
 
   harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.READONLY;
-  const name = byLabel(selected(rail), 'input', 'Preset name');
-  name.value = 'Refused preview';
-  name.dispatch('change');
+  numericInput(time(selected(rail), 'dwell'), 23);
 
   assert.equal(select.value, active.dataset.preset);
-  assert.equal(selected(rail).children[0].textContent, 'Refused preview');
+  assert.equal(selected(rail).dataset.preset, select.value);
   assert.match(harness.elements.get('shader-document-status').textContent, /READONLY/);
   const {document, preset} = await linkState(harness);
   assert.equal(preset, select.value);
-  assert.equal(document.preset_bank.presets.find((entry) => entry.preset_id === preset).display_name, 'Refused preview');
+  assert.equal(document.preset_bank.choreography.dwell[preset], 23 * 16);
 });
 
 test('a refused preset refresh keeps the dropdown and link on a surviving preset', async () => {
@@ -330,14 +322,14 @@ test('rail edits reopen the focused menu and fall back when a move button become
   const rail = harness.elements.get('shader-preset-rail');
   click(rail, 'Add preset');
   const first = tiles(rail)[0].dataset.preset;
-  const rename = byLabel(tiles(rail)[0], 'input', 'Preset name');
-  rename.closest('details').open = true;
-  rename.value = 'Renamed';
-  rename.focus();
-  rename.dispatch('change');
-  const replacement = byLabel(tiles(rail)[0], 'input', 'Preset name');
+  const duplicate = byLabel(tiles(rail)[0], 'button', 'Duplicate');
+  duplicate.closest('details').open = true;
+  duplicate.focus();
+  duplicate.dispatch('click');
+  const replacement = byLabel(tiles(rail)[0], 'button', 'Duplicate');
   assert.ok(globalThis.document.activeElement === replacement);
   assert.equal(replacement.closest('details').open, true);
+  click(tiles(rail)[1], 'Delete');
 
   const move = byLabel(tiles(rail)[0], 'button', 'Move right');
   move.focus();

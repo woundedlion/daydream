@@ -4,9 +4,8 @@
  */
 
 import {refusal} from './chain_document_history.js';
-import {presetDisplayName} from './chain_presentation.js';
 
-/** @typedef {{preset_id: string, display_name?: string, values: Record<string, *>}} Preset */
+/** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
 /** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string}} Edge */
 /** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
@@ -85,7 +84,6 @@ export function createPresetBankEdits({document, commit}) {
         presetId = id + '-copy-' + suffix;
       const copy = structuredClone(preset);
       copy.preset_id = presetId;
-      copy.display_name = presetDisplayName(id, preset.display_name) + ' Copy';
       bank.presets.splice(bank.presets.indexOf(preset) + 1, 0, copy);
       const index = order.indexOf(id);
       const successor = order[(index + 1) % order.length];
@@ -102,12 +100,6 @@ export function createPresetBankEdits({document, commit}) {
 
   return {
     duplicatePreset,
-    /** @param {string} id @param {string} displayName */
-    renamePreset: (id, displayName) => edit(id, (bank, preset) => {
-      const name = displayName.trim();
-      if (name) preset.display_name = name;
-      else delete preset.display_name;
-    }),
     /** @param {string} id */
     deletePreset(id) {
       if (document().preset_bank.presets.length === 1)

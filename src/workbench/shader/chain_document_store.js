@@ -104,7 +104,6 @@ export function scratchChainDocument(catalog, chain = DEFAULT_SCRATCH_CHAIN) {
       schema_version: 1,
       presets: [{
         preset_id: SCRATCH_PRESET_ID,
-        display_name: 'Catalog Defaults',
         values,
       }],
       edges: [],

@@ -458,10 +458,10 @@ test('resetting declared defaults leaves the document and undo application untou
 test('header toggling after a pin keeps selection and expansion aligned', async () => {
   const h = await makeStrip();
   chipByLabel(h, 'camera').querySelector('.chain-chip-pin').dispatch('click');
-  chipByLabel(h, 'camera').querySelector('.chain-chip-name').dispatch('click');
+  chipByLabel(h, 'camera').querySelector('.chain-chip-index').dispatch('click');
   assert.equal(chipByLabel(h, 'camera').classList.contains('chain-chip--expanded'), false);
   assert.equal(h.store.selectedLabel(), null);
-  chipByLabel(h, 'camera').querySelector('.chain-chip-name').dispatch('click');
+  chipByLabel(h, 'camera').querySelector('.chain-chip-index').dispatch('click');
   assert.equal(chipByLabel(h, 'camera').classList.contains('chain-chip--expanded'), true);
   assert.equal(h.store.selectedLabel(), 'camera');
 });

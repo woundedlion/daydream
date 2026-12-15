@@ -60,7 +60,6 @@ export function withPreset(document, presetId, values = {}) {
   const bank = document.preset_bank;
   bank.presets.push({
     preset_id: presetId,
-    display_name: presetId,
     values: { ...bank.presets[0].values, ...values },
   });
   bank.choreography.generated_order.push(presetId);

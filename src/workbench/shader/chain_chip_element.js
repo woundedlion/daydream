@@ -6,7 +6,7 @@
 import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind} from './chain_planar_source.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {choiceName, fieldOf, presetDisplayName, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
+import {choiceName, fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
 /** @typedef {import('./chain_presentation.js').ChainEntry} ChainEntry */
@@ -225,7 +225,7 @@ export function createChipElements({
       kindStrip.setAttribute('aria-label', 'Source kinds by preset');
       const {presets, choreography} = store.presetBankView();
       const kinds = new Set();
-      for (const id of choreography.generated_order) {
+      for (const [index, id] of choreography.generated_order.entries()) {
         const item = presets.find((preset) => preset.preset_id === id);
         const kind = presetSourceKind(entry.operator, entry.label, item?.values ?? {}, op);
         if (kind === null) continue;
@@ -234,10 +234,9 @@ export function createChipElements({
         mark.dataset.preset = id;
         const kindName = titleCase(kind);
         const isActive = id === active;
-        mark.title = presetDisplayName(id, item?.display_name) + ' · ' + kindName;
         mark.textContent = kindName;
         mark.setAttribute('role', 'listitem');
-        mark.setAttribute('aria-label', mark.title);
+        mark.setAttribute('aria-label', `Preset ${index + 1} · ${kindName}`);
         if (isActive) mark.setAttribute('aria-current', 'true');
         mark.classList.toggle('chain-source-kind--active', isActive);
         kindStrip.appendChild(mark);
@@ -296,9 +295,9 @@ export function createChipElements({
         syncPin();
       });
     } else {
-      const name = el('span', 'chain-chip-name');
-      name.textContent = op.name;
-      header.appendChild(name);
+      const number = el('span', 'chain-chip-index');
+      number.textContent = String(index + 1);
+      header.appendChild(number);
       const toggle = el('button', 'chain-chip-bypass');
       const modulation = entry.operator === MODULATION_OPERATOR;
       const bypassable = modulation ? parameterLive(`${entry.label}.modulation-enabled`) : bypassAvailable();
@@ -373,7 +372,7 @@ export function createChipElements({
 
     const movable = !crossing && (sharesBand(index, -1) || sharesBand(index, 1));
     header.classList.toggle('chain-chip-header--draggable', movable);
-    const consumeDragClick = movable ? wireChipDrag(chip, header, index, op.name) : () => false;
+    const consumeDragClick = movable ? wireChipDrag(chip, header, index) : () => false;
     chip.addEventListener('click', (/** @type {*} */ event) => {
       const clickedHeader = event.target === chip
         || event.target?.closest?.('.chain-chip-header') === header;

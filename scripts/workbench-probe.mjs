@@ -26,11 +26,6 @@ const VALUE_TOLERANCE = 1e-4;
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width
   && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** @param {import('puppeteer-core').Page} tab @param {string} carrier */
-const bandChipNames = (tab, carrier) => tab.$$eval(
-  `.chain-band[data-carrier="${carrier}"] .chain-chip-name`,
-  (nodes) => nodes.map((node) => node.textContent ?? ''));
-
 /**
  * @param {import('puppeteer-core').Page} tab
  * @param {{width: number, height: number}} viewport
@@ -120,7 +115,7 @@ export async function probeStrip(tab) {
     };
   });
   check(closedHeaders.icons.join('') === '◉×'
-      && closedHeaders.rotateChildren.join(' ') === 'chain-chip-name '
+      && closedHeaders.rotateChildren.join(' ') === 'chain-chip-index '
         + 'chain-chip-bypass chain-chip-reset chain-chip-pin chain-chip-remove'
       && closedHeaders.projectChildren.join(' ') === 'chain-chip-function-label chain-chip-reset chain-chip-pin'
       && closedHeaders.projectPrefix === 'Projection: '
@@ -181,7 +176,7 @@ export async function probeStrip(tab) {
   check(await tab.$eval(projectChip, (node) =>
     node.classList.contains('chain-chip--expanded')
       && node.querySelector('.chain-chip-pin').getAttribute('aria-pressed') === 'true'
-      && node.querySelector('.chain-chip-name') === null
+      && node.querySelector('.chain-chip-index') === null
       && getComputedStyle(node.querySelector('.chain-chip-function-label')).display !== 'none'),
   'clicking a transition header expands and pins its selector-only card');
   await tab.mouse.move(0, 0);
@@ -405,17 +400,14 @@ export async function probeStrip(tab) {
     'the plane + menu omits an invalid sphere stage');
   await (await tab.waitForSelector(
     '.chain-palette-entry[data-operator="warp.wave-shear.v2"]')).click();
-  await tab.waitForFunction(() => [...document.querySelectorAll('.chain-chip-name')]
-    .some((node) => node.textContent === 'Wave Shear'));
-  check((await bandChipNames(tab, 'plane')).includes('Wave Shear'),
-    'the + menu inserts its selected stage');
-  const planeChips = await tab.$$eval('.chain-band[data-carrier="plane"] .chain-chip',
-    (nodes) => nodes.map((node) => ({
-      name: node.querySelector('.chain-chip-name')?.textContent ?? '',
-      current: node.getAttribute('aria-current'),
-      expanded: String(node.classList.contains('chain-chip--expanded')),
-    })));
-  const landed = planeChips.find((chip) => chip.name === 'Wave Shear');
+  const wave = '.chain-band[data-carrier="plane"] .chain-chip--stage[aria-label^="Wave Shear · "]';
+  await tab.waitForSelector(wave);
+  const landed = await tab.$eval(wave, (node) => ({
+    number: node.querySelector('.chain-chip-index').textContent,
+    current: node.getAttribute('aria-current'),
+    expanded: String(node.classList.contains('chain-chip--expanded')),
+  }));
+  check(/^\d+$/.test(landed.number), 'an inserted stage shows its position');
   check(landed?.current === 'true' && landed?.expanded === 'true',
     'the inserted stage is selected with its controls open');
 
@@ -518,9 +510,9 @@ export async function probeStrip(tab) {
     `adding a stage grows its domain vertically (${Math.round(sphereBandBefore.height)}px → ${Math.round(sphereBandAfter.height)}px)`);
   await tab.$$eval('.chain-band[data-carrier="sphere"] .chain-chip--expanded .chain-chip-pin',
     (pins) => pins.forEach((pin) => pin.click()));
-  const sphereBefore = await bandChipNames(tab, 'sphere');
-  const sphereLabels = await tab.$$eval('.chain-band[data-carrier="sphere"] .chain-chip',
-    (nodes) => nodes.map((node) => (node instanceof HTMLElement ? node.dataset.label ?? '' : '')));
+  const sphereOrder = () => tab.$$eval('.chain-band[data-carrier="sphere"] .chain-chip',
+    (nodes) => nodes.map((node) => node.getAttribute('data-label')));
+  const sphereLabels = await sphereOrder();
   const firstHeader = `.chain-chip[data-label="${sphereLabels[0]}"] .chain-chip-header`;
   const lastHeader = `.chain-chip[data-label="${sphereLabels.at(-1)}"] .chain-chip-header`;
   const selectedBeforeDrag = await tab.$eval('.chain-chip[aria-current="true"]',
@@ -540,8 +532,8 @@ export async function probeStrip(tab) {
       && await tab.$('.chain-chip--drop-after') !== null,
   'dragging a header shows a moving preview and an insertion marker');
   await tab.mouse.up();
-  const sphereAfter = await bandChipNames(tab, 'sphere');
-  check(sphereAfter.join() === [...sphereBefore].reverse().join(),
+  const sphereAfter = await sphereOrder();
+  check(sphereAfter.join() === [...sphereLabels].reverse().join(),
     `dragging a header reorders its stages (${sphereAfter.join(', ')})`);
   check(await tab.$('.chain-drag-preview, .chain-chip--dragging, .chain-chip--drop-after') === null,
     'dropping removes the preview and insertion marker');
@@ -558,7 +550,7 @@ export async function probeStrip(tab) {
   check(await tab.$('.chain-chip--drop-before') !== null,
     'dragging upward shows the insertion marker before its target');
   await tab.mouse.up();
-  check((await bandChipNames(tab, 'sphere')).join() === sphereBefore.join(),
+  check((await sphereOrder()).join() === sphereLabels.join(),
     'dragging a header upward restores the original stage order');
 
   const cancelFrom = await boxOf(tab, firstHeader);
@@ -566,7 +558,7 @@ export async function probeStrip(tab) {
   await tab.mouse.down();
   await tab.mouse.move(cancelFrom.x + cancelFrom.width + 50, centre(cancelFrom).y, { steps: 8 });
   await tab.mouse.up();
-  check((await bandChipNames(tab, 'sphere')).join() === sphereBefore.join()
+  check((await sphereOrder()).join() === sphereLabels.join()
       && await pinState() === pinsBeforeDrag
       && await tab.$('.chain-drag-preview') === null,
   'releasing outside the carrier band cancels reordering without toggling a pin');
@@ -579,7 +571,7 @@ export async function probeStrip(tab) {
   await tab.keyboard.press('Escape');
   await tab.mouse.up();
   check(await tab.$('.chain-drag-preview, .chain-chip--dragging') === null
-      && (await bandChipNames(tab, 'sphere')).join() === sphereBefore.join()
+      && (await sphereOrder()).join() === sphereLabels.join()
       && await pinState() === pinsBeforeDrag,
   'Escape cancels a header drag even when focus started outside the tile');
   await clickHeader(firstHeader);
@@ -601,7 +593,7 @@ export async function probeStrip(tab) {
     const finger = await tab.touchscreen.touchStart(touchFrom.x + 12, centre(touchFrom).y);
     await finger.move(touchTo.x + 12, touchTo.y + touchTo.height - 1);
     await finger.end();
-    check((await bandChipNames(tab, 'sphere')).join() === [...sphereBefore].reverse().join()
+    check((await sphereOrder()).join() === [...sphereLabels].reverse().join()
         && await pinState() === pinsBeforeDrag,
     'a touch drag reorders stages without toggling their pins');
   } finally {
@@ -1167,16 +1159,16 @@ export async function probeColorStageDrag(tab) {
   const labels = () => tab.$$eval(`${band} .chain-chip`, (nodes) => nodes.map((node) => node.dataset.label));
   const before = await labels();
   const stage = `${band} .chain-chip[data-label="${before[0]}"]`;
-  const name = `${stage} .chain-chip-name`;
-  await (await tab.waitForSelector(name)).click();
+  const number = `${stage} .chain-chip-index`;
+  await (await tab.waitForSelector(number)).click();
   check(await tab.$eval(stage, (node) => node.classList.contains('chain-chip--expanded')),
     'clicking a Color stage opens its own parameter panel');
-  await (await tab.waitForSelector(name)).click();
+  await (await tab.waitForSelector(number)).click();
   check(await tab.$eval(stage, (node) => !node.classList.contains('chain-chip--expanded')),
     'clicking the Color header again closes its parameter panel');
   await tab.$eval(band, (node) => node.scrollIntoView({block: 'center'}));
-  const first = await boxOf(tab, name);
-  const second = await boxOf(tab, `${band} .chain-chip[data-label="${before[1]}"] .chain-chip-name`);
+  const first = await boxOf(tab, number);
+  const second = await boxOf(tab, `${band} .chain-chip[data-label="${before[1]}"] .chain-chip-index`);
   await dragBetween(tab, {x: second.x + 8, y: second.y + second.height / 2},
     {x: first.x + 8, y: first.y + 1});
   check((await labels()).join() === [...before].reverse().join(),
@@ -1296,6 +1288,14 @@ export async function probeNarrowLayout(tab) {
     return top >= 0 && bottom <= window.innerHeight;
   });
   check(shown, `at ${size} scrolling brings the whole preview into view`);
+
+  await tab.click('[aria-label="Add preset"]');
+  await tab.select('.shader-preset-edge > select', 'FADE');
+  const tile = '.shader-preset-tile:first-child';
+  const hold = await boxOf(tab, `${tile} [data-rail-focus="dwell"]`);
+  const fade = await boxOf(tab, `${tile} [data-rail-focus="duration"]`);
+  check(hold.y + hold.height <= fade.y && Math.abs(hold.x + hold.width - fade.x - fade.width) < 1,
+    `at ${size} the fade time aligns below the hold time`);
   return failures;
 }
 

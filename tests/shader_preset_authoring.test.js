@@ -29,8 +29,7 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   const {presetId: second} = a;
   const {presetId: third} = b;
   assert.equal(store.setPresetEdge(first, second, {duration: 63, easing: 'LINEAR'}).ok, true);
-  assert.equal(store.renamePreset(second, 'Second').ok, true);
-  assert.equal(bank(store).presets.find((preset) => preset.preset_id === second).display_name, 'Second');
+  assert.ok(bank(store).presets.every((preset) => !Object.hasOwn(preset, 'display_name')));
   assert.deepEqual(edges(store), [
     [first, second, 63, 'LINEAR'], [second, third, 480, 'EASE_IN_OUT_SIN'], [third, first, 480, 'EASE_IN_OUT_SIN'],
   ]);
@@ -74,14 +73,6 @@ test('reordering keeps each outgoing transition shorter than its Knotwork hold',
   assert.equal(outgoing.to, presetId);
   assert.deepEqual(bank(store).edges.find((edge) => edge.from === presetId),
     {...outgoing, from: presetId, to: order[3]});
-});
-
-test('renaming trims the preset label and removes a blank name', async () => {
-  const store = await open();
-  assert.equal(store.renamePreset(first, '  Night study  ').ok, true);
-  assert.equal(bank(store).presets[0].display_name, 'Night study');
-  assert.equal(store.renamePreset(first, '  ').ok, true);
-  assert.equal(Object.hasOwn(bank(store).presets[0], 'display_name'), false);
 });
 
 test('off-rail edges remain available to review after dwell and bank edits', async () => {
@@ -306,7 +297,6 @@ test('sparse preset banks retain missing edges across independent edits', async 
   document.preset_bank.absent_edge_fallback.automatic = 'SNAP';
   document.preset_bank.edges = [];
   const store = await open(document);
-  assert.equal(store.renamePreset(second, 'Renamed').ok, true);
   assert.equal(store.setPresetDwell(first, 30).ok, true);
   assert.deepEqual(edges(store), []);
   assert.equal(store.setPresetEdge(first, second, {}).ok, true);

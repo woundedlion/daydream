@@ -6,9 +6,7 @@
 import { canonicalEffectId, effectDisplayName } from "../../effects/effect_identity.js";
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
-import {
-  fieldOf, labelOf, presetDisplayName,
-} from './chain_presentation.js';
+import {fieldOf, labelOf} from './chain_presentation.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
 import {
@@ -232,12 +230,10 @@ export function createShaderDocumentController({
   /** @param {CompiledDocument} compiled */
   const populatePresets = (compiled) => {
     presetSelect.replaceChildren();
-    const bank = compiled.document.preset_bank;
-    for (const id of bank.choreography.generated_order) {
-      const preset = bank.presets.find((/** @type {*} */ preset) => preset.preset_id === id);
+    for (const [index, id] of compiled.document.preset_bank.choreography.generated_order.entries()) {
       const option = doc.createElement('option');
-      option.value = preset.preset_id;
-      option.textContent = presetDisplayName(preset.preset_id, preset.display_name);
+      option.value = id;
+      option.textContent = `Preset ${index + 1}`;
       presetSelect.appendChild(option);
     }
     presetSelect.disabled = presetSelect.options.length === 0;
