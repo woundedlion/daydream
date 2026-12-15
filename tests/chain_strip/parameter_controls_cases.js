@@ -63,6 +63,25 @@ test('a source dropdown pins the chosen source across in-place and multi-tile ch
   assert.equal(chip.classList.contains('chain-chip--expanded'), false);
 });
 
+test('the keyboard palette pins and focuses the source when inserting its projection', async () => {
+  const h = await makeStrip();
+  const select = chipByLabel(h, 'sample').querySelector('.chain-chip-replace');
+  select.value = 'sample.spherical-noise.v1';
+  select.dispatch('change');
+  const spherical = h.store.chain().find(({operator}) => operator === select.value);
+  chipByLabel(h, spherical.label).dispatch('keydown', {key: 'Delete'});
+  const choice = paletteEntries(h).find((entry) =>
+    entry.dataset.operator === 'project.equirectangular.v2 sample.spiral.v3');
+  choice.dispatch('keydown', {key: 'Enter'});
+
+  const source = h.store.chain().find(({operator}) => operator === 'sample.spiral.v3');
+  const projection = h.store.chain().find(({operator}) => operator === 'project.equirectangular.v2');
+  const chip = chipByLabel(h, source.label);
+  assert.equal(chip.querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
+  assert.equal(h.doc.activeElement, chip);
+  assert.equal(chipByLabel(h, projection.label).classList.contains('chain-chip--expanded'), false);
+});
+
 test('stage controls ignore hover and toggle immediately with the pin button', async () => {
   const h = await makeStrip();
   assert.equal(chipByLabel(h, 'sample').getAttribute('aria-expanded'), null);

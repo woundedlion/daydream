@@ -122,7 +122,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       }
       palette = null;
       const after = store.chain();
-      const focusLabel = after[choice.start]?.label ?? null;
+      const focusLabel = after[choice.start + choice.operators.length - 1]?.label ?? null;
       if (kind === 'insert') store.setSelectedLabel(focusLabel);
       if (focusLabel !== null) pinnedLabels.add(focusLabel);
       commit(focusLabel);
