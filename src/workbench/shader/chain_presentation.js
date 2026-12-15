@@ -55,7 +55,7 @@ export const KNOTWORK_PARAMETER_GROUPS = [
   { name: 'Weave', fields: ['solid', 'ports', 'symmetry', 'seed', 'weave', 'motif', 'curve'] },
   { name: 'Face overrides', fields: ['small-motif', 'small-curve', 'middle-motif', 'middle-curve'] },
   { name: 'Ornaments', fields: ['center', 'vertex'] },
-  { name: 'Ribbon', fields: ['profile', 'line-thickness', 'line-softness', 'material', 'border', 'output', 'identity'] },
+  { name: 'Ribbon', fields: ['profile', 'line-thickness', 'line-softness', 'border', 'output', 'identity'] },
 ];
 
 /** Polygon side counts below the largest face, in ascending order.

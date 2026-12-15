@@ -720,6 +720,8 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   const groups = () => paramsOf(h, 'weave').querySelectorAll('.chain-param-group')
     .filter(group => !group.hidden).map(group => group.getAttribute('aria-label'));
   assert.deepEqual(groups(), ['Weave', 'Ornaments', 'Ribbon']);
+  assert.equal(control('center').value, 'none');
+  assert.equal(row('material'), undefined);
   assert.equal(row('small-motif').hidden, true);
   choose('solid', 'truncated-icosahedron');
   assert.deepEqual(groups(), ['Weave', 'Face overrides', 'Ornaments', 'Ribbon']);
@@ -749,7 +751,6 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   choose('small-curve', 'inherit');
   choose('center', 'flower');
   choose('vertex', 'medallion');
-  choose('material', 'twisted-cord');
   choose('identity', 'topology');
   const border = control('border');
   border.value = '0.4';
@@ -759,7 +760,6 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   assert.equal(stored['weave.small-curve'], 'inherit');
   assert.equal(stored['weave.middle-motif'], 'nested-rosette');
   assert.equal(stored['weave.identity'], 'topology');
-  assert.equal(stored['weave.material'], 'twisted-cord');
   assert.ok(Math.abs(stored['weave.border'] - 0.4) < 1e-6);
 });
 
