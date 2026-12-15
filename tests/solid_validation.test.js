@@ -1040,6 +1040,14 @@ test('truncate reports the excluded topology interval at engine float precision'
     'bevel lowers its pinch to AMBO before morphability is checked');
 });
 
+test('snub warns below the engine sweep minimum and accepts its boundary', () => {
+  const { min } = MORPH_SWEEP.bands.snub.t;
+  const sliderMin = OP_DEFS.snub.params.t.min;
+  assert.ok(sliderMin < min);
+  assert.match(unsweepableReason({ op: 'snub', params: { t: sliderMin } }), /^snub sweeps t/);
+  assert.equal(unsweepableReason({ op: 'snub', params: { t: min } }), null);
+});
+
 test('a slider reaching past its swept band is reported rather than silent', () => {
   const overreaching = [];
   for (const [op, band] of Object.entries(MORPH_SWEEP.bands)) {

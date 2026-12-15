@@ -6,7 +6,7 @@ import { createRecordingSettings } from '../src/recording/recording_settings.js'
 
 /**
  * Build the recording settings over a recorder that appears only when made to.
- * @returns {Object} The block, the recorder double, the warnings, and the load.
+ * @returns {Object} The settings block, warnings and recorder loader.
  */
 function makeRecordingSettings() {
   const warnings = [];
@@ -22,7 +22,6 @@ function makeRecordingSettings() {
   return {
     block,
     warnings,
-    getRecorder: () => recorder,
     loadRecorder: () => { recorder = { isRecording: false }; return recorder; },
   };
 }

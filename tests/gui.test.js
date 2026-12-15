@@ -548,42 +548,6 @@ test('a ?param=value deep link reaches the engine through the replayed handler',
   }
 });
 
-test('the sweep boundary view setting roundtrips through its URL key', () => {
-  const url = installRecordingWindow({search: '?view.showSweepBoundary=true'});
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const gui = new DeepLinkGUI({ autoPlace: false }, 'view');
-    const state = { showSweepBoundary: false };
-    const control = gui.add(state, 'showSweepBoundary');
-    assert.equal(state.showSweepBoundary, true);
-    control.setValue(false);
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(new URL(url.written(), 'http://x').searchParams.get('view.showSweepBoundary'), 'false');
-    control.setValue(true);
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(new URL(url.written(), 'http://x').searchParams.get('view.showSweepBoundary'), 'true');
-  } finally {
-    mock.timers.reset();
-  }
-});
-
-test('response scale roundtrips through its view URL key', () => {
-  const url = installRecordingWindow({search: '?view.povResponseScale=1.5'});
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const gui = new DeepLinkGUI({ autoPlace: false }, 'view');
-    const state = { povResponseScale: 1 };
-    const response = gui.add(state, 'povResponseScale', 0.5, 2, 0.05);
-    assert.equal(state.povResponseScale, 1.5);
-    response.setValue(0.75);
-    mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    const written = new URL(url.written(), 'http://x').searchParams;
-    assert.equal(written.get('view.povResponseScale'), '0.75');
-  } finally {
-    mock.timers.reset();
-  }
-});
-
 /**
  * Verifies a root namespace prefixes every deep-link key in that root's subtree,
  * so two independent GUI roots binding the same property name address different

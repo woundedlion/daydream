@@ -276,7 +276,7 @@ export const trackHostError = (rec) => {
  * Installs the globals the buffered save path drives — Blob, the object-URL
  * registry, and a document whose anchors record their click — over whatever
  * document is already installed; canvas creation falls through to it.
- * @returns {any} The recorded blobs, object URLs, anchors and clicks, the body
+ * @returns {any} The recorded blobs, object URLs and clicks, the body
  *   the anchor is attached to, and a restore() for every installed global.
  */
 export const installSavePath = () => {
@@ -285,7 +285,7 @@ export const installSavePath = () => {
   const savedCreateObjectURL = URL.createObjectURL;
   const savedRevokeObjectURL = URL.revokeObjectURL;
   /** @type {any} */
-  const spy = { blobs: [], created: [], revoked: [], anchors: [], clicks: [] };
+  const spy = { blobs: [], created: [], revoked: [], clicks: [] };
 
   globalThis.Blob = /** @type {any} */ (class {
     constructor(parts, options) {
@@ -319,7 +319,6 @@ export const installSavePath = () => {
       // state at click time rather than reading it afterwards.
       anchor.click = () => spy.clicks.push(
         { href: anchor.href, download: anchor.download, parent: anchor.parentNode });
-      spy.anchors.push(anchor);
       return anchor;
     },
   });

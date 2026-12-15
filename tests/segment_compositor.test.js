@@ -10,11 +10,10 @@ function fixture() {
     getMemoryView: () => pixels, aliasGuard: { heal: () => false, reset() {} },
     onFault: (segment, message) => faults.push({ segment, message }),
   });
-  const bands = compositor.segmentBands(2, 4, 4);
-  const frame = bands.map((band, index) => ({ ...band,
+  const frameFor = count => compositor.segmentBands(count, 4, 4).map((band, index) => ({ ...band,
     pixels: new Uint16Array((band.x1 - band.x0) * (band.y1 - band.y0) * 3).fill(index + 1),
   }));
-  return { compositor, pixels, faults, frame };
+  return { compositor, pixels, faults, frame: frameFor(2), frameFor };
 }
 
 test('composition rejects an invalid later segment before writing any band', () => {
@@ -47,6 +46,18 @@ test('overlay changes reuse the published pixels and layout cache', () => {
   assert.equal(compositor.segmentBands(2, 4, 4), bands);
   assert.notEqual(compositor.segmentBands(2, 8, 4), bands);
   assert.deepEqual(faults, []);
+});
+
+test('the overlay adds and removes row seams when the segment count changes', () => {
+  const { compositor, pixels, frame, frameFor } = fixture();
+  const offset = (2 * 4 + 1) * 3;
+  const pixel = () => [...pixels.subarray(offset, offset + 3)];
+  assert.equal(compositor.composite(frame, 2, true), 2);
+  assert.deepEqual(pixel(), [1, 1, 1]);
+  assert.equal(compositor.composite(frameFor(4), 4, true), 4);
+  assert.deepEqual(pixel(), [0, 65535, 65535]);
+  assert.equal(compositor.composite(frame, 2, true), 2);
+  assert.deepEqual(pixel(), [1, 1, 1]);
 });
 
 test('an absent display defers composition without a lifecycle fault', () => {

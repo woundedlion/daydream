@@ -58,9 +58,13 @@ test('the global GUI carries session and deep-link controls', () => {
 
   const carries = (gui, properties) => assert.deepEqual(
     properties.filter((property) => !gui.controllers.some((c) => c.property === property)), []);
-  carries(root, ['resolution', 'testAll', 'paused', 'labelAxes', 'cullBackSphere', 'showPip',
-    'povFidelity', 'povResponseScale', 'showSweepBoundary', 'noBlackColumns', 'poleLod', 'topCap',
-    'bottomCap']);
+  const session = ['resolution', 'testAll', 'paused'];
+  const persistent = ['labelAxes', 'cullBackSphere', 'showPip', 'povFidelity', 'povResponseScale',
+    'showSweepBoundary', 'noBlackColumns', 'poleLod', 'topCap', 'bottomCap'];
+  carries(root, [...session, ...persistent]);
+  const keys = new Set(root.collectUrlKeys());
+  for (const prop of persistent) assert.ok(keys.has(`view.${prop}`), prop);
+  for (const prop of session) assert.ok(!keys.has(`view.${prop}`), prop);
   const segments = root.folders.find((f) => f.namespace === 'Segmented POV');
   assert.ok(segments, 'the segmented folder name is a deep-link key segment');
   carries(segments, ['segmented', 'segments', 'boundaries']);

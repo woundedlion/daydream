@@ -233,6 +233,26 @@ for (const failure of ['none', 'lint', 'suite']) {
 
 }
 
+for (const manifest of ['package.json', 'package-lock.json']) {
+  test(`pre-push installs snapshot dependencies when ${manifest} differs`, { skip: SKIP }, (t) => {
+    const { root, env, sha } = snapshotFixture(t);
+    writeFileSync(join(root, manifest), '{"name":"local"}');
+    const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+    writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
+if [ "$1" = ci ]; then
+  mkdir node_modules || exit 1
+  echo snapshot > node_modules/.package-lock.json
+fi
+` + SNAPSHOT_NPM_STEPS);
+
+    const result = runSnapshotHook(root, env,
+      `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(readFileSync(calls, 'utf8'), /^npm ci --ignore-scripts$/m);
+    assert.equal(readFileSync(join(root, 'node_modules/.package-lock.json'), 'utf8'), '{}');
+  });
+}
+
 test('pre-push validates the pushed commit when it differs from HEAD', { skip: SKIP }, (t) => {
   const { root, env, git, sha } = snapshotFixture(t, { marker: true });
   const marker = join(root, 'marker');

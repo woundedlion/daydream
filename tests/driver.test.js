@@ -803,8 +803,10 @@ test('disabling POV presentation restores the live engine colors', () => {
   h.colors.fill(20000);
   h.ctx.needsRender = true;
   h.render();
+  const version = h.ctx.dotMesh.instanceColor.version;
   h.ctx.povFidelity = false;
   h.render();
+  assert.ok(h.ctx.dotMesh.instanceColor.version > version);
   assert.deepEqual(h.painted, h.colors);
 });
 
@@ -1532,6 +1534,16 @@ test('renderPip views the sphere from the antipode of the main camera', () => {
     'the PiP camera does not look back at the orbit target');
 });
 
+test('renderPip reflects the camera about a panned target and faces it', () => {
+  const ctx = pipCtx([]);
+  const target = ctx.controls.target.set(12, -7, 9);
+  Daydream.prototype.renderPip.call(ctx);
+
+  assert.deepEqual(ctx.camera.position.clone().lerp(ctx.pipCamera.position, 0.5), target);
+  const forward = ctx.pipCamera.getWorldDirection(new THREE.Vector3());
+  assert.ok(forward.distanceTo(target.clone().sub(ctx.pipCamera.position).normalize()) < 1e-6);
+});
+
 test('renderPip re-aims the hemisphere cull at the PiP camera', () => {
   const log = [];
   const ctx = pipCtx(log);
@@ -1606,8 +1618,9 @@ function contextLossCtx(recorder = null) {
   };
 }
 
-test('setupContextLossHandling starts unlost behind a hidden overlay', () => {
+test('setupContextLossHandling starts unlost with a working reload button', (t) => {
   const ctx = contextLossCtx();
+  const reloadPage = t.mock.method(ctx.win.location, 'reload');
   Daydream.prototype.setupContextLossHandling.call(ctx);
 
   assert.equal(ctx.contextLost, false);
@@ -1624,6 +1637,8 @@ test('setupContextLossHandling starts unlost behind a hidden overlay', () => {
   assert.equal(reload.tagName, 'BUTTON');
   // An untyped button defaults to submit inside a form.
   assert.equal(reload.type, 'button');
+  reload.dispatch('click');
+  assert.equal(reloadPage.mock.callCount(), 1);
 });
 
 test('a lost context claims the restore, shows the reason, and aborts the recording', () => {
@@ -1780,6 +1795,18 @@ test('horizontal arrow keys orbit and request a repaint', () => {
   assert.ok(Math.abs(ctx.camera.position.x) > 1e-6, 'arrow key did not orbit');
   assert.equal(ctx.needsRender, true);
 
+});
+
+test('keyboard orbit preserves the radius about a panned target and faces it', () => {
+  const {ctx, keydown, spherical} = keyboardOrbitRig();
+  const target = ctx.controls.target.set(12, -7, 9);
+  const before = spherical();
+  keydown('ArrowLeft');
+
+  assert.ok(spherical().theta < before.theta);
+  assert.ok(Math.abs(spherical().radius - before.radius) < 1e-9);
+  const forward = ctx.camera.getWorldDirection(new THREE.Vector3());
+  assert.ok(forward.distanceTo(target.clone().sub(ctx.camera.position).normalize()) < 1e-6);
 });
 
 test('a paused right arrow stays free for frame stepping and left still orbits', () => {
@@ -2514,11 +2541,9 @@ test('the driver hands its own document to every collaborator that defaults to t
   const local = [...DRIVER_SOURCE.matchAll(
     /export class (\w+)(?:(?!export class)[\s\S])*?constructor\([^)]*doc = globalThis\.document/gu)]
     .map(([, name]) => name).filter((name) => name !== 'Daydream');
-  assert.ok(modules.includes('LabelPool'));
+  assert.ok(modules.includes('LabelPool'),
+    'the doc-defaulting collaborator pattern missed LabelPool');
   const collaborators = [...modules, ...local];
-  // Guards the derivation, not the roster.
-  assert.ok(collaborators.length > 0,
-    'no doc-defaulting collaborator was derived; the patterns above stopped matching');
 
   for (const name of collaborators) {
     const calls = [...DRIVER_SOURCE.matchAll(new RegExp(`new ${name}\\(([^)]*)\\)`, 'gu'))];

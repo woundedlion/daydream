@@ -5,6 +5,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } f
 import { dirname, isAbsolute, join, matchesGlob, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expectFailure, fixtureRepo, isolatedGitEnv } from './helpers/fixture_repo.js';
+import { relativeImports } from './helpers/module_graph.js';
 import { BRANCH_FLOOR, COVERAGE, LINE_FLOOR, totalCoverage } from '../scripts/run-tests.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -159,14 +160,12 @@ test('the overall coverage floors stay at or above 92% of lines and 93% of branc
 });
 
 const REPO = resolve(HERE, '..');
-const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g;
 
 const importsUnder = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
   const path = join(dir, entry.name);
   if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : importsUnder(path);
   if (!/\.m?js$/.test(entry.name)) return [];
-  return [...readFileSync(path, 'utf8').matchAll(IMPORT)]
-    .map((match) => relative(REPO, resolve(dirname(path), match[1])).replaceAll('\\', '/'));
+  return relativeImports(readFileSync(path, 'utf8'), relative(REPO, path).replaceAll('\\', '/'));
 });
 
 test('coverage excludes no tracked module a unit test imports', () => {

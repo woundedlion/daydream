@@ -246,6 +246,7 @@ test('a generation published while paused composites without another tick', asyn
   const c = readyController(2);
   c.active = true;
   driver.paused = true;
+  const version = driver.dotMesh.instanceColor.version;
   await publishGeneration(c, [
     { pixels: new Uint16Array(12).fill(111), x0: 0, x1: 2, y0: 0, y1: 2 },
     { pixels: new Uint16Array(12).fill(222), x0: 2, x1: 4, y0: 0, y1: 2 },
@@ -253,6 +254,7 @@ test('a generation published while paused composites without another tick', asyn
   assert.equal(driver.pixels[idx(1, 0, 4)], 111);
   assert.equal(driver.pixels[idx(3, 0, 4)], 222);
   assert.equal(driver.invalidations, 1);
+  assert.equal(driver.dotMesh.instanceColor.version, version + 1);
   assert.equal(c.frameState.pendingFrame, false);
 });
 
@@ -266,11 +268,13 @@ test('a paused active pool renders and publishes as soon as every worker is read
   assert.equal(c.workers[0].posted.some(message => message.type === 'render'), false);
   deliverReady(c, 1);
   assert.ok(c.workers.every(worker => worker.posted.some(message => message.type === 'render')));
+  const version = driver.dotMesh.instanceColor.version;
   await deliverGeneration(c, gridHalves(333));
   assert.equal(driver.pixels[idx(1, 0, 4)], 333);
   assert.equal(driver.pixels[idx(3, 0, 4)], 333);
   assert.equal(c.hasPublishedFrame(), true);
   assert.equal(driver.invalidations, 1);
+  assert.equal(driver.dotMesh.instanceColor.version, version + 1);
 });
 
 test('the boundary setter re-composites and invalidates a paused held generation', async () => {
@@ -503,6 +507,26 @@ test('the controller publishes statistics through its injected view', () => {
     active: false, ready: false, faulted: false, faultInfo: null,
     count: 6, timings: [], arenas: [], warnings: [], wallTime: 0,
   }]);
+});
+
+test('round-trip time runs from dispatch to the last worker response', async (t) => {
+  let now = 100;
+  t.mock.method(performance, 'now', () => now);
+  const times = [];
+  const c = readyController(2, { statsView: { update: state => times.push(state.wallTime) } });
+  const frame = c.renderParallel();
+  now = 104;
+  deliverFrame(c, 0);
+  c.updateStats();
+  assert.equal(c.frameState.wallTime, 0);
+  assert.equal(times.at(-1), 0);
+  now = 113;
+  deliverFrame(c, 1);
+  await frame;
+  now = 120;
+  c.updateStats();
+  assert.equal(c.frameState.wallTime, 13);
+  assert.equal(times.at(-1), 13);
 });
 
 test('a controller cannot be built without a complete alias guard', () => {

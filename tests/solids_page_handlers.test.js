@@ -188,6 +188,30 @@ for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpPar
   });
 }
 
+for (const action of ['removeOp', 'reorderOp', 'restoreSolid']) {
+  test(`a rejected ${action} leaves the live chain intact`, async () => {
+    const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}, {op: 'dual', params: {}}]};
+    const before = structuredClone(state);
+    let queued;
+    let notice;
+    const context = {
+      state, opsRevision: 1, movedOps, window: {confirm: () => true},
+      queueCommit: task => { queued = task; },
+      checkChain: async () => ({ok: false, message: 'refused'}),
+      showGateMsg: message => { notice = message; },
+      setOps: () => assert.fail('replaced rejected chain'),
+      applyRestore: () => assert.fail('restored rejected chain'),
+      update: () => assert.fail('updated live mesh'),
+    };
+    if (action === 'restoreSolid') saved(context).restoreSolid({base: 'cube', ops: []});
+    else if (action === 'removeOp') ops(context).removeOp(0, 1);
+    else ops(context).reorderOp(0, 1, 1);
+    await queued();
+    assert.deepEqual(state, before);
+    assert.equal(notice, 'rejected: refused');
+  });
+}
+
 test('storage changes reload saved solids without restoring removed cards', () => {
   const savedSolids = [{name: 'old'}];
   const savedStorage = {rejected: ['previous'], notice: ''};

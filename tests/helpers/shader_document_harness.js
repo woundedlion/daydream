@@ -148,44 +148,36 @@ function workbenchEngine() {
   const writes = [];
   const selected = [];
   const chained = [];
-  const engine = {
-    definitions,
-    writes,
-    selected,
-    chained,
-    selectPresetById: (id) => { selected.push(id); return true; },
+  const write = (name, value) => {
+    writes.push([name, value]);
+    const definition = definitions.find((candidate) => candidate.name === name);
+    if (definition) definition.value = value;
+    return ParamSetResult.APPLIED;
+  };
+  const bindings = {
     setShaderChain: (entries) => {
       chained.push(entries);
       return { code: 'APPLIED', entryIndex: -1 };
     },
-    getParamGeneration: () => chained.length,
-    getParameterDefinitions: () => definitions,
     setShaderChainParameters: (batch) => {
-      for (const { name, value } of batch) {
-        writes.push([name, value]);
-        const definition = definitions.find((candidate) => candidate.name === name);
-        if (definition) definition.value = value;
-      }
+      for (const { name, value } of batch) write(name, value);
       return ParamSetResult.APPLIED;
     },
-    setParameter: (name, value) => {
-      writes.push([name, value]);
-      const definition = definitions.find((candidate) => candidate.name === name);
-      if (definition) definition.value = value;
-      return ParamSetResult.APPLIED;
-    },
-  };
-  const bindings = {
-    setShaderChain: engine.setShaderChain,
-    setShaderChainParameters: engine.setShaderChainParameters,
     getSnapshot: () => null,
     delete: () => {},
   };
-  delete engine.setShaderChain;
-  delete engine.setShaderChainParameters;
-  engine.bindings = bindings;
-  engine.getShaderChainBindings = () => ({...bindings});
-  return engine;
+  return {
+    definitions,
+    writes,
+    selected,
+    chained,
+    bindings,
+    selectPresetById: (id) => { selected.push(id); return true; },
+    getParamGeneration: () => chained.length,
+    getParameterDefinitions: () => definitions,
+    setParameter: write,
+    getShaderChainBindings: () => ({...bindings}),
+  };
 }
 
 /**
