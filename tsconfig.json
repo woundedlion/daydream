@@ -179,6 +179,7 @@
     "src/workbench/shader/chain_document_legality.js",
     "src/workbench/shader/chain_planar_source.js",
     "src/workbench/shader/chain_preset_bank.js",
+    "src/workbench/shader/chain_preset_drag.js",
     "src/workbench/shader/chain_preset_rail.js",
     "src/workbench/shader/chain_preset_transport.js",
     "src/workbench/shader/shader_preset_editor.js",
