@@ -95,23 +95,7 @@ export function rewriteDeclarations(candidate, label, rename, appended, {mergeGr
  * @param {string[]} labels - Labels leaving the chain.
  */
 const removeInstances = (candidate, labels) => {
-  const prefixes = labels.map((label) => `${label}.`);
-  /** @param {string} id */
-  const owned = (id) => prefixes.some((prefix) => id.startsWith(prefix));
-  const descriptor = candidate.descriptor;
-  descriptor.parameters = descriptor.parameters.filter(
-    (/** @type {{id: string}} */ parameter) => !owned(parameter.id));
-  descriptor.serialization.fields = descriptor.serialization.fields.filter(
-    (/** @type {string} */ id) => !owned(id));
-  const groups = new Set(descriptor.parameters.map(staggerGroupOf));
-  for (const policy of descriptor.path_policies) {
-    if (policy.kind === 'STAGGERED_ORDERED')
-      policy.groups = policy.groups.filter((/** @type {string} */ group) => groups.has(group));
-  }
-  for (const preset of candidate.preset_bank.presets) {
-    for (const key of Object.keys(preset.values))
-      if (owned(key)) delete preset.values[key];
-  }
+  for (const label of labels) rewriteDeclarations(candidate, label, () => null, []);
 };
 
 /** @param {*} candidate @param {ParameterDeclaration} parameter */
