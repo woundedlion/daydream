@@ -135,6 +135,7 @@ export function createBranchingScene(sim, compareSim) {
         peer.controls.update();
       }
     }
+    peer.paused = driver.paused;
     main.sync();
     if (split) other.sync();
   };
