@@ -63,7 +63,16 @@ test('syncValues writes each live value into its controller by stream position',
   assert.equal(speed.displays, 1, 'an unchanged value is not redisplayed');
 });
 
-test('syncValues leaves a dragged or focused control alone, but not focused telemetry', () => {
+test('syncValues updates a focused checkbox when the stream flips', () => {
+  const glow = controller('Glow', false, { isBoolean: true });
+  const h = harness({ values: [1] });
+  h.state.focused = glow.owns({});
+  h.sync.syncValues(display([glow]), { advanced: true, presetAdvanced: false });
+  assert.equal(glow.object.Glow, true);
+  assert.equal(glow.displays, 1);
+});
+
+test('syncValues protects dragged and typed values while refreshing telemetry', () => {
   const dragged = controller('A', 0, { dragging: true });
   const typed = controller('B', 0);
   const telemetry = controller('C', 0, { isReadonly: true });

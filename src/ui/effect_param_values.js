@@ -118,7 +118,7 @@ export function createParamValueSync({
         : values[i];
 
       const isEditing = !c.isReadonly && (c.dragging
-        || (focused !== null && c.domElement?.contains(focused) === true));
+        || (!c.isBoolean && focused !== null && c.domElement?.contains(focused) === true));
 
       const { update, value } = resolveParamSync(
         c.getValue(), liveValue, { isBoolean: c.isBoolean, isEditing });
