@@ -1,5 +1,6 @@
 import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
 import { DEFAULT_LIMITS } from "../../generated/shader/shader_workbench.mjs";
+import { fakeElement } from '../helpers/fake_dom.js';
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { shaderWorkbenchUrl, start } from "../../src/app/daydream.js";
@@ -250,10 +251,23 @@ test('a refused interpreter re-apply keeps the error after parity drops', async 
 });
 
 test('a compiled slider declaration keeps its control through release and explains the parity drop', async () => {
-  const harness = await editorWorkbench({patternCatalog: STUDY_PATTERN_CATALOG});
+  const document = JSON.parse(CHAIN_STUDY);
+  const coverage = 'sample.coverage-mode';
+  document.descriptor.parameters.find(({id}) => id === coverage).default = 'edge-fade';
+  for (const preset of document.preset_bank.presets) preset.values[coverage] = 'edge-fade';
+  const source = JSON.stringify(document);
+  const harness = await editorWorkbench({source, patternCatalog: STUDY_PATTERN_CATALOG,
+    sourceFiles: {'chain_study.shader.json': source}});
+  fakeElement('section', {connected: true}).appendChild(harness.elements.get('chain-strip'));
   const sliderFor = () => paramControl(harness, 'sample', 'sample.edge-width');
-  harness.elements.get('shader-parity-toggle').dispatch('click');
+  const toggle = harness.elements.get('shader-parity-toggle');
+  toggle.dispatch('click');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  stripChip(harness, 'sample').querySelector('.chain-chip-pin').dispatch('click');
   const slider = sliderFor();
+  assert.ok(!slider.closest('[hidden]'), 'the slider is visible');
+  slider.focus();
+  assert.ok(globalThis.document.activeElement === slider, 'the slider has focus during the drag');
   for (const value of [0.25, 0.3]) {
     slider.value = String(value);
     slider.dispatch('input');
@@ -267,6 +281,7 @@ test('a compiled slider declaration keeps its control through release and explai
     /back on the interpreter.*parity toggle is disarmed/);
   slider.dispatch('change');
   assert.equal(sliderFor() === slider, false, 'the panel refreshes after release');
+  assert.ok(globalThis.document.activeElement === sliderFor(), 'the rebuilt slider has focus');
   assert.equal(Number(sliderFor().value), 0.3);
 });
 

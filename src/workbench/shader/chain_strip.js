@@ -190,14 +190,22 @@ export function createChainStrip({
 
   /**
    * Rebuilds the whole strip from the store. Keyboard focus is restored to the
-   * named chip (or the chip control matching `focusControl`), or to the
-   * roving-tabindex chip when the strip held focus before the rebuild.
+   * named chip or control, the focused parameter control, or the strip's
+   * roving-tabindex chip.
    * @param {{focusLabel?: string|null, focusControl?: string|null, focusAction?: string|null}} [options]
    * @returns {void}
    */
   const render = ({ focusLabel = null, focusControl = null, focusAction = null } = {}) => {
     const active = doc.activeElement ?? null;
     const hadFocus = active !== null && container.contains(active);
+    const activeChip = /** @type {HTMLElement|null} */ (
+      hadFocus && focusLabel === null ? active.closest('.chain-chip') : null);
+    const activeRow = /** @type {HTMLElement|null} */ (
+      activeChip ? active?.closest('.chain-param') : null);
+    const parameterId = activeRow?.dataset.parameter;
+    const parameterControl = active?.classList.contains('chain-param-value') ? '.chain-param-value'
+      : active?.classList.contains('chain-param-control') ? '.chain-param-control' : null;
+    const requestedLabel = focusLabel ?? activeChip?.dataset.label ?? null;
     const scrolled = Number(
       container.querySelector('.chain-strip-viewport')?.scrollTop ?? 0);
     paletteController.forget();
@@ -218,7 +226,7 @@ export function createChainStrip({
     for (const label of pinnedLabels) {
       if (!labels.includes(label)) pinnedLabels.delete(label);
     }
-    const tabLabel = focusLabel !== null && labels.includes(focusLabel) ? focusLabel
+    const tabLabel = requestedLabel !== null && labels.includes(requestedLabel) ? requestedLabel
       : viewState.focusedLabel !== null && labels.includes(viewState.focusedLabel) ? viewState.focusedLabel
       : selected ?? labels[0] ?? null;
 
@@ -268,15 +276,25 @@ export function createChainStrip({
       action.focus();
       return;
     }
-    const target = focusLabel !== null ? chipByLabel(focusLabel) : null;
+    const target = requestedLabel !== null ? chipByLabel(requestedLabel) : null;
     if (target) {
-      viewState.focusedLabel = focusLabel;
+      viewState.focusedLabel = requestedLabel;
       if (focusControl !== null) {
         const control = /** @type {HTMLElement|null} */ (target.querySelector(focusControl));
         (control ?? target).focus();
-      } else {
-        target.focus();
+        return;
       }
+      if (parameterId && parameterControl !== null) {
+        const row = [.../** @type {NodeListOf<HTMLElement>} */ (target.querySelectorAll('.chain-param'))]
+          .find((item) => item.dataset.parameter === parameterId);
+        const control = /** @type {HTMLInputElement|HTMLSelectElement|null|undefined} */ (
+          row?.querySelector(parameterControl));
+        if (control && !control.disabled && !control.closest('[hidden]')) {
+          control.focus({preventScroll: true});
+          return;
+        }
+      }
+      target.focus();
     } else if (hadFocus || focusLabel !== null) {
       const fallback = tabLabel !== null ? chipByLabel(tabLabel) : null;
       if (fallback) {
