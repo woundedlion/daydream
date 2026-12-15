@@ -109,6 +109,27 @@ const labels = (store) => store.chain().map((entry) => entry.label);
 /** @param {string} operatorId @returns {Array<{id: string, default: *}>} The operator's catalog fields. */
 const catalogFields = (operatorId) => CATALOG.operators.find((operator) => operator.id === operatorId).params;
 
+test('installed pattern documents use canonical catalog units', () => {
+  const patterns = new URL('../generated/shader/patterns/', import.meta.url);
+  const patternCatalog = JSON.parse(readFileSync(new URL('catalog.json', patterns), 'utf8'));
+  const files = Object.values(patternCatalog.source_documents);
+  assert.ok(files.length > 0, 'pattern catalog lists source documents');
+  for (const file of files) {
+    const { descriptor } = JSON.parse(readFileSync(new URL(file, patterns), 'utf8'));
+    const canonicalUnits = new Map();
+    for (const { label, operator } of descriptor.chain) {
+      for (const field of catalogFields(operator)) {
+        const { id, unit } = compiler.declarationFromCatalogField(label, field, operator);
+        canonicalUnits.set(id, unit);
+      }
+    }
+    for (const { id, unit } of descriptor.parameters) {
+      assert.ok(canonicalUnits.has(id), `${file}: ${id} has a catalog field`);
+      assert.equal(unit, canonicalUnits.get(id), `${file}: ${id} unit`);
+    }
+  }
+});
+
 /** @param {string} operatorId @param {string} field @returns {*} The field's catalog default. */
 const catalogDefault = (operatorId, field) =>
   catalogFields(operatorId).find((param) => param.id === field).default;
@@ -1072,11 +1093,8 @@ test('the scratch document compiles clean against the catalog', async () => {
     compiled.document.descriptor.parameters.map((parameter) => parameter.id).sort());
   const units = new Map(compiled.document.descriptor.parameters.map(
     (parameter) => [parameter.id, parameter.unit]));
-  for (const id of [
-    'colorize.phase-oscillation-speed',
-  ]) assert.equal(units.get(id), 'turn-per-frame', id);
-  for (const id of ['project.projection-spin-speed'])
-    assert.equal(units.get(id), 'radian-per-frame', id);
+  assert.equal(units.get('colorize.phase-oscillation-speed'), 'turn-per-frame');
+  assert.equal(units.get('project.projection-spin-speed'), 'radian-per-frame');
   assert.equal(units.get('sample.center-azimuth'), 'radian');
   assert.equal(units.get('sample.center-polar'), 'radian');
   assert.equal(units.get('colorize.palette-mapping'), 'mode');
