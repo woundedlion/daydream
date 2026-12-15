@@ -287,9 +287,30 @@ export async function probeEffectRecipeArrows(tab) {
   return failures;
 }
 
+/** @param {import('puppeteer-core').Page} tab @returns {Promise<string[]>} */
+async function probeTabArrows(tab) {
+  const {failures, check} = checks();
+  const procedural = '#tab-btn-procedural';
+  await tab.focus(procedural);
+  const preserved = await tab.$eval(procedural, (node) =>
+    ['altKey', 'ctrlKey', 'metaKey'].every((modifier) =>
+      node.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'ArrowLeft', [modifier]: true, bubbles: true, cancelable: true,
+      }))));
+  check(preserved && await tab.$eval(procedural, (node) =>
+    node === document.activeElement && node.getAttribute('aria-selected') === 'true'),
+    'modified arrows preserve tab focus, selection, and the default key action');
+  await tab.keyboard.press('ArrowRight');
+  check(await tab.$eval('#tab-btn-generative', (node) =>
+    node === document.activeElement && node.getAttribute('aria-selected') === 'true'),
+    'an unmodified arrow activates and focuses the next tab');
+  await tab.keyboard.press('ArrowLeft');
+  return failures;
+}
+
 if (isMain(import.meta.url)) await runProbe({
   name: 'palettes-probe',
-  minimumChecks: 26,
+  minimumChecks: 28,
   page: PAGE,
   timeoutMs: TIMEOUT_MS,
   success: 'the strip zooms and the hue keys drag under a real pointer.',
@@ -300,6 +321,7 @@ if (isMain(import.meta.url)) await runProbe({
     // markup ships it holding nothing but its placeholder option.
     await tab.waitForFunction(
       () => (document.getElementById('effect_recipe_preset')?.children.length ?? 0) > 1);
+    failures.push(...await probeTabArrows(tab));
     failures.push(...await probeColorStrip(tab));
     failures.push(...await probeHueWheel(tab));
     failures.push(...await probeEffectRecipeArrows(tab));

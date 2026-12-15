@@ -552,6 +552,7 @@ function mountPaletteTabs() {
   tabButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => switchTab(/** @type {string} */ (btn.dataset.tab)));
     btn.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const target = tablistKeyTarget(event.key, index, tabButtons.length);
       if (target === null) return;
       event.preventDefault();
