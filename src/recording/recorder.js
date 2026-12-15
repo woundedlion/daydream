@@ -806,14 +806,11 @@ export class VideoRecorder {
       } catch (err) {
         session.failed = true;
         if (this.stopLive(session.recorder)) {
-          this.reportFailure(
-            'streaming write failed mid-session; recording stopped.',
-            err);
+          notifyHost(() => this.reportFailure('streaming write failed mid-session; recording stopped.', err));
         }
       }
     }).catch((err) => {
-      // A throwing link (e.g. a host hook) would otherwise reject `chain` for
-      // good and drop every later chunk.
+      // Isolate errors in this link from subsequent chunks.
       console.error(
         'VideoRecorder: a streaming write link failed; the recording continues.',
         err);

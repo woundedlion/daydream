@@ -258,6 +258,8 @@ test('a host hook that throws does not poison the streaming write chain', async 
   assert.equal(downloaded, false, 'no blob download of the post-failure tail');
   assert.ok(captured.messages.some((e) => /host hook exploded/.test(e)),
     'the swallowed host failure is reported');
+  assert.ok(!captured.messages.some((e) => /recording continues/.test(e)),
+    'the stopped recording is not reported as continuing');
   assert.ok(captured.messages.some((e) => /chosen file was not updated/.test(e)),
     'the uncommitted save is reported to the user');
 });
