@@ -241,6 +241,17 @@ test('a drag that cannot keep a loop sweep stops and says why', () => {
   assert.equal(status.textContent, '');
 });
 
+test('a hue handle leaves Alt+Left available for navigation', () => {
+  const { wheel, model, handles, counts } = setup();
+  model.applyHueModeTransition('CUSTOM');
+  wheel.draw(model.recipe());
+  const before = model.snapshot();
+  const event = handles[1].dispatch('keydown', { key: 'ArrowLeft', altKey: true });
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(counts.recipeChanges, 0);
+  assert.deepEqual(model.snapshot(), before);
+});
+
 test('a key handle nudges its key and focus selects it', () => {
   const { wheel, model, handles, counts, draws } = setup();
   model.applyHueModeTransition('CUSTOM');

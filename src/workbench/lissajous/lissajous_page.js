@@ -189,6 +189,7 @@ const mountSlider = (id, params) => {
     const slider = sliderHandles[id].slider;
     /** @param {KeyboardEvent} event */
     const onKeyDown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (!state.isRationalLocked) return;
       /** @type {Record<string, number>} */
       const directions = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };

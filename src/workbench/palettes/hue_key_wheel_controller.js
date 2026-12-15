@@ -136,6 +136,7 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
    * @returns {void}
    */
   const nudgeKey = (event, keyIndex) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (!enabled) return;
     const delta = hueKeyNudgeTurns(event.key, event.shiftKey);
     if (delta === null) return;
@@ -244,6 +245,7 @@ export function createHueKeyWheel({ model, scheduleUpdate, onRecipeChange, canva
       }
     },
     onBaseHueKeyDown(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const delta = hueKeyNudgeTurns(event.key, event.shiftKey);
       if (delta === null) return;
       event.preventDefault();

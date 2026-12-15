@@ -426,6 +426,7 @@ const createComplexPlaneControl = (id, paramObj, maxExtent, onChange) => {
   // 0 recenters both parts to the origin.
   /** @param {'re'|'im'} axis */
   const onAxisKeyDown = (axis) => (/** @type {KeyboardEvent} */ e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const current = axis === 're' ? paramObj.re : paramObj.im;
     const value = axisKeyValue(e.key, current, e.shiftKey, maxExtent);
     if (value === null) return;
