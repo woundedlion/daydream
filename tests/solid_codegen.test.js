@@ -100,7 +100,7 @@ test('generateFuncAndRecipe rounds a hankin angle to the nearest degree in the f
   assert.equal(name(0.29 * 100), 'cube_hk29');
 });
 
-/** Verifies a relax with zero iterations is rejected: the engine's apply_step refuses a bake-less RELAX below one iteration. */
+/** Verifies generateFuncAndRecipe rejects a relax below the OP_DEFS iteration floor. */
 test('generateFuncAndRecipe rejects a relax with zero iterations', () => {
   const item = { base: 'cube', ops: [{ op: 'relax', params: { iter: 0 } }] };
   assert.throws(() => generateFuncAndRecipe(item),
