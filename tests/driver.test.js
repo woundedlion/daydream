@@ -2166,13 +2166,16 @@ test('updateCullUniforms publishes the live camera position', () => {
 
 test('updateCullUniforms culls nothing until back-face culling is on', () => {
   const ctx = cullCtx();
+  ctx.dotMaterial = { side: THREE.FrontSide };
   Daydream.prototype.updateCullUniforms.call(ctx);
+  assert.equal(ctx.dotMaterial.side, THREE.DoubleSide);
   // The shader compares a normalized dot product, so nothing reaches below -1.
   assert.ok(ctx.cullUniforms.uCullThreshold.value < -1,
     'the far hemisphere was culled with the toggle off');
 
   ctx.cullBackSphere = true;
   Daydream.prototype.updateCullUniforms.call(ctx);
+  assert.equal(ctx.dotMaterial.side, THREE.FrontSide);
   const threshold = ctx.cullUniforms.uCullThreshold.value;
   assert.ok(threshold > -1, 'culling kept the far hemisphere');
   assert.ok(threshold < 0, 'culling ate the visible hemisphere');

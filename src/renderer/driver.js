@@ -536,11 +536,13 @@ export class Daydream {
   }
 
   /**
-   * Push the current camera position / cull mode into the backface-cull shader
-   * uniforms.
+   * Update dot face visibility and shader uniforms for the current view.
    */
   updateCullUniforms() {
     if (this.cullUniforms) {
+      if (this.dotMaterial) {
+        this.dotMaterial.side = this.cullBackSphere ? THREE.FrontSide : THREE.DoubleSide;
+      }
       this.cullUniforms.uCameraPos.value.copy(this.camera.position);
       this.cullUniforms.uCullThreshold.value = this.cullBackSphere
         ? -this.DOT_SIZE / Daydream.SPHERE_RADIUS
