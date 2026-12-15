@@ -39,8 +39,14 @@ export class BranchingSimulator {
     }
   }
 
+  /** Whether the engine can accept calls. */
+  get live() {
+    return this.host.engine !== null && !this.host.moduleDead();
+  }
+
   /** @param {{w: number, h: number}} size */
   setResolution({ w, h }) {
+    if (!this.live) return;
     if (this.engine.setResolution(w, h) === this.module.ResolutionSetResult.UNSUPPORTED)
       throw new Error('Unsupported branching resolution');
     this.regrow();
@@ -48,6 +54,7 @@ export class BranchingSimulator {
 
   /** @param {boolean} reset */
   applyParams(reset) {
+    if (!this.live) return;
     const result = this.engine.setBranchingParams(this.params, reset);
     this.refusal = result === this.module.ParamSetResult.APPLIED
       ? null : enumConstantName(this.module.ParamSetResult, result);
@@ -55,6 +62,7 @@ export class BranchingSimulator {
 
   /** @param {Partial<BranchingParams>} patch */
   setParams(patch) {
+    if (!this.live) return;
     const prev = this.params;
     this.params = sanitizeBranchingParams(prev, patch);
     if (this.params.seed !== prev.seed || this.params.growthMode !== prev.growthMode
@@ -68,6 +76,7 @@ export class BranchingSimulator {
 
   /** @param {string} presetId */
   applyPreset(presetId) {
+    if (!this.live) return false;
     const preset = BRANCHING_PRESETS.find((entry) => entry.id === presetId);
     if (!preset) return false;
     this.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {
@@ -81,6 +90,7 @@ export class BranchingSimulator {
 
   /** @param {number} [newSeed] */
   reseed(newSeed) {
+    if (!this.live) return this.params.seed;
     this.params.seed = typeof newSeed === 'number' && Number.isFinite(newSeed)
       ? clampBranchingSeed(newSeed)
       : Math.floor(createRng(this.params.seed)() * 0x100000000);
@@ -90,6 +100,7 @@ export class BranchingSimulator {
 
   /** Reset the orientation timeline and the forest together. */
   regrow() {
+    if (!this.live) return;
     if (this.engine.setEffect('ForkFest') !== this.module.EffectSetResult.INSTALLED)
       throw new Error('ForkFest is unavailable in this engine');
     this.applyParams(true);
@@ -99,11 +110,13 @@ export class BranchingSimulator {
 
   /** @param {import('../../renderer/presentation_clock.js').PresentationInterval} [interval] */
   drawFrame(interval) {
+    if (!this.live) return;
     drawPresentedFrame(this.engine, interval);
     this.host.refresh();
   }
 
   getStats() {
+    if (!this.live) return null;
     const stats = this.engine.getBranchingStats();
     if (!stats) throw new Error('No live ForkFest forest');
     return stats;

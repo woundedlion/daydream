@@ -5,6 +5,8 @@
 
 import { Daydream } from '../../renderer/driver.js';
 import { GUI } from '../../ui/gui.js';
+import { createFrameLoopGuard } from '../../app/frame_loop_guard.js';
+import { showFatalError, clearFatalError } from '../../shared/banner.js';
 import { createViewDisplayControls } from '../../app/view_display_controls.js';
 import { DEFAULT_RESOLUTION, resolutionPresets } from '../../effects/effect_roster.js';
 import { offeredResolutions } from '../../effects/effect_sequencing.js';
@@ -83,18 +85,21 @@ export function createBranchingScene(sim, compareSim) {
   const peer = other.driver;
   const unlinkMain = linkOrbit(driver, peer);
   const unlinkPeer = linkOrbit(peer, driver);
+  let disposed = false;
+  const canApply = () => !disposed && sim.live && compareSim.live;
   const gui = new GUI({ autoPlace: false, title: 'View' }, 'view');
   document.getElementById('branchView')?.appendChild(gui.domElement);
   const { labels } = offeredResolutions(resolutionPresets,
     sim.module.HolosphereEngine.getSupportedResolutions());
   gui.addSession({ resolution: DEFAULT_RESOLUTION }, 'resolution', labels)
     .name('Resolution').onChange((/** @type {string} */ label) => {
+      if (!canApply()) return;
       main.resize(label);
       other.resize(label);
     });
 
   const views = createViewDisplayControls({
-    gui, driver, host: sim.host,
+    gui, driver, host: sim.host, canApply,
     segments: {
       setTemporalSampling: (value) => compareSim.engine.setTemporalSampling(value),
       setPoleLod: (value) => compareSim.engine.setPoleLod(value),
@@ -124,6 +129,7 @@ export function createBranchingScene(sim, compareSim) {
 
   const comparing = () => sim.params.compareNoise !== 'off';
   const sync = () => {
+    if (!canApply()) return;
     const split = comparing();
     if (peer.canvasParent.hidden === split) {
       peer.canvasParent.hidden = !split;
@@ -140,15 +146,36 @@ export function createBranchingScene(sim, compareSim) {
     if (split) other.sync();
   };
   const stepFrame = () => {
+    if (!canApply()) return;
     driver.stepOnce();
     if (comparing()) peer.stepOnce();
   };
-  /** @param {{isPaused: () => boolean, tick: () => void}} controller */
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    unlinkMain();
+    unlinkPeer();
+    gui.destroy();
+    peer.dispose();
+    driver.dispose();
+  };
+  /** @param {{isPaused: () => boolean, tick: () => void, dispose: () => void}} controller */
   const start = (controller) => {
-    sync();
-    main.warmup(1);
-    if (comparing()) other.warmup(1);
-    driver.startFrameLoop(() => {
+    let activeHost = sim.host;
+    let warmup = true;
+    const frame = () => {
+      if (disposed) return;
+      activeHost = sim.host;
+      if (warmup) {
+        warmup = false;
+        sync();
+        main.warmup(1);
+        if (comparing()) {
+          activeHost = compareSim.host;
+          other.warmup(1);
+        }
+        return;
+      }
       if (document.hidden || driver.contextLost || (comparing() && peer.contextLost)) return;
       driver.paused = controller.isPaused();
       if (peer.paused !== driver.paused) {
@@ -170,21 +197,32 @@ export function createBranchingScene(sim, compareSim) {
         }
       }
       driver.render(main.adapter);
-      if (comparing()) peer.render(other.adapter, driver.clock.getDelta());
+      if (comparing()) {
+        activeHost = compareSim.host;
+        peer.render(other.adapter, driver.clock.getDelta());
+      }
+      activeHost = sim.host;
       controller.tick();
+    };
+    const guardedFrame = createFrameLoopGuard({
+      frame,
+      report: showFatalError,
+      clearReport: clearFatalError,
+      moduleDead: (error) => sim.host.moduleDead() || compareSim.host.moduleDead()
+        || activeHost.moduleDead(error),
+      onModuleDead() {
+        try { dispose(); }
+        finally { controller.dispose(); }
+      },
     });
+    guardedFrame();
+    if (!disposed) driver.startFrameLoop(guardedFrame);
   };
 
   return {
     start, sync, stepFrame,
     resetCamera: () => driver.viewReset?.reset(),
-    dispose() {
-      unlinkMain();
-      unlinkPeer();
-      gui.destroy();
-      peer.dispose();
-      driver.dispose();
-    },
+    dispose,
   };
 }
 

@@ -193,6 +193,7 @@ export function createBranchingController(sim, deps) {
   let lastCodeText = '';
   /** @type {Array<() => void>} */
   const cleanups = [];
+  const canApply = () => sim.live && (!compareSim || compareSim.live);
 
   /**
    * @param {EventTarget|null} target
@@ -201,8 +202,10 @@ export function createBranchingController(sim, deps) {
    */
   const listen = (target, type, listener) => {
     if (!target) return;
-    target.addEventListener(type, listener);
-    cleanups.push(() => target.removeEventListener(type, listener));
+    /** @param {Event} event */
+    const guarded = (event) => { if (canApply()) listener(event); };
+    target.addEventListener(type, guarded);
+    cleanups.push(() => target.removeEventListener(type, guarded));
   };
 
   const persist = () => {
@@ -324,6 +327,7 @@ export function createBranchingController(sim, deps) {
       sliderClass: 'flex-grow',
       valueClass: 'slider-label w-16 text-right',
     }, (rawValue) => {
+      if (!canApply()) return;
       const scaled = rawValue / spec.scale;
       const value = spec.integer ? Math.round(scaled) : scaled;
       clearPresetSelection();
@@ -645,6 +649,7 @@ export function createBranchingController(sim, deps) {
     }
     if (!statsEl) return;
     const s = sim.getStats();
+    if (!s) return;
     const refusalPrefix = refusal ? `params rejected (${refusal}) · ` : '';
     const modeLabel = `${refusalPrefix}${s.activeTips} tips`;
     const splitSuffix = isComparing ? ' · 2× split' : '';

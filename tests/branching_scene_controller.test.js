@@ -555,8 +555,8 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   minimal.dispose();
 });
 
-test('shared Daydream views present both live engine buffers with synchronized display settings', async (t) => {
-  buildFakeBranchingDom();
+test('branching views render in sync and stop both panes after an engine trap', async (t) => {
+  const { byId, doc, win } = buildFakeBranchingDom();
   const drivers = [];
   const gui = fakeGui('view');
   class Driver {
@@ -584,8 +584,13 @@ test('shared Daydream views present both live engine buffers with synchronized d
     peer.dispose();
     assert.ok(drivers.every((driver) => driver.disposed));
   });
+  const controller = createBranchingController(sim, {
+    compareSim: peer, syncScene: scene.sync, resetCamera: scene.resetCamera,
+    stepFrame: scene.stepFrame, doc, win, storage: null,
+  });
   let paused = false;
-  scene.start({ isPaused: () => paused, tick() {} });
+  const logError = t.mock.method(console, 'error', () => {});
+  scene.start({ ...controller, isPaused: () => paused });
   const [main, other] = drivers;
   const frame = main.renderer.frame;
   frame();
@@ -639,4 +644,34 @@ test('shared Daydream views present both live engine buffers with synchronized d
     frame();
     assert.equal(sim.getStats().simTimeSec, peer.getStats().simTimeSec);
   }
+
+  paused = false;
+  const draw = t.mock.method(peer.engine, 'drawFrame', () => {
+    throw new WebAssembly.RuntimeError('trapped');
+  });
+  frame();
+  assert.match(logError.mock.calls[0].arguments[0], /rendering engine trapped/);
+  assert.match(doc.body.querySelector('.fatal-error-message').textContent, /unrecoverable/);
+  assert.ok(drivers.every((driver) => driver.disposed));
+  assert.equal(peer.host.moduleDead(), true);
+  assert.equal(sim.host.moduleDead(), false);
+
+  const rejectEngineCall = () => assert.fail('halted workbench called the engine');
+  for (const { engine } of [sim, peer]) {
+    engine.setEffect = rejectEngineCall;
+    engine.setBranchingParams = rejectEngineCall;
+    engine.getBranchingStats = rejectEngineCall;
+    engine.setTemporalSampling = rejectEngineCall;
+    engine.setResolution = rejectEngineCall;
+  }
+  byId.growthSpeed_container.querySelector('input').dispatch('input');
+  byId.regrowBtn.dispatch('click');
+  byId.reseedBtn.dispatch('click');
+  byId.stepBtn.dispatch('click');
+  gui.ctrl('povFidelity').setValue(false);
+  gui.ctrl('resolution').setValue('Holosphere (144x40)');
+  frame();
+  assert.equal(draw.mock.callCount(), 1);
+  assert.equal(peer.getStats(), null);
+  assert.equal(sim.getStats(), null);
 });
