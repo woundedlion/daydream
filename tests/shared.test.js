@@ -224,14 +224,17 @@ test('the default resize retracks the container size and re-caps the pixel ratio
   assert.deepEqual(s.renderer.size, [0, 0]);
 });
 
-test('the resize observer tracks the container and drives resize', () => {
-  const s = mountScene();
+test('the resize observer repaints the resized canvas before returning', () => {
+  const s = mountScene({
+    onAfterResize: () => assert.equal(s.renderer.renders, 1),
+  });
   assert.deepEqual(s.observer.observed, [s.container]);
   s.container.clientWidth = 900;
   s.container.clientHeight = 300;
   s.observer.callback();
   assert.equal(s.camera.aspect, 3);
   assert.deepEqual(s.renderer.size, [900, 300]);
+  assert.equal(s.renderer.renders, 2);
 });
 
 test('an onResize handler replaces the default and receives the scene handles', () => {

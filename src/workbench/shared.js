@@ -173,7 +173,10 @@ export function initScene(containerId, canvasId, opts = {}) {
   };
   window.addEventListener('resize', resize);
   const resizeObserver = typeof ResizeObserver === 'function'
-    ? new ResizeObserver(resize)
+    ? new ResizeObserver(() => {
+      resize();
+      renderer.render(scene, camera);
+    })
     : null;
   resizeObserver?.observe(container);
 
