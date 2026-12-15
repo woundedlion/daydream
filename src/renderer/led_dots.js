@@ -14,9 +14,8 @@ export function createDotGeometry(radius, count) {
 
 /**
  * Creates the LED material and its camera and column-fill uniforms.
- * @param {THREE.Texture} [colorTexture] - RGBA16UI texels in row-major instance order.
  */
-export function createDotMaterial(colorTexture) {
+export function createDotMaterial() {
   const material = new THREE.MeshBasicMaterial({
     side: THREE.FrontSide,
     blending: THREE.CustomBlending,
@@ -30,7 +29,6 @@ export function createDotMaterial(colorTexture) {
     uColumnFillArc: { value: 0 }
   };
 
-  if (colorTexture) material.defines = { USE_DOT_COLOR_TEXTURE: 1 };
   material.onBeforeCompile = (shader) => {
     if (!shader.vertexShader.includes('#include <begin_vertex>'))
       throw new Error('Dot shader is missing the begin_vertex chunk');
@@ -38,32 +36,14 @@ export function createDotMaterial(colorTexture) {
     shader.uniforms.uCullThreshold = uniforms.uCullThreshold;
     shader.uniforms.uColumnFillArc = uniforms.uColumnFillArc;
 
-    if (colorTexture) {
-      shader.uniforms.uDotColorTexture = { value: colorTexture };
-      shader.fragmentShader = 'varying vec3 vDotColor;\n' + shader.fragmentShader
-        .replace('#include <color_fragment>', 'diffuseColor.rgb *= vDotColor;');
-      shader.vertexShader = `
-        uniform highp usampler2D uDotColorTexture;
-        varying vec3 vDotColor;
-        ` + shader.vertexShader.replace('#include <color_vertex>', `
-          int width = textureSize(uDotColorTexture, 0).x;
-          ivec2 cell = ivec2(gl_InstanceID % width, gl_InstanceID / width);
-          vDotColor = vec3(texelFetch(uDotColorTexture, cell, 0).rgb) / 65535.0;
-        `);
-    }
-
     shader.vertexShader = 'uniform vec3 uCameraPos;\nuniform float uCullThreshold;\nuniform float uColumnFillArc;\n' + shader.vertexShader;
 
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
       `
         #include <begin_vertex>
-        #if defined(USE_INSTANCING_COLOR) || defined(USE_DOT_COLOR_TEXTURE)
-           #ifdef USE_DOT_COLOR_TEXTURE
-             vec3 ledColor = vDotColor;
-           #else
-             vec3 ledColor = instanceColor;
-           #endif
+        #ifdef USE_INSTANCING_COLOR
+           vec3 ledColor = instanceColor;
            // Hide black pixels
            if (dot(ledColor, ledColor) < 1e-10) {
                transformed *= 0.0;
