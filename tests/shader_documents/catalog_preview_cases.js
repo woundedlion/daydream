@@ -35,10 +35,8 @@ test('simulator exposes Shader as a standalone tool', () => {
   assert.doesNotMatch(WORKBENCH, /id="chain-library"/);
 });
 
-// The alias table serves effects promoted before the chain schema: a document
-// parameter id is <label>.<field>, and the label picks the family whose
-// registered control names the field maps onto.
-test('document parameter IDs map to their aliased promoted controls', () => {
+// A document parameter ID is <label>.<field>. Some labels prefix or rename the registered control.
+test('document parameter IDs map to their registered controls', () => {
   assert.equal(primaryName('sample.pattern-freq'), 'Pattern Freq');
   assert.equal(primaryName('sample.angle-speed'), 'Source Angle Speed');
   assert.equal(primaryName('warp1.cell-x'), 'Planar Warp 1 Cell X');
@@ -49,9 +47,7 @@ test('document parameter IDs map to their aliased promoted controls', () => {
   assert.equal(primaryName('colorize.value-opacity-high'), 'Opacity at Value 1');
 });
 
-// A label outside the alias set maps to the plain Title Case of its field, so
-// a newly promoted document needs no table entry to land on its controls.
-test('labels outside the alias table need no entry', () => {
+test('labels without a naming rule use the Title Case field', () => {
   assert.equal(primaryName('project.pole-fade'), 'Pole Fade');
   assert.equal(primaryName('lens.mobius-a-re'), 'Mobius A Re');
   assert.equal(primaryName('transfer.iso-level'), 'Iso Level');
@@ -60,9 +56,7 @@ test('labels outside the alias table need no entry', () => {
   assert.equal(primaryName('no-dot-id'), 'No Dot Id');
 });
 
-// Across every shipped pattern document, the labels whose mapping differs from
-// the plain field spelling stay within this frozen set.
-test('the alias table keys never grow', () => {
+test('shipped patterns rename controls only under the known labels', () => {
   const patternCatalog = JSON.parse(readFileSync(
     new URL("../../generated/shader/patterns/catalog.json", import.meta.url), 'utf8'));
   const aliased = new Set();
@@ -78,8 +72,8 @@ test('the alias table keys never grow', () => {
     }
   }
   const frozen = new Set(['camera', 'colorize', 'sample', 'surface', 'warp1', 'warp2']);
-  assert.ok(aliased.size > 0, 'the shipped patterns still exercise the alias table');
-  for (const label of aliased) assert.ok(frozen.has(label), `"${label}" joined the alias table`);
+  assert.ok(aliased.size > 0, 'the shipped patterns exercise control renaming');
+  for (const label of aliased) assert.ok(frozen.has(label), `unexpected control renaming under "${label}"`);
 });
 
 for (const operation of ['selectEffect', 'setShaderChainParameters', 'stage edit']) {

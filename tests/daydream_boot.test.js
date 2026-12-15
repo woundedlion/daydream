@@ -1,5 +1,4 @@
-// daydream.js's composition root once its WASM module lands, plus the control
-// blocks start() lifts out, driven through their factories.
+// The daydream.js composition root after its WASM module loads.
 //
 // Notice owner names are checked against the composition source.
 import { currentChainSnapshot } from './helpers/chain_snapshot.js';
@@ -485,9 +484,7 @@ test('a recording report reaches the shared notice element', async () => {
   const started = noticeText(app);
 
   assert.match(started, /^Recording started\..*recording as WebM\./,
-    'the tint, the readout and the button label are all visual, and the rig '
-    + 'above injects the sink: what the page needs is that sink pointed at the '
-    + 'one notice element, or the report reaches nobody');
+    'a recording report must reach the shared notice element');
   assert.equal(format.object.recFormat, 'Auto',
     'rewriting the Rec Format dropdown fires its onChange, which overwrites '
     + "the user's chosen container for the rest of the session");

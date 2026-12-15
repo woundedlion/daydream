@@ -132,8 +132,8 @@ test('segment layout ↔ pov_segment_map: canonical N=4/S=288 fixture agrees', (
 
 /**
  * Locks the 8-board config (S=288, N=8 → ROWS=144, PPS=36) against the y_base
- * values the C++ side pins as static_asserts in test_pov_segmented.h. Four bands
- * per arm are where the northern/southern split becomes visible: the two
+ * values checked by `test_eight_segment_derivation` in test_pov_segmented.h.
+ * With four bands per arm, the two
  * southern segments tile from the S pole inward, so within-arm slots 2 and 3
  * take the BOTTOM and second-from-bottom bands respectively.
  */
