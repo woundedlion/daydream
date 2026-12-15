@@ -7,6 +7,7 @@ import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {createPointerDeferral} from './chain_pointer.js';
 import {presetDisplayName} from './chain_presentation.js';
 import {presetSourceKind} from './chain_planar_source.js';
 
@@ -139,32 +140,14 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     (select ?? dwell).focus();
   }
 
-  let held = false;
-  let pending = false;
-  mount.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || held) return;
-    held = true;
-    /** @param {PointerEvent} end */
-    const release = (end) => {
-      if (end.pointerId !== event.pointerId) return;
-      doc.removeEventListener('pointerup', release, true);
-      doc.removeEventListener('pointercancel', release, true);
-      held = false;
-      if (pending) setTimeout(() => {
-        if (pending) render();
-      }, 0);
-    };
-    doc.addEventListener('pointerup', release, true);
-    doc.addEventListener('pointercancel', release, true);
-  }, true);
+  const pointer = createPointerDeferral(doc);
+  mount.addEventListener('pointerdown', pointer.pointerDown, true);
 
   function render() {
-    // A blur commit between pointerdown and click must preserve the click target.
-    if (held) {
-      pending = true;
-      return;
-    }
-    pending = false;
+    pointer.run(renderRail);
+  }
+
+  function renderRail() {
     const current = store();
     const active = preset();
     if (!current || active === null) {

@@ -50,6 +50,7 @@ function paintEnumPreview(output, preview) {
  *   parameterRanges: () => ParameterRange[],
  *   onEditParameter: (id: string, value: number|string) => boolean|void,
  *   onCommitParameter: () => void, beforeEditParameter: () => void,
+ *   afterClick: (action: () => void) => void,
  *   render: () => void,
  *   commit: (label: string|null) => boolean,
  *   report: (result: import('./chain_document_store.js').EditResult) => boolean,
@@ -57,7 +58,7 @@ function paintEnumPreview(output, preview) {
  */
 export function createChainParamRows({
   el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, activePresetId, parameterRanges,
-  onEditParameter, onCommitParameter, beforeEditParameter, render, commit, report, pinnedLabels,
+  onEditParameter, onCommitParameter, beforeEditParameter, afterClick, render, commit, report, pinnedLabels,
 }) {
   /** @type {ParameterDeclaration[]} */
   let declarations = [];
@@ -413,17 +414,20 @@ export function createChainParamRows({
     field.addEventListener('change', (/** @type {*} */ event) => {
       const next = String(event.target.value ?? '').trim();
       if (next === entry.label) return;
-      const result = store.relabel(entry.label, next);
-      if (!result.ok) {
-        field.value = entry.label;
-        report(result);
-        return;
-      }
-      if (pinnedLabels.delete(entry.label)) pinnedLabels.add(next);
-      const sections = potentialSectionChoices.get(entry.label);
-      if (sections) potentialSectionChoices.set(next, sections);
-      potentialSectionChoices.delete(entry.label);
-      commit(next);
+      afterClick(() => {
+        if (!store.chainView().some((stage) => stage.label === entry.label)) return;
+        const result = store.relabel(entry.label, next);
+        if (!result.ok) {
+          field.value = entry.label;
+          report(result);
+          return;
+        }
+        if (pinnedLabels.delete(entry.label)) pinnedLabels.add(next);
+        const sections = potentialSectionChoices.get(entry.label);
+        if (sections) potentialSectionChoices.set(next, sections);
+        potentialSectionChoices.delete(entry.label);
+        commit(next);
+      });
     });
     row.appendChild(field);
     return row;

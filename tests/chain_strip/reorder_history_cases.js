@@ -4,7 +4,7 @@ import { createChainDocumentStore, scratchChainDocument } from "../../src/workbe
 import { createChainStrip } from "../../src/workbench/shader/chain_strip.js";
 import { documentEvents, fakeElement, installDocument } from "../helpers/fake_dom.js";
 import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, lastAnnounced, labels, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
-import { dragGeometry, dragPointer } from "./fixture.js";
+import { dragGeometry, dragPointer, renameIn } from "./fixture.js";
 
 test('undo and redo revert and reapply whole edits through the same apply path', async () => {
   const h = await makeStrip();
@@ -63,6 +63,36 @@ test('history shortcuts work from sliders and checkboxes', async () => {
   h.container.appendChild(checkbox);
   checkbox.dispatch('keydown', {key: 'z', ctrlKey: true, shiftKey: true});
   assert.equal(labels(h).length, 8);
+});
+
+test('a stage rename preserves the pressed pin until its click', async () => {
+  const h = await makeStrip();
+  const field = renameIn(h, 'warp2');
+  field.value = 'mirror';
+  const pin = chipByLabel(h, 'lens').querySelector('.chain-chip-pin');
+  h.doc.dispatch('pointerdown', {target: pin, pointerId: 1, isPrimary: true});
+  field.dispatch('change');
+  h.doc.dispatch('pointerup', {pointerId: 1});
+  assert.ok(h.container.contains(pin));
+  pin.dispatch('click');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(labels(h).includes('mirror'));
+  assert.equal(chipByLabel(h, 'lens').querySelector('.chain-chip-pin').getAttribute('aria-pressed'), 'true');
+});
+
+test('a deferred rename ignores a stage removed by the click', async () => {
+  const h = await makeStrip();
+  const field = renameIn(h, 'warp2');
+  field.value = 'mirror';
+  const remove = chipByLabel(h, 'warp2').querySelector('.chain-chip-remove');
+  h.doc.dispatch('pointerdown', {target: remove, pointerId: 1, isPrimary: true});
+  field.dispatch('change');
+  h.doc.dispatch('pointerup', {pointerId: 1});
+  remove.dispatch('click');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(labels(h).includes('warp2'), false);
+  assert.equal(labels(h).includes('mirror'), false);
+  assert.equal(lastAnnounced(h), '');
 });
 
 test('bypass toggles the program shape without touching the document', async () => {

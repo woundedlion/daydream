@@ -384,6 +384,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/workbench/shader/chain_document_history.js` | Chain snapshots, undo and redo, and coalescing parameter edits |
 | `src/workbench/shader/chain_document_legality.js` | Operator replacement and span legality |
 | `src/workbench/shader/chain_planar_source.js` | Planar source kinds, legacy source families, and source changes and simplification |
+| `src/workbench/shader/chain_pointer.js` | Deferral of strip and preset rail updates during a pointer press |
 | `src/workbench/shader/chain_preset_bank.js` | Preset bank edits, dwell, and edge reconciliation with the preset order |
 | `src/workbench/shader/chain_preset_rail.js` | Preset rail controls, edge settings, transition scrubbing and promotion diagnostics |
 | `src/workbench/shader/chain_preset_transport.js` | Preset show playback, transition previews, seeking and dwell timing |

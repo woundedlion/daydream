@@ -148,6 +148,7 @@ src/workbench/shader/chain_chip_element.js
 src/workbench/shader/chain_strip_history.js
 src/workbench/shader/chain_palette.js
 src/workbench/shader/chain_param_rows.js
+src/workbench/shader/chain_pointer.js
 src/workbench/shader/chain_planar_source.js
 src/workbench/shader/chain_presentation.js
 src/shared/labels.js
