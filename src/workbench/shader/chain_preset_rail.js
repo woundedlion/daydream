@@ -139,7 +139,32 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     (select ?? dwell).focus();
   }
 
+  let held = false;
+  let pending = false;
+  mount.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || held) return;
+    held = true;
+    /** @param {PointerEvent} end */
+    const release = (end) => {
+      if (end.pointerId !== event.pointerId) return;
+      doc.removeEventListener('pointerup', release, true);
+      doc.removeEventListener('pointercancel', release, true);
+      held = false;
+      if (pending) setTimeout(() => {
+        if (pending) render();
+      }, 0);
+    };
+    doc.addEventListener('pointerup', release, true);
+    doc.addEventListener('pointercancel', release, true);
+  }, true);
+
   function render() {
+    // A blur commit between pointerdown and click must preserve the click target.
+    if (held) {
+      pending = true;
+      return;
+    }
+    pending = false;
     const current = store();
     const active = preset();
     if (!current || active === null) {

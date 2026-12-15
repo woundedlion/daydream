@@ -16,6 +16,22 @@ const numericInput = (element, value) => {
   element.dispatch('change');
 };
 
+test('a dwell commit preserves the pressed preset until its click', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const first = tiles(rail)[0];
+  const target = first.children[0];
+  rail.dispatch('pointerdown', {target, pointerId: 1, isPrimary: true});
+  numericInput(byLabel(rail, 'input', 'Dwell frames'), 640);
+  assert.ok(tiles(rail)[0] === first);
+  /** @type {*} */ (globalThis.document).dispatch('pointerup', {pointerId: 1});
+  assert.ok(tiles(rail)[0] === first);
+  target.dispatch('click');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(selected(rail).dataset.preset, first.dataset.preset);
+});
+
 test('the preset rail copies the preceding preset and edits it independently', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
