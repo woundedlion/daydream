@@ -1,6 +1,8 @@
 ﻿import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHAIN_STUDY, displayedParameter, editorWorkbench, linkState, stageEditor, undo} from '../helpers/shader_document_harness.js';
+import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
+import {CHAIN_STUDY, ENGINE_CATALOG, displayedParameter, editorWorkbench, linkState,
+  promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {withPreset} from '../helpers/chain_study.js';
 
@@ -174,6 +176,32 @@ test('the edge editor saves and previews each segue with its applicable settings
   click(rail, 'Next');
   assert.equal(selected(rail).dataset.preset, to);
   assert.equal(frames.length, 5);
+});
+
+test('scratch Knotwork inherits palette support without enabling compiled playback', async () => {
+  const knotwork = promotedDocument('knotwork.shader.json');
+  const chain = knotwork.descriptor.chain.map(({label, operator}) =>
+    ({label: label === 'coordinate' ? 'transfer' : label, operator}));
+  const scratch = scratchChainDocument(JSON.parse(ENGINE_CATALOG), chain);
+  scratch.preset_bank.presets[0].values['colorize.phase-motion'] = 'continuous';
+  const harness = await editorWorkbench({
+    source: JSON.stringify(scratch), withPresetRail: true,
+    patternCatalog: singlePatternCatalog('knotwork', 'knotwork.shader.json', 'Knotwork'),
+    sourceFiles: {'knotwork.shader.json': JSON.stringify(knotwork)},
+  });
+  const rail = harness.elements.get('shader-preset-rail');
+  const report = () => rail.querySelectorAll('summary').find((item) => item.dataset.railFocus === 'promotion-report');
+  assert.equal(report().textContent, 'Promotable');
+  assert.equal(harness.elements.get('shader-parity-toggle').disabled, true);
+  const {document} = await linkState(harness);
+  assert.equal(document.effect_id, 'scratch');
+  assert.equal(document.preset_bank.presets[0].values['colorize.phase-motion'], 'continuous');
+
+  const other = scratchChainDocument(JSON.parse(ENGINE_CATALOG), chain.slice(1));
+  other.preset_bank.presets[0].values['colorize.phase-motion'] = 'continuous';
+  assert.equal(await harness.controller.loadSource(other), true);
+  assert.equal(report().textContent, 'Promotion issues');
+  assert.ok(byLabel(rail, 'button', 'Composed palettes require sine phase motion'));
 });
 
 test('promotion issues focus their edges and an off-rail edge can be selected', async () => {

@@ -127,13 +127,34 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     doc.getElementById('shader-preset-dwell')?.focus();
   }
 
-  const rail = mount ? createPresetRail({doc, mount, store, preset, choose, edit: onEdit,
-    transport, catalog: () => state.operatorCatalog,
-    diagnostics: () => state.compiler.promotionDiagnostics?.(store()?.document(), {
+  /** @param {ReadonlyArray<{operator: string, source_morph?: boolean}>} chain */
+  function supportsAuthoredPalette(chain) {
+    const official = state.active?.official;
+    if (official) return official.authoredPalette === true;
+
+    // Instance labels and parameter defaults affect the digest, not the palette provider.
+    const matches = Array.from(state.sourceCatalog.values()).filter((entry) => {
+      const candidate = entry.compiled.document.descriptor.chain;
+      return candidate.length === chain.length && chain.every((slot, index) =>
+        slot.operator === candidate[index].operator
+        && Boolean(slot.source_morph) === Boolean(candidate[index].source_morph));
+    });
+    return matches.length > 0 && matches.every((entry) => entry.authoredPalette === true);
+  }
+
+  /** @returns {PromotionIssue[]} */
+  function diagnostics() {
+    const document = store()?.document();
+    if (!document) return [];
+    return state.compiler.promotionDiagnostics?.(document, {
       catalog: state.operatorCatalog,
       authoredTopology: state.active?.official?.authoredTopology === true,
-      authoredPalette: state.active?.official?.authoredPalette === true,
-    }) ?? [], jump,
+      authoredPalette: supportsAuthoredPalette(document.descriptor.chain),
+    }) ?? [];
+  }
+
+  const rail = mount ? createPresetRail({doc, mount, store, preset, choose, edit: onEdit,
+    transport, catalog: () => state.operatorCatalog, diagnostics, jump,
   }) : null;
 
   return {

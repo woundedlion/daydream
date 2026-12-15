@@ -79,6 +79,13 @@ Alt+Right to reorder. The outgoing
 transition follows its preset unless the new pair already has a saved
 transition. For promotion, a timed transition must be shorter than the hold.
 
+The promotion report uses the matched effect's palette support. When a
+descriptor has no exact match, the report checks catalog effects with the
+same ordered operators and source morph settings. Continuous and triangle
+phase motion require all matching effects to support authored palettes.
+With no matching effect the report assumes sine motion only. This fallback
+does not enable the compiled build.
+
 Choose the transition type on the card. **Lerp** interpolates parameters
 using the easing and path in the transition menu.
 **Fade** dims to black and **Collapse** compresses the image toward the screen
