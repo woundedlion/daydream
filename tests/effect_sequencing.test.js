@@ -391,6 +391,7 @@ function makeApp({
   resolution = 'Hi',
   offers = APPLY_OFFERS,
   rejectEffects = [],
+  rejectPreset = false,
   rejectResolutions = [],
   effectSizes = { Alpha: 12 },
   presetCounts = { Alpha: 3 },
@@ -427,6 +428,10 @@ function makeApp({
       log.push(`engine.setEffect ${name}`);
       return rejectedEffects.has(name)
         ? EffectSetResult.UNKNOWN_EFFECT : EffectSetResult.INSTALLED;
+    },
+    synchronizePreset(index) {
+      log.push(`engine.synchronizePreset ${index}`);
+      return !rejectPreset;
     },
     strobeColumns: () => true,
     setResolution(w, h) {
@@ -711,11 +716,25 @@ test('a correction the engine refuses does not re-enter the subscription', () =>
   assert.equal(app.log.includes('driver.stepOnce'), false);
 });
 
-test('a correction drops the outgoing effect param URL entries', () => {
+test('a preserving resolution apply restores the preset before building controls', () => {
+  const app = makeApp({ resolution: 'Lo', effect: 'Alpha' });
+  assert.equal(app.pipeline.applyResolution({ preserveParams: true, presetIndex: 2 }), ApplyResult.APPLIED);
+  assertOrdered(app.log, 'engine.setEffect Alpha', 'engine.synchronizePreset 2', 'effectGui.build');
+});
+
+test('a refused preset rejects the resolution apply before building controls', () => {
+  const app = makeApp({ resolution: 'Lo', effect: 'Alpha', rejectPreset: true });
+  assert.equal(app.pipeline.applyResolution({ preserveParams: true, presetIndex: 2 }), ApplyResult.REJECTED);
+  assert.ok(app.log.includes('engine.synchronizePreset 2'));
+  assert.equal(app.log.includes('effectGui.build'), false);
+});
+
+test('a correction drops the outgoing preset and effect param URL entries', () => {
   const app = makeApp({ resolution: 'Lo', effect: 'Gamma' });
 
-  app.pipeline.applyResolution({ preserveParams: true });
+  assert.equal(app.pipeline.applyResolution({ preserveParams: true, presetIndex: 2 }), ApplyResult.APPLIED);
 
+  assert.equal(app.log.some(entry => entry.startsWith('engine.synchronizePreset')), false);
   assert.equal(app.state.effect, 'Alpha');
   assert.equal(app.log.includes('clearEffectParamUrl'), true);
 });

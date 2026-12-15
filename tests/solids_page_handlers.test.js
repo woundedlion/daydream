@@ -1342,6 +1342,52 @@ test('invalid input restores the authored warning and resumes a canceled mesh up
   assert.equal(state.ops[0].params.t, 0.4);
 });
 
+function deferredRowDrag() {
+  let drag;
+  const probes = [];
+  const events = [];
+  const context = {
+    wasmModule: {}, dropSlotGen: 0,
+    state: {base: 'cube', ops: ['dual', 'ambo', 'truncate'].map(op => ({op, params: {}}))},
+    createPointerDrag: options => { drag = options; },
+    getDragTargetIndex: () => 3,
+    checkChain: () => new Promise(resolve => probes.push(resolve)),
+    showGateMsg: message => events.push(message),
+    renderOps: () => events.push('render'),
+    reorderOp: () => events.push('reorder'),
+  };
+  const controller = rowDrag(context);
+  const list = {children: context.state.ops.map(() => fakeElement('div')), scrollTop: 0, scrollLeft: 0,
+    getBoundingClientRect: () => ({top: 0, left: 0})};
+  function start(index) {
+    controller.wireRowDrag(fakeElement('div'), index, list.children[index], list, 1);
+    drag.onStart({clientX: 0, clientY: 0});
+    drag.onMove({clientX: 0, clientY: 30});
+    return drag;
+  }
+  return {context, probes, events, start};
+}
+
+test('a cancelled drag cannot overwrite a pending slot verdict for the next row', async () => {
+  const {context, probes, start} = deferredRowDrag();
+  start(0).onCancel();
+  const next = start(1);
+  assert.equal(probes.length, 2);
+  probes[0]({ok: false, message: 'old refusal'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(context.dropSlotChecks.get(3), null);
+  next.onCancel();
+});
+
+test('releasing over a refused slot reports the refusal and renders without reordering', async () => {
+  const {events, probes, start} = deferredRowDrag();
+  const drag = start(0);
+  probes[0]({ok: false, message: 'invalid chain'});
+  await new Promise(resolve => setImmediate(resolve));
+  drag.onEnd({clientX: 0, clientY: 30});
+  assert.deepEqual(events, ['rejected: invalid chain', 'render']);
+});
+
 test('an asynchronously blocked slot clears the reorder preview without pointer motion', async () => {
   let drag;
   let finishProbe;

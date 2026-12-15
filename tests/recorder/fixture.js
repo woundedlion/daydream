@@ -61,7 +61,7 @@ export function captureSessionBuffers(recorder) {
 }
 
 /** A fake video track with the manual-frame API the recorder drives. */
-export const makeFakeTrack = () => ({ requestFrame() {}, stop() { this.stopped = true; }, stopped: false });
+const makeFakeTrack = () => ({ requestFrame() {}, stop() { this.stopped = true; }, stopped: false });
 
 /**
  * A fake capture stream exposing the one video track, tagged with the frame rate

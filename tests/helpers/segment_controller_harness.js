@@ -50,7 +50,7 @@ const EXPECTED_CONSOLE_MESSAGES = {
 const PASSTHROUGH_CONSOLE_MESSAGES = {
   error: [/^\(node:\d+\) ExperimentalWarning: Module mocking is an experimental feature/],
 };
-export const capturedConsole = [];
+const capturedConsole = [];
 let expectedDiagnostics = [];
 
 /**

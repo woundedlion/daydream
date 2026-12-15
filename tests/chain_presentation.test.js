@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
-  COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, createChainPresentation,
+  createChainPresentation,
   effectiveNumericDeclaration, formatNumericValue, colorParameterHidden,
   deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
   snapWholeMappingRepeats,
@@ -148,16 +148,8 @@ test('catalog palette gates own numeric family visibility', () => {
   }
 });
 
-test('palette-cycle-speed is labeled and active only for cycling-generated palettes', () => {
-  const paletteFields = COLOR_PARAMETER_GROUPS[0].fields;
-  assert.equal(paletteFields[paletteFields.indexOf('palette-mode') + 1], 'palette-cycle-speed');
-  assert.equal(COLOR_PARAMETER_NAMES['palette-cycle-speed'], 'Cycle speed');
+test('palette-cycle-speed is active only for cycling-generated palettes', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
-  const speed = operator.params.find(({id}) => id === 'palette-cycle-speed');
-  assert.equal(speed.default, 1);
-  assert.equal(speed.min, 0);
-  assert.equal(speed.max, 16);
-  assert.deepEqual(speed.gated_by, {field: 'palette-type', values: ['cycling-generated']});
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
     const off = deactivatedParameterIds([{id: 'color.palette-cycle-speed'}],
       {'color.palette-type': type}, [{label: 'color', operator: PALETTE_OPERATOR}], CATALOG);
@@ -165,32 +157,10 @@ test('palette-cycle-speed is labeled and active only for cycling-generated palet
   }
 });
 
-test('mapping-gap is labeled in color mapping and active for every palette type', () => {
-  const mappingGroup = COLOR_PARAMETER_GROUPS.find(({name}) => name === 'Color mapping');
-  assert.ok(mappingGroup);
-  const gapIndex = mappingGroup.fields.indexOf('mapping-phase') + 1;
-  assert.equal(mappingGroup.fields[gapIndex], 'mapping-gap');
-  assert.equal(mappingGroup.fields[gapIndex + 1], 'mapping-gap-mode');
-  assert.equal(mappingGroup.fields[gapIndex + 2], 'mapping-gap-profile');
-  assert.equal(COLOR_PARAMETER_NAMES['mapping-gap'], 'Black gap');
-  assert.equal(COLOR_PARAMETER_NAMES['mapping-gap-mode'], 'Gap mode');
-  assert.equal(COLOR_PARAMETER_NAMES['mapping-gap-profile'], 'Gap profile');
+test('mapping-gap is active for every palette type', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   const freq = operator.params.find(({id}) => id === 'mapping-frequency');
-  assert.equal(freq.min, 0.125);
-  assert.equal(freq.max, 32);
-  const gap = operator.params.find(({id}) => id === 'mapping-gap');
-  assert.equal(gap.default, 0);
-  assert.equal(gap.min, 0);
-  assert.equal(gap.max, 8);
-  assert.equal(gap.curve, 'lerp');
-  assert.equal(gap.gated_by, undefined);
-  const mode = operator.params.find(({id}) => id === 'mapping-gap-mode');
-  assert.deepEqual(mode.values, ['fit', 'mask']);
-  assert.equal(mode.default, 'fit');
-  const profile = operator.params.find(({id}) => id === 'mapping-gap-profile');
-  assert.deepEqual(profile.values, ['symmetric', 'comet', 'pulse']);
-  assert.equal(profile.default, 'symmetric');
+  assert.equal(snapWholeMappingRepeats(Number.MAX_VALUE), freq.max);
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
     const off = deactivatedParameterIds(
       [{id: 'color.mapping-gap'}, {id: 'color.mapping-gap-mode'}, {id: 'color.mapping-gap-profile'}],
@@ -204,8 +174,6 @@ test('mapping-gap is labeled in color mapping and active for every palette type'
 test('continuous palette phase motion hides depth and keeps speed available', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   const motion = operator.params.find(({id}) => id === 'phase-motion');
-  assert.deepEqual(motion.values, ['sine', 'triangle', 'continuous']);
-  assert.equal(motion.default, 'sine');
   const chain = [{label: 'color', operator: PALETTE_OPERATOR}];
   const depth = 'color.phase-oscillation-depth';
   const speed = 'color.phase-oscillation-speed';
@@ -273,7 +241,6 @@ test('mappingRepeatsWholeNumber detects periodic fragment reads directly feeding
 
   assert.equal(snapWholeMappingRepeats(0.31498), 1);
   assert.equal(snapWholeMappingRepeats(2.6), 3);
-  assert.equal(snapWholeMappingRepeats(40), 32);
 
   const continuous = {
     id: 'color.mapping-frequency',

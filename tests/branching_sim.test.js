@@ -102,10 +102,6 @@ class GrowthProbe {
   }
   get noiseTime() { return this.session.noisePhase() * Math.PI * 64; }
   set noiseTime(value) { this.session.setNoisePhase(value / (Math.PI * 64)); }
-  fillBackdropField(w, h) {
-    this.session.fillBackdropField(w, h, this.session.noisePhase());
-    return this.session.backdropView();
-  }
   get tipCount() { return this.session.packTips(MAX_TIP_CAP); }
   get maxGenerationReached() { return this.session.stats().maxGeneration; }
   get segStart() { return this.session.segStartView(); }
@@ -114,7 +110,7 @@ class GrowthProbe {
   get segMeta() { return this.session.segMetaView(); }
 }
 
-test('noiseTime, backdrop field sampling, and per-segment stored fade timing stay synced with WASM', (t) => {
+test('noiseTime and per-segment stored fade timing stay synced with WASM', (t) => {
   const sim = new GrowthProbe({
     growthMode: 'continuous',
     rootLayout: 'single',
@@ -125,11 +121,6 @@ test('noiseTime, backdrop field sampling, and per-segment stored fade timing sta
   t.after(() => sim.dispose());
 
   sim.step(0.1);
-  const backdrop = sim.fillBackdropField(16, 8);
-  assert.ok(backdrop instanceof Uint8Array);
-  assert.equal(backdrop.length, 16 * 8 * 4);
-  assert.ok(backdrop.some((v) => v !== 0 && v !== 255));
-
   sim.noiseTime = 12.5;
   assert.ok(Math.abs(sim.noiseTime - 12.5) < 1e-4);
 
@@ -173,13 +164,14 @@ test('coarse surface plan chords stay near the sphere in continuous growth', (t)
   t.after(() => sim.dispose());
   for (let i = 0; i < 8; i++) sim.step(0.1);
   assert.ok(sim.segmentTotal > 3);
+  const minMidpointRadius = 0.988;
   for (let i = 0; i < sim.segmentTotal * 3; i += 3) {
-    const midpointRadius = 1.004 * Math.hypot(
+    const midpointRadius = Math.hypot(
       (sim.segStart[i] + sim.segEnd[i]) / 2,
       (sim.segStart[i + 1] + sim.segEnd[i + 1]) / 2,
       (sim.segStart[i + 2] + sim.segEnd[i + 2]) / 2,
     );
-    assert.ok(midpointRadius > 0.992, `segment ${i / 3} clears the backdrop`);
+    assert.ok(midpointRadius > minMidpointRadius, `segment ${i / 3} stays near the sphere`);
   }
 });
 

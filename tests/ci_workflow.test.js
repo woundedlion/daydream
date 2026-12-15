@@ -338,12 +338,12 @@ test('engine bundle polling retries transient queries and artifact calls', (t) =
     const fixture = join(root, String(firstFail));
     mkdirSync(fixture);
     const result = spawnSync(shell, ['-e', '-s'], {
-      input: stubs + body, encoding: 'utf8',
+      input: stubs + body, encoding: 'utf8', timeout: 60_000,
       env: { ...process.env, FIXTURE_ROOT: fixture.replaceAll('\\', '/'),
         PIN: 'a'.repeat(40), FIRST_FAIL: String(firstFail) },
     });
     const exhausted = firstFail === true;
-    assert.equal(result.status, exhausted ? 1 : 0, result.stderr + result.stdout);
+    assert.equal(result.status, exhausted ? 1 : 0, result.error?.message || result.stderr + result.stdout);
     assert.doesNotMatch(result.stdout, /"message":/);
     assert.doesNotMatch(result.stderr, /integer expression expected/);
     assert.equal(readFileSync(join(fixture, 'query'), 'utf8'),

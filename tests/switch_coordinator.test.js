@@ -86,12 +86,12 @@ function makeApp({
     return ApplyResult.APPLIED;
   };
 
-  const applyResolution = ({ preserveParams = false, chainSnapshot } = {}) => {
+  const applyResolution = ({ preserveParams = false, chainSnapshot, presetIndex } = {}) => {
     const resolution = appState.get('resolution');
     if (app.switches.isRestoring()) app.rollbackApplyUrls.push(app.url);
     else app.url = `/?resolution=${resolution}`;
     app.calls.push({
-      fn: 'applyResolution', resolution, preserveParams,
+      fn: 'applyResolution', resolution, preserveParams, presetIndex,
       restoring: app.switches.isRestoring(),
     });
     if (offListCorrection[resolution])
@@ -104,6 +104,7 @@ function makeApp({
   app.switches = createSwitchCoordinator({
     appState,
     getActiveEffect: () => app.activeEffect,
+    getPresetIndex: () => 2,
     applyEffect,
     applyResolution,
     currentUrl: () => app.url,
@@ -347,7 +348,7 @@ test('a rejected resolution switch re-asserts the applied resolution in the URL'
     assert.deepEqual(app.urlSyncs, ['Lo']);
   });
 
-test('a resolution rollback re-applies with preserveParams and stays muted',
+test('a resolution rollback restores the selected preset with preserveParams and stays muted',
   async () => {
     const app = makeApp({ rejectResolutions: new Set(['Hi']) });
 
@@ -357,9 +358,9 @@ test('a resolution rollback re-applies with preserveParams and stays muted',
     const calls = applyCalls(app, 'applyResolution');
     assert.equal(calls.length, 2);
     assert.deepEqual(calls[0], {
-      fn: 'applyResolution', resolution: 'Hi', preserveParams: false, restoring: false });
+      fn: 'applyResolution', resolution: 'Hi', preserveParams: false, presetIndex: undefined, restoring: false });
     assert.deepEqual(calls[1], {
-      fn: 'applyResolution', resolution: 'Lo', preserveParams: true, restoring: true });
+      fn: 'applyResolution', resolution: 'Lo', preserveParams: true, presetIndex: 2, restoring: true });
     assert.equal(app.switches.isRestoring(), false);
   });
 

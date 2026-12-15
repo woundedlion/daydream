@@ -211,7 +211,7 @@ export function fakeWasmModule({
  *   string URLSync hydrates from and the redirect builds its target against.
  * @returns {Object} The pieces a case asserts on, plus the global restorer.
  */
-export function startApp({
+function startApp({
   loadModule = () => new Promise(() => {}),
   nav = { hardwareConcurrency: 8 },
   daydreamMode = undefined,

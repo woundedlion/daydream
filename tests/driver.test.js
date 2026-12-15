@@ -385,6 +385,7 @@ function disposeCtx(mesh, log) {
     yAxis: axis('yAxis'),
     zAxis: axis('zAxis'),
     axisMaterial: { dispose: () => log.push('axisMaterial.dispose') },
+    viewReset: { dispose: () => log.push('viewReset.dispose') },
     controls: { dispose: () => log.push('controls.dispose') },
     labelRenderer: { domElement: { remove: () => log.push('labelLayer.remove') } },
     renderer: {
@@ -461,7 +462,7 @@ test('dispose releases the observer, listeners, and GPU resources', () => {
 
   for (const step of ['observer.disconnect', 'timer.dispose',
                       'overlay.remove', 'material.dispose', 'axisMaterial.dispose',
-                      'controls.dispose', 'labelLayer.remove',
+                      'viewReset.dispose', 'controls.dispose', 'labelLayer.remove',
                       'renderer.dispose', 'renderer.loseContext']) {
     assert.ok(log.includes(step), `dispose skipped ${step}`);
   }
@@ -493,8 +494,7 @@ test('dispose hands the canvas back without the keyboard-orbit latch', () => {
   Daydream.prototype.dispose.call(ctx);
 
   assert.equal(ctx.canvas.classList.contains('keyboard-focus'), false,
-    'the #canvas outlives the driver, so a latch left on it makes the next '
-    + "instance's arrow keys orbit a canvas the page never focused");
+    'the retired canvas kept its keyboard-focus ring');
 });
 test('dispose removes each axis from the scene and frees its geometry', () => {
   const log = [];

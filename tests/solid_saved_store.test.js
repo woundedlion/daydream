@@ -32,6 +32,22 @@ test('available browser storage remains the saved-solid storage port', () => {
   assert.deepEqual(resolveSavedSolidsStorage(() => storage, locks), {storage, locks, notice: ''});
 });
 
+test('storage without locks copies saved and rejected solids into an isolated session', () => {
+  const card = {base: 'cube', ops: [{op: 'dual', params: {}}]};
+  const saved = JSON.stringify([card]);
+  const rejected = JSON.stringify(['broken']);
+  const values = new Map([[SAVED_SOLIDS_KEY, saved], [REJECTED_SOLIDS_KEY, rejected]]);
+  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const resolved = resolveSavedSolidsStorage(() => storage, null);
+  assert.equal(resolved.locks, undefined);
+  assert.match(resolved.notice, /locking is unavailable/);
+  assert.equal(resolved.storage.getItem(SAVED_SOLIDS_KEY), saved);
+  assert.equal(resolved.storage.getItem(REJECTED_SOLIDS_KEY), rejected);
+  resolved.storage.setItem(SAVED_SOLIDS_KEY, '[]');
+  assert.equal(resolved.storage.getItem(SAVED_SOLIDS_KEY), '[]');
+  assert.equal(storage.getItem(SAVED_SOLIDS_KEY), saved);
+});
+
 test('a rejected entry stays pending until a backup lands', () => {
   const values = new Map([[SAVED_SOLIDS_KEY, '{broken']]);
   const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};

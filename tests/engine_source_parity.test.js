@@ -23,7 +23,6 @@ const STEREO_H = 'core/math/stereographic.h';
 const MOBIUS_H = 'core/math/mobius.h';
 const MATH_CONSTANTS_H = 'core/math/math_constants.h';
 const PALETTE_RECIPE_H = 'core/color/palette_recipe.h';
-const BRANCH_GROWTH_H = 'core/animation/branch_growth.h';
 const SOLIDS_H = 'core/mesh/solids.h';
 const ISLAMIC_STARS_H = 'effects/IslamicStars.h';
 
@@ -336,10 +335,7 @@ test('the engine struct reader retains fields around a designated default', () =
 });
 
 function branchingLayout() {
-  const source = header(BRANCH_GROWTH_H);
-  return /^#include "(?:core\/animation\/)?branch_growth\/layout\.h"$/m.test(source)
-    ? header('core/animation/branch_growth/layout.h')
-    : source;
+  return header('core/animation/branch_growth/layout.h');
 }
 
 test('branching palette choices follow the engine enum order', { skip: engineSkip }, () => {

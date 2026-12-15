@@ -127,7 +127,7 @@ test('aborting with a pending picker preserves the selected file and warns', asy
   ]);
 });
 
-test('a late picker result cannot remove a file during a newer recording', async (t) => {
+test('a late picker result neither removes the file nor reports against a newer recording', async (t) => {
   t.after(installRecorderEnv());
   let accept;
   globalThis.showSaveFilePicker = () => new Promise((resolve) => { accept = resolve; });
@@ -137,6 +137,8 @@ test('a late picker result cannot remove a file during a newer recording', async
     getFile: async () => new Blob(),
     remove: async () => { removals++; },
   };
+  const errors = [];
+  rec.onError = (error) => errors.push(error.message);
   rec.start('old');
   rec.stop();
   const resolveOld = accept;
@@ -145,6 +147,7 @@ test('a late picker result cannot remove a file during a newer recording', async
   await drainSink();
   resolveOld(handle);
   await drainSink();
+  assert.deepEqual(errors, []);
   assert.equal(removals, 0);
   assert.equal(rec.isRecording, true);
   rec.stop();
