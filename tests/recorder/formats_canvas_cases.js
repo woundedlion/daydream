@@ -57,6 +57,21 @@ test('native-resolution capture pins the offscreen to the source size at start',
   assert.equal(off2.height, 102);
 });
 
+test('the offscreen recording canvas requests an opaque 2D context', () => {
+  const offscreen = fakeCanvas();
+  const context = offscreen.getContext();
+  const contexts = [];
+  offscreen.getContext = (...args) => {
+    contexts.push(args);
+    return context;
+  };
+  const rec = new VideoRecorder(fakeCanvas(320, 180), {
+    doc: { createElement: () => offscreen },
+  });
+  assert.equal(rec.ensureOffscreen(), offscreen);
+  assert.deepEqual(contexts, [['2d', { alpha: false }]]);
+});
+
 /** Both offscreen dimensions round up to even, at the start-time source aspect. */
 test('targetHeight capture scales the offscreen to the target height and pins it', (t) => {
   t.after(installFakeDocument());

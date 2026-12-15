@@ -601,7 +601,7 @@ export class VideoRecorder {
         h = this.canvas.height > 0 ? this.canvas.height : 1;
       }
       this.offscreen = this.doc.createElement('canvas');
-      this.offCtx = this.offscreen.getContext('2d');
+      this.offCtx = this.offscreen.getContext('2d', { alpha: false });
       // A null 2d context must not latch the canvas; a later start() retries.
       if (!this.offCtx) {
         this.offscreen = null;
