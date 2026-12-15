@@ -35,7 +35,7 @@ export const DISPLAY_SPHERE_RADIUS = 30;
 /**
  * @param {Parameters<typeof pixelToSpherical>[2]} dims - LED latitude and grid.
  * @param {number} radius - Sphere radius.
- * @returns {Float32Array} Row-major LED transforms facing outwards.
+ * @returns {Float32Array} Column-major 4x4 transforms facing outwards, one per LED in row-major pixel order.
  */
 export function sphereDotMatrices(dims, radius) {
   const dummy = new THREE.Object3D();

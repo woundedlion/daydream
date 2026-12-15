@@ -1,6 +1,7 @@
 // scripts/generate-importmap.mjs rewrites the GENERATED VENDOR block of
-// vendor-importmap.js and each tracked HTML page's static import map and CSP hash. Driven as a subprocess against a temp fixture so the
-// --root selects its package.json, vendor-importmap.js and tracked source files.
+// vendor-importmap.js and each tracked HTML page's static import map and CSP hash.
+// The subprocess reads package.json, vendor-importmap.js and tracked sources
+// from the temporary fixture selected by `--root`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

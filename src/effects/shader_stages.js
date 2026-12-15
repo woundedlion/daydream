@@ -29,7 +29,8 @@ export function stageGrouping(params) {
 
 /**
  * Drops the stage-name prefix from a control label, or Projection under
- * Projection Frame and Mirror under Planar Warp.
+ * Projection Frame and Mirror under Planar Warp. Other names have their
+ * dotted, kebab-case parts title-cased.
  * @param {string} stage - The pipeline stage the control was grouped under.
  * @param {string} name - Engine parameter name.
  * @returns {string} The control's displayed name.

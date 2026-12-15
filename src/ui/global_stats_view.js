@@ -2,8 +2,8 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * GlobalStatsView — the single-engine stats bar: the frame draw duration and,
- * when the effect reports them, each arena's usage|high-water|capacity.
+ * GlobalStatsView shows frame draw time, each arena's usage|high-water|capacity
+ * and the stack's high-water|capacity.
  */
 import { SLOW_FRAME_MS } from "../renderer/frame_constants.js";
 import { formatKB } from "../shared/kb_format.js";
@@ -44,8 +44,8 @@ export class GlobalStatsView {
   /**
    * Repaint both stat bars from one frame's measurements.
    * @param {number} duration - Frame draw time in milliseconds.
-   * @param {?ArenaMetrics} metrics - Arena metrics for the frame, or null when the
-   *   effect publishes none. A row whose arena is absent keeps its last text.
+   * @param {?ArenaMetrics} metrics - Null marks all arena and stack rows
+   *   `Unavailable`. Otherwise, rows missing from the frame's metrics keep their last text.
    * @returns {void}
    */
   update(duration, metrics) {
