@@ -127,9 +127,6 @@ export function createChainParamRows({
     const gateValues = enumPreview ? {...values} : values;
     for (const [id, preview] of Object.entries(enumPreview ?? {}))
       if (typeof preview.mix === 'number') gateValues[id] = preview;
-    /** @param {string} id @param {string} option */
-    const includesOption = (id, option) => values[id] === option
-      || enumPreview?.[id]?.from === option || enumPreview?.[id]?.to === option;
     const off = deactivatedParameterIds(declarations, gateValues, chain, catalog);
     for (const control of /** @type {NodeListOf<HTMLButtonElement>} */ (container.querySelectorAll('.chain-modulation-enabled'))) {
       const id = `${control.dataset.label}.modulation-enabled`;
@@ -230,8 +227,6 @@ export function createChainParamRows({
         }
       }
       row.hidden = off.has(id) || faceLabel === null
-        || (operator === 'sample.spherical-cells.v1' && field === 'seed'
-          && !includesOption(`${label}.layout`, 'scattered'))
         || (color && colorParameterHidden(field, (field) => values[`${label}.${field}`]))
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');
