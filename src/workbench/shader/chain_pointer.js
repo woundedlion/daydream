@@ -46,12 +46,5 @@ export function createPointerDeferral(doc) {
     doc.addEventListener('pointercancel', release, true);
   }
 
-  return {
-    pointerDown,
-    run,
-    destroy() {
-      if (held !== null) detach();
-      pending = null;
-    },
-  };
+  return {pointerDown, run};
 }

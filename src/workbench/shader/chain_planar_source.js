@@ -7,8 +7,8 @@ import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR 
   from '../../../generated/shader/shader_workbench.mjs';
 import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
 
-export {PLANAR_SOURCE, sourceFamily};
-export const LEGACY_PLANAR_SOURCES = Object.freeze({
+export {PLANAR_SOURCE};
+const LEGACY_PLANAR_SOURCES = Object.freeze({
   grid: 'sample.grid.v4',
   'twin-wave': 'sample.twin-wave.v3',
   bands: 'sample.bands.v1',
