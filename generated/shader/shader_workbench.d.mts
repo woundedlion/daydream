@@ -11,7 +11,7 @@ export function isUnusedPlanarParameter(descriptor: object, presets: Array<{valu
 export const PLANAR_SOURCE_OPERATOR: 'sample.planar.v1';
 export const KNOTWORK_OPERATOR: 'sample.spherical-knotwork.v1';
 export const FRAGMENT_COORDINATE_OPERATOR: 'field.transfer.fragment-coordinate.v1';
-export function fragmentReadCoupling(chain: Array<{label: string; operator: string}>, parameterId: string, value: unknown, valueOf: (id: string) => unknown): Record<string, string>;
+export function fragmentReadCoupling(chain: ReadonlyArray<{label: string; operator: string}>, parameterId: string, value: unknown, valueOf: (id: string) => unknown): Record<string, string>;
 export function planarSourceFamily(kind: string): string|null;
 export type SourceMorph = {
   instance: string;

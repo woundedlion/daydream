@@ -152,6 +152,24 @@ test('a bypassed reader follows source edits in the document alone', async () =>
   assert.equal(values['coordinate.read'], 'depth');
 });
 
+test('a source reset restores a supplied read in one undo', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const active = document.preset_bank.choreography.generated_order[0];
+  const harness = await editorWorkbench({ source: JSON.stringify(document) });
+  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
+    .find((/** @type {*} */ preset) => preset.preset_id === active).values;
+  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
+  stageEditor(harness, 'sample')('sample.output', 'cell-glow');
+  const before = await activeValues();
+  assert.equal(before['coordinate.read'], 'depth');
+  stripChip(harness, 'sample').querySelector('.chain-chip-reset').dispatch('click');
+  const after = await activeValues();
+  assert.equal(after['sample.output'], 'ribbons');
+  assert.equal(after['coordinate.read'], 'progress');
+  undo(harness);
+  assert.deepEqual(await activeValues(), before);
+});
+
 test('a source output edit carries a read its new output supplies in one batch and undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
   const active = document.preset_bank.choreography.generated_order[0];

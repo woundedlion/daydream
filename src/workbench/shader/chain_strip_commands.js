@@ -3,6 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
 import {MODULATION_OPERATOR} from './chain_presentation.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
@@ -108,6 +109,11 @@ export function createStripCommands(context) {
     const targetPreset = activePresetId();
     const values = store.presetValuesView(targetPreset);
     if (!values || Object.entries(defaults).every(([id, value]) => (values[id] ?? value) === value)) return;
+    for (const [id, value] of Object.entries(defaults)) {
+      Object.assign(defaults, fragmentReadCoupling(store.chainView(), id, value,
+        (other) => defaults[other] ?? values[other]
+          ?? view.declarations.find((parameter) => parameter.id === other)?.default));
+    }
     store.endValueRun();
     const result = store.setPresetValues(targetPreset, defaults);
     store.endValueRun();
