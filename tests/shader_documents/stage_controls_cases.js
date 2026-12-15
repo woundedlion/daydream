@@ -170,6 +170,26 @@ test('a source reset restores a supplied read in one undo', async () => {
   assert.deepEqual(await activeValues(), before);
 });
 
+test('replacing a region source reconciles the fragment read in one undo', async () => {
+  const document = promotedDocument('knotwork.shader.json');
+  const active = document.preset_bank.choreography.generated_order[0];
+  const harness = await editorWorkbench({ source: JSON.stringify(document) });
+  const activeValues = async () => (await linkState(harness)).document.preset_bank.presets
+    .find((/** @type {*} */ preset) => preset.preset_id === active).values;
+  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
+  stageEditor(harness, 'sample')('sample.output', 'cell-glow');
+  const before = await activeValues();
+  assert.equal(before['coordinate.read'], 'depth');
+  const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+  select.value = 'sample.spherical-cells.v1';
+  select.dispatch('change');
+  const after = await activeValues();
+  assert.equal(after['sample.output'], 'borders');
+  assert.equal(after['coordinate.read'], 'progress');
+  undo(harness);
+  assert.deepEqual(await activeValues(), before);
+});
+
 test('a source output edit carries a read its new output supplies in one batch and undo', async () => {
   const document = promotedDocument('knotwork.shader.json');
   const active = document.preset_bank.choreography.generated_order[0];

@@ -5,7 +5,7 @@
 
 import {refusal} from './chain_document_history.js';
 import {reconcilePresetEdges} from './chain_preset_bank.js';
-import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField} from '../../../generated/shader/shader_workbench.mjs';
+import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
 export {refusal};
 
@@ -237,6 +237,15 @@ function replaceSpan(context, start, deleteCount, sequence) {
   } catch (error) {
     return refusal('INVALID_CATALOG_FIELD', '$.descriptor.chain',
       error instanceof Error ? error.message : String(error));
+  }
+  const declarations = /** @type {ParameterDeclaration[]} */ (candidate.descriptor.parameters);
+  for (const entry of added) {
+    const output = `${entry.label}.output`;
+    for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
+      const valueOf = (/** @type {string} */ id) => preset.values[id]
+        ?? declarations.find((parameter) => parameter.id === id)?.default;
+      Object.assign(preset.values, fragmentReadCoupling(newChain, output, valueOf(output), valueOf));
+    }
   }
   reconcilePresetEdges(candidate, state.doc.preset_bank);
   return commit(candidate);
