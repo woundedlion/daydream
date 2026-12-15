@@ -590,6 +590,14 @@ test('shared Daydream views present both live engine buffers with synchronized d
   frame();
   assert.equal(main.pixels.length, 96 * 20 * 3);
   assert.equal(other.pixels.length, main.pixels.length);
+  const beforeCap = main.DISPLAY_NORTH_PHI;
+  gui.ctrl('topCap').setValue(5);
+  assert.equal(main.DISPLAY_NORTH_PHI, beforeCap);
+  paused = false;
+  frame();
+  assert.notEqual(main.DISPLAY_NORTH_PHI, beforeCap);
+  assert.equal(other.DISPLAY_NORTH_PHI, main.DISPLAY_NORTH_PHI);
+  assert.equal(sim.getStats().simTimeSec, peer.getStats().simTimeSec);
   for (const pauseWhileHidden of [false, true]) {
     sim.setParams({compareNoise: 'off'});
     scene.sync();

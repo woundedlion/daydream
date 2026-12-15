@@ -151,10 +151,14 @@ export function createBranchingScene(sim, compareSim) {
     driver.startFrameLoop(() => {
       if (document.hidden || driver.contextLost || (comparing() && peer.contextLost)) return;
       driver.paused = controller.isPaused();
+      if (peer.paused !== driver.paused) {
+        peer.paused = driver.paused;
+        peer.invalidate();
+      }
       if (!driver.paused || driver.stepFrames) views.applyPending();
       if (comparing()) {
         for (const key of /** @type {const} */ (['labelAxes', 'showPip', 'cullBackSphere',
-          'noBlackColumns', 'povFidelity', 'showSweepBoundary', 'paused'])) {
+          'noBlackColumns', 'povFidelity', 'showSweepBoundary'])) {
           if (peer[key] !== driver[key]) {
             peer[key] = driver[key];
             peer.invalidate();
