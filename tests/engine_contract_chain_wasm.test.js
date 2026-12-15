@@ -649,9 +649,9 @@ test('field integer dropdowns and mode gates follow the real engine catalog', ()
     assert.equal(order.requestedValue, orderField.values.indexOf(orderField.default));
     assert.equal(engine.setParameter('field.term-1-l', 2), M.ParamSetResult.APPLIED);
     assert.equal(engine.setParameter('field.term-1-m', 3), M.ParamSetResult.INADMISSIBLE);
-    const degree = catalogField(operator.id, 'term-1-m');
+    const termOrder = catalogField(operator.id, 'term-1-m');
     assert.equal(definitions().find((entry) => entry.name === 'field.term-1-m').requestedValue,
-      degree.values.indexOf(degree.default));
+      termOrder.values.indexOf(termOrder.default));
 
     const declarations = operator.params.map((field) => declarationFromCatalogField('field', field, operator.id));
     const chain = [{label: 'field', operator: operator.id}];

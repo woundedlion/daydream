@@ -414,7 +414,6 @@
 
 .chain-scroll-button:hover,
 .chain-scroll-button:focus-visible {
-  border-color: var(--accent);
   color: var(--bright-text);
 }
 
@@ -667,15 +666,8 @@
 }
 
 .chain-chip-replace {
-  min-width: 0;
   max-width: 100%;
-  padding: 0.0625rem 0.25rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.25rem;
   color-scheme: dark;
-  color: var(--panel-text);
-  background: var(--panel-bg);
-  font: inherit;
 }
 
 /* ── Inline stage parameters ─────────────────────────────────────────────── */
@@ -818,10 +810,6 @@ input[type="checkbox"].chain-param-control {
 
 select.chain-param-control {
   grid-column: 2 / span 2;
-  padding: 0.0625rem 0.25rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.25rem;
-  background: var(--panel-bg);
 }
 
 .chain-param-option {
@@ -830,16 +818,6 @@ select.chain-param-control {
 }
 
 .chain-param-value {
-  width: 4rem;
-  min-width: 0;
-  padding: 0.0625rem 0.1875rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.1875rem;
-  background: var(--panel-bg);
-  color: var(--muted-text);
-  font-family: monospace;
-  font-size: 0.625rem;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -1625,7 +1603,6 @@ select.chain-param-control {
   }
 
   .chain-param-value {
-    width: 3rem;
     box-sizing: border-box;
   }
 
