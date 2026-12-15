@@ -41,11 +41,28 @@ test('undo and redo revert and reapply whole edits through the same apply path',
   assert.equal(labels(h).length, 8);
   const selector = h.doc.createElement('select');
   const textArea = h.doc.createElement('textarea');
-  for (const control of [selector, textArea]) {
+  const number = h.doc.createElement('input');
+  number.type = 'number';
+  for (const control of [selector, textArea, number]) {
     h.container.appendChild(control);
     control.dispatch('keydown', { key: 'z', ctrlKey: true });
     assert.equal(labels(h).length, 8);
   }
+});
+
+test('history shortcuts work from sliders and checkboxes', async () => {
+  const h = await makeStrip();
+  bandFor(h, 'plane').querySelector('.chain-band-add').dispatch('click');
+  paletteEntries(h)[0].dispatch('click');
+  const slider = controlIn(rowFor(h, 'sample', 'sample.pattern-freq'));
+  assert.equal(slider.type, 'range');
+  slider.dispatch('keydown', {key: 'z', ctrlKey: true});
+  assert.equal(labels(h).length, 7);
+  const checkbox = h.doc.createElement('input');
+  checkbox.type = 'checkbox';
+  h.container.appendChild(checkbox);
+  checkbox.dispatch('keydown', {key: 'z', ctrlKey: true, shiftKey: true});
+  assert.equal(labels(h).length, 8);
 });
 
 test('bypass toggles the program shape without touching the document', async () => {
