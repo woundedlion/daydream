@@ -370,7 +370,11 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
 
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
-  const midFork = byId.midpointForkChance_container.querySelector('input');
+  const forkControls = [
+    'forkDepth', 'midpointForkChance', 'childCount', 'branchAngle', 'branchAsymmetry',
+    'lateralChance', 'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay',
+    'speedDecay', 'depthFadeScale',
+  ];
   for (const layout of ['loop', 'cage']) {
     byId.rootLayoutSelect.value = layout;
     byId.rootLayoutSelect.dispatch('change');
@@ -381,12 +385,14 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
       assert.equal(spanArc.disabled, mode !== 'relay');
       levels.value = '0';
       levels.dispatch('input');
-      assert.equal(forkDepthInput.disabled, mode !== 'relay');
-      assert.equal(midFork.disabled, mode !== 'relay');
+      for (const key of forkControls) {
+        assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
+      }
       levels.value = '2';
       levels.dispatch('input');
-      assert.equal(forkDepthInput.disabled, false);
-      assert.equal(midFork.disabled, false);
+      for (const key of forkControls) {
+        assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
+      }
     }
   }
 

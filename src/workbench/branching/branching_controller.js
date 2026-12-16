@@ -67,6 +67,12 @@ const SLIDER_TOOLTIPS = {
   glowIntensity: 'Plot brightness or Scan core brightness and halo size',
 };
 
+/** @type {BranchSliderKey[]} */
+const FORK_SLIDERS = [
+  'forkDepth', 'childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance',
+  'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale',
+];
+
 /** @type {Array<{id: string, key: 'animateNoise'}>} */
 const SWITCH_BINDINGS = [
   { id: 'toggleAnimateNoise', key: 'animateNoise' },
@@ -430,10 +436,8 @@ export function createBranchingController(sim, deps) {
       : 'Width is the half-width in pixels. Glow brightens the core and expands the halo.';
     setSliderDisabled('spawnRate', !isContinuous);
     setSliderDisabled('growthSpeed', false);
-    setSliderDisabled('speedDecay', false);
     setSliderDisabled('maxActiveTips', false);
     setSliderDisabled('fadeDuration', false);
-    setSliderDisabled('depthFadeScale', false);
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise, !anyNoise);
@@ -446,7 +450,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
-    setSliderDisabled('forkDepth', inertForks);
+    for (const key of FORK_SLIDERS) setSliderDisabled(key, inertForks);
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
