@@ -954,6 +954,7 @@ export async function probeStartupPersistence(tab, releaseCatalog = () => {}, he
   } finally {
     releaseCatalog();
   }
+  await tab.waitForFunction(() => !document.getElementById('loading-overlay'));
   await tab.waitForSelector('.chain-chip[data-label="rotate"]');
   check(await tab.$eval('#shader-document-status', (node) => node.textContent.includes('Scratch Chain')),
     'slow workbench startup opens the scratch document');
@@ -1344,9 +1345,9 @@ export async function runWorkbenchSections(open, sections = ALL_SECTIONS) {
           });
         }} : {}),
       });
-      phase = 'engine overlay';
-      await tab.waitForFunction(() => !document.getElementById('loading-overlay'));
       if (section !== probeStartupPersistence) {
+        phase = 'engine overlay';
+        await tab.waitForFunction(() => !document.getElementById('loading-overlay'));
         phase = 'document chips';
         await tab.waitForSelector('.chain-chip');
       }

@@ -539,7 +539,11 @@ test('workbench startup holds only the catalog request and releases it before te
   const tab = {
     setRequestInterception: async (enabled) => { assert.equal(enabled, true); },
     on: (event, handler) => { assert.equal(event, 'request'); requestHandler = handler; },
-    waitForFunction: async () => {},
+    waitForFunction: async () => {
+      assert.ok(events.includes('defaults checked'));
+      await catalogRequest;
+      events.push('overlay cleared');
+    },
     waitForSelector: async () => { await catalogRequest; events.push('ready'); },
     evaluate: async () => { events.push('defaults checked'); return true; },
     $eval: async () => true,
@@ -559,7 +563,7 @@ test('workbench startup holds only the catalog request and releases it before te
     return tab;
   }, [probeStartupPersistence]);
   assert.deepEqual(failures, []);
-  assert.deepEqual(events, ['stylesheet', 'defaults checked', 'catalog', 'ready', 'closed']);
+  assert.deepEqual(events, ['stylesheet', 'defaults checked', 'catalog', 'overlay cleared', 'ready', 'closed']);
 });
 
 test('the parity probe reports a compiled preset refusal after a successful document load', async () => {
