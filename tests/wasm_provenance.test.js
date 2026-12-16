@@ -1,4 +1,4 @@
-import { engineFileAtPin, enginePin, engineSkip } from './helpers/engine_checkout.js';
+import { engineFileAtPin, engineFilesAtPin, enginePin, engineSkip } from './helpers/engine_checkout.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -52,8 +52,8 @@ for (const path of RUNTIME_PATHS) {
 
 test('pattern mirrors match the pinned engine in both content and membership', { skip: engineSkip }, () => {
   const mirrored = (name) => name.endsWith('.shader.json') || name === 'catalog.json';
-  const catalog = JSON.parse(engineFileAtPin('patterns/catalog.json'));
-  const expected = ['catalog.json', ...Object.values(catalog.source_documents)].sort();
+  const expected = engineFilesAtPin('patterns')
+    .filter((name) => mirrored(name) && name !== 'example.shader.json').sort();
   const actual = readdirSync(resolve(REPO, 'generated/shader/patterns')).filter(mirrored).sort();
   assert.deepEqual(actual, expected);
   for (const name of expected) {

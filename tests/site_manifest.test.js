@@ -233,17 +233,14 @@ const PATTERNS = 'generated/shader/patterns';
 const CATALOG = `${PATTERNS}/catalog.json`;
 const missingCatalog = sourceOnly && !existsSync(resolve(REPO, CATALOG));
 
-// The pattern catalog lists the published source documents.
+/** @returns {Array<[string, string]>} Effect IDs and their repo-relative source paths. */
+const promotedPatterns = () =>
+  Object.entries(missingCatalog ? {} : JSON.parse(read(CATALOG)).source_documents)
+    .map(([id, filename]) => [id, `${PATTERNS}/${filename}`]);
 
-/**
- * Pattern documents fetched by the source catalog.
- * @returns {Set<string>} Repo-relative pattern document paths.
- */
-const servedPatterns = () => new Set([
-  ...Object.values(missingCatalog ? {} : JSON.parse(read(CATALOG)).source_documents).map(
-    (/** @type {*} */ filename) => `${PATTERNS}/${filename}`),
-  CATALOG,
-]);
+/** @param {string} path - Installed pattern path. */
+const standalonePattern = (path) => path.endsWith('.shader.json')
+  && path !== `${PATTERNS}/example.shader.json` && JSON.parse(read(path)).effect_id === null;
 
 /** @returns {string[]} Repo-relative documents directly in the pattern directory. */
 const patternFiles = () =>
@@ -251,14 +248,17 @@ const patternFiles = () =>
     .filter((name) => name.endsWith('.json'))
     .map((name) => `${PATTERNS}/${name}`);
 
-test('the site manifest publishes nothing the served pages do not reach', () => {
+test('the site manifest publishes only reachable assets and declared downloads', () => {
   const entries = manifestEntries();
   const stale = UNREFERENCED.filter((entry) => !entries.includes(entry));
   assert.deepEqual(stale, [],
     `the unreferenced allowlist names paths ${MANIFEST} no longer publishes`);
 
   const { seen } = pageWalk();
-  const served = servedPatterns();
+  const served = new Set([CATALOG, ...promotedPatterns().map(([, path]) => path)]);
+  if (!missingCatalog) {
+    for (const path of patternFiles().filter(standalonePattern)) served.add(path);
+  }
   const unreached = entries.filter(
     (entry) => !generated(entry) && !UNREFERENCED.includes(entry) && !served.has(entry) && !seen.has(entry));
   assert.deepEqual(unreached.slice(0, 5), [],
@@ -267,16 +267,21 @@ test('the site manifest publishes nothing the served pages do not reach', () => 
       'thing keeping dev tooling off Pages');
 });
 
-test('the published pattern document set matches its catalog',
+test('published patterns are catalogued effects or standalone studies',
   { skip: missingCatalog && 'engine catalog is installed separately' }, () => {
-  const served = new Set([...servedPatterns()].filter((entry) => entry.startsWith(`${PATTERNS}/`)));
+  const promoted = promotedPatterns();
+  const catalogued = new Set([CATALOG, ...promoted.map(([, path]) => path)]);
   const files = patternFiles();
 
-  assert.deepEqual(
-    files.filter((doc) => !served.has(doc)).sort(), [],
-    `${PATTERNS} holds documents the published catalog does not name`);
-  assert.deepEqual([...served].filter((doc) => !files.includes(doc)).sort(), [],
+  assert.deepEqual([...catalogued].filter((path) => !files.includes(path)).sort(), [],
     'Published catalog names documents missing from the pattern directory or engine bundle');
+  for (const [id, path] of promoted)
+    assert.equal(JSON.parse(read(path)).effect_id, id, path);
+  assert.deepEqual(files.filter((path) => !catalogued.has(path) && !standalonePattern(path)).sort(), [],
+    'Uncatalogued pattern documents must be standalone studies with a null effect_id');
+
+  const published = manifestEntries().filter((path) => path.startsWith(`${PATTERNS}/`));
+  assert.deepEqual(published.sort(), files.sort(), 'The site publishes every installed pattern');
 });
 
 test('deploy manifest entries cannot recursively publish untracked files', () => {

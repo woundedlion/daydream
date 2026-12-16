@@ -20,14 +20,28 @@ export const engineSkip = engineRoot || process.env.HOLOSPHERE_ENGINE_REQUIRED =
 
 export const enginePin = readFileSync(resolve(repo, 'generated/holosphere_wasm.sha'), 'utf8').trim();
 
+/** @param {string[]} args */
+function engineGit(args) {
+  assert.ok(engineRoot, engineMissing);
+  assert.match(enginePin, /^[0-9a-f]{40}$/, 'Reinstall the engine from a clean tree.');
+  return execFileSync('git', ['-C', engineRoot, ...args], { encoding: 'utf8' });
+}
+
 /**
  * Reads normalized source at the installed engine revision.
  * @param {string} path - Path below the engine root.
  * @returns {string} Source text with LF line endings.
  */
 export function engineFileAtPin(path) {
-  assert.ok(engineRoot, engineMissing);
-  assert.match(enginePin, /^[0-9a-f]{40}$/, 'Reinstall the engine from a clean tree.');
-  return execFileSync('git', ['-C', engineRoot, 'show', `${enginePin}:${path}`],
-    { encoding: 'utf8' }).replaceAll('\r\n', '\n');
+  return engineGit(['show', `${enginePin}:${path}`]).replaceAll('\r\n', '\n');
+}
+
+/**
+ * Lists the files directly in a directory at the installed engine revision.
+ * @param {string} path - Directory below the engine root.
+ * @returns {string[]} File names without the directory prefix.
+ */
+export function engineFilesAtPin(path) {
+  return engineGit(['ls-tree', '-z', '--format=%(objecttype) %(path)', `${enginePin}:${path}`])
+    .split('\0').filter((entry) => entry.startsWith('blob ')).map((entry) => entry.slice(5));
 }
