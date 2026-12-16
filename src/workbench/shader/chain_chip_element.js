@@ -3,8 +3,9 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {PLANAR_SOURCE, compoundValues, legacySourceFamily, presetSourceKind, sourceFamily}
+import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind, sourceFamily}
   from './chain_planar_source.js';
+import {buildPlanarVariantRows, appendPresetSourceKinds} from './chain_planar_controls.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
 import {choiceName, fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
@@ -25,10 +26,6 @@ const SOCKET_FUNCTIONS = {
 
 /** @type {Record<string, string>} */
 const SOURCE_GROUP_NAMES = { sphere: 'Spherical sources', plane: 'Planar sources' };
-
-const PLANAR_VARIANT_FIELDS = [
-  {id: 'kind', name: 'Shape'}, {id: 'fill', name: 'Output'}, {id: 'basis', name: 'Basis'},
-];
 
 /** @param {ReturnType<typeof import('./chain_presentation.js').createChainPresentation>} presentation @param {ChainEntry} entry @param {boolean} bypassed @returns {string} Accessible chip name. */
 export const chipLabel = (presentation, entry, bypassed) => {
@@ -158,7 +155,6 @@ export function createChipElements({
     const planarEnabled = op.input === 'plane' && op.output === 'field'
       && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
       && sourceField?.topology === true;
-    const active = activePresetId();
     const kinds = planarEnabled ? sourceField.values : [];
     const sourceDefaults = new Map();
     const currentKind = () => presetSourceKind(entry.operator, entry.label,
@@ -172,7 +168,8 @@ export function createChipElements({
       return commit(entry.label, focusControl);
     };
 
-    const variantRows = [];
+    /** @type {HTMLElement[]} */
+    let variantRows = [];
     if (planarEnabled) {
       replacement.dataset.planarSource = entry.label;
       for (const kind of kinds) {
@@ -196,34 +193,8 @@ export function createChipElements({
         group.appendChild(option);
       }
 
-      for (const {id, name} of entry.operator === PLANAR_SOURCE ? PLANAR_VARIANT_FIELDS : []) {
-        const options = new Set(kinds.map((kind) => compoundValues(kind)[id]).filter(Boolean));
-        if (options.size === 0) continue;
-        const row = el('label', 'chain-planar-variant');
-        const caption = el('span', 'chain-param-name');
-        caption.textContent = name;
-        const select = el('select', 'chain-param-control');
-        select.dataset.planarVariant = id;
-        select.classList.add(`chain-planar-${id}`);
-        for (const value of options) {
-          const item = el('option', '');
-          item.value = value;
-          item.textContent = titleCase(value);
-          select.appendChild(item);
-        }
-        select.addEventListener('change', () => {
-          const previous = currentKind();
-          if (previous === null) return;
-          const family = sourceFamily(previous);
-          const values = compoundValues(previous);
-          const variant = kinds.find((kind) => sourceFamily(kind) === family
-            && Object.entries(compoundValues(kind)).every(([field, value]) =>
-              value === (field === id ? select.value : values[field]))) ?? null;
-          if (!setKind(variant, `.chain-planar-${id}`)) select.value = values[id];
-        });
-        row.append(caption, select);
-        variantRows.push(row);
-      }
+      if (entry.operator === PLANAR_SOURCE)
+        variantRows = buildPlanarVariantRows({el, kinds, currentKind, setKind});
     }
     for (const [key, choice] of paletteType ? [] : choices) {
       const source = choice.operators.at(-1);
@@ -267,43 +238,7 @@ export function createChipElements({
     functionLabel.appendChild(replacement);
     header.appendChild(functionLabel);
     if (entry.operator === PLANAR_SOURCE) {
-      const preview = el('span', 'chain-enum-preview');
-      preview.hidden = true;
-      preview.dataset.parameter = entry.label + '.source';
-      header.appendChild(preview);
-      const kindStrip = el('div', 'chain-source-kinds');
-      kindStrip.setAttribute('role', 'list');
-      kindStrip.setAttribute('aria-label', 'Source kinds by preset');
-      const {presets, choreography} = store.presetBankView();
-      const kinds = new Set();
-      for (const [index, id] of choreography.generated_order.entries()) {
-        const item = presets.find((preset) => preset.preset_id === id);
-        const kind = presetSourceKind(entry.operator, entry.label, item?.values ?? {}, op);
-        if (kind === null) continue;
-        kinds.add(kind);
-        const mark = el('span', 'chain-source-kind');
-        mark.dataset.preset = id;
-        const kindName = titleCase(kind);
-        const isActive = id === active;
-        mark.textContent = kindName;
-        mark.setAttribute('role', 'listitem');
-        mark.setAttribute('aria-label', `Preset ${index + 1} · ${kindName}`);
-        if (isActive) mark.setAttribute('aria-current', 'true');
-        mark.classList.toggle('chain-source-kind--active', isActive);
-        kindStrip.appendChild(mark);
-      }
-      header.appendChild(kindStrip);
-      const simplify = el('button', 'chain-source-simplify');
-      simplify.type = 'button';
-      simplify.textContent = 'Simplify source';
-      simplify.disabled = kinds.size !== 1;
-      simplify.addEventListener('click', (event) => {
-        event.stopPropagation();
-        const result = store.simplifySource(entry.label);
-        if (result.ok) commit(entry.label, '.chain-chip-replace');
-        else report(result);
-      });
-      header.appendChild(simplify);
+      appendPresetSourceKinds({header, entry, op, el, store, activePresetId, commit, report});
     }
     return variantRows;
   };
