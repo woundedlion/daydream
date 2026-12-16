@@ -181,18 +181,18 @@ export function presentReadonlyParam(controller) {
 }
 
 /**
- * Label one control inside its stage folder: the visible label drops the
- * stage, and the widget's accessible name is the parameter's own name.
+ * Give the widget a distinct accessible name containing its visible label.
  * @param {GuiController} controller - The stage folder's controller.
  * @param {string} stage - The pipeline stage it was grouped under.
  * @param {string} name - Engine parameter name.
  * @param {string} [label] - Display label in the folder.
+ * @param {string} [title] - Visible folder title.
  * @returns {void}
  */
-export function nameStageControl(controller, stage, name, label = stageControlLabel(stage, name)) {
+export function nameStageControl(controller, stage, name, label = stageControlLabel(stage, name), title = stage) {
   controller.name(label);
   const widget = focusWidget(controller);
   if (!widget) return;
   widget.removeAttribute('aria-labelledby');
-  widget.setAttribute('aria-label', name);
+  widget.setAttribute('aria-label', name.toLowerCase().includes(label.toLowerCase()) ? name : `${title} ${label}`);
 }

@@ -84,7 +84,7 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
         hydrate: !previousParamNames?.has(p.name),
         persist: persistParamKeys,
       });
-      if (folder) nameStageControl(controller, folder, p.name, label);
+      if (folder) nameStageControl(controller, folder, p.name, label, folders?.get(folder));
       fx.controllerByName.set(p.name, controller);
       if (controller.isEnum) {
         fx.hasEnumControls = true;
@@ -191,7 +191,7 @@ function shaderRefresh(fx, rows) {
       if (!show) continue;
       visible.add(folder);
       const label = row.knot && knotworkFaceLabel(field, value('solid'));
-      if (label) controller.name(label);
+      if (label) nameStageControl(controller, folder, p.name, label, row.title);
       const choices = controlChoices(row, value);
       if (choices && p.options) {
         const selected = value(field);

@@ -23,6 +23,7 @@ function build(effect) {
 
 const shown = control => control.domElement.style.display !== 'none';
 const visible = h => h.gui().controllers.filter(c => c.folder && shown(c));
+const accessibleName = c => (c.$select ?? c.$input ?? c.$button).getAttribute('aria-label');
 const fields = (h, folder) => visible(h).filter(c => c.folder === folder).map(c => c.property);
 function choose(h, name, option) {
   const controller = h.gui().ctrl(name);
@@ -106,6 +107,7 @@ test('coordinate and face choices follow source edits and worker selectors', () 
   }
   h.panel.sync();
   assert.equal(h.gui().ctrl('middle-curve').label, '6-sided curve');
+  assert.match(accessibleName(h.gui().ctrl('middle-curve')), /6-sided curve/);
   assert.ok(!shown(h.gui().ctrl('coordinate.spacing')));
   assert.ok(shown(h.gui().ctrl('Palette Name B')));
 });
@@ -142,6 +144,13 @@ test('every promoted preset presents usable selectors and keeps inactive rows ou
       const controls = visible(h);
       assert.ok(controls.length, name);
       assert.ok(controls.every(c => !c.isReadonly), name);
+      const accessibleNames = new Set();
+      for (const c of controls) {
+        const accessible = accessibleName(c);
+        assert.ok(accessible.toLowerCase().includes(c.label.toLowerCase()), `${name}: ${accessible} lacks ${c.label}`);
+        assert.ok(!accessibleNames.has(accessible), `${name}: duplicate ${accessible}`);
+        accessibleNames.add(accessible);
+      }
       assert.deepEqual(new Set(h.gui().folders.filter(shown).map(folder => folder.name)),
         new Set(controls.map(c => c.folder)));
       for (const c of controls.filter(c => c.isEnum)) {
