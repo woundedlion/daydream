@@ -455,7 +455,7 @@ export function createBranchingController(sim, deps) {
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
-    setSliderDisabled('maxDepth', isFixedEdgeSeed);
+    setSliderDisabled('maxDepth', inertForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
     if (steeringSelect) steeringSelect.disabled = !anyNoise && p.steeringMode !== 'modulated';

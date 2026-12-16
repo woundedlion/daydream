@@ -371,7 +371,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
   const forkControls = [
-    'forkDepth', 'midpointForkChance', 'childCount', 'branchAngle', 'branchAsymmetry',
+    'maxDepth', 'forkDepth', 'midpointForkChance', 'childCount', 'branchAngle', 'branchAsymmetry',
     'lateralChance', 'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay',
     'speedDecay', 'depthFadeScale',
   ];
