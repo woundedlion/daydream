@@ -35,6 +35,7 @@ function makeAdapter({ ownsDisplay = false, active = false,
     faulted: false,
     hasPublishedFrame() { return this.frameComposited; },
     frameComposited,
+    presentPausedFrame() {},
     consumeCapture() {
       const pending = this.frameComposited;
       this.frameComposited = false;

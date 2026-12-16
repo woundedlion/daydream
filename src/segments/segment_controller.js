@@ -242,7 +242,8 @@ export class SegmentController {
   /** @returns {boolean} Whether the pool can accept a fixed presentation step. */
   get presentationStepReady() {
     if (!this.driver.paused) return !this.#renderInFlight;
-    return !this.#frameComposited && (!this.#renderInFlight || this.#inflightGen !== this.#renderGen);
+    return !this.#pendingFrame && !this.#frameComposited
+      && (!this.#renderInFlight || this.#inflightGen !== this.#renderGen);
   }
 
   /** @returns {boolean} Whether a newly composited frame is owed a capture. */
@@ -1120,6 +1121,16 @@ export class SegmentController {
     this.updateStats();
   }
 
+  /** Present a completed generation while paused without requesting another. */
+  presentPausedFrame() {
+    if (!this.driver.paused || !this.active || this.faulted || !this.#pendingFrame) return;
+    this.#compositePublished();
+    if (this.#frameComposited) {
+      this.#flagDisplayUpload();
+      this.driver.invalidate();
+    }
+  }
+
   #flagDisplayUpload() {
     const instanceColor = this.driver.dotMesh?.instanceColor;
     if (instanceColor && isViewLive(instanceColor.array)) instanceColor.needsUpdate = true;
@@ -1167,11 +1178,7 @@ export class SegmentController {
           this.#scratch = this.#results;
           this.#results = done;
           this.#pendingFrame = true;
-          if (this.driver.paused && this.active && !this.faulted) {
-            this.#compositePublished();
-            this.#flagDisplayUpload();
-            this.driver.invalidate();
-          }
+          this.presentPausedFrame();
         }
         this.#renderInFlight = false;
         if (generation !== this.#renderGen && this.driver.paused) this.tick();

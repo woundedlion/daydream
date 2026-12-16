@@ -1070,6 +1070,43 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
 });
 
 
+for (const queued of [false, true]) test(`pause publishes a completed generation before stepping (queued=${queued})`, async (t) => {
+  const pixels = new Uint16Array(4 * 2 * 3);
+  const captured = [];
+  const renderer = Object.assign(fakeDriver(), {
+    W: 4, H: 2, pixels,
+    dotMesh: { instanceColor: fakeColorAttribute(pixels) },
+    recorder: { isRecording: true, captureFrame() { captured.push(pixels[0]); } },
+  });
+  const controller = readyController(2, { driver: renderer });
+  t.after(() => controller.destroy());
+  controller.active = true;
+  controller.showBoundaries = false;
+  const adapter = createRenderAdapter({
+    driver: renderer, segments: controller, syncEffectGui() {},
+    host: { engine: { drawFrame() { assert.fail('main engine stepped'); } } },
+  });
+  const repaint = () => renderer.render(adapter);
+  repaint();
+  await deliverGeneration(controller, gridHalves(100));
+  assert.deepEqual(captured, []);
+  renderer.paused = true;
+  if (queued) renderer.stepOnce();
+  repaint();
+  assert.deepEqual(captured, [100]);
+  assert.equal(renderer.presentation.frame, 1);
+  assert.equal(controller.frameState.pending, 0);
+
+  if (!queued) renderer.stepOnce();
+  repaint();
+  await deliverGeneration(controller, gridHalves(200));
+  repaint();
+  assert.deepEqual(captured, [100, 200]);
+  assert.equal(renderer.presentation.frame, 2);
+  for (const worker of controller.workers)
+    assert.equal(worker.posted.filter(msg => msg.type === 'render').length, 2);
+});
+
 test('recorded worker intervals remain contiguous across an overrun', async (t) => {
   const pixels = new Uint16Array(4 * 2 * 3);
   const captured = [];

@@ -22,7 +22,7 @@ import { repointDisplayAliases } from '../engine/display_aliases.js';
  * The worker-pool surface a frame composites through.
  * @typedef {{ownsDisplay: boolean, active: boolean, faulted: boolean,
  *   presentationStepReady: boolean, hasPublishedFrame: () => boolean, consumeCapture: () => boolean,
- *   tick: () => void, updateStats: () => void}} RenderSegments
+ *   presentPausedFrame: () => void, tick: () => void, updateStats: () => void}} RenderSegments
  */
 
 /**
@@ -116,7 +116,9 @@ export function createRenderAdapter({
      * @returns {boolean} True once per newly displayed frame.
      */
     captureReady(advanced = true) {
-      return segments.ownsDisplay ? segments.consumeCapture() : advanced;
+      if (!segments.ownsDisplay) return advanced;
+      segments.presentPausedFrame();
+      return segments.consumeCapture();
     }
   };
 }
