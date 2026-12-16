@@ -44,7 +44,7 @@
   display: none;
 }
 
-#layout-container :is(button:not(:disabled), select, summary):hover {
+#layout-container :is(button:not(:disabled), select, summary):hover:not(:focus-visible) {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
@@ -869,6 +869,10 @@ select.chain-param-control {
   min-width: 0;
 }
 
+#chain-strip .chain-param[data-deactivated="true"] :is(select, input) {
+  color: var(--muted-text);
+}
+
 #chain-strip input.chain-param-value {
   font-family: Consolas, monospace;
   text-align: right;
@@ -1403,6 +1407,17 @@ select.chain-param-control {
 }
 
 @media (forced-colors: active) {
+  .shader-panel-toggle[aria-expanded="true"],
+  .shader-toolbar button[aria-pressed="true"]:not(:disabled),
+  .chain-chip[aria-current="true"],
+  .chain-chip-pin[aria-pressed="true"],
+  .chain-chip-bypass[aria-pressed="true"]:not(:disabled),
+  .preset-units button[aria-pressed="true"],
+  .shader-preset-tile:has(> [aria-pressed="true"]),
+  .chain-source-kind--active {
+    border-color: Highlight;
+  }
+
   .chain-scroll-icon,
   .chain-chip-pin-icon,
   .chain-chip-reset-icon,

@@ -971,6 +971,13 @@
   flex-wrap: wrap;
 }
 
+.gui-container .effect-gui .lil-controller.param-warning > .lil-widget,
+.gui-container .effect-gui .lil-controller.param-fold-advisory > .lil-widget {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
 .gui-container .effect-gui .param-warning-note,
 .gui-container .effect-gui .param-fold-note {
   grid-column: 1 / -1;
