@@ -175,6 +175,25 @@ test('KaleidoscopeMelt controls use the fixed pipeline modes as folders', () => 
   assert.deepEqual(h.warnings, [], 'every parameter reached a stage');
 });
 
+test('ripple center controls are visible only with random centering switched off', () => {
+  const group = {name: 'Surface Noise', title: 'Ripple', order: 2};
+  const centers = ['Ripple Center Azimuth', 'Ripple Center Polar'];
+  const params = [
+    ...centers.map(name => ({name, group, value: 0, min: 0, max: 1})),
+    {name: 'Palette Chroma', group: {name: 'Colorize', title: 'Colorize', order: 10}, value: 0, min: 0, max: 1},
+  ];
+  const fixed = makeHarness({params});
+  fixed.panel.build();
+  for (const name of centers) assert.equal(fixed.gui().ctrl(name).domElement.style.display, 'none');
+
+  const editable = makeHarness({params: [...params, {name: 'Random Center', group, value: 1, options: ['off', 'on']}]});
+  editable.panel.build();
+  const gui = editable.gui();
+  for (const name of centers) assert.equal(gui.ctrl(name).domElement.style.display, 'none');
+  gui.ctrl('Random Center').setValue(0);
+  for (const name of centers) assert.equal(gui.ctrl(name).domElement.style.display, '');
+});
+
 test('a staged schema builds an unclaimed parameter at the top level', () => {
   const params = [...kaleidoscopeMeltParams(),
     { name: 'Palette Surprise', value: 0.5, min: 0, max: 1, animated: true }];

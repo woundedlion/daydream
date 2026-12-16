@@ -112,6 +112,7 @@ export function shaderControls(params, catalog) {
 export function controlVisible(row, value) {
   const {p, field, gate, knot, modulation, color, tiling} = row;
   if (p.readonly) return false;
+  if (field === 'ripple-center-azimuth' || field === 'ripple-center-polar') return value('random-center') === 'off';
   if (gate && value(gate.field) !== undefined && !gate.values.includes(value(gate.field))) return false;
   if (modulation) {
     if (field !== 'modulation-enabled' && field !== 'modulation-amount' && value('modulation-amount') === 0)
