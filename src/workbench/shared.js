@@ -58,13 +58,11 @@ export function getCssColor(name) {
  * @param {number} [opts.far=1000] - Camera far plane
  * @param {number} [opts.minDistance=2] - OrbitControls minimum distance
  * @param {number} [opts.maxDistance=10] - OrbitControls maximum distance
- * @param {boolean} [opts.alpha=false] - Whether the renderer keeps a transparent buffer
  * @param {boolean} [opts.autoRotate=false] - OrbitControls auto-rotation
  * @param {number} [opts.autoRotateSpeed=2.0] - Auto-rotation speed
  * @param {boolean} [opts.lights=false] - Add the standard ambient + directional + rim light rig
  * @param {Function} [opts.onAnimate] - Callback run every frame before controls.update()
  * @param {Function} [opts.onAfterRender] - Callback run every frame after the render
- * @param {Function} [opts.onResize] - Custom resize handler (replaces the default aspect/size update)
  * @param {Function} [opts.onAfterResize] - Callback after the projection and renderer size update
  * @returns {{scene: THREE.Scene, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, controls: OrbitControls, sphere: (THREE.Mesh|null), lights: Array<THREE.Light>, resize: Function, dispose: Function}} Scene handles, the resize callback, and a dispose() to tear the scene down.
  */
@@ -80,13 +78,11 @@ export function initScene(containerId, canvasId, opts = {}) {
     far = 1000,
     minDistance = 2,
     maxDistance = 10,
-    alpha = false,
     autoRotate = false,
     autoRotateSpeed = 2.0,
     lights = false,
     onAnimate = null,
     onAfterRender = null,
-    onResize = null,
     onAfterResize = null,
   } = opts;
 
@@ -113,7 +109,7 @@ export function initScene(containerId, canvasId, opts = {}) {
     camera.position.set(cameraDistance * 0.5, cameraDistance * 0.5, cameraDistance);
   }
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(width, height);
   renderer.setPixelRatio(capPixelRatio(window.devicePixelRatio));
 
@@ -158,17 +154,13 @@ export function initScene(containerId, canvasId, opts = {}) {
     lightRig.push(rim);
   }
 
-  const defaultResize = () => {
+  const resize = () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
     camera.aspect = Math.max(1, w) / Math.max(1, h);
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(capPixelRatio(window.devicePixelRatio));
     renderer.setSize(w, h);
-  };
-  const resize = () => {
-    if (onResize) onResize({ scene, camera, renderer, controls });
-    else defaultResize();
     onAfterResize?.();
   };
   window.addEventListener('resize', resize);

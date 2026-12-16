@@ -194,7 +194,7 @@ test('initScene returns the light rig it added when lights are requested', () =>
   assert.deepEqual(s.scene.children, s.lights);
 });
 
-test('the default resize retracks the container size and re-caps the pixel ratio', () => {
+test('resize retracks the container size and re-caps the pixel ratio', () => {
   const resized = [];
   const s = mountScene({
     onAfterResize: () => resized.push([s.camera.aspect, [...s.renderer.size]]),
@@ -235,26 +235,6 @@ test('the resize observer repaints the resized canvas before returning', () => {
   assert.equal(s.camera.aspect, 3);
   assert.deepEqual(s.renderer.size, [900, 300]);
   assert.equal(s.renderer.renders, 2);
-});
-
-test('an onResize handler replaces the default and receives the scene handles', () => {
-  const seen = [];
-  const s = mountScene({ onResize: (handles) => seen.push(handles) });
-  assert.deepEqual(s.listeners.added, [['resize', s.resize]]);
-
-  s.container.clientWidth = 1024;
-  s.container.clientHeight = 256;
-  s.resize();
-
-  assert.equal(seen.length, 1);
-  assert.equal(seen[0].scene, s.scene);
-  assert.equal(seen[0].camera, s.camera);
-  assert.equal(seen[0].renderer, s.renderer);
-  assert.equal(seen[0].controls, s.controls);
-  // Replaces, not augments: the default aspect/size update must not also run.
-  assert.equal(s.camera.aspect, 640 / 480);
-  assert.equal(s.camera.projectionUpdates, 0);
-  assert.deepEqual(s.renderer.size, [640, 480]);
 });
 
 test('the frame loop runs onAnimate before the render and onAfterRender after it', () => {
