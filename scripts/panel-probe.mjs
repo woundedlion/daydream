@@ -320,9 +320,13 @@ export async function probeStageNames(tab) {
     (selector) => document.querySelectorAll(selector).length > 1,
     { timeout: TIMEOUT_MS }, STAGE_WIDGET);
 
-  const visible = await tab.$$eval(STAGE_WIDGET, (widgets) => widgets.map(
-    (widget) => widget.closest('.lil-controller')
-      ?.querySelector('.lil-name')?.textContent?.trim() ?? ''));
+  const widgets = await tab.$$eval(STAGE_WIDGET, (elements) => elements.map(
+    (element) => ({
+      label: element.closest('.lil-controller')
+        ?.querySelector('.lil-name')?.textContent?.trim() ?? '',
+      rendered: element.checkVisibility(),
+    })));
+  const visible = widgets.filter(({ rendered }) => rendered).map(({ label }) => label);
   const repeated = visible.filter(
     (label, index) => visible.indexOf(label) !== index);
   check(repeated.length > 0,
@@ -335,18 +339,25 @@ export async function probeStageNames(tab) {
     const doc = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
     const { nodeIds } = await cdp.send('DOM.querySelectorAll',
       { nodeId: doc.root.nodeId, selector: STAGE_WIDGET });
+    check(nodeIds.length === widgets.length,
+      `the stage folders hold a stable set of ${widgets.length} controls`);
     const names = [];
-    for (const nodeId of nodeIds) {
+    let exposed = 0;
+    for (const [index, nodeId] of nodeIds.entries()) {
       const tree = await cdp.send('Accessibility.getPartialAXTree',
         { nodeId, fetchRelatives: false });
-      names.push(tree.nodes.find((node) => node.name)?.name?.value ?? '');
+      const name = tree.nodes.find((node) => node.name)?.name?.value ?? '';
+      if (widgets[index]?.rendered) names.push(name);
+      else if (name !== '') exposed += 1;
     }
 
-    check(names.length === visible.length && !names.includes(''),
-      `every one of the ${names.length} stage controls computes a name`);
+    check(names.length > 1 && names.length === visible.length && !names.includes(''),
+      `every one of the ${names.length} rendered stage controls computes a name`);
     const distinct = new Set(names).size;
     check(distinct === names.length,
-      `the ${names.length} stage controls compute ${distinct} distinct names`);
+      `the ${names.length} rendered stage controls compute ${distinct} distinct names`);
+    check(exposed === 0,
+      `${exposed} of the ${widgets.length - visible.length} hidden stage controls reach the accessibility tree`);
 
     return failures;
   } finally {
