@@ -53,7 +53,7 @@ const SLIDER_TOOLTIPS = {
   angleJitter: 'Seeded random spread variation at splits and joints',
   intervalJitter: 'Seeded random span-length variation',
   terminationChance: 'Probability of pruning secondary branches at deeper generations',
-  tropism: 'Vertical pull toward the north pole (+1) or south pole (-1)',
+  tropism: 'Vertical pull toward the north pole (+1) or south pole (-1). Sets the latitude of a Polygon Loop.',
   noiseSpeed: 'How fast the 3D noise field moves around its loop',
   noiseDrift: 'Scales the noise evolution rate by one plus this value',
   noiseScale: 'Spatial frequency — higher values make coherent noise vary over shorter distances',
