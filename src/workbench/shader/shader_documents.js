@@ -33,6 +33,7 @@ export { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from './shader_deepl
 
 const PATTERN_CATALOG_URL = '../../../generated/shader/patterns/catalog.json';
 const CATALOG_URL = '../../../generated/shader/engine_catalog.json';
+const CATALOG_REQUEST_DEADLINE_MS = 90_000;
 
 // Digest characters the toolbar shows; the button copies all of it.
 const DIGEST_ABBREVIATION = 12;
@@ -71,7 +72,9 @@ export function createShaderDocumentController({
   onOriginalLinkReleased = () => {},
   fetchText = async (url) => {
     const assetUrl = new URL(url, import.meta.url);
-    const response = await fetch(assetUrl, { cache: 'no-cache' });
+    const response = await fetch(assetUrl, {
+      cache: 'no-cache', signal: AbortSignal.timeout(CATALOG_REQUEST_DEADLINE_MS),
+    });
     if (!response.ok)
       throw new Error(`${response.status} ${response.statusText} (${assetUrl.pathname})`);
     return response.text();

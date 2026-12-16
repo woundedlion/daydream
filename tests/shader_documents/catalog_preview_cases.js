@@ -166,12 +166,13 @@ test('the source catalog lists each document by its product display name', async
     'the page opens rendering the scratch chain');
 });
 
-test('catalog requests revalidate cached catalogs and source documents', async (t) => {
+test('catalog and source requests revalidate cached assets with an abort signal', async (t) => {
   const read = patternFetch({ 'kaleidoscope_flowers.shader.json': shaderDocument() });
   const staleCatalog = JSON.parse(PATTERN_CATALOG);
   staleCatalog.source_documents.KaleidoscopeFlowers = 'removed.shader.json';
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(options.signal instanceof AbortSignal);
     requests.push([url.pathname.split('/generated/')[1], options?.cache]);
     if (url.pathname.endsWith('/patterns/catalog.json') && options?.cache !== 'no-cache')
       return new Response(JSON.stringify(staleCatalog));
