@@ -122,9 +122,6 @@ export function controlVisible(row, value) {
     if (field === 'mapping-gap-mode' || field === 'mapping-gap-profile') return value('mapping-gap') !== 0;
     if (field === 'phase-oscillation-speed' && value('phase-motion') !== 'continuous')
       return value('phase-oscillation-depth') !== 0;
-    if (field === 'palette-lightness-range' && value('palette-lightness-curve') === 'constant') return false;
-    if (field === 'palette-spread' &&
-        ['monochromatic', 'complementary', 'triadic', 'square'].includes(value('palette-harmony'))) return false;
     return !colorParameterHidden(field, value);
   }
   if (tiling && field === 'output') return false;

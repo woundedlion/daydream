@@ -133,6 +133,20 @@ test('palette families reveal their own controls and keep mapping brightness and
   }
 });
 
+test('generated palettes hide unused spread and lightness range controls', () => {
+  const values = {'palette-type': 'generated', 'palette-lightness-curve': 'constant'};
+  const value = (field) => values[field];
+  for (const harmony of ['monochromatic', 'complementary', 'triadic', 'square']) {
+    values['palette-harmony'] = harmony;
+    assert.equal(colorParameterHidden('palette-spread', value), true, harmony);
+  }
+  values['palette-harmony'] = 'analogous';
+  assert.equal(colorParameterHidden('palette-spread', value), false);
+  assert.equal(colorParameterHidden('palette-lightness-range', value), true);
+  values['palette-lightness-curve'] = 'ascending';
+  assert.equal(colorParameterHidden('palette-lightness-range', value), false);
+});
+
 test('catalog palette gates own numeric family visibility', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   const gated = operator.params.filter(parameter => parameter.gated_by?.field === 'palette-type');

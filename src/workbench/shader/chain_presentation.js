@@ -228,6 +228,9 @@ export function colorParameterHidden(field, value) {
   if (['palette-mode', 'palette-diversity', 'palette-contrast'].includes(field))
     return type !== 'cycling-generated';
   if (['palette-harmony', 'palette-lightness-curve'].includes(field)) return type !== 'generated';
+  if (field === 'palette-lightness-range') return value('palette-lightness-curve') === 'constant';
+  if (field === 'palette-spread')
+    return ['monochromatic', 'complementary', 'triadic', 'square'].includes(value('palette-harmony'));
   if (field === 'palette-name') return !['procedural', 'mutating'].includes(type);
   if (field === 'palette-name-b') return type !== 'mutating';
   return false;
