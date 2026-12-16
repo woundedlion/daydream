@@ -4,9 +4,9 @@
  */
 
 /**
- * Width at or below which the mobile layout applies: the viewport for page
- * layout, the canvas container for the renderer. CSS media queries cannot read
- * it, so the styles/index.css breakpoints repeat it.
+ * Mobile layout applies at or below this width. Page layout uses the viewport.
+ * The renderer uses the canvas container width, or the window width when the
+ * PiP is on the right.
  */
 export const MOBILE_BREAKPOINT_PX = 900;
 export const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX}px)`;

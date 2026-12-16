@@ -422,9 +422,6 @@ test('setEffects re-marks the active effect on its rebuilt button', () => {
   assert.equal(sidebar.buttons.get('A').tabIndex, -1);
 });
 
-// A resolution change rebuilds the roster mid-keyboard-navigation. Focus left on
-// <body> stops matching the list's keydown handler, and the next Space reaches
-// the global one — pausing the simulation instead of selecting an effect.
 test('setEffects returns focus to the rebuilt button of the focused option', () => {
   const { sidebar } = makeSidebar();
   sidebar.setEffects(['A', 'B'], {});

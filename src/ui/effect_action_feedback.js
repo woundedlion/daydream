@@ -47,8 +47,9 @@ export function createActionFeedback(fx, deps, getController, getStatus) {
   }
 
   /**
-   * Copy text and report the outcome through Export feedback and notices. A
-   * copy that lands after the record was replaced reports nothing.
+   * Copy text and report the outcome through Export feedback and notices.
+   * Superseded requests and copies for replaced records change no label or
+   * notice. Rejections are still logged.
    * @param {number} request - Export request number for this row.
    * @param {string} text - The text to copy.
    * @returns {Promise<void>} Clipboard completion.

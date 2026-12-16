@@ -28,9 +28,9 @@ import { float32Decimal } from '../../shared/cpp_format.js';
  */
 
 /**
- * Mirror of procedural_solids.h `inline constexpr float D2R = PI_F / 180.0f`
- * with PI_F = float(PI). Round products through it to float32: at 54 and 73
- * degrees a double PI/180 lands one ulp away.
+ * Float32 value of the engine's `IslamicStarPatterns::D2R` (`math::RADIANS_PER_DEGREE`,
+ * `PI_F / 180.0f` with `PI_F = float(PI)`). Round products to float32.
+ * At 54 and 73 degrees a double PI/180 lands one ulp away.
  */
 export const D2R_F32 = Math.fround(Math.fround(Math.PI) / 180);
 

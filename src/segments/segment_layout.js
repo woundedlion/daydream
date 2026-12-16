@@ -2,7 +2,7 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Segment layout backed by the compiled segment_geometry WASM module.
+ * Segment layout backed by `segment_geometry`, the firmware segment map compiled to JavaScript.
  * Runs in Node without the engine WASM module or a Worker global.
  */
 

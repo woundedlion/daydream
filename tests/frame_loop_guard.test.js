@@ -120,8 +120,6 @@ test('a frame guard stringifies a thrown value carrying no message', () => {
   assert.match(reported[0], /aborted/);
 });
 
-// A terminal module flag stops frames even when the simulated frame body returns normally.
-
 test('a thrown RuntimeError latches module death without a separate death flag', () => {
   let frames = 0;
   let releases = 0;

@@ -173,10 +173,11 @@ When adding or moving a runtime module, update its imports, HTML references,
 `site_manifest.txt`, typecheck roster, and tests. Worker URLs and module-relative
 asset fetches must resolve from their new locations. The publication manifest
 and test-discovery checks validate these references and module coverage.
-Give a new or moved module a row in this guide's
-[module inventory](#module-inventory-additions). The daydream source-tree row in
-Holosphere README §9.2 shows the snapshot at the daydream revision pinned in
-Holosphere `tools/build_pins.py`.
+List a new or moved module in this guide's
+[module inventory](#module-inventory-additions) until it appears in the
+daydream source tree in Holosphere README §9.2. Remove the row when that
+tree includes the module at its new path. The tree follows the daydream
+revision pinned in Holosphere `tools/build_pins.py`.
 
 After changing Tailwind classes in HTML or browser source, run
 `npm run generate:tailwind` and commit `tools/tailwind.css` with the source change.
@@ -359,84 +360,4 @@ Parameter keys remain in the `fx` namespace.
 
 | Module | Responsibility |
 | --- | --- |
-| `src/app/app_boot.js` | Module-ready startup, render adapter and recorder creation, and initial state application |
-| `src/app/app_context.js` | Shared types for successive stages of page assembly |
-| `src/app/app_controls.js` | Playback shortcuts, Test All, and view, segment and recording control wiring |
-| `src/app/app_effects.js` | Effect panel, parameter and preset wiring, and effect and resolution transactions |
-| `src/app/app_engine_controls.js` | Main-engine parameter writes, animation pause across engines, and snapshot capability checks |
-| `src/app/app_frame_loop.js` | Guarded render and recording ticks |
-| `src/app/app_instances.js` | Renderer and engine host creation, with display-buffer alias wiring |
-| `src/app/app_route_state.js` | URL hydration, resolution and effect validation, and route synchronization |
-| `src/app/app_segments.js` | Segment controller, buffer aliases, statistics, and recording abort on faults |
-| `src/app/app_shader_documents.js` | Shader document controller and effect panel wiring for the workbench |
-| `src/app/app_shell.js` | View panel and effect sidebar mounting, and supported resolution selection |
-| `src/app/app_teardown.js` | App resource disposal and page lifecycle listener cleanup |
-| `src/app/frame_loop_guard.js` | Per-frame error reporting, recovery and terminal module release |
-| `src/app/module_load.js` | WASM startup deadline, load completion and disposal guards |
-| `src/app/render_adapter.js` | Per-frame engine and worker integration, display aliases and capture readiness |
-| `src/effects/effect_apply_helpers.js` | Engine effect selection, strobe layout and sidebar metrics |
 | `src/effects/shader_controls.js` | Composed shader panel control order, grouping, visibility and selector choices |
-| `src/renderer/dot_detail.js` | Sphere tessellation detail from display pixel count |
-| `src/renderer/driver_capture.js` | Frame statistics and recording capture scheduling |
-| `src/renderer/driver_context.js` | WebGL context loss and restoration, including the reload prompt |
-| `src/renderer/driver_dots.js` | Instanced dot mesh assembly and lazy material creation |
-| `src/renderer/driver_input.js` | Keyboard orbit, view reset, and playback and preset shortcuts |
-| `src/renderer/driver_labels.js` | Camera-facing axis label selection and refresh |
-| `src/renderer/driver_pov.js` | POV sweep lifecycle, reset scheduling, and strobe mode |
-| `src/renderer/driver_views.js` | Main and picture-in-picture rendering, with capture and label passes |
-| `src/renderer/label_pool.js` | Reusable projected-label elements and their lifetimes |
-| `src/renderer/led_dots.js` | Dot geometry LOD and LED material shaders for black-dot rejection, back-face culling, and column fill |
-| `src/renderer/presentation_clock.js` | Effect-relative sweep boundaries in integer microseconds and presented-frame drawing |
-| `src/shared/aria_description.js` | Adds and removes a widget's ARIA description references |
-| `src/shared/dom.js` | Type-checked DOM lookup by ID |
-| `src/ui/effect_action_feedback.js` | Effect action labels, clipboard results and accessible feedback |
-| `src/ui/effect_param_controllers.js` | Engine parameter controller creation, order and value synchronization |
-| `src/ui/lil_gui_adapter.js` | Focusable widgets, panel collapse state and forced updates to read-only number controls |
-| `src/workbench/palettes/hue_key_handles.js` | Editable hue wheel handles and keyboard nudging |
-| `src/workbench/palettes/palette_controls/math.js` | Hue wrapping and axis endpoint conversions |
-| `src/workbench/palettes/palette_controls/model.js` | V4 palette recipe schema and enumerants |
-| `src/workbench/palettes/palette_controls/recipe.js` | V4 control mappings, availability rules and preset recipes |
-| `src/workbench/palettes/palette_controls/view.js` | Palette tabs, strip viewport gestures and accessible view state |
-| `src/workbench/palettes/strip_copy_feedback.js` | Palette strip color copying, feedback and timer cleanup |
-| `src/workbench/shader/chain_chip_drag.js` | Stage chip drag tracking, drop targets and reorder feedback |
-| `src/workbench/shader/chain_document_edits.js` | Validated chain structure and preset edits |
-| `src/workbench/shader/chain_document_history.js` | Chain snapshots, undo and redo, and coalescing parameter edits |
-| `src/workbench/shader/chain_document_legality.js` | Operator replacement and span legality |
-| `src/workbench/shader/chain_planar_source.js` | Planar source kinds, legacy source families, and source changes and simplification |
-| `src/workbench/shader/chain_pointer.js` | Deferral of strip and preset rail updates during a pointer press |
-| `src/workbench/shader/chain_preset_bank.js` | Preset bank edits, dwell, and edge reconciliation with the preset order |
-| `src/workbench/shader/chain_preset_drag.js` | Pointer reordering across wrapped rows of preset cards |
-| `src/workbench/shader/chain_preset_rail.js` | Preset rail controls, edge settings, transition scrubbing and promotion diagnostics |
-| `src/workbench/shader/chain_preset_transport.js` | Preset show playback, transition previews, seeking and dwell timing |
-| `src/workbench/shader/chain_row_controls.js` | Inline enum, slider and numeric controls for stage parameters |
-| `src/workbench/shader/chain_selection.js` | Active, focused and pinned stage selection |
-| `src/workbench/shader/chain_viewport.js` | Chain strip scroll and focus geometry |
-| `src/workbench/shader/shader_document_edits.js` | Preset application and stage parameter routing for compiled and editable builds |
-| `src/workbench/shader/shader_document_loader.js` | Shader document adoption, build selection and toolbar restoration |
-| `src/workbench/shader/shader_document_persistence.js` | Clipboard export of shader documents |
-| `src/workbench/shader/shader_document_state.js` | Active document, chain editor, catalogs and controller state |
-| `src/workbench/shader/shader_preset_editor.js` | Preset rail and transport wiring to the engine, compiler and chain strip |
-| `src/workbench/solids/solids_state.js` | Typed page state, operation revisions, validator and commit queue |
-| `src/workbench/solids/solids_engine.js` | Engine lifecycle, arena metrics and mesh recomputation |
-| `src/workbench/solids/solids_scene.js` | Preview materials, scene lifecycle, view toggles and label projection |
-| `src/workbench/solids/solids_ops_controller.js` | Queued operation edits, parameter changes and row rendering |
-| `src/workbench/solids/solids_row_drag.js` | Operation drag gestures, drop validation and insertion preview |
-| `src/workbench/solids/solids_op_gate_view.js` | Operation availability and status feedback |
-| `src/workbench/solids/solids_saved_controller.js` | Saved-solid cards, storage, restore and code export |
-| `src/workbench/solids/solids_base_picker.js` | Base-solid thumbnails, keyboard navigation and selection |
-| `src/workbench/shader/chain_strip_context.js` | Shared strip collaborators and view state |
-| `src/workbench/shader/chain_strip_commands.js` | DOM-free strip commands and parameter edit commits |
-| `src/workbench/shader/chain_chip_element.js` | Stage chips, keyboard controls and band add buttons |
-| `src/workbench/shader/chain_strip_history.js` | Strip undo/redo actions and history controls |
-| `src/ui/url_params.js` | URL parameter reads, debounced writes and reset |
-| `src/ui/url_hydration.js` | Pure URL control hydration, numeric snapping and enum resolution |
-| `src/ui/deep_link_keys.js` | Deep-link namespaces and stable folder key segments |
-| `tests/url_hydration.test.js` | Table tests for numeric, boolean and enum hydration |
-| `tests/deep_link_keys.test.js` | Table tests for namespaces and duplicate folder paths |
-| `tests/solids_scene.test.js` | Scene teardown, label projection, thumbnail lifecycle and engine halt tests |
-| `src/workbench/branching/branching_noise.js` | Seeded PRNG and noise mode labels |
-| `src/workbench/branching/branching_params.js` | Parameter schema, slider specs, curated presets and palettes, validation, mode summaries, and C++ BranchingParams export |
-| `src/workbench/branching/branching_sim.js` | ForkFest WASM effect, live controls and growth statistics |
-| `src/workbench/branching/branching_scene.js` | Shared Daydream LED views and synchronized comparison |
-| `src/workbench/branching/branching_controller.js` | Preset, transport, parameter, switch, shortcut, and export wiring for the branching tool |
-| `src/workbench/branching/branching_page.js` | Page entry module for `tools/branching.html` |
