@@ -38,6 +38,47 @@ test('the Palette card keeps palette controls and Color stages own modulation co
   }
 });
 
+test('Journey exposes editable palette controls and retains them across harmony and family changes', async () => {
+  const h = await makeStrip({ writeThrough: true });
+  const row = (field) => rowFor(h, 'colorize', `colorize.${field}`);
+  const type = chipByLabel(h, 'colorize').querySelector('.chain-palette-type');
+  const mode = controlIn(row('palette-mode'));
+  const choose = (control, value) => {
+    control.value = value;
+    control.dispatch('change');
+  };
+  assert.equal(mode.options.find((option) => option.value === 'journey').textContent, 'Journey');
+  const diversity = row('palette-diversity');
+  const contrast = row('palette-contrast');
+  const visible = (expected) => {
+    assert.equal(diversity.hidden, !expected);
+    assert.equal(contrast.hidden, !expected);
+  };
+  visible(false);
+  choose(mode, 'journey');
+  visible(true);
+  for (const [setting, name, value] of [[diversity, 'Diversity', '0.5'], [contrast, 'Contrast', '0.25']]) {
+    const slider = controlIn(setting);
+    assert.equal(setting.parentNode.getAttribute('aria-label'), 'Palette');
+    assert.equal(slider.getAttribute('aria-label'), name);
+    slider.value = value;
+    slider.dispatch('input');
+    slider.dispatch('change');
+  }
+  choose(mode, 'analogous');
+  visible(false);
+  choose(mode, 'journey');
+  choose(type, 'generated');
+  visible(false);
+  choose(type, 'cycling-generated');
+  visible(true);
+  const values = h.store.document().preset_bank.presets[0].values;
+  assert.equal(values['colorize.palette-mode'], 'journey');
+  assert.equal(values['colorize.palette-diversity'], 0.5);
+  assert.equal(values['colorize.palette-contrast'], 0.25);
+  assert.equal(h.store.compile().status, 'VALID');
+});
+
 test('a scrubbed modulation toggle inverts the authored preset value', async () => {
   const h = await makeStrip({writeThrough: true});
   const id = 'modulation.modulation-enabled';

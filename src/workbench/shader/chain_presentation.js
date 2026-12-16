@@ -101,6 +101,7 @@ export function knotworkMotif(motif, ports) {
 /** @type {ParameterGroup[]} */
 export const COLOR_PARAMETER_GROUPS = [
   { name: 'Palette', fields: ['palette-type', 'palette-mode', 'palette-cycle-speed',
+    'palette-diversity', 'palette-contrast',
     'palette-harmony', 'palette-name', 'palette-name-b', 'palette-mutation', 'palette-hue',
     'palette-spread', 'palette-chroma', 'palette-lightness', 'palette-lightness-range',
     'palette-lightness-curve'] },
@@ -152,6 +153,7 @@ export const POTENTIAL_PARAMETER_GROUPS = [
 /** @type {Record<string, string>} */
 export const COLOR_PARAMETER_NAMES = {
   'palette-type': 'Type', 'palette-mode': 'Harmony', 'palette-cycle-speed': 'Cycle speed',
+  'palette-diversity': 'Diversity', 'palette-contrast': 'Contrast',
   'palette-harmony': 'Harmony',
   'palette-chroma': 'Chroma', 'palette-name': 'Palette', 'palette-name-b': 'Second palette',
   'palette-mutation': 'Blend', 'palette-hue': 'Hue', 'palette-spread': 'Spread',
@@ -223,7 +225,8 @@ export function modulationBandClamps(value) {
 /** @param {string} field @param {(field: string) => *} value @returns {boolean} */
 export function colorParameterHidden(field, value) {
   const type = value('palette-type');
-  if (field === 'palette-mode') return type !== 'cycling-generated';
+  if (['palette-mode', 'palette-diversity', 'palette-contrast'].includes(field))
+    return type !== 'cycling-generated';
   if (['palette-harmony', 'palette-lightness-curve'].includes(field)) return type !== 'generated';
   if (field === 'palette-name') return !['procedural', 'mutating'].includes(type);
   if (field === 'palette-name-b') return type !== 'mutating';
