@@ -173,14 +173,18 @@ export function initScene(containerId, canvasId, opts = {}) {
   resizeObserver?.observe(container);
 
   let rafId = 0;
-  const animate = () => {
+  let previousTime = performance.now();
+  /** @param {number} time - Frame timestamp in milliseconds. */
+  const animate = (time) => {
     rafId = requestAnimationFrame(animate);
+    const elapsed = Math.max(0, Math.min(0.1, (time - previousTime) / 1000));
+    previousTime = time;
     if (onAnimate) onAnimate();
-    controls.update();
+    controls.update(elapsed);
     renderer.render(scene, camera);
     if (onAfterRender) onAfterRender();
   };
-  animate();
+  animate(previousTime);
 
   const dispose = () => {
     cancelAnimationFrame(rafId);

@@ -227,8 +227,6 @@ export class AmbientLight extends Object3D {}
 export class DirectionalLight extends Object3D {}
 export class SpotLight extends Object3D {}
 
-// `object` is three's own state name, so a test reading it reads what a browser
-// would. `updates` is this double's counter.
 export class OrbitControls {
   #keyTarget = null;
   #onKeyDown = () => {};
@@ -236,14 +234,15 @@ export class OrbitControls {
   constructor(camera, domElement) {
     this.object = camera;
     this.domElement = domElement;
-    this.updates = 0;
+    this.updateDeltas = [];
   }
   /** @param {Object} domElement */
   listenToKeyEvents(domElement) {
     domElement.addEventListener('keydown', this.#onKeyDown);
     this.#keyTarget = domElement;
   }
-  update() { this.updates += 1; }
+  /** @param {number} [delta] - Elapsed seconds. */
+  update(delta) { this.updateDeltas.push(delta); }
   dispose() {
     this.#keyTarget?.removeEventListener('keydown', this.#onKeyDown);
     this.#keyTarget = null;

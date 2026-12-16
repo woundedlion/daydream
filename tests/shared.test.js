@@ -247,11 +247,28 @@ test('the frame loop runs onAnimate before the render and onAfterRender after it
 
   assert.deepEqual(order, ['animate:-', 'afterRender:-']);
   assert.equal(s.renderer.renders, 1);
-  assert.equal(s.controls.updates, 1);
+  assert.deepEqual(s.controls.updateDeltas, [0]);
 
   s.nextFrame();
   assert.deepEqual(order.slice(2), ['animate:1', 'afterRender:2']);
-  assert.equal(s.controls.updates, 2, 'the loop must keep driving the controls');
+  assert.equal(s.controls.updateDeltas.length, 2, 'the loop must keep driving the controls');
+});
+
+test('auto-rotation advances by elapsed time across refresh rates', () => {
+  for (const hz of [30, 144]) {
+    const s = mountScene({ autoRotate: true });
+    for (let i = 0; i <= hz; i++) s.nextFrame(1000 * i / hz);
+    const elapsed = s.controls.updateDeltas.reduce((sum, dt) => sum + dt, 0);
+    assert.ok(Math.abs(elapsed - 1) < 1e-12, `${hz} Hz advanced ${elapsed} seconds`);
+    s.dispose();
+  }
+});
+
+test('auto-rotation ignores backwards timestamps and bounds long pauses', () => {
+  const s = mountScene({ autoRotate: true });
+  s.nextFrame(0);
+  s.nextFrame(1000);
+  assert.deepEqual(s.controls.updateDeltas, [0, 0, 0.1]);
 });
 
 /**
