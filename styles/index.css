@@ -847,10 +847,13 @@
 /* --- Desktop Styles --- */
 @media only screen and (width > 900px) {
   .canvas-container .segment-stats {
-    bottom: 44px;
-    z-index: 2001;
+    top: 80px;
+    left: 8px;
+    right: auto;
+    bottom: auto;
   }
 
+  .canvas-container .segment-stats:has([role="alert"]),
   .canvas-container .apply-notice {
     z-index: 2001;
   }
@@ -1009,8 +1012,7 @@ div.label {
   font-size: 10px;
 }
 
-/* Per-segment stats overlay, in the corner opposite the PiP viewport; the view
-   adds .visible while the pool is active. */
+/* On mobile the stats sit opposite the PiP viewport. */
 .segment-stats {
   display: none;
   position: absolute;

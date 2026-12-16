@@ -476,6 +476,10 @@ body {
     border-left: none;
     border-top: 1px solid var(--slate-700);
   }
+
+  .saved-item img {
+    object-fit: contain;
+  }
 }
 
 .group:focus-visible .op-tooltip {

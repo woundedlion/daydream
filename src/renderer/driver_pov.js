@@ -41,7 +41,6 @@ export function updatePovSweep(driver, advanced, captureReady, previousSweepTime
     driver.povResetPending = false;
     driver.needsRender = true;
   }
-  const panelDue = advanced || driver.paused || driver.needsRender;
   if (driver.povSweep && isViewLive(driver.pixels)) {
     if (!driver.povResetPending && (driver.paused ? captureReady : advanced))
       driver.povSweep.beginFrame(driver.pixels);
@@ -50,7 +49,6 @@ export function updatePovSweep(driver, advanced, captureReady, previousSweepTime
     if (driver.timeAccumulator !== previousSweepTime)
       driver.needsRender = true;
   }
-  return panelDue;
 }
 
 /** @param {import('./driver.js').Daydream} driver */

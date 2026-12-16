@@ -615,9 +615,7 @@ export function createBranchingController(sim, deps) {
 
   /** @param {boolean} [announce=false] */
   const syncSeedControls = (announce = false) => {
-    if (seedInput && doc.activeElement !== seedInput) {
-      seedInput.value = String(sim.params.seed);
-    } else if (seedInput && announce) {
+    if (seedInput && (announce || doc.activeElement !== seedInput)) {
       seedInput.value = String(sim.params.seed);
     }
     if (announce && seedStatus) {

@@ -404,7 +404,8 @@ export class Daydream {
       (clockReady || this.stepFrames !== 0) && this.stepSimulation(adapter);
     const captureReady = typeof adapter?.captureReady === 'function'
       ? adapter.captureReady(advanced) : advanced;
-    const panelDue = updatePovSweep(this, advanced, captureReady, previousSweepTime, adapter);
+    const panelDue = advanced || this.paused || this.needsRender;
+    updatePovSweep(this, advanced, captureReady, previousSweepTime, adapter);
     if (panelDue) adapter?.sync?.(advanced);
 
     // Services live pointer interaction; emits 'change' (→ needsRender).
