@@ -40,7 +40,7 @@ export function createStripCopyFeedback({canvas: colorStripCanvas, viewport, get
     copyFeedbackSwatch.style.backgroundColor = hex;
     copyFeedbackHex.textContent = hex;
     copyFeedbackStatus.textContent = 'Copying';
-    copyFeedback.style.left = `${x}px`;
+    copyFeedback.style.setProperty('--copy-x', `${x}px`);
     copyFeedback.style.top = `${y}px`;
     if (copyFeedbackTimer !== null) {
       timers.clearTimeout(copyFeedbackTimer);

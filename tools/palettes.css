@@ -363,6 +363,9 @@ input.g-thumb::-moz-range-thumb {
 
 .palette-copy-feedback {
   position: fixed;
+  left: clamp(min(50%, 7rem), var(--copy-x), calc(100% - 7rem));
+  width: max-content;
+  max-width: min(14rem, 100%);
   z-index: 60;
   display: flex;
   align-items: center;

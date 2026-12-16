@@ -123,7 +123,7 @@ test('strip clicks copy at pointer coordinates', async () => {
   f.drag.onStart({clientX:25, clientY:10});
   f.drag.onEnd({clientX:25, clientY:10});
   await Promise.resolve();
-  assert.equal(f.feedback.root.style.left, '25px');
+  assert.equal(f.feedback.root.style.getPropertyValue('--copy-x'), '25px');
   assert.equal(f.feedback.root.style.top, '10px');
   assert.equal(f.feedback.status.textContent, 'Copied');
   f.controller.dispose();
