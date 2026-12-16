@@ -531,11 +531,16 @@ for (const [name, engineName, value] of [
 }
 
 test('every operator primitive count matches the installed engine lowering', { skip: engineSkip }, () => {
-  const body = functionBody(header('core/mesh/recipe.h'), 'lowered_step_count');
+  const body = functionBody(header('core/mesh/recipe.h'), 'lower_step');
   const counts = new Map();
-  for (const group of body.matchAll(/((?:\s*case Op::[A-Z_]+:)+)\s*n \+= (\d+);\s*break;/g)) {
+  for (const group of body.matchAll(/((?:\s*case Op::[A-Z_]+:)+)([\s\S]*?)break;/g)) {
+    // Bevel emits one more primitive on either side of the half-step branch.
+    const steps = group[2].replace(
+      /if\s*\(step\.param == 0\.5f\)\s*(emit\([^;]+\);)\s*else\s*emit\([^;]+\);/, '$1');
+    assert.doesNotMatch(steps, /\b(?:if|else)\b/, 'unrecognized conditional lowering');
+    const count = [...steps.matchAll(/\bemit\(/g)].length;
     for (const entry of group[1].matchAll(/case Op::([A-Z_]+):/g)) {
-      counts.set(entry[1].toLowerCase(), Number(group[2]));
+      counts.set(entry[1].toLowerCase(), count);
     }
   }
   assert.deepEqual([...counts.keys()].sort(), [...KNOWN_OPS].sort(),

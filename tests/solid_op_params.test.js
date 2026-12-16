@@ -2,6 +2,7 @@ import { LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
 import { stubMesh } from './helpers/fake_meshops.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   OP_DEFS, KNOWN_OPS, D2R_F32, computeInternalAngle, snapToStep, seedOpParams, opsFromRecipe, opTopologyKey,
 } from '../src/workbench/solids/solid_op_params.js';
@@ -11,6 +12,16 @@ import { CLASS_METHODS } from '../generated/engine_contract.mjs';
 
 test('every solid operation is bound by the engine MeshOps class', () => {
   for (const op of KNOWN_OPS) assert.ok(CLASS_METHODS.MeshOps.includes(op), op);
+});
+
+test('the add-operation grid offers each known solid operation exactly once', () => {
+  const html = readFileSync(new URL('../tools/solids.html', import.meta.url), 'utf8');
+  const grid = html.match(/<div\b[^>]*\bid="addOpGrid"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(grid, 'missing add-operation grid');
+  const ops = Array.from(grid[1].matchAll(/<button\b[^>]*\bdata-op="([^"]*)"/g), ([, op]) => op);
+  const unique = new Set(ops);
+  assert.equal(ops.length, unique.size, 'duplicate operation in add-operation grid');
+  assert.deepEqual(unique, KNOWN_OPS);
 });
 
 /** Verifies computeInternalAngle yields ~90deg (radians) for a unit-square face. */

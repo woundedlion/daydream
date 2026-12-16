@@ -1,4 +1,4 @@
-import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, handlerOf, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -217,7 +217,7 @@ test('the descriptor digest button uses the injected clipboard writer', async ()
   assert.equal(button.disabled, false);
   const digest = button.dataset.digest;
   assert.ok(digest.length > button.textContent.length);
-  const onClick = button.listeners.find((entry) => entry.type === 'click').handler;
+  const onClick = handlerOf(button, 'click');
   await onClick();
   assert.deepEqual(copied, [digest]);
   assert.equal(status.textContent, `Copied the descriptor digest ${digest}.`);
@@ -431,7 +431,7 @@ test('hash navigation loads a new shader and disposal removes its listener', asy
   document.preset_bank.presets[0].values['sample.pattern-freq'] = 3.5;
   h.win.location.hash = await encodeShaderStateHash({ document,
     preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
-  await h.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await handlerOf(h.win, 'hashchange')();
   await h.controller.exportShader();
   assert.equal(JSON.parse(h.copied.at(-1)).preset_bank.presets[0]
     .values['sample.pattern-freq'], 3.5);
@@ -451,7 +451,7 @@ test('declined hash navigation restores the kept edits in the session link', asy
   h.win.location.hash = await encodeShaderStateHash({document,
     preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false});
   assert.notEqual(h.win.location.hash, keptHash);
-  await h.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await handlerOf(h.win, 'hashchange')();
   await h.controller.flushDeepLink();
   assert.equal(confirmations, 1);
   assert.equal(h.win.location.hash, keptHash);
@@ -461,7 +461,7 @@ test('a refused navigation keeps its original hash even with a pending editor wr
   const h = await editorWorkbench();
   stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
   h.win.location.hash = '#shader=invalid';
-  await h.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await handlerOf(h.win, 'hashchange')();
   await h.controller.flushDeepLink();
   assert.equal(h.win.location.hash, '#shader=invalid');
   assert.equal(h.controller.preservesOriginalLink(), true);

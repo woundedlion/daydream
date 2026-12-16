@@ -261,8 +261,10 @@ test('the workbench shows the loader until it paints the preset with the restore
   assert.match(app.elements.get('shader-document-status').textContent, /Alien Brain/);
   assert.equal(app.driver.noBlackColumns, true);
   assert.equal(overlay.isConnected, true);
-  app.driver.renderMainView = () => assert.equal(overlay.isConnected, true);
+  let connectedAtPaint = null;
+  app.driver.renderMainView = () => { connectedAtPaint = overlay.isConnected; };
   app.driver.renderer.frame();
+  assert.equal(connectedAtPaint, true);
   assert.equal(overlay.isConnected, false);
   getActiveURLSync().flush();
   assert.equal(new URL(app.urlWrites.at(-1), 'https://example.test').searchParams.get('view.noBlackColumns'), 'true');

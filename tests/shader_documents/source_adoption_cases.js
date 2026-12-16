@@ -1,4 +1,4 @@
-import { ownedEditors, MODULE, SCRATCH, workbench, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
+import { ownedEditors, MODULE, SCRATCH, workbench, handlerOf, onChange, CHAIN_STUDY, STUDY_PATTERN_CATALOG, editorWorkbench, stripChips, stripChip, paramControl, clickPlaneBandEntry, sampleFrequencySlider, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
 import { DEFAULT_LIMITS } from "../../generated/shader/shader_workbench.mjs";
 import { fakeElement } from '../helpers/fake_dom.js';
 import { mock, test } from "node:test";
@@ -86,7 +86,7 @@ test('a non-shader hash change leaves a pending source selection intact', async 
   source.value = 'ChainStudy';
   const pending = onChange(source)();
   harness.win.location.hash = '#details';
-  await harness.win.listeners.find(listener => listener.type === 'hashchange').handler();
+  await handlerOf(harness.win, 'hashchange')();
   await pending;
   assert.equal(source.value, 'ChainStudy');
   assert.ok(stripChip(harness, 'lens'));
@@ -114,7 +114,7 @@ test('Clear All restores the default source, preset, and preview state', async (
   const harness = await editorWorkbench({ source: null, hash });
   const { elements, win, controller } = harness;
   const source = elements.get('shader-document-select');
-  const clear = elements.get('shader-document-clear').listeners.find(({ type }) => type === 'click').handler;
+  const clear = handlerOf(elements.get('shader-document-clear'), 'click');
   const loadedHash = win.location.hash;
   win.confirm = () => false;
   await clear();
@@ -175,8 +175,7 @@ test('disposing a document controller flushes edits and releases its whole UI', 
   ];
   for (const [id, type] of events)
     assert.equal(harness.elements.get(id).listeners.filter((entry) => entry.type === type).length, 1, id);
-  const lateAnimation = harness.elements.get('shader-animation-toggle').listeners
-    .find((entry) => entry.type === 'click').handler;
+  const lateAnimation = handlerOf(harness.elements.get('shader-animation-toggle'), 'click');
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     harness.urls.length = 0;

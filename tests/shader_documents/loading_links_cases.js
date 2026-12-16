@@ -1,4 +1,4 @@
-import { paramRow, SCRATCH, workbench, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
+import { paramRow, SCRATCH, workbench, handlerOf, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ for (const action of ['catalog', 'scratch', 'clear']) {
     edit('4');
     select.value = action === 'catalog' ? 'ChainStudy' : '';
     const pending = action === 'clear'
-      ? harness.elements.get('shader-document-clear').listeners.find(({type}) => type === 'click').handler()
+      ? handlerOf(harness.elements.get('shader-document-clear'), 'click')()
       : onChange(select)();
     await started.promise;
     edit('9');

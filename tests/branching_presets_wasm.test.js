@@ -43,7 +43,7 @@ const ENGINE_NAMES = {
   noiseType: 'Noise Type',
   steeringMode: 'Steer Mode',
   animateNoise: 'Anim Noise',
-  noiseDrift: 'Flow Wind',
+  noiseDrift: 'Evolution Boost',
   noiseScale: 'Noise Freq',
   noiseStrength: 'Warp',
   noiseSpeed: 'Evolution',

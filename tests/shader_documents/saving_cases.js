@@ -1,4 +1,4 @@
-import { STUDY_PATTERN_CATALOG, stageEditor, displayedParameter, ENGINE_CATALOG, onChange, CHAIN_STUDY, editorWorkbench, clickPlaneBandEntry, stripChip, expectStageAbsent } from "../helpers/shader_document_harness.js";
+import { STUDY_PATTERN_CATALOG, stageEditor, displayedParameter, ENGINE_CATALOG, handlerOf, onChange, CHAIN_STUDY, editorWorkbench, clickPlaneBandEntry, stripChip, expectStageAbsent } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument, exportShaderDocumentJson, validateShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ test('Export copies the canonical v2 serialization', async () => {
   const harness = await editorWorkbench();
 
   const button = harness.elements.get('shader-document-export');
-  await button.listeners.find(({ type }) => type === 'click').handler();
+  await handlerOf(button, 'click')();
   const source = harness.copied.at(-1);
   assert.equal(source, exportShaderDocumentJson(compileShaderDocument(
     CHAIN_STUDY, {catalog: JSON.parse(ENGINE_CATALOG)}).document));
@@ -19,7 +19,7 @@ test('Save As downloads a canonical copy with its own document id', async () => 
   clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
   const button = harness.elements.get('shader-document-save-as');
   assert.equal(button.disabled, false);
-  assert.equal(await button.listeners.find(({ type }) => type === 'click').handler(), true);
+  assert.equal(await handlerOf(button, 'click')(), true);
   const [filename, source] = harness.downloads.at(-1);
   const document = JSON.parse(source);
   assert.equal(filename, 'chain-study-copy1.shader.json');

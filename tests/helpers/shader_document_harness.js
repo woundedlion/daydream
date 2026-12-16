@@ -286,9 +286,16 @@ function workbench({ files = { 'kaleidoscope_flowers.shader.json': shaderDocumen
   return { controller, elements, copied, selections, engine, ran };
 }
 
+/**
+ * @param {Object} target - Fake event target.
+ * @param {string} type - Event type.
+ * @returns {Function} The registered handler, callable directly to await its result.
+ */
+const handlerOf = (target, type) =>
+  target.listeners.find((listener) => listener.type === type).handler;
+
 /** @param {Object} element @returns {Function} The element's change handler. */
-const onChange = (element) =>
-  element.listeners.find((listener) => listener.type === 'change').handler;
+const onChange = (element) => handlerOf(element, 'change');
 
 // init() opens the scratch document, so every later assertion about the
 // engine reads past the writes that opening preview made.
@@ -639,7 +646,7 @@ export {
   primaryName, ownedEditors, INDEX, WORKBENCH, ENGINE_CATALOG, SCRATCH,
   plainName, MODULE, BAKED, fixedDocument, fixedEngine, promotedDocument, PROMOTED,
   affinePeriodDocument, PATTERN_CATALOG, shaderDocument, workbenchEngine,
-  patternFetch, workbench, onChange, SCRATCH_WRITES, chooseCatalogSource,
+  patternFetch, workbench, handlerOf, onChange, SCRATCH_WRITES, chooseCatalogSource,
   withoutEmbeddedModulation, CHAIN_STUDY,
   KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, compiledBuildEngine, singlePatternCatalog,
   editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, stripBand, paramRow, paramControl,
