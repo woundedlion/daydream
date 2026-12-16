@@ -205,6 +205,24 @@ test('a directed harmony walks its anchors the way the direction asks', () => {
   assert.ok(Math.abs(counter.offsets[2] - 2 / 3) < 1e-12);
 });
 
+test('directed hue steps snap to zero on both sides of a whole turn', () => {
+  const recipe = defaultPaletteRecipe();
+  recipe.hue.harmony = PaletteV4.harmony.SPLIT_COMPLEMENTARY;
+  for (const direction of [PaletteV4.direction.CLOCKWISE, PaletteV4.direction.COUNTERCLOCKWISE]) {
+    recipe.hue.direction = direction;
+    recipe.hue.spreadTurns = 0.5 - 9e-6;
+    assert.deepEqual(hueKeyState(recipe).offsets, [0, 0, 0]);
+
+    recipe.hue.spreadTurns = 0.5 - 11e-6;
+    const expected = direction === PaletteV4.direction.CLOCKWISE ? -11e-6 : 11e-6;
+    assert.ok(Math.abs(hueKeyState(recipe).offsets[1] - expected) < 1e-12);
+  }
+
+  recipe.hue.direction = PaletteV4.direction.SHORTEST;
+  recipe.hue.spreadTurns = 0.5 - 9e-6;
+  assert.ok(Math.abs(hueKeyState(recipe).offsets[1] - 9e-6) < 1e-12);
+});
+
 test('hue key state exposes all four tetradic and square anchors', () => {
   const recipe = defaultPaletteRecipe();
   recipe.hue.baseTurns = 0.1;

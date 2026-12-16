@@ -10,6 +10,8 @@ import { PaletteV4 } from './model.js';
 /** @typedef {import('./model.js').PaletteRecipe} PaletteRecipe */
 /** @template T @typedef {import('./model.js').DeepReadonly<T>} DeepReadonly */
 
+const DIRECTED_TURN_EPS = 1e-5;
+
 /**
  * @param {number} delta - Difference between two hues, in turns.
  * @param {number} direction - A PaletteV4.direction ordinal.
@@ -18,9 +20,8 @@ import { PaletteV4 } from './model.js';
 function directedTurnDelta(delta, direction) {
   if (direction === PaletteV4.direction.SHORTEST) return signedTurnDelta(delta);
   const wrapped = wrapTurns(delta);
-  if (direction === PaletteV4.direction.CLOCKWISE)
-    return wrapped === 0 ? 0 : wrapped - 1;
-  return wrapped;
+  if (wrapped <= DIRECTED_TURN_EPS || wrapped >= 1 - DIRECTED_TURN_EPS) return 0;
+  return direction === PaletteV4.direction.CLOCKWISE ? wrapped - 1 : wrapped;
 }
 
 /**
