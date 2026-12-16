@@ -272,6 +272,25 @@ export const snapWholeMappingRepeats = (value, min = 1, max = 32) =>
   Math.min(max, Math.max(min, Math.round(value)));
 
 /**
+ * Snaps edited repeats or a newly periodic read in the same batch.
+ * @param {ReadonlyArray<{label: string, operator: string}>} chain
+ * @param {Record<string, *>} edits Pending writes, updated in place.
+ * @param {(id: string) => *} previousValue Values before the batch.
+ */
+export function reconcileMappingRepeats(chain, edits, previousValue) {
+  const palette = chain.find((entry) => entry.operator === PALETTE_OPERATOR);
+  if (!palette) return;
+  const repeatId = `${palette.label}.mapping-frequency`;
+  const resolvedValue = (/** @type {string} */ id) => edits[id] ?? previousValue(id);
+  if (!mappingRepeatsWholeNumber(chain, resolvedValue)) return;
+  if (!Object.hasOwn(edits, repeatId) && mappingRepeatsWholeNumber(chain, previousValue)) return;
+  const current = Number(resolvedValue(repeatId));
+  if (!Number.isFinite(current)) return;
+  const snapped = snapWholeMappingRepeats(current);
+  if (snapped !== current) edits[repeatId] = snapped;
+}
+
+/**
  * Adapts a numeric declaration when a wrapping curve field requires whole-number repeats.
  * @param {ParameterDeclaration|undefined} declaration
  * @param {boolean} wholeNumber

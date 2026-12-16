@@ -5,7 +5,7 @@
 
 import {fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {MODULATION_OPERATOR} from './chain_presentation.js';
+import {MODULATION_OPERATOR, reconcileMappingRepeats} from './chain_presentation.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
@@ -109,11 +109,14 @@ export function createStripCommands(context) {
     const targetPreset = activePresetId();
     const values = store.presetValuesView(targetPreset);
     if (!values || Object.entries(defaults).every(([id, value]) => (values[id] ?? value) === value)) return;
+    const chain = store.chainView();
+    const previousValue = (/** @type {string} */ id) => values[id]
+      ?? view.declarations.find((parameter) => parameter.id === id)?.default;
     for (const [id, value] of Object.entries(defaults)) {
-      Object.assign(defaults, fragmentReadCoupling(store.chainView(), id, value,
-        (other) => defaults[other] ?? values[other]
-          ?? view.declarations.find((parameter) => parameter.id === other)?.default));
+      Object.assign(defaults, fragmentReadCoupling(chain, id, value,
+        (other) => defaults[other] ?? previousValue(other)));
     }
+    reconcileMappingRepeats(chain, defaults, previousValue);
     store.endValueRun();
     const result = store.setPresetValues(targetPreset, defaults);
     store.endValueRun();

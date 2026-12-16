@@ -5,6 +5,7 @@
 
 import {refusal} from './chain_document_history.js';
 import {reconcilePresetEdges} from './chain_preset_bank.js';
+import {reconcileMappingRepeats} from './chain_presentation.js';
 import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
 export {refusal};
@@ -228,7 +229,10 @@ function replaceSpan(context, start, deleteCount, sequence) {
     for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
       const valueOf = (/** @type {string} */ id) => preset.values[id]
         ?? declarations.find((parameter) => parameter.id === id)?.default;
-      Object.assign(preset.values, fragmentReadCoupling(newChain, output, valueOf(output), valueOf));
+      /** @type {Record<string, string|number>} */
+      const edits = fragmentReadCoupling(newChain, output, valueOf(output), valueOf);
+      reconcileMappingRepeats(newChain, edits, valueOf);
+      Object.assign(preset.values, edits);
     }
   }
   reconcilePresetEdges(candidate, state.doc.preset_bank);
