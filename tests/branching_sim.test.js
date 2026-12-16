@@ -462,9 +462,17 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
     forkDepth: 2,
     midpointForkChance: 1,
   };
-  const surfaceNote = describeBranchingMode({ ...fixedEdges, rootLayout: 'loop' });
-  assert.match(surfaceNote, /great-circle edges/);
-  assert.doesNotMatch(surfaceNote, /flow-steered|side-shoots/);
+  for (const rootLayout of ['loop', 'cage']) {
+    for (const growthMode of ['burst', 'continuous']) {
+      const surfaceNote = describeBranchingMode({ ...fixedEdges, rootLayout, growthMode });
+      assert.match(surfaceNote, /great-circle edges/);
+      assert.doesNotMatch(surfaceNote, /flow-steered|side-shoots/);
+    }
+    const relay = { ...fixedEdges, rootLayout, growthMode: 'relay' };
+    assert.match(describeBranchingMode(relay), /great-circle edges.*flow-steered.*side-shoots/);
+    assert.doesNotMatch(describeBranchingMode({ ...relay, forkDepth: 0 }), /side-shoots/);
+    assert.doesNotMatch(describeBranchingMode({ ...relay, midpointForkChance: 0 }), /side-shoots/);
+  }
 
   assert.equal(sim.reseed(0), 0);
   assert.equal(sim.params.seed, 0);

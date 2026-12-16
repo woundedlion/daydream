@@ -739,14 +739,17 @@ export function comparisonParams(params) {
 export function describeBranchingMode(p) {
   /** @type {string} */
   let motifSummary;
-  const fixedEdges = p.subdivisions === 0 && (p.rootLayout === 'loop' || p.rootLayout === 'cage');
-  if (fixedEdges) {
-    motifSummary = 'Traces unsubdivided great-circle edges between the seed vertices';
-  } else if (p.subdivisions === 0) {
-    motifSummary = p.maxDepth > 1
-      ? `Integrates smooth ${p.maxDepth}-generation limbs along the field`
-      : 'Advances smooth flow-steered tendrils step-by-step';
-    if (p.forkDepth > 0 && p.midpointForkChance > 0) {
+  if (p.subdivisions === 0) {
+    const fixedEdges = p.rootLayout === 'loop' || p.rootLayout === 'cage';
+    if (fixedEdges) {
+      motifSummary = 'Traces unsubdivided great-circle edges between the seed vertices';
+      if (p.growthMode === 'relay') motifSummary += ' then grows flow-steered extensions';
+    } else {
+      motifSummary = p.maxDepth > 1
+        ? `Integrates smooth ${p.maxDepth}-generation limbs along the field`
+        : 'Advances smooth flow-steered tendrils step-by-step';
+    }
+    if ((!fixedEdges || p.growthMode === 'relay') && p.forkDepth > 0 && p.midpointForkChance > 0) {
       motifSummary += ` with up to ${p.forkDepth} tiers of lateral side-shoots`;
     }
   } else {
