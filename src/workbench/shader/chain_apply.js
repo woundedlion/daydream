@@ -90,10 +90,15 @@ export function writeChainParameters(engine, module, definitions, entries, {tran
       writes.push({name: write.name, value: write.stored});
     }
   }
+  const finish = (/** @type {number} */ code) => {
+    if (code !== module.ParamSetResult.APPLIED) return {refusal: null, code};
+    if (seek) callWorkbenchBinding(engine, 'clearShaderChainHistory', []);
+    return {refusal: null, code: null};
+  };
   if (envelope) {
     const code = callWorkbenchBinding(engine, 'setShaderChainSegueParameters',
       [writes, envelope.opacity, envelope.heightScale], module.ParamSetResult.NO_EFFECT);
-    return {refusal: null, code: code === module.ParamSetResult.APPLIED ? null : code};
+    return finish(code);
   }
   const source = sourceMorph ? resolveMorph(definitions, sourceMorph, seek) : null;
   if (typeof source === 'string') return {refusal: source, code: null};
@@ -112,14 +117,13 @@ export function writeChainParameters(engine, module, definitions, entries, {tran
     }
     if (code === null && layers.length)
       code = callWorkbenchBinding(engine, 'setShaderChainMorphParameters', [writes, source, layers]);
-    if (code !== null)
-      return {refusal: null, code: code === module.ParamSetResult.APPLIED ? null : code};
+    if (code !== null) return finish(code);
   }
   const method = source ? 'setShaderChainSourceMorphParameters'
     : transition ? 'setShaderChainTransitionParameters' : 'setShaderChainParameters';
   const args = source ? [writes, source] : [writes];
   const code = callWorkbenchBinding(engine, method, args, module.ParamSetResult.NO_EFFECT);
-  return {refusal: null, code: code === module.ParamSetResult.APPLIED ? null : code};
+  return finish(code);
 }
 
 /**

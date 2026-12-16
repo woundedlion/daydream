@@ -61,6 +61,27 @@ test('plain transition writes preserve enum blend endpoints, weights, and scalar
   assert.equal(calls.length, 1);
 });
 
+test('only admitted seeks clear the previous frame after a transition or segue write', () => {
+  for (const envelope of [undefined, {opacity: 0.25, heightScale: 1}, {opacity: 1, heightScale: 0.5}]) {
+    const calls = [];
+    let result = ParamSetResult.APPLIED;
+    const method = envelope ? 'setShaderChainSegueParameters' : 'setShaderChainTransitionParameters';
+    const engine = {getShaderChainBindings: () => ({
+      [method]() { calls.push('write'); return result; },
+      clearShaderChainHistory() { calls.push('clear'); },
+      delete() {},
+    })};
+    const frame = (seek) => writeChainParameters(engine, MODULE, sparseDefinitions,
+      [['speed', 0.5]], {transition: true, envelope, seek});
+    assert.equal(frame(true).code, null);
+    assert.deepEqual(calls, ['write', 'clear']);
+    assert.equal(frame(false).code, null);
+    result = ParamSetResult.NO_EFFECT;
+    assert.equal(frame(true).code, result);
+    assert.deepEqual(calls, ['write', 'clear', 'write', 'write']);
+  }
+});
+
 test('source morph writes encode both authored endpoint maps in the atomic preview batch', () => {
   let batch;
   const engine = {getShaderChainBindings: () => ({
