@@ -561,6 +561,25 @@ test('a refused parameter edit keeps the accepted deep-link value', () => {
     'a write refused by the main engine never reaches the segment workers');
 });
 
+test('a refused edit after preset selection persists the newly accepted value', () => {
+  const h = makeHarness({
+    params: [{ ...SPEED, acceptedValue: 0.2 }],
+    presetCount: 2,
+    onEngineParam: () => false,
+  });
+  h.panel.build();
+  const controller = h.gui().ctrl('Speed');
+  h.state.params = [{ ...SPEED, value: 0.4, acceptedValue: 0.6 }];
+  assert.equal(h.panel.movePreset(1), true);
+  h.gui().storedWrites.length = 0;
+
+  controller.setValue(0.8);
+
+  assert.equal(h.gui().ctrl('Speed'), controller);
+  assert.equal(controller.acceptedUrlValues.at(-1), 0.6);
+  assert.deepEqual(h.gui().storedWrites, [['__accepted.Speed', 0.6]]);
+});
+
 test('a definition with no accepted value falls back to its requested target', () => {
   const speed = {
     name: 'Speed', value: 0.7, requestedValue: 0.2, min: 0, max: 1, animated: true,

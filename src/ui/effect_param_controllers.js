@@ -20,6 +20,7 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {() => {external: true}|null} deps.paramFilter - External parameter ownership.
  * @param {() => boolean} deps.usesChainSnapshot - Snapshot persistence availability.
  * @param {() => number|undefined} deps.paramGeneration - Current schema generation.
+ * @param {() => ParameterDefinition[]} deps.getParameterDefinitions - Current engine parameters.
  * @param {(fx: EffectRecord, edited: string) => void} deps.onSchemaChange - Persist values replaced by a schema edit.
  * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
  * @param {(message: string) => void} deps.logWarn - Parameter grouping warning sink.
@@ -28,7 +29,7 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {(pause: PauseToggle) => void} deps.adoptEnginePause - Pause state reconciliation.
  */
 export function createParamControllers({paramFilter, usesChainSnapshot, logWarn, paramGeneration, onSchemaChange,
-  setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog}) {
+  setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog, getParameterDefinitions}) {
   let unstagedWarned = '';
   /**
    * Build one controller per engine parameter, recording the value-stream order.
@@ -101,10 +102,11 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
       fx.edits.trackKeyboard(controller);
 
       const kind = paramControlKind(p);
-      let acceptedControlValue = acceptedParamValue(p);
-      if (kind === 'boolean') {
-        acceptedControlValue = engineParamValue(acceptedControlValue) > 0.5;
-      }
+      const acceptedValue = (/** @type {ParameterDefinition} */ parameter) => {
+        const value = acceptedParamValue(parameter);
+        return kind === 'boolean' ? engineParamValue(value) > 0.5 : value;
+      };
+      let acceptedControlValue = acceptedValue(p);
       const persistValue = () => {
         controller.acceptUrlValue?.(acceptedControlValue);
         const edited = { name: p.name, accepted: acceptedControlValue };
@@ -117,12 +119,14 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
         if (!offered) {
           controller.object[controller.property] = acceptedControlValue;
           controller.updateDisplay();
-        }
-        if (accepted) {
+        } else if (accepted) {
           acceptedControlValue = v;
           setWorkerParam(p.name, value);
           fx.advisoriesDirty = true;
           if (controller.isEnum || controller.affectsVisibility) fx.refreshControls?.();
+        } else {
+          const current = getParameterDefinitions().find(parameter => parameter.name === p.name);
+          if (current) acceptedControlValue = acceptedValue(current);
         }
         if (!fx.hydrating) adoptEnginePause(pause);
         fx.warningsDirty = true;
