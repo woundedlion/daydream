@@ -458,7 +458,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('maxDepth', inertForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
-    if (steeringSelect) steeringSelect.disabled = !anyNoise && p.steeringMode !== 'modulated';
+    if (steeringSelect) steeringSelect.disabled = inertForks;
   };
 
   const modeNoteEl = doc.getElementById('modeNote');

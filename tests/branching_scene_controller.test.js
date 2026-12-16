@@ -156,7 +156,7 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
   steering.dispatch('change');
   assert.equal(sim.params.steeringMode, 'deflect');
   assert.equal(compareSim.params.steeringMode, 'deflect');
-  assert.equal(steering.disabled, true);
+  assert.equal(steering.disabled, false);
   assert.equal(lacunarity.disabled, true);
 
   compare.value = 'simplex';
@@ -390,11 +390,13 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
       assert.equal(spanArc.disabled, mode !== 'relay');
       levels.value = '0';
       levels.dispatch('input');
+      assert.equal(byId.steeringModeSelect.disabled, mode !== 'relay');
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
       }
       levels.value = '2';
       levels.dispatch('input');
+      assert.equal(byId.steeringModeSelect.disabled, false);
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
       }
