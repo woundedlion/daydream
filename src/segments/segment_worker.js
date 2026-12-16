@@ -503,37 +503,19 @@ function createSegmentWorkerSession() {
   async function handleMessage(msg) {
     if (engineDead) return;
     if (msg.type === 'init') return initializeSession(msg);
+    if (!Object.hasOwn(handlers, msg.type))
+      throw new Error(`segment_worker: unknown message type ${msg.type}`);
     if (!engine || !wasmModule) {
       if (msg.type === 'render') {
         throw new Error('segment_worker: render before a completed init '
           + `(engine=${engine ? 'set' : 'null'}, `
           + `segRange=${segRange ? 'set' : 'null'})`);
       }
-      if (!Object.hasOwn(handlers, msg.type))
-        throw new Error(`segment_worker: unknown message type ${msg.type}`);
       rejectBeforeInit(msg.type);
       return;
     }
-    const live = {engine, wasmModule};
-    switch (msg.type) {
-      case 'setEffect': return handlers.setEffect(msg, live);
-      case 'setResolution': return handlers.setResolution(msg, live);
-      case 'setParameter': return handlers.setParameter(msg, live);
-      case 'setAnimationsPaused': return handlers.setAnimationsPaused(msg, live);
-      case 'selectPreset': return handlers.selectPreset(msg, live);
-      case 'setDisplayCaps': return handlers.setDisplayCaps(msg, live);
-      case 'setPoleLod': return handlers.setPoleLod(msg, live);
-      case 'setTemporalSampling': return handlers.setTemporalSampling(msg, live);
-      case 'render': return handlers.render(msg, live);
-      default: {
-        // Fail fast on protocol drift; `never` makes an unhandled
-        // WorkerInboundMsg member a typecheck error.
-        /** @type {never} */
-        const unhandled = msg;
-        throw new Error(`segment_worker: unknown message type ${
-          (/** @type {{type?: unknown}} */ (unhandled)).type}`);
-      }
-    }
+    const handle = /** @type {(msg: WorkerInboundMsg, live: LiveSession) => void|Promise<void>} */ (handlers[msg.type]);
+    return handle(msg, {engine, wasmModule});
   }
 
   // Serialize message handling. The catch rethrows on a fresh task so a failure
