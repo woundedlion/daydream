@@ -383,6 +383,7 @@ const CLASS_EXEMPTIONS = new Set([
 const NON_RENDERING_CLASS_SOURCES = new Map([
   ['index.html', new Set(['src/workbench/shader/chain_strip.js',
     'src/workbench/shader/chain_chip_element.js',
+    'src/workbench/shader/chain_planar_controls.js',
     'src/workbench/shader/chain_strip_commands.js', 'src/workbench/shader/chain_strip_history.js',
     'src/workbench/shader/chain_palette.js', 'src/workbench/shader/chain_param_rows.js',
     'src/workbench/shader/chain_chip_drag.js', 'src/workbench/shader/chain_viewport.js',
