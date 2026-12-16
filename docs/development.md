@@ -88,12 +88,13 @@ phase motion require all matching effects to support authored palettes.
 With no matching effect the report assumes sine motion only. This fallback
 does not enable the compiled build.
 
-Choose the transition type on the card. **Lerp** interpolates parameters
-using the easing and path in the transition menu.
-**Fade** dims to black and **Collapse** compresses the image toward the screen
-equator. Both switch presets halfway through the duration and reverse the
-effect on the incoming preset. **Snap** switches immediately. Next plays one
-edge, Show loops the rail and the scrubber previews a timed edge frame.
+Choose the transition type on the card. **Snap** switches immediately.
+For timed transitions, set the easing and duration on the same card.
+**Lerp** interpolates parameters, **Fade** dims to black and **Collapse**
+compresses the image toward the screen equator. Easing shapes all three.
+Fade and Collapse switch presets halfway through the duration and reverse
+the effect on the incoming preset. Next plays one edge, Show loops the rail
+and the scrubber previews a timed edge frame.
 An interpreter morph sends the two authored source endpoints with each frame's
 parameter writes. The source blends their sampled fields at column time. A scrub
 uses the requested morph position across the frame, and live slider readouts
@@ -374,6 +375,7 @@ Parameter keys remain in the `fx` namespace.
 | `src/app/module_load.js` | WASM startup deadline, load completion and disposal guards |
 | `src/app/render_adapter.js` | Per-frame engine and worker integration, display aliases and capture readiness |
 | `src/effects/effect_apply_helpers.js` | Engine effect selection, strobe layout and sidebar metrics |
+| `src/effects/shader_controls.js` | Composed shader panel control order, grouping, visibility and selector choices |
 | `src/renderer/dot_detail.js` | Sphere tessellation detail from display pixel count |
 | `src/renderer/driver_capture.js` | Frame statistics and recording capture scheduling |
 | `src/renderer/driver_context.js` | WebGL context loss and restoration, including the reload prompt |

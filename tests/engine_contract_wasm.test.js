@@ -1,6 +1,4 @@
-// Real-engine contract pin for the WASM surface: loads the shipped module and
-// exercises the methods and return shapes FakeEngine models, plus MeshOps and
-// PaletteOps.
+// Installed WASM contract for HolosphereEngine, MeshOps and PaletteOps methods and return shapes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -788,7 +786,7 @@ test('getAnimationsPaused reports the pause both of its writers engage', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
 });
 
-// Return type, rejection and the pause the preset-method fakes stand in for.
+// Preset method return types, rejections and pause side effects.
 test('the preset methods answer the way the segmented path assumes', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
 
