@@ -114,6 +114,19 @@ test('Add preset appends a copy of the active preset and selects it', async () =
   assert.ok(document.preset_bank.edges.some(({from, to}) => from === firstId && to === secondId));
 });
 
+test('a backward step without an edge displays the destination preset values', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const target = selected(rail).dataset.preset;
+  stageEditor(harness, 'sample')('sample.pattern-freq', 3);
+  click(rail, 'Add preset');
+  stageEditor(harness, 'sample')('sample.pattern-freq', 7);
+  assert.equal(harness.controller.movePreset(-1), true);
+  assert.equal(selected(rail).dataset.preset, target);
+  assert.equal(Number(displayedParameter(harness, 'sample', 'sample.pattern-freq')), 3);
+});
+
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

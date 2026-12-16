@@ -149,7 +149,10 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       if (edge) play(edge);
       else if (current.absent_edge_fallback.manual === 'SNAP') {
         clear();
-        if (snap(to)) requestFrame();
+        if (snap(to)) {
+          update(null);
+          requestFrame();
+        }
       } else {
         announce(`Transition from ${from} to ${to} was refused because the edge is missing.`);
       }
