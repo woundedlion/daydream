@@ -104,13 +104,10 @@ export function snapshotEffectControlState(effect,
  * Restore a copied effect state through the rebuilt GUI controllers.
  * @param {EffectControlRecord|null|undefined} effect - Rebuilt effect control state.
  * @param {EffectControlSnapshot|null} snapshot - What snapshotEffectControlState() held.
- * @param {(snapshot: *) => boolean} [restoreChainSnapshot]
  * @returns {void}
  */
-export function restoreEffectControlState(effect, snapshot, restoreChainSnapshot = () => false) {
+export function restoreEffectControlState(effect, snapshot) {
   if (!effect?.controllerByName || !snapshot) return;
-  if (snapshot.chainSnapshot && !restoreChainSnapshot(snapshot.chainSnapshot))
-    throw new Error('Chain snapshot rollback was rejected.');
   const pauseController = effect.pause?.controller;
   // Restoring an animated param trips effect_gui's take-over auto-pause. Pausing
   // first makes that a no-op; resuming after the loop undoes one it did fire.
@@ -253,7 +250,7 @@ export function createSwitchCoordinator({
     if (applyEffect({preserveParams: true, chainSnapshot, presetIndex: effectState?.presetIndex}) !== ApplyResult.APPLIED) {
       throw new Error(`Effect rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${effect}" was rejected.`);
     }
-    if (effectState) restoreEffectControlState(getActiveEffect(), {...effectState, chainSnapshot: undefined});
+    if (effectState) restoreEffectControlState(getActiveEffect(), effectState);
   });
 
   const restoreResolution = (
@@ -269,7 +266,7 @@ export function createSwitchCoordinator({
     if (applyResolution({preserveParams: true, chainSnapshot, presetIndex: effectState?.presetIndex}) !== ApplyResult.APPLIED) {
       throw new Error(`Resolution rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${resolution}" was rejected.`);
     }
-    if (effectState) restoreEffectControlState(getActiveEffect(), {...effectState, chainSnapshot: undefined});
+    if (effectState) restoreEffectControlState(getActiveEffect(), effectState);
   });
 
   const report = (/** @type {string} */ label, /** @type {SwitchOutcome} */ result) => {

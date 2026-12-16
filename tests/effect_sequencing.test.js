@@ -795,15 +795,11 @@ test('resolution correction discards the outgoing chain snapshot and parameter U
   assert.equal(app.log.includes('clearEffectParamUrl'), true);
 });
 
-test('rollback captures and restores complete chain runtime without individual parameter replay', () => {
+test('rollback captures complete chain runtime without individual parameter values', () => {
   const effect = makeEffectControls({Speed: 0.25}, true);
   const chain = currentChainSnapshot();
   chain.runtime.find(({instance}) => instance === 'sample').state.primary = 1.25;
   const snapshot = snapshotEffectControlState(effect, () => true, () => structuredClone(chain));
   assert.deepEqual(snapshot.chainSnapshot, chain);
   assert.deepEqual(snapshot.paramValues, []);
-  let restored;
-  restoreEffectControlState(effect, snapshot, (value) => { restored = value; return true; });
-  assert.deepEqual(restored, chain);
-  assert.throws(() => restoreEffectControlState(effect, snapshot, () => false), /rollback was rejected/);
 });
