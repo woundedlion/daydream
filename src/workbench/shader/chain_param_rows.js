@@ -4,7 +4,7 @@
  */
 
 import {FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
-import {PLANAR_SOURCE, presetSourceKind} from './chain_planar_source.js';
+import {PLANAR_SOURCE, compoundValues, legacySourceFamily, presetSourceKind, sourceFamily} from './chain_planar_source.js';
 import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
 import { createFrameScheduler } from '../../shared/page_lifecycle.js';
@@ -147,8 +147,20 @@ export function createChainParamRows({
       const entry = chain.find(entry => entry.label === control.dataset.planarSource);
       if (entry === undefined) continue;
       const kind = presetSourceKind(entry.operator, entry.label, values, opOf(entry));
-      if (kind !== null) control.value = 'planar:' + kind;
+      if (kind === null) continue;
+      control.value = 'planar:' + sourceFamily(kind);
       control.disabled = previewPlaying;
+      const variants = compoundValues(kind);
+      const chip = chipByLabel(entry.label);
+      for (const select of chip?.querySelectorAll('select[data-planar-variant]') ?? []) {
+        const input = /** @type {HTMLSelectElement} */ (select);
+        const field = input.dataset.planarVariant ?? '';
+        const value = variants[field];
+        const row = /** @type {HTMLElement} */ (input.parentElement);
+        row.hidden = value === undefined;
+        input.value = value ?? '';
+        input.disabled = previewPlaying || value === undefined;
+      }
     }
     const active = activePresetId();
     for (const mark of /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.chain-source-kind'))) {
@@ -400,22 +412,25 @@ export function createChainParamRows({
    * Builds the chip's parameter rows.
    * @param {ChainEntry} entry - Chain instance.
    * @param {ParameterDeclaration[]} declared - Instance parameters.
+   * @param {HTMLElement[]} [variantRows] - Planar source variant controls.
    * @returns {HTMLElement} The parameter region.
    */
-  const paramsElement = (entry, declared) => {
+  const paramsElement = (entry, declared, variantRows = []) => {
     const palette = entry.operator === PALETTE_OPERATOR;
     const modulation = entry.operator === MODULATION_OPERATOR;
     const potential = entry.operator === POTENTIAL_OPERATOR;
     const knotwork = entry.operator === KNOTWORK_OPERATOR;
     const color = palette || modulation;
     const grouped = color || potential || knotwork;
+    const tessellation = legacySourceFamily(entry.operator) === 'tessellation';
     const parameterGroups = knotwork ? KNOTWORK_PARAMETER_GROUPS : potential ? POTENTIAL_PARAMETER_GROUPS
       : modulation ? MODULATION_PARAMETER_GROUPS : COLOR_PARAMETER_GROUPS;
     const region = el('div', 'chain-chip-params');
     region.dataset.label = entry.label;
     region.setAttribute('role', 'group');
     region.setAttribute('aria-label', `${opOf(entry).name} · ${entry.label} parameters`);
-    if (declared.length === 0) {
+    for (const row of variantRows) region.appendChild(row);
+    if (declared.length === 0 && variantRows.length === 0) {
       const note = el('p', 'chain-strip-note');
       note.textContent = 'No adjustable parameters';
       region.appendChild(note);
@@ -434,7 +449,9 @@ export function createChainParamRows({
         ?? titleCase(field.replace(/^(interference|grid)-(.+)-b(?=-|$)/, '$1-$2')
           .replace(/^(sine|interference|grid)-/, ''))
         : potential && localField === 'l' ? 'Degree'
-          : potential && localField === 'm' ? 'Order' : titleCase(localField);
+          : potential && localField === 'm' ? 'Order'
+            : tessellation && field === 'kind' ? 'Shape'
+              : tessellation && field === 'fill' ? 'Output' : titleCase(localField);
       /** @type {HTMLElement} */
       let parent = region;
       if (grouped) {

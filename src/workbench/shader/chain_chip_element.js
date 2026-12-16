@@ -3,7 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind} from './chain_planar_source.js';
+import {PLANAR_SOURCE, compoundValues, legacySourceFamily, presetSourceKind, sourceFamily}
+  from './chain_planar_source.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
 import {choiceName, fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
@@ -24,6 +25,10 @@ const SOCKET_FUNCTIONS = {
 
 /** @type {Record<string, string>} */
 const SOURCE_GROUP_NAMES = { sphere: 'Spherical sources', plane: 'Planar sources' };
+
+const PLANAR_VARIANT_FIELDS = [
+  {id: 'kind', name: 'Shape'}, {id: 'fill', name: 'Output'}, {id: 'basis', name: 'Basis'},
+];
 
 /** @param {ReturnType<typeof import('./chain_presentation.js').createChainPresentation>} presentation @param {ChainEntry} entry @param {boolean} bypassed @returns {string} Accessible chip name. */
 export const chipLabel = (presentation, entry, bypassed) => {
@@ -114,7 +119,7 @@ export function createChipElements({
    * @param {import('./chain_presentation.js').CatalogOperator} op - The socket operator.
    * @param {import('./chain_presentation.js').ParameterDeclaration[]} declared - The entry's parameters.
    * @param {() => void} pinChip - Expands and pins the existing chip.
-   * @returns {void}
+   * @returns {HTMLElement[]} Rows for the selected planar source's shape, output or basis.
    */
   const buildSocketHeader = (header, index, entry, op, declared, pinChip) => {
     const functionLabel = el('label', 'chain-chip-function-label');
@@ -154,17 +159,70 @@ export function createChipElements({
       && (entry.operator === PLANAR_SOURCE || legacySourceFamily(entry.operator) !== null)
       && sourceField?.topology === true;
     const active = activePresetId();
+    const kinds = planarEnabled ? sourceField.values : [];
+    const sourceDefaults = new Map();
+    const currentKind = () => presetSourceKind(entry.operator, entry.label,
+      store.presetValuesView(activePresetId()) ?? {}, op);
+    /** @param {string|null} kind @param {string} focusControl */
+    const setKind = (kind, focusControl) => {
+      if (kind === null || !kinds.includes(kind)) return false;
+      const result = store.setSourceKind(entry.label, activePresetId(), kind);
+      if (!result.ok) return report(result);
+      pinnedLabels.add(entry.label);
+      return commit(entry.label, focusControl);
+    };
+
+    const variantRows = [];
     if (planarEnabled) {
       replacement.dataset.planarSource = entry.label;
-      const currentKind = presetSourceKind(entry.operator, entry.label,
-        store.presetValuesView(active) ?? {}, op);
+      for (const kind of kinds) {
+        const family = sourceFamily(kind);
+        if (family && !sourceDefaults.has(family)) sourceDefaults.set(family, kind);
+      }
+      for (const {operators} of choices.values()) {
+        const legacy = operators.at(-1);
+        if (!legacy) continue;
+        const family = legacySourceFamily(legacy.id);
+        const kind = presetSourceKind(legacy.id, entry.label, {}, legacy);
+        if (family && kind && kinds.includes(kind)) sourceDefaults.set(family, kind);
+      }
+      const selectedKind = currentKind();
       const group = optionGroup('Planar sources');
-      for (const kind of sourceField.values) {
+      for (const family of sourceDefaults.keys()) {
         const option = el('option', 'chain-chip-replace-option');
-        option.value = 'planar:' + kind;
-        option.textContent = titleCase(kind);
-        option.selected = kind === currentKind;
+        option.value = 'planar:' + family;
+        option.textContent = titleCase(family);
+        option.selected = family === sourceFamily(selectedKind ?? '');
         group.appendChild(option);
+      }
+
+      for (const {id, name} of entry.operator === PLANAR_SOURCE ? PLANAR_VARIANT_FIELDS : []) {
+        const options = new Set(kinds.map((kind) => compoundValues(kind)[id]).filter(Boolean));
+        if (options.size === 0) continue;
+        const row = el('label', 'chain-planar-variant');
+        const caption = el('span', 'chain-param-name');
+        caption.textContent = name;
+        const select = el('select', 'chain-param-control');
+        select.dataset.planarVariant = id;
+        select.classList.add(`chain-planar-${id}`);
+        for (const value of options) {
+          const item = el('option', '');
+          item.value = value;
+          item.textContent = titleCase(value);
+          select.appendChild(item);
+        }
+        select.addEventListener('change', () => {
+          const previous = currentKind();
+          if (previous === null) return;
+          const family = sourceFamily(previous);
+          const values = compoundValues(previous);
+          const variant = kinds.find((kind) => sourceFamily(kind) === family
+            && Object.entries(compoundValues(kind)).every(([field, value]) =>
+              value === (field === id ? select.value : values[field]))) ?? null;
+          if (!setKind(variant, `.chain-planar-${id}`)) select.value = values[id];
+        });
+        row.append(caption, select);
+        variantRows.push(row);
       }
     }
     for (const [key, choice] of paletteType ? [] : choices) {
@@ -185,18 +243,11 @@ export function createChipElements({
     replacement.addEventListener('change', (/** @type {*} */ event) => {
       event.stopPropagation();
       if (paletteType) return;
-      const active = activePresetId();
-      const currentKind = planarEnabled
-        ? presetSourceKind(entry.operator, entry.label, store.presetValuesView(active) ?? {}, op) : null;
+      const previous = planarEnabled ? sourceFamily(currentKind() ?? '') : null;
       if (event.target.value.startsWith('planar:')) {
-        const result = store.setSourceKind(entry.label, active, event.target.value.slice('planar:'.length));
-        if (!result.ok) {
-          replacement.value = 'planar:' + currentKind;
-          report(result);
-        } else {
-          pinnedLabels.add(entry.label);
-          commit(entry.label, '.chain-chip-replace');
-        }
+        const family = event.target.value.slice('planar:'.length);
+        if (!setKind(sourceDefaults.get(family) ?? null, '.chain-chip-replace'))
+          replacement.value = 'planar:' + previous;
         return;
       }
       const choice = choices.get(event.target.value);
@@ -204,7 +255,7 @@ export function createChipElements({
       const result = store.replaceSpan(choice.start, choice.deleteCount,
         choiceEntries(choice));
       if (!result.ok) {
-        event.target.value = planarEnabled ? 'planar:' + currentKind : entry.operator;
+        event.target.value = planarEnabled ? 'planar:' + previous : entry.operator;
         report(result);
         return;
       }
@@ -254,6 +305,7 @@ export function createChipElements({
       });
       header.appendChild(simplify);
     }
+    return variantRows;
   };
 
   /**
@@ -289,8 +341,10 @@ export function createChipElements({
     chip.setAttribute('aria-label', chipLabel(presentation, entry, isBypassed));
     const header = el('div', 'chain-chip-header');
 
+    /** @type {HTMLElement[]} */
+    let variantRows = [];
     if (crossing) {
-      buildSocketHeader(header, index, entry, op, declared, () => {
+      variantRows = buildSocketHeader(header, index, entry, op, declared, () => {
         pinnedLabels.add(entry.label);
         syncPin();
       });
@@ -368,7 +422,7 @@ export function createChipElements({
       header.appendChild(remove);
     }
     chip.appendChild(header);
-    chip.appendChild(parameterRows.paramsElement(entry, declared));
+    chip.appendChild(parameterRows.paramsElement(entry, declared, variantRows));
 
     const movable = !crossing && (sharesBand(index, -1) || sharesBand(index, 1));
     header.classList.toggle('chain-chip-header--draggable', movable);

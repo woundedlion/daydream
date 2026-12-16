@@ -200,6 +200,41 @@ test('a spherical source selector offers each planar source once and restores Eq
   assert.equal(bandFor(h, 'plane'), undefined);
 });
 
+test('the planar source menu separates family, tessellation shape and output, and noise basis', async () => {
+  const h = await makeStrip();
+  const source = () => chipByLabel(h, 'sample').querySelector('.chain-chip-replace');
+  const variant = (id) => chipByLabel(h, 'sample').querySelector(`.chain-planar-${id}`);
+  const choose = (control, value) => {
+    control.value = value;
+    control.dispatch('change');
+  };
+  const currentKind = () => h.store.presetBankView().presets[0].values['sample.source'];
+  const planar = source().querySelectorAll('optgroup').find(({label}) => label === 'Planar sources');
+  const options = planar.children.map(({value}) => value);
+  assert.equal(options.filter((value) => value.includes('tessellation')).join(), 'planar:tessellation');
+  assert.equal(options.filter((value) => value.includes('projected-noise')).join(), 'planar:projected-noise');
+
+  choose(source(), 'planar:tessellation');
+  assert.equal(variant('kind').parentElement.hidden, false);
+  assert.equal(variant('fill').parentElement.hidden, false);
+  assert.equal(variant('basis').parentElement.hidden, true);
+  choose(variant('kind'), 'hexagonal');
+  choose(variant('fill'), 'edges');
+  assert.equal(currentKind(), 'tessellation-hexagonal-edges');
+  assert.equal(source().value, 'planar:tessellation');
+  assert.equal(h.doc.activeElement, variant('fill'));
+
+  choose(source(), 'planar:projected-noise');
+  assert.equal(variant('kind').parentElement.hidden, true);
+  assert.equal(variant('fill').parentElement.hidden, true);
+  assert.equal(variant('basis').parentElement.hidden, false);
+  const basis = variant('basis').querySelectorAll('option').find(({value}) => value !== variant('basis').value);
+  choose(variant('basis'), basis.value);
+  assert.equal(currentKind(), `projected-noise-${basis.value}`);
+  assert.equal(source().value, 'planar:projected-noise');
+  assert.equal(h.store.compile().status, 'VALID');
+});
+
 test('each card exposes a named reset control without expanding or selecting it', async () => {
   const source = structuredClone(BASE.document);
   const wander = source.descriptor.parameters.find((parameter) => parameter.id === 'camera.wander');

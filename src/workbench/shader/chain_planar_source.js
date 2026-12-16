@@ -7,7 +7,7 @@ import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR 
   from '../../../generated/shader/shader_workbench.mjs';
 import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
 
-export {PLANAR_SOURCE};
+export {PLANAR_SOURCE, sourceFamily};
 const LEGACY_PLANAR_SOURCES = Object.freeze({
   grid: 'sample.grid.v4',
   'twin-wave': 'sample.twin-wave.v3',
@@ -51,7 +51,7 @@ export function presetSourceKind(operator, label, values, definition) {
 }
 
 /** @param {string} kind @returns {Record<string, string>} */
-function compoundValues(kind) {
+export function compoundValues(kind) {
   const family = sourceFamily(kind);
   if (family === 'tessellation') {
     const [shape, fill] = kind.slice(family.length + 1).split('-');

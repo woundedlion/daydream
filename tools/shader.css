@@ -707,7 +707,8 @@
   }
 }
 
-.chain-param {
+.chain-param,
+.chain-planar-variant {
   display: contents;
 }
 
@@ -764,6 +765,7 @@
 }
 
 .chain-param[hidden],
+.chain-planar-variant[hidden],
 .chain-param-group[hidden],
 .chain-param-group-fields[hidden] {
   display: none;
