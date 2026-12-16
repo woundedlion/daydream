@@ -48,6 +48,22 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.deepEqual(validateShaderDocument(store.exportDocument(), {catalog}), []);
 });
 
+test('editing a lerp uses a parallel path without changing other imported edges', async () => {
+  const seed = await open();
+  const second = seed.appendPreset(first).presetId;
+  const document = seed.document();
+  const groups = new Set(document.descriptor.parameters.map((param) => param.interpolation.group ?? param.id));
+  document.descriptor.path_policies = [{id: 'parallel', kind: 'STAGGERED_ORDERED', groups: [...groups]}];
+  const store = await open(document);
+  assert.equal(store.setPresetEdge(first, second, {segue: 'LERP'}).ok, true);
+  const edited = store.document();
+  const path = edited.descriptor.path_policies.find((policy) => policy.kind === 'PARALLEL');
+  assert.equal(edited.preset_bank.edges.find((edge) => edge.from === first).path_policy, path.id);
+  assert.equal(edited.preset_bank.edges.find((edge) => edge.from === second).path_policy, 'parallel');
+  assert.equal(store.undo(), true);
+  assert.deepEqual(store.document(), document);
+});
+
 test('reordering keeps each outgoing transition shorter than its Knotwork hold', async () => {
   const document = JSON.parse(readFileSync(new URL('../generated/shader/patterns/knotwork.shader.json', import.meta.url)));
   const store = await open(document);

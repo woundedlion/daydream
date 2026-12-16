@@ -86,7 +86,7 @@ test('the preset rail copies the active preset and edits it independently', asyn
   origin.dispatch('pointerup', {...pointer, clientX: 10});
   assert.deepEqual(tiles(rail).map((tile) => tile.dataset.preset), [second, first]);
 
-  click(selected(rail), 'Delete');
+  click(selected(rail), 'Delete Preset 1');
   assert.equal(tiles(rail).length, 1);
   undo(harness);
   assert.deepEqual(tiles(rail).map((tile) => tile.dataset.preset), [second, first]);
@@ -169,8 +169,19 @@ test('the edge editor saves and previews each segue with its applicable settings
     assert.equal(selector().value, segue);
   };
   assert.equal(selector().value, 'LERP');
+  const easing = () => byLabel(edge(), 'select', 'Easing');
+  const changeEasing = (value) => {
+    const control = easing();
+    control.focus();
+    control.value = value;
+    control.dispatch('change');
+    assert.ok(globalThis.document.activeElement === easing());
+    assert.equal(easing().value, value);
+  };
+  assert.equal(edge().querySelectorAll('select').length, 2);
+  assert.ok(easing().parentElement === edge());
   setSegue('COLLAPSE');
-  assert.equal(byLabel(edge(), 'select', 'Easing'), undefined);
+  changeEasing('LINEAR');
   assert.equal((await linkState(harness)).document.preset_bank.edges[0].segue, 'COLLAPSE');
   assert.equal(harness.controller.movePreset(1), true);
   for (let tick = 0; tick < 4; ++tick) {
@@ -180,14 +191,21 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.deepEqual(frames, [[0, 1, 0.5], [0.5, 1, 0], [0.5, 1, 0.5], [0.5, 1, 1]]);
   click(rail, 'Stop');
   setSegue('FADE');
+  assert.equal(easing().value, 'LINEAR');
+  changeEasing('EASE_IN_OUT_SIN');
+  assert.equal((await linkState(harness)).document.preset_bank.edges[0].easing, 'EASE_IN_OUT_SIN');
   const scrubber = byLabel(rail, 'input', 'Transition frame');
   scrubber.valueAsNumber = 3;
   scrubber.dispatch('input');
   harness.controller.stepPreview();
-  assert.deepEqual(frames.at(-1), [0.5, 0.5, 1]);
+  const [value, opacity, scale] = frames.at(-1);
+  assert.equal(value, 0.5);
+  assert.ok(Math.abs(opacity - Math.SQRT1_2) < 1e-7);
+  assert.equal(scale, 1);
   click(rail, 'Stop');
   setSegue('SNAP');
   assert.equal(time(edge(), 'duration'), undefined);
+  assert.equal(easing(), undefined);
   assert.equal(scrubber.disabled, true);
   undo(harness);
   assert.equal(selector().value, 'FADE');
@@ -262,10 +280,8 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   const rail = harness.elements.get('shader-preset-rail');
   const edge = rail.querySelectorAll('.shader-preset-edge').find((element) =>
     element.dataset.from === first && element.dataset.to === second);
-  assert.ok(!edge.querySelector('details').open);
   click(rail, `Preset ${first}'s departure must be shorter than its dwell`);
-  assert.equal(edge.querySelector('details').open, true);
-  assert.ok(globalThis.document.activeElement === edge.querySelector('summary'));
+  assert.ok(globalThis.document.activeElement === time(edge, 'duration'));
 
   const offRail = rail.querySelector('[data-offrail]');
   click(rail, `Preset ${second} edge does not target its successor`);
@@ -280,7 +296,7 @@ test('the rail and toolbar number presets by playback order after a move', async
   const rail = harness.elements.get('shader-preset-rail');
   const select = harness.elements.get('shader-preset-select');
   const first = tiles(rail)[0].dataset.preset;
-  click(tiles(rail)[0], 'Move right');
+  tiles(rail)[0].children[0].dispatch('keydown', {key: 'ArrowRight', altKey: true});
   assert.equal(tiles(rail)[1].dataset.preset, first);
   assert.equal(tiles(rail)[1].children[0].getAttribute('aria-label'), 'Preset 2');
   assert.equal(select.options.find((option) => option.value === first).textContent, 'Preset 2');
@@ -317,7 +333,7 @@ test('a refused preset refresh keeps the dropdown and link on a surviving preset
   assert.equal(select.value, removed.dataset.preset);
 
   harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.READONLY;
-  click(selected(rail), 'Delete');
+  click(selected(rail), 'Delete Preset 2');
 
   assert.equal(select.value, 'next-preset');
   assert.equal(selected(rail).dataset.preset, select.value);
@@ -351,25 +367,20 @@ test('keyboard reordering keeps the moved preset focused and consumes arrows at 
   assert.ok(globalThis.document.activeElement === returned);
 });
 
-test('rail edits reopen the focused menu and fall back when a move button becomes disabled', async () => {
+test('preset tiles expose a direct delete button and protect the last preset', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
   click(rail, 'Add preset');
-  const first = tiles(rail)[0].dataset.preset;
-  const duplicate = byLabel(tiles(rail)[0], 'button', 'Duplicate');
-  duplicate.closest('details').open = true;
-  duplicate.focus();
-  duplicate.dispatch('click');
-  const replacement = byLabel(tiles(rail)[0], 'button', 'Duplicate');
-  assert.ok(globalThis.document.activeElement === replacement);
-  assert.equal(replacement.closest('details').open, true);
-  click(tiles(rail)[1], 'Delete');
-
-  const move = byLabel(tiles(rail)[0], 'button', 'Move right');
-  move.focus();
-  move.dispatch('click');
-  assert.equal(tiles(rail)[1].dataset.preset, first);
-  assert.ok(globalThis.document.activeElement === tiles(rail)[1].children[0]);
+  const [first, second] = tiles(rail);
+  assert.equal(first.querySelector('details'), null);
+  const remove = byLabel(first, 'button', 'Delete Preset 1');
+  assert.ok(remove.classList.contains('preset-delete'));
+  remove.focus();
+  remove.dispatch('click');
+  assert.equal(tiles(rail).length, 1);
+  assert.equal(selected(rail).dataset.preset, second.dataset.preset);
+  assert.ok(globalThis.document.activeElement === time(selected(rail), 'dwell'));
+  assert.equal(byLabel(selected(rail), 'button', 'Delete Preset 1').disabled, true);
 });
 
 for (const seek of [false, true]) {

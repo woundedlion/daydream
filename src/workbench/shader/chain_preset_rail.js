@@ -31,67 +31,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   /** @type {HTMLElement|undefined} */
   let lastTrack;
   let lastActive = '';
-  /** @type {HTMLDetailsElement|null} */
-  let opened = null;
-  const win = doc.defaultView;
-
-  function positionMenu() {
-    if (!win || !opened) return;
-    const anchor = opened.querySelector('summary')?.getBoundingClientRect();
-    const panel = /** @type {HTMLElement|null} */ (opened.querySelector('.preset-popover'));
-    if (!anchor || !panel) return;
-    const left = Math.min(win.innerWidth - panel.offsetWidth - 8, anchor.right - panel.offsetWidth);
-    const above = anchor.top - panel.offsetHeight - 6;
-    const below = Math.min(win.innerHeight - panel.offsetHeight - 6, anchor.bottom + 6);
-    panel.style.left = Math.max(8, left) + 'px';
-    panel.style.top = Math.max(6, above >= 6 ? above : below) + 'px';
-  }
-
-  /** @param {Event} event */
-  function outside(event) {
-    if (!opened?.contains(/** @type {Node} */ (event.target))) closeMenu();
-  }
-
-  function closeMenu() {
-    if (!opened) return;
-    opened.open = false;
-    opened = null;
-    doc.removeEventListener('pointerdown', outside, true);
-    doc.removeEventListener('focusin', outside, true);
-    win?.removeEventListener('resize', positionMenu);
-    win?.removeEventListener('scroll', positionMenu, true);
-  }
-
-  /** @param {HTMLDetailsElement} details @param {string} title @param {string} key */
-  function menu(details, title, key) {
-    const label = doc.createElement('summary');
-    label.textContent = key === 'edge' ? '⋮' : '•••';
-    label.title = title;
-    label.setAttribute('aria-label', title);
-    label.dataset.railFocus = key;
-    const panel = doc.createElement('div');
-    panel.className = 'preset-popover';
-    details.append(label, panel);
-    details.addEventListener('toggle', () => {
-      if (!details.isConnected || !details.open) {
-        if (opened === details) closeMenu();
-        return;
-      }
-      closeMenu();
-      opened = details;
-      positionMenu();
-      doc.addEventListener('pointerdown', outside, true);
-      doc.addEventListener('focusin', outside, true);
-      win?.addEventListener('resize', positionMenu);
-      win?.addEventListener('scroll', positionMenu, true);
-    });
-    details.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      details.open = false;
-      label.focus();
-    });
-    return panel;
-  }
 
   /** @param {string} text @param {() => void} action @param {string} [label] */
   function button(text, action, label = text) {
@@ -173,13 +112,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return input;
   }
 
-  /** @param {string} label @param {HTMLElement} control */
-  function labelled(label, control) {
-    const element = doc.createElement('label');
-    element.append(label, control);
-    return element;
-  }
-
   const toolbar = doc.createElement('div');
   toolbar.className = 'shader-preset-transport';
   const previous = button('Previous', () => choose(prior));
@@ -229,10 +161,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       mount.querySelectorAll('button, input, select, summary'));
     const replacement = Array.from(controls).find((control) => !control.disabled && focusKey(control) === key);
     if (replacement) {
-      for (let parent = replacement.parentElement; parent && parent !== mount; parent = parent.parentElement) {
-        if (parent.tagName === 'DETAILS' && replacement !== parent.firstElementChild)
-          (/** @type {HTMLDetailsElement} */ (parent)).open = true;
-      }
       replacement.focus();
       return;
     }
@@ -254,7 +182,6 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const current = store();
     const active = preset();
     const focused = mount.contains(doc.activeElement) ? doc.activeElement : null;
-    closeMenu();
     drag?.cancel();
     if (!current || active === null) {
       mount.replaceChildren();
@@ -322,6 +249,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
       const select = button(String(index + 1), () => choose(id), name);
+      select.className = 'preset-select';
       select.title = 'Drag to reorder · Alt + ← / →';
       const grip = doc.createElement('span');
       grip.className = 'preset-grip';
@@ -340,20 +268,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       frames += dwell;
       const hold = timing(dwell, name, 'dwell', (value) => edit(current.setPresetDwell(id, value)));
       if (id === active) /** @type {HTMLInputElement} */ (hold.querySelector('input')).id = 'shader-preset-dwell';
-      const actions = doc.createElement('details');
-      const panel = menu(actions, 'Edit ' + name, 'edit-preset');
-      const duplicate = button('Duplicate', () => {
-        const result = current.duplicatePreset(id);
-        edit(result, result.ok ? result.presetId : undefined);
-      });
-      const remove = button('Delete', () => edit(current.deletePreset(id), id === active ? (order[index + 1] ?? order[index - 1]) : active));
+      const remove = button('Delete', () => edit(current.deletePreset(id),
+        id === active ? (order[index + 1] ?? order[index - 1]) : active), 'Delete ' + name);
+      remove.className = 'preset-icon preset-delete';
+      remove.title = 'Delete ' + name;
       remove.disabled = order.length === 1;
-      const earlier = button('Move left', () => edit(current.movePreset(id, index - 1)));
-      earlier.disabled = index === 0;
-      const later = button('Move right', () => edit(current.movePreset(id, index + 1)));
-      later.disabled = index === order.length - 1;
-      panel.append(duplicate, earlier, later, remove);
-      tile.append(select, actions, hold);
+      tile.append(select, hold, remove);
       drag.attach(select, id, index);
       track.appendChild(tile);
 
@@ -391,22 +311,10 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         group.appendChild(instant);
       } else {
         frames += edge.duration;
-        group.appendChild(timing(edge.duration, route, 'duration', (duration) => save({duration})));
-      }
-      const details = doc.createElement('details');
-      const settings = menu(details, 'Transition settings for ' + route, 'edge');
-      const heading = doc.createElement('span');
-      heading.textContent = route + morph;
-      settings.appendChild(heading);
-      if (segue === 'LERP') {
         const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
-        const path = selector('Path policy', edge.path_policy,
-          document.descriptor.path_policies.map((/** @type {*} */ policy) => policy.id),
-          (path_policy) => save({path_policy}));
-        settings.append(labelled('Easing', easing), labelled('Path', path));
+        easing.title = 'Easing';
+        group.append(easing, timing(edge.duration, route, 'duration', (duration) => save({duration})));
       }
-      settings.appendChild(button('Preview edge', () => transport.selectEdge(edge)));
-      group.appendChild(details);
     }
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
 

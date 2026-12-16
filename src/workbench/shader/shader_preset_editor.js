@@ -113,9 +113,8 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
         .find((element) => element.getAttribute('data-from') === issue.from
           && element.getAttribute('data-to') === issue.to);
       if (edge) {
-        const details = edge.querySelector('details');
-        if (details) details.open = true;
-        /** @type {HTMLElement|null} */ (edge.querySelector('summary, button'))?.focus();
+        const duration = issue.code === 'DEPARTURE_OUTLASTS_DWELL' && edge.querySelector('input');
+        (duration || edge.querySelector('select') || edge.querySelector('button'))?.focus();
         return;
       }
       const offRail = /** @type {HTMLElement|undefined} */ ([...(mount?.querySelectorAll('[data-offrail]') ?? [])]

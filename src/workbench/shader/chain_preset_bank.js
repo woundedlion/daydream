@@ -3,6 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {refusal} from './chain_document_history.js';
 
 /** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
@@ -47,7 +48,14 @@ export function reconcilePresetEdges(candidate, previous, requested) {
   }
   if (!defaults.length) return;
 
-  const policies = candidate.descriptor.path_policies;
+  const path = parallelPath(candidate.descriptor);
+  for (const pair of defaults)
+    bank.edges.push({...pair, path_policy: path, easing: 'EASE_IN_OUT_SIN', duration: 480});
+}
+
+/** @param {*} descriptor */
+function parallelPath(descriptor) {
+  const policies = descriptor.path_policies;
   let parallel = policies.find((/** @type {*} */ policy) => policy.kind === 'PARALLEL');
   if (!parallel) {
     let id = 'parallel';
@@ -56,8 +64,7 @@ export function reconcilePresetEdges(candidate, previous, requested) {
     parallel = {id, kind: 'PARALLEL'};
     policies.push(parallel);
   }
-  for (const pair of defaults)
-    bank.edges.push({...pair, path_policy: parallel.id, easing: 'EASE_IN_OUT_SIN', duration: 480});
+  return parallel.id;
 }
 
 /** @param {{document: () => *, commit: (candidate: *) => EditResult}} deps */
@@ -125,7 +132,7 @@ export function createPresetBankEdits({document, commit}) {
         order.splice(index, 0, id);
       });
     },
-    /** @param {string} from @param {string} to @param {Partial<Pick<Edge, 'segue'|'duration'|'easing'|'path_policy'>>} settings */
+    /** @param {string} from @param {string} to @param {Partial<Pick<Edge, 'segue'|'duration'|'easing'>>} settings */
     setPresetEdge(from, to, settings) {
       const previous = document();
       const candidate = structuredClone(previous);
@@ -135,6 +142,8 @@ export function createPresetBankEdits({document, commit}) {
       const edge = bank.edges.find((edge) => edge.from === from && edge.to === to);
       if (!edge) return refusal('ABSENT_EDGE', '$.preset_bank.edges', 'There is no edge between these presets.');
       Object.assign(edge, settings);
+      if ((edge.segue ?? presetSegue(candidate.descriptor, edge)) === 'LERP')
+        edge.path_policy = parallelPath(candidate.descriptor);
       return commit(candidate);
     },
     /** @param {string} id @param {number} value */

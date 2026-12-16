@@ -1067,7 +1067,7 @@ select.chain-param-control {
   color: var(--accent);
 }
 
-.shader-preset-transport .preset-icon {
+.shader-preset-rail .preset-icon {
   display: inline-grid;
   place-items: center;
   font-size: 0;
@@ -1116,7 +1116,7 @@ select.chain-param-control {
   gap: 10px;
 }
 
-.preset-actions > button, .preset-popover button[aria-label="Preview edge"] {
+.preset-actions > button {
   color: var(--accent);
   background: var(--tone);
   font-weight: 600;
@@ -1207,7 +1207,7 @@ select.chain-param-control {
   color: var(--accent);
 }
 
-.shader-preset-tile > button {
+.shader-preset-tile > .preset-select {
   grid-column: 1;
   grid-row: 1 / -1;
   align-self: stretch;
@@ -1238,13 +1238,15 @@ select.chain-param-control {
   touch-action: none;
 }
 
-.shader-preset-tile > details {
+.shader-preset-tile > .preset-delete {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E");
+  color: #ffada9;
   grid-column: 3;
   grid-row: 1;
 }
 
 .shader-preset-edge {
-  grid-column: 2 / 4;
+  grid-column: 2;
   grid-row: 2;
   display: flex;
   align-items: center;
@@ -1327,62 +1329,6 @@ select.chain-param-control {
 
 .preset-time input:focus-visible {
   box-shadow: 0 0 0 1px var(--accent);
-}
-
-
-.shader-preset-tile summary {
-  display: block;
-  list-style: none;
-  color: #a1afbf;
-  font-size: 10px;
-  width: 18px;
-  line-height: 20px;
-  text-align: center;
-  border-radius: 5px;
-}
-
-.shader-preset-edge summary {
-  font-size: 15px;
-}
-
-.shader-preset-tile details[open] summary {
-  background: #354457;
-  color: var(--accent);
-}
-
-.preset-popover {
-  position: fixed;
-  z-index: 5500;
-  background: #1b232e;
-  color: var(--panel-text);
-  box-shadow: 0 8px 26px #0009;
-  width: min(270px, 94vw);
-  border: 1px solid #405066;
-  border-radius: 10px;
-  padding: 11px;
-  max-height: 60vh;
-  overflow: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.preset-popover label, .preset-popover > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.preset-popover select {
-  max-width: 75%;
-}
-
-.preset-popover button[aria-label="Delete"] {
-  color: #ffada9;
 }
 
 .preset-moving {
