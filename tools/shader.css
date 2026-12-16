@@ -179,7 +179,6 @@
   background: var(--accent);
   color: #0c1017;
   font-weight: 650;
-  order: 5;
 }
 
 #shader-document-clear {
