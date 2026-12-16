@@ -19,13 +19,15 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {object} deps - Parameter editing and persistence callbacks.
  * @param {() => {external: true}|null} deps.paramFilter - External parameter ownership.
  * @param {() => boolean} deps.usesChainSnapshot - Snapshot persistence availability.
+ * @param {() => number|undefined} deps.paramGeneration - Current schema generation.
+ * @param {(fx: EffectRecord, edited: string) => void} deps.onSchemaChange - Persist values replaced by a schema edit.
  * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
  * @param {(message: string) => void} deps.logWarn - Parameter grouping warning sink.
  * @param {(name: string, value: number, gesture?: object) => boolean} deps.setEngineParam - Main-engine parameter writer.
  * @param {(name: string, value: number) => void} deps.setWorkerParam - Worker parameter writer.
  * @param {(pause: PauseToggle) => void} deps.adoptEnginePause - Pause state reconciliation.
  */
-export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
+export function createParamControllers({paramFilter, usesChainSnapshot, logWarn, paramGeneration, onSchemaChange,
   setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog}) {
   let unstagedWarned = '';
   /**
@@ -139,8 +141,13 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
           });
           return;
         }
-        applyValue(v);
-        persistValue();
+        const generation = persistParamKeys ? paramGeneration() : undefined;
+        const accepted = applyValue(v);
+        if (accepted && persistParamKeys && generation !== paramGeneration()) {
+          onSchemaChange(fx, p.name);
+        } else {
+          persistValue();
+        }
       });
     });
     if (rows) hydrationWrites.sort((a, b) => fx.paramNames.indexOf(a.name) - fx.paramNames.indexOf(b.name));

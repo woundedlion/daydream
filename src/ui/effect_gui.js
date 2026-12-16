@@ -519,6 +519,14 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
 
   const addParamControllers = createParamControllers({
     paramFilter, usesChainSnapshot, logWarn, setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog,
+    paramGeneration,
+    onSchemaChange(fx, edited) {
+      fx.edits.discardPending();
+      for (const name of fx.writableParamNames) {
+        if (name !== edited) fx.gui.writeStoredValue(name, null);
+      }
+      persistence.persist(fx.gui);
+    },
   });
 
   /**

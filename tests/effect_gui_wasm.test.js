@@ -171,6 +171,44 @@ test('a paused segmented preset updates sliders and Export before the worker rep
   }
 });
 
+test('HyperLattice pattern defaults replace edited values across URL reload', async () => {
+  const module = await loadEngineModule();
+  const engine = new module.HolosphereEngine();
+  const win = urlWindow('https://example.test/?effect=HyperLattice');
+  const sync = new URLSync(new AppState({ effect: 'HyperLattice' }), ['effect'], {}, win);
+  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings: [] }));
+  const accepted = () => Object.fromEntries(engine.getParameterDefinitions()
+    .filter(p => !p.readonly).map(p => [p.name, p.acceptedValue]));
+  const load = () => {
+    assert.equal(engine.setEffect('HyperLattice'), module.EffectSetResult.INSTALLED);
+    panel.build();
+    panel.applyAnimationPause();
+  };
+  try {
+    engine.setResolution(96, 20);
+    load();
+    const controls = panel.active().controllerByName;
+    controls.get('Cell Size').setValue(1.7);
+    const edited = accepted()['Cell Size'];
+    sync.flush();
+    assert.equal(win.location.searchParams.get('fx.Cell Size'), '1.7');
+    controls.get('Pattern').setValue(1);
+    panel.sync();
+    sync.flush();
+    const expected = accepted();
+    assert.notEqual(expected['Cell Size'], edited);
+    assert.equal(win.location.searchParams.has('fx.Cell Size'), false);
+    assert.equal(Number(win.location.searchParams.get('fx.__accepted.Cell Size')), roundUrlNumber(expected['Cell Size']));
+    panel.destroy();
+    load();
+    assert.deepEqual(accepted(), expected);
+  } finally {
+    panel.destroy();
+    sync.dispose();
+    engine.delete();
+  }
+});
+
 test('preset values survive URL reload after flushed or pending parameter edits', async () => {
   const module = await loadEngineModule();
   const warnings = [];
