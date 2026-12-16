@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
-import {CHAIN_STUDY, ENGINE_CATALOG, displayedParameter, editorWorkbench, linkState,
+import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, displayedParameter, editorWorkbench, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
@@ -230,6 +230,20 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.equal(harness.controller.movePreset(-1), true);
   assert.equal(selected(rail).dataset.preset, from);
   assert.equal(frames.length, 5);
+});
+
+test('shipped multi-preset patterns are promotable', async () => {
+  const sourceFiles = Object.fromEntries(Object.values(PROMOTED).map((filename) =>
+    [filename, JSON.stringify(promotedDocument(filename))]));
+  const harness = await editorWorkbench({source: null, withPresetRail: true, sourceFiles,
+    patternCatalog: JSON.stringify(promotedDocument('catalog.json'))});
+  const rail = harness.elements.get('shader-preset-rail');
+  for (const [filename, source] of Object.entries(sourceFiles)) {
+    if (JSON.parse(source).preset_bank.presets.length < 2) continue;
+    assert.equal(await harness.controller.loadSource(source), true, filename);
+    const report = rail.querySelectorAll('summary').find((item) => item.dataset.railFocus === 'promotion-report');
+    assert.equal(report.textContent, 'Promotable', filename);
+  }
 });
 
 test('scratch Knotwork inherits topology and palette support without enabling compiled playback', async () => {

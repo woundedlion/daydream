@@ -128,9 +128,9 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     doc.getElementById('shader-preset-dwell')?.focus();
   }
 
-  /** @param {ReadonlyArray<{operator: string, source_morph?: boolean}>} chain */
+  /** @param {ReadonlyArray<{label: string, operator: string, source_morph?: boolean}>} chain */
   function promotionPolicies(chain) {
-    const official = state.active?.official;
+    const official = state.active?.official && state.sourceCatalog.get(state.active.official.effectId);
 
     // Renamed stages and edited defaults change the digest. For imported chains
     // only assume capabilities shared by every matching compiled pipeline.
@@ -143,6 +143,18 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     return {
       authoredTopology: matches.length > 0 && matches.every((entry) => entry.authoredTopology === true),
       authoredPalette: matches.length > 0 && matches.every((entry) => entry.authoredPalette === true),
+      /** @param {{label: string}} slot */
+      hasAuthoredAffine(slot) {
+        const index = chain.findIndex(({label}) => label === slot.label);
+        return index >= 0 && matches.length > 0 && matches.every(({compiled}) => {
+          const candidate = compiled.document.descriptor.chain[index];
+          if (candidate?.operator !== chain[index].operator) return false;
+          const bank = /** @type {import('./chain_preset_bank.js').Bank} */ (compiled.document.preset_bank);
+          const field = `${candidate.label}.path-length`;
+          return bank.presets.some((preset) =>
+            preset.values[field] !== bank.presets[0].values[field]);
+        });
+      },
     };
   }
 
