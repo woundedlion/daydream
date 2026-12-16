@@ -7,7 +7,7 @@ import { wiring } from './helpers/effect_gui_harness.js';
 import { enumChoices } from '../src/effects/param_sync.js';
 import { GUI as DeepLinkGUI } from '../src/ui/gui.js';
 import { createEffectGui } from '../src/ui/effect_gui.js';
-import { addParamControl, presentReadonlyParam } from '../src/ui/effect_param_controls.js';
+import { addParamControl, presentReadonlyParam, updateParamRange } from '../src/ui/effect_param_controls.js';
 import { syncParamAdvisories } from '../src/ui/effect_param_advisories.js';
 import { forceNumberDisplay, isClosed } from '../src/ui/lil_gui_adapter.js';
 import { installConsoleCapture } from './helpers/fake_console.js';
@@ -69,6 +69,27 @@ test('fold band decorates a real lil-gui slider without changing its range or va
     assert.equal(controller.getValue(), 0.7);
     controller.setValue(0.9);
     assert.equal(state.strength, 0.9);
+  } finally { gui.destroy(); }
+});
+
+test('slider range changes rescale implicit steps and preserve integer steps', async () => {
+  const gui = await realGUI();
+  try {
+    const state = { amount: 0, count: 0 };
+    const amount = addParamControl(gui, state, { name: 'amount', value: 0, min: -4, max: 4 });
+    updateParamRange(amount, 0, 1);
+    amount.$input.dispatch('keydown', { code: 'ArrowUp' });
+    assert.equal(state.amount, 0.01);
+    amount.$input.value = '0.01234';
+    amount.$input.dispatch('input');
+    assert.equal(state.amount, 0.01234);
+    updateParamRange(amount, 0, 0);
+    amount.$input.dispatch('keydown', { code: 'ArrowUp' });
+    assert.equal(state.amount, 0);
+    const count = addParamControl(gui, state, { name: 'count', value: 0, min: 0, max: 64, step: 1 });
+    updateParamRange(count, 0, 2);
+    count.$input.dispatch('keydown', { code: 'ArrowUp' });
+    assert.equal(state.count, 1);
   } finally { gui.destroy(); }
 });
 

@@ -98,6 +98,7 @@ export function addParamControl(
   }
   controller.isBoolean = (kind === 'boolean');
   controller.isEnum = (kind === 'enum');
+  controller.isInteger = (kind === 'integer');
   controller.enumOptions = p.options;
   controller.enumOptionValues = p.optionValues;
   controller.isContinuous = (kind === 'number' || kind === 'integer');
@@ -135,7 +136,9 @@ function rangeText(min, max) {
 /** @param {GuiController} controller @param {number} min @param {number} max */
 export function updateParamRange(controller, min, max) {
   if (min === controller.paramRange?.[0] && max === controller.paramRange?.[1]) return;
-  controller.min(min).max(max).decimals(sliderDecimals(min, max));
+  controller.min(min).max(max);
+  if (!controller.isInteger && max > min) controller.step((max - min) / 1000, false);
+  controller.decimals(controller.isInteger ? 0 : sliderDecimals(min, max));
   controller.paramRange = [min, max];
   if (controller.rangeNote) controller.rangeNote.textContent = rangeText(min, max);
 }

@@ -89,6 +89,11 @@ function fakeController(owner, object, property, args = []) {
     ...(kind === 'input' && typeof object[property] === 'number' ? {
       min(value) { controller.args[0] = value; return controller; },
       max(value) { controller.args[1] = value; return controller; },
+      step(value, explicit = true) {
+        controller.args[2] = value;
+        controller.stepExplicit = explicit;
+        return controller;
+      },
     } : {}),
     listen() { controller.listening = true; return controller; },
   };
