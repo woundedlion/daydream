@@ -6,7 +6,7 @@
 import {refusal} from './chain_document_history.js';
 import {reconcilePresetEdges} from './chain_preset_bank.js';
 import {reconcileMappingRepeats} from './chain_presentation.js';
-import {LABEL_PATTERN, declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
+import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
 export {refusal};
 
@@ -40,9 +40,8 @@ export const staggerGroupOf = (parameter) => parameter.interpolation?.group ?? p
  * @param {string} label - Instance whose declarations are changing.
  * @param {(id: string) => string|null} rename - New ID or null to remove a declaration.
  * @param {ParameterDeclaration[]} appended - New declarations with default preset values.
- * @param {{mergeGroups?: boolean}} [options] - Whether rewritten groups may coalesce.
  */
-export function rewriteDeclarations(candidate, label, rename, appended, {mergeGroups = true} = {}) {
+export function rewriteDeclarations(candidate, label, rename, appended) {
   const descriptor = candidate.descriptor;
   const prefix = label + '.';
   /** @param {string} id */
@@ -75,7 +74,7 @@ export function rewriteDeclarations(candidate, label, rename, appended, {mergeGr
         groupNames.has(group) ? groupNames.get(group) : group).filter(Boolean),
       ...appended.map(staggerGroupOf),
     ];
-    policy.groups = mergeGroups ? [...new Set(groups)] : groups;
+    policy.groups = [...new Set(groups)];
   }
   for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
     /** @type {Record<string, *>} */
@@ -240,43 +239,6 @@ function replaceSpan(context, start, deleteCount, sequence) {
 }
 
 /**
- * Renames one instance, rewriting every `<label>.<field>` id in place across
- * parameters, presets, staggered path-policy groups and serialization
- * fields. Selection and bypass follow the rename.
- * @param {EditContext} context - Store collaborators.
- * @param {string} oldLabel - The instance's current label.
- * @param {string} newLabel - The label to adopt.
- * @returns {EditResult} The outcome; a refusal leaves the store untouched.
- */
-function relabel(context, oldLabel, newLabel) {
-  const {state, chain, commit} = context;
-  if (!chain().some((entry) => entry.label === oldLabel))
-    return refusal('UNKNOWN_LABEL', '$.descriptor.chain',
-        `no chain entry is labeled "${oldLabel}"`);
-  if (typeof newLabel !== 'string' || !LABEL_PATTERN.test(newLabel))
-    return refusal('INVALID_LABEL', '$.descriptor.chain',
-      'an instance label is a single kebab-case segment');
-  if (newLabel === oldLabel) return { ok: true };
-  if (chain().some((entry) => entry.label === newLabel))
-    return refusal('DUPLICATE_LABEL', '$.descriptor.chain',
-        `the chain already carries an instance labeled "${newLabel}"`);
-  const candidate = structuredClone(state.doc);
-  for (const entry of candidate.descriptor.chain)
-    if (entry.label === oldLabel) entry.label = newLabel;
-  rewriteDeclarations(candidate, oldLabel, (id) => newLabel + id.slice(oldLabel.length), [],
-    {mergeGroups: false});
-  reconcilePresetEdges(candidate, state.doc.preset_bank);
-  const followBypass = state.bypassed.has(oldLabel);
-  const followSelection = state.selected === oldLabel;
-  const result = commit(candidate);
-  if (result.ok) {
-    if (followBypass) state.bypassed.add(newLabel);
-    if (followSelection) state.selected = newLabel;
-  }
-  return result;
-}
-
-/**
  * Writes one preset's values for one or more parameters atomically through
  * the same validator and history as a structural edit. Consecutive writes to
  * the same preset and the same set of parameter IDs collapse into one undo
@@ -325,7 +287,6 @@ export function createChainDocumentEdits(context) {
   return {
     removeInstances,
     replaceSpan: (/** @type {number} */ start, /** @type {number} */ deleteCount, /** @type {ChainEdit[]} */ sequence) => replaceSpan(context, start, deleteCount, sequence),
-    relabel: (/** @type {string} */ oldLabel, /** @type {string} */ newLabel) => relabel(context, oldLabel, newLabel),
     setPresetValues: (/** @type {string} */ presetId, /** @type {Record<string, *>} */ values, /** @type {(() => EditResult)|null} */ admit = null) => setPresetValues(context, presetId, values, admit),
     setPresetValue: (/** @type {string} */ presetId, /** @type {string} */ parameterId, /** @type {*} */ value, /** @type {(() => EditResult)|null} */ admit = null) => setPresetValue(context, presetId, parameterId, value, admit),
   };

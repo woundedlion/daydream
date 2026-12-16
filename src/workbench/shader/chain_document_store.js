@@ -244,7 +244,7 @@ export async function createChainDocumentStore({
   const {budgetReason, spanError, spanLegality, legalSequences} = createChainLegality({
     compiler, budgets, catalog, entryCarrier, exitCarrier, chain, operatorOf});
 
-  const {removeInstances, replaceSpan, relabel, setPresetValues,
+  const {removeInstances, replaceSpan, setPresetValues,
     setPresetValue} = createChainDocumentEdits({state: sessionState, operators,
     declarationTemplates, chain, operatorOf, labelStem, spanError, budgetReason, commit});
 
@@ -388,7 +388,6 @@ export async function createChainDocumentStore({
 
     legalSequences,
     replaceSpan,
-    relabel,
     setPresetValue,
     setPresetValues,
     /** @returns {Readonly<import('./chain_preset_bank.js').Bank>} */

@@ -500,53 +500,6 @@ test('reusing a label under a new operator re-seeds it from catalog defaults', a
   assertGreen(store);
 });
 
-test('relabel rewrites every derived id in place', async () => {
-  const store = await makeStore({ mutate: (document) => {
-    addStaggered(document);
-    presetsDifferBy(document, { 'warp2.rotation': 1.5 });
-  } });
-  const rotationBefore = new Map(store.document().preset_bank.presets
-    .map((preset) => [preset.preset_id, preset.values['warp2.rotation']]));
-  assert.equal(store.setSelectedLabel('warp2'), true);
-  const result = store.relabel('warp2', 'mirror');
-  assert.equal(result.ok, true);
-  const document = store.document();
-  assert.deepEqual(labels(store)[WARP], 'mirror');
-  assertNoIdsWithPrefix(document, 'warp2.');
-  assert.ok(document.descriptor.serialization.fields.includes('mirror.rotation'));
-  const staggered = document.descriptor.path_policies.find((policy) => policy.id === 'staggered');
-  assert.ok(staggered.groups.includes('mirror.rotation'));
-  for (const preset of document.preset_bank.presets)
-    assert.equal(preset.values['mirror.rotation'], rotationBefore.get(preset.preset_id));
-  assert.equal(store.selectedLabel(), 'mirror');
-  assertGreen(store);
-});
-
-test('relabel refuses collisions, unknown labels and malformed labels', async () => {
-  const store = await makeStore();
-  assert.equal(store.relabel('warp2', 'sample').diagnostics[0].code, 'DUPLICATE_LABEL');
-  assert.equal(store.relabel('nope', 'fine').diagnostics[0].code, 'UNKNOWN_LABEL');
-  assert.equal(store.relabel('warp2', 'Not.Valid').diagnostics[0].code, 'INVALID_LABEL');
-  assert.equal(store.relabel('warp2', 'warp2').ok, true);
-  assert.equal(store.canUndo(), false);
-});
-
-test('relabel refuses to merge two scheduled interpolation groups', async () => {
-  const store = await makeStore({ mutate: (document) => {
-    const parameters = document.descriptor.parameters;
-    parameters.find((parameter) => parameter.id === 'warp2.rotation').interpolation.group = 'warp2.spin';
-    parameters.find((parameter) => parameter.id === 'camera.wander').interpolation.group = 'mirror.spin';
-    addStaggered(document);
-  } });
-  const before = store.document();
-
-  const result = store.relabel('warp2', 'mirror');
-
-  assert.equal(result.ok, false);
-  assert.ok(result.diagnostics.some(({ code }) => code === 'INVALID_PATH_GROUP'));
-  assert.deepEqual(store.document(), before);
-});
-
 test('undo reverts a whole structural edit atomically', async () => {
   const store = await makeStore({ mutate: addStaggered });
   const before = store.document();
@@ -1176,17 +1129,6 @@ test('a thrown document error refuses the edit with its diagnostic', async () =>
     /validator crashed/);
 });
 
-test('renaming a bypassed stage carries its bypass onto the new label', async () => {
-  const store = await makeStore();
-  assert.equal(store.setBypassed('lens', true).ok, true);
-  assert.equal(store.relabel('lens', 'mirror').ok, true);
-  assert.deepEqual(store.bypassedLabels(), ['mirror']);
-  assert.ok(store.chain().some((entry) => entry.label === 'mirror'));
-  assert.ok(store.programShape().every((entry) => entry.instance !== 'mirror'));
-  assert.equal(store.setBypassed('mirror', false).ok, true);
-  assert.ok(store.programShape().some((entry) => entry.instance === 'mirror'));
-});
-
 test('a refused structural edit preserves the redo document', async () => {
   const store = await makeStore();
   assert.equal(store.replaceSpan(WARP, 0, [{ operator: 'warp.wave-shear.v2' }]).ok, true);
@@ -1198,16 +1140,6 @@ test('a refused structural edit preserves the redo document', async () => {
   assert.equal(store.canRedo(), true);
   assert.equal(store.redo(), true);
   assert.deepEqual(store.document(), edited);
-});
-
-test('chain labels use the compiler grammar', async () => {
-  for (const [label, valid] of [
-    ['orbit', true], ['orbit-two', true], ['orbit2', true], ['Orbit', false],
-    ['2orbit', false], ['orbit--two', false], ['orbit_', false], ['', false],
-  ]) {
-    const store = await makeStore();
-    assert.equal(store.relabel('camera', label).ok, valid, label);
-  }
 });
 
 test('radian periodicity is independent of a catalog field bound', () => {
@@ -1282,16 +1214,6 @@ test('new kaleidoscope instances retain the loaded authored symmetry default', a
     authored);
   for (const preset of doc.preset_bank.presets)
     assert.equal(preset.values['mirror2.symmetry'], authored);
-});
-
-test('relabel rewrites an authored interpolation group', async () => {
-  const store = await makeStore({ mutate: (doc) => {
-    const parameter = doc.descriptor.parameters.find((p) => p.id === 'warp2.rotation');
-    parameter.interpolation.group = 'warp2.mix';
-  } });
-  assert.equal(store.relabel('warp2', 'warp').ok, true);
-  assert.equal(store.document().descriptor.parameters.find((p) => p.id === 'warp.rotation')
-    .interpolation.group, 'warp.mix');
 });
 
 test('new instances remap authored interpolation groups to their own labels', async () => {
