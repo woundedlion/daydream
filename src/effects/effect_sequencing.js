@@ -177,8 +177,6 @@ export function switchFailureReport(label, result) {
  * back. Rollback runs with the subscription muted; mute() opens that window for
  * callers who write appState and apply it themselves. Mute windows nest.
  *
- * A rejected resolution switch also re-asserts the URL once the current call stack unwinds.
- *
  * @param {Object} deps - Injected app collaborators.
  * @param {{get: Function, set: Function, update: Function, subscribe: Function}}
  *   deps.appState - The state to subscribe to and roll back.
@@ -192,8 +190,6 @@ export function switchFailureReport(label, result) {
  * @param {(url: string) => void} deps.restoreUrl - Puts a snapshotted URL back.
  * @param {(resolution: string) => void} deps.showResolution - Points the
  *   resolution control at a rolled-back value.
- * @param {() => void} deps.syncResolutionUrl - Re-asserts the applied resolution
- *   in the URL.
  * @param {(message: string, error: any) => void} deps.logError - Console sink.
  * @param {(message: string|null) => void} deps.showNotice - Recoverable error sink.
  * @param {(message: string) => void} deps.showFatal - Fatal-banner sink.
@@ -216,7 +212,6 @@ export function createSwitchCoordinator({
   currentUrl,
   restoreUrl,
   showResolution,
-  syncResolutionUrl,
   logError,
   showNotice,
   showFatal,
@@ -298,7 +293,6 @@ export function createSwitchCoordinator({
         () => restoreResolution(old, previousEffect, previousUrl, previousEffectState),
         moduleDead,
       );
-      if (!result.applied) queueMicrotask(syncResolutionUrl);
       report('Resolution', result);
     }
   };

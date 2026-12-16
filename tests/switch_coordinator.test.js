@@ -60,7 +60,6 @@ function makeApp({
     errors: [],
     notices: [],
     fatals: [],
-    urlSyncs: [],
     restoredUrls: [],
     rollbackApplyUrls: [],
   };
@@ -110,7 +109,6 @@ function makeApp({
     currentUrl: () => app.url,
     restoreUrl: (url) => { app.restoredUrls.push(url); app.url = url; },
     showResolution: (resolution) => { app.control.resolution = resolution; },
-    syncResolutionUrl: () => app.urlSyncs.push(appState.get('resolution')),
     logError: (message, error) => app.errors.push({ message, error }),
     showNotice: (message) => app.notices.push(message),
     showFatal: (message) => app.fatals.push(message),
@@ -178,11 +176,10 @@ test('a rejected switch off a full-config effect restores it without a replay', 
     + 'acceptedValue');
 });
 
-test('a rejected resolution restores the captured chain snapshot without parameter replay', async () => {
+test('a rejected resolution restores the captured chain snapshot without parameter replay', () => {
   const app = makeApp({rejectResolutions: new Set(['Hi']), fullConfigEffects: new Set(['Alpha'])});
   app.activeEffect.state.Speed = 0.9;
   app.appState.set('resolution', 'Hi');
-  await Promise.resolve();
   assert.deepEqual(app.chainRestores, [{snapshot: {chain: 0.9}, effect: 'Alpha'}]);
   assert.deepEqual(app.paramWrites, []);
   assert.deepEqual(app.fatals, []);
@@ -257,11 +254,10 @@ test('a thrown effect apply never rolls back into a trapped module', () => {
   ]);
 });
 
-test('a thrown resolution apply is logged and rolled back', async () => {
+test('a thrown resolution apply is logged and rolled back', () => {
   const failure = new Error('setResolution exploded');
   const app = makeApp({ throwOnEffect: failure });
   app.appState.set('resolution', 'Hi');
-  await Promise.resolve();
   assert.equal(app.appState.get('resolution'), 'Lo');
   assert.deepEqual(applyCalls(app, 'applyResolution').map((call) => call.resolution), ['Hi', 'Lo']);
   assert.equal(app.errors.length, 1);
@@ -269,20 +265,17 @@ test('a thrown resolution apply is logged and rolled back', async () => {
   assert.equal(app.applied.resolution, 'Lo');
   assert.deepEqual(app.notices, ['Resolution change was rejected. The previous value was restored.']);
   assert.deepEqual(app.fatals, []);
-  assert.deepEqual(app.urlSyncs, ['Lo']);
 });
 
-test('a thrown resolution apply never rolls back into a trapped module', async () => {
+test('a thrown resolution apply never rolls back into a trapped module', () => {
   const failure = new WebAssembly.RuntimeError('unreachable');
   const app = makeApp({ throwOnEffect: failure, moduleDead: () => true });
   app.appState.set('resolution', 'Hi');
-  await Promise.resolve();
   assert.equal(app.appState.get('resolution'), 'Hi');
   assert.deepEqual(applyCalls(app, 'applyResolution').map((call) => call.resolution), ['Hi']);
   assert.equal(app.errors.length, 1);
   assert.equal(app.errors[0].error, failure);
   assert.deepEqual(app.fatals, ['Resolution change trapped the rendering engine. Reload the page.']);
-  assert.deepEqual(app.urlSyncs, ['Hi']);
 });
 
 test('an effect rollback that is itself rejected raises the fatal banner', () => {
@@ -300,21 +293,19 @@ test('an effect rollback that is itself rejected raises the fatal banner', () =>
   assert.equal(app.switches.isRestoring(), false);
 });
 
-test('an accepted resolution switch applies it without re-asserting the URL',
-  async () => {
+test('an accepted resolution switch applies the requested resolution',
+  () => {
     const app = makeApp();
 
     app.appState.set('resolution', 'Hi');
-    await Promise.resolve();
 
     assert.equal(app.applied.resolution, 'Hi');
     assert.deepEqual(app.notices, [null]);
-    assert.deepEqual(app.urlSyncs, []);
     assert.deepEqual(app.errors, []);
   });
 
 test('a rejected resolution switch restores resolution, effect, URL, and control',
-  async () => {
+  () => {
     const app = makeApp({ rejectResolutions: new Set(['Hi']),
       offListCorrection: { Hi: 'Gamma' } });
     app.appState.set('effect', 'Beta');
@@ -323,7 +314,6 @@ test('a rejected resolution switch restores resolution, effect, URL, and control
     app.control.resolution = 'Hi';
 
     app.appState.set('resolution', 'Hi');
-    await Promise.resolve();
 
     assert.equal(app.appState.get('resolution'), 'Lo');
     assert.equal(app.applied.resolution, 'Lo');
@@ -336,24 +326,11 @@ test('a rejected resolution switch restores resolution, effect, URL, and control
     assert.deepEqual(app.fatals, []);
   });
 
-test('a rejected resolution switch re-asserts the applied resolution in the URL',
-  async () => {
-    const app = makeApp({ rejectResolutions: new Set(['Hi']) });
-
-    app.appState.set('resolution', 'Hi');
-    // Deferred to a microtask after the rollback settles state.
-    assert.deepEqual(app.urlSyncs, []);
-    await Promise.resolve();
-
-    assert.deepEqual(app.urlSyncs, ['Lo']);
-  });
-
 test('a resolution rollback restores the selected preset with preserveParams and stays muted',
-  async () => {
+  () => {
     const app = makeApp({ rejectResolutions: new Set(['Hi']) });
 
     app.appState.set('resolution', 'Hi');
-    await Promise.resolve();
 
     const calls = applyCalls(app, 'applyResolution');
     assert.equal(calls.length, 2);
@@ -365,11 +342,10 @@ test('a resolution rollback restores the selected preset with preserveParams and
   });
 
 test('a resolution rollback that is itself rejected raises the fatal banner',
-  async () => {
+  () => {
     const app = makeApp({ rejectResolutions: new Set(['Lo', 'Hi']) });
 
     app.appState.set('resolution', 'Hi');
-    await Promise.resolve();
 
     assert.equal(app.errors.length, 1);
     assert.ok(app.errors[0].error instanceof Error);
@@ -378,11 +354,10 @@ test('a resolution rollback that is itself rejected raises the fatal banner',
       'Resolution change failed and the previous state could not be restored. '
         + 'Reload the page.',
     ]);
-    assert.deepEqual(app.urlSyncs, ['Lo']);
   });
 
 test('a resolution rollback restores the effect the pre-switch resolution offered',
-  async () => {
+  () => {
     const app = makeApp({ rejectResolutions: new Set(['Hi']),
       offListCorrection: { Hi: 'Gamma' } });
     app.appState.set('effect', 'Beta');
@@ -391,7 +366,6 @@ test('a resolution rollback restores the effect the pre-switch resolution offere
       effect: app.appState.get('effect'), resolution: app.appState.get('resolution') }));
 
     app.appState.set('resolution', 'Hi');
-    await Promise.resolve();
 
     assert.ok(observed.some(({ effect, resolution }) => effect === 'Gamma' && resolution === 'Hi'),
       'the rejected apply corrected the effect off-list');
@@ -477,7 +451,6 @@ test('dispose() is idempotent and does not drop a second coordinator', () => {
     currentUrl: () => '',
     restoreUrl: () => {},
     showResolution: () => {},
-    syncResolutionUrl: () => {},
     logError: () => {},
     showNotice: () => {},
     showFatal: () => {},

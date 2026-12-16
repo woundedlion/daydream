@@ -129,7 +129,6 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     currentUrl: () => urlWithParams(getUrlParams(win), win.location),
     restoreUrl: (url) => urlSync.restoreSnapshot(url),
     showResolution: shell.showResolution,
-    syncResolutionUrl: () => urlSync.schedule(),
     logError: (message, error) => console.error(message, error),
     showNotice: (message) => applyNotice.show(message, SWITCH_NOTICE),
     showFatal: showFatalError,
