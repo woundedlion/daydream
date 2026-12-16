@@ -44,6 +44,7 @@ import { formatExportParams } from "../shared/export_params.js";
  * @property {Map<string, string>} paramWarnings - Warnings the panel was built with.
  * @property {boolean} paramsExternal - Whether parameters render outside the panel.
  * @property {Map<string, Gui>} stageFolders - Pipeline stage folders.
+ * @property {() => void} [refreshControls] - Reconcile shader controls with current selections.
  * @property {PauseToggle} pause - The pause toggle.
  * @property {import("./effect_actions.js").EffectActions} actions - The action row.
  * @property {boolean} hydrating - True until construction finishes.
@@ -63,7 +64,7 @@ const ENGINE_MEMBERS = [
   'synchronizePreset', 'selectPreset',
 ];
 const SEGMENT_MEMBERS = ['ownsDisplay', 'paramValues', 'setParam'];
-const ENGINE_DEFAULTS = { getParameterAdvisories: () => [] };
+const ENGINE_DEFAULTS = { getParameterAdvisories: () => [], getShaderCatalog: () => null };
 const HOST_MEMBERS = ['createGui', 'container', 'isMobile', 'applyEffect'];
 const CONFIG_DEFAULTS = {
   inUse: () => false,
@@ -115,6 +116,7 @@ function checkedGroup(group, members, required, defaults = /** @type {D} */ ({})
  * @param {Object} deps.engine - The main engine the panel reads and writes.
  * @param {() => Array<ParameterDefinition>} deps.engine.getParameterDefinitions - Reads the
  *   parameter definitions for the effect the engine currently has loaded.
+ * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} [deps.engine.getShaderCatalog] - Shader visibility rules.
  * @param {() => Array<{name: string, foldStrength: number}>} [deps.engine.getParameterAdvisories] - Current fold estimates for field-strength sliders.
  * @param {() => number|undefined} deps.engine.paramGeneration - Reads the
  *   effect-load generation, stamped onto each definitions snapshot.
@@ -189,7 +191,7 @@ function checkedGroup(group, members, required, defaults = /** @type {D} */ ({})
 export function createEffectGui({ engine, segments, config, host, moduleDead = () => false }) {
   const {
     getParameterDefinitions, getParameterAdvisories, paramGeneration, setAnimationsPaused, getPresetCount,
-    getPresetIndex, synchronizePreset, selectPreset,
+    getPresetIndex, synchronizePreset, selectPreset, getShaderCatalog,
     paramValues: engineParamValues, setParam: setEngineParam,
     animationsPaused: engineAnimationsPaused,
   } = checkedGroup('engine', engine, ENGINE_MEMBERS, ENGINE_DEFAULTS);
@@ -516,7 +518,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
   }
 
   const addParamControllers = createParamControllers({
-    paramFilter, usesChainSnapshot, logWarn, setEngineParam, setWorkerParam, adoptEnginePause,
+    paramFilter, usesChainSnapshot, logWarn, setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog,
   });
 
   /**

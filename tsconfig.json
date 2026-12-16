@@ -75,6 +75,7 @@
     "src/ui/segment_stats_view.js",
     "src/segments/segment_worker.js",
     "src/effects/shader_stages.js",
+    "src/effects/shader_controls.js",
     "src/shared/banner.js",
     "src/workbench/shader/chain_apply.js",
     "src/workbench/shader/chain_document_store.js",

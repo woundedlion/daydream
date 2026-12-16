@@ -87,6 +87,7 @@ function fakeController(owner, object, property, args = []) {
     enable() { controller.enabled = true; controller.disabled = false; return controller; },
     disable() { controller.enabled = false; controller.disabled = true; return controller; },
     ...(kind === 'input' && typeof object[property] === 'number' ? {
+      min(value) { controller.args[0] = value; return controller; },
       max(value) { controller.args[1] = value; return controller; },
     } : {}),
     listen() { controller.listening = true; return controller; },
@@ -225,7 +226,7 @@ function buildGui(namespace, panel, hydrated, stored) {
   gui.domElement.appendChild(childrenElement);
   if (panel) {
     gui.addDisplayFolder = (name) => {
-      const folder = { name, display: true, closed: false,
+      const folder = { name, display: true, closed: false, domElement: fakeElement('div'),
         open(open = true) { this.closed = !open; },
         close() { this.open(false); },
       };

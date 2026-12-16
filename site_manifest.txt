@@ -59,6 +59,7 @@ src/segments/segment_layout.js
 src/ui/segment_stats_view.js
 src/segments/segment_worker.js
 src/effects/shader_stages.js
+src/effects/shader_controls.js
 src/ui/sidebar.js
 src/ui/sidebar_logic.js
 src/app/state.js

@@ -108,7 +108,8 @@ export function addParamControl(
     const range = controller.domElement.ownerDocument.createElement('span');
     range.id = `param-range-${encodeURIComponent(p.name)}`;
     range.hidden = true;
-    range.textContent = `Range ${float32Decimal(Number(p.min))} to ${float32Decimal(Number(p.max))}.`;
+    controller.rangeNote = range;
+    range.textContent = rangeText(Number(p.min), Number(p.max));
     controller.domElement.appendChild(range);
     widget.setAttribute('aria-describedby', range.id);
   }
@@ -124,6 +125,19 @@ export function addParamControl(
     describeBy(widget, note.id);
   }
   return controller;
+}
+
+/** @param {number} min @param {number} max @returns {string} Accessible slider bounds. */
+function rangeText(min, max) {
+  return `Range ${float32Decimal(min)} to ${float32Decimal(max)}.`;
+}
+
+/** @param {GuiController} controller @param {number} min @param {number} max */
+export function updateParamRange(controller, min, max) {
+  if (min === controller.paramRange?.[0] && max === controller.paramRange?.[1]) return;
+  controller.min(min).max(max).decimals(sliderDecimals(min, max));
+  controller.paramRange = [min, max];
+  if (controller.rangeNote) controller.rangeNote.textContent = rangeText(min, max);
 }
 
 /**
@@ -169,10 +183,11 @@ export function presentReadonlyParam(controller) {
  * @param {GuiController} controller - The stage folder's controller.
  * @param {string} stage - The pipeline stage it was grouped under.
  * @param {string} name - Engine parameter name.
+ * @param {string} [label] - Display label in the folder.
  * @returns {void}
  */
-export function nameStageControl(controller, stage, name) {
-  controller.name(stageControlLabel(stage, name));
+export function nameStageControl(controller, stage, name, label = stageControlLabel(stage, name)) {
+  controller.name(label);
   const widget = focusWidget(controller);
   if (!widget) return;
   widget.removeAttribute('aria-labelledby');

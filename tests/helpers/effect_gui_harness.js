@@ -156,6 +156,7 @@ export function exportStatus(h) {
  * Build the module under test over doubles for every collaborator.
  * @param {Object} [options] - Engine/page state the panel reads.
  * @param {Object[]} [options.params] - Engine parameter descriptors.
+ * @param {object} [options.catalog] - Shader operator catalog.
  * @param {number[]} [options.engineValues] - Engine parameter values.
  * @param {number[]|null} [options.segmentValues] - Worker parameter values.
  * @param {boolean} [options.ownsDisplay] - Worker display ownership.
@@ -182,6 +183,7 @@ export function exportStatus(h) {
  */
 export function makeHarness({
   params = [],
+  catalog = null,
   engineValues = [],
   segmentValues = null,
   ownsDisplay = false,
@@ -239,6 +241,7 @@ export function makeHarness({
   const panel = createEffectGui({
     engine: {
       getParameterDefinitions: () => { paramDefinitionReads += 1; return state.params; },
+      getShaderCatalog: () => catalog,
       getParameterAdvisories: () => {
         state.advisoryReads += 1;
         onReadAdvisories(state);

@@ -20,6 +20,7 @@ import { resolveParamSync, paramValueSkew, selectorControlValue } from "../effec
  * @property {boolean} hasParams - Whether the panel shows parameter controls.
  * @property {boolean} hasEnumControls - Whether any parameter control is a selector.
  * @property {boolean} hasAnimatedEnums - Whether any selector is animation-driven.
+ * @property {() => void} [refreshControls] - Reconcile shader controls after a selector change.
  */
 
 /**
@@ -57,6 +58,7 @@ export function createParamValueSync({
   function adoptRequestedEnums(display, focused) {
     selectorsPending = false;
     if (!display.hasEnumControls) return;
+    let changed = false;
     for (const parameter of getParameterDefinitions()) {
       const controller = display.controllerByName.get(parameter.name);
       if (!controller?.isEnum || controller.isReadonly) continue;
@@ -69,7 +71,9 @@ export function createParamValueSync({
       if (!update) continue;
       controller.object[controller.property] = value;
       controller.updateDisplay();
+      changed = true;
     }
+    if (changed) display.refreshControls?.();
   }
 
   /**
@@ -108,6 +112,7 @@ export function createParamValueSync({
     }
     skewLogged = false;
     const n = names.length;
+    let changed = false;
     for (let i = 0; i < n; i++) {
       const c = display.controllerByName.get(names[i]);
       if (!c || (presetValues && (c.isEnum || c.isReadonly))) continue;
@@ -125,7 +130,9 @@ export function createParamValueSync({
       if (!update) continue;
       c.object[c.property] = value;
       c.updateDisplay();
+      if (c.isEnum || c.affectsVisibility) changed = true;
     }
+    if (changed) display.refreshControls?.();
   }
 
   return {

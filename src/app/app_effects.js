@@ -5,7 +5,7 @@
 
 import {createEffectGui} from '../ui/effect_gui.js';
 import {createApplyPipeline, createSwitchCoordinator, ApplyResult} from '../effects/effect_sequencing.js';
-import {getChainSnapshot, restoreChainSnapshot} from '../engine/workbench_bindings.js';
+import {getChainSnapshot, restoreChainSnapshot, shaderChainCatalog} from '../engine/workbench_bindings.js';
 import {MOBILE_MEDIA_QUERY} from '../shared/layout.js';
 import {copyToClipboard} from '../shared/copy_text.js';
 import {urlWithParams} from '../shared/url.js';
@@ -44,10 +44,12 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     ? (segments.getPresetIndex() ?? loaded.engine.getPresetIndex())
     : loaded.engine.getPresetIndex();
 
+  let catalog;
   const effectGui = createEffectGui({
     moduleDead: (error) => host.moduleDead(error),
     engine: {
       getParameterDefinitions: () => loaded.engine.getParameterDefinitions(),
+      getShaderCatalog: () => catalog ??= JSON.parse(shaderChainCatalog(loaded.module)),
       getParameterAdvisories: () => loaded.engine.getParameterAdvisories(),
       paramGeneration: () => host.paramGeneration(),
       paramValues: () => loaded.engine.getParamValues(),

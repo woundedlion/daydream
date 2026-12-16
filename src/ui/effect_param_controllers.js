@@ -4,9 +4,11 @@
  */
 
 import {paramControlKind, selectorControlValue, acceptedParamValue, engineParamValue,
-  replayParameterWrites} from '../effects/param_sync.js';
+  enumChoices, replayParameterWrites} from '../effects/param_sync.js';
+import {shaderControls, controlVisible, controlChoices, knotworkFaceLabel, knotworkMotif,
+  modulationValueLimits} from '../effects/shader_controls.js';
 import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyParam,
-  stageGrouping} from './effect_param_controls.js';
+  stageGrouping, updateParamRange} from './effect_param_controls.js';
 
 /** @typedef {import('./effect_gui.js').EffectRecord} EffectRecord */
 /** @typedef {import('./effect_gui.js').PauseToggle} PauseToggle */
@@ -17,13 +19,14 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {object} deps - Parameter editing and persistence callbacks.
  * @param {() => {external: true}|null} deps.paramFilter - External parameter ownership.
  * @param {() => boolean} deps.usesChainSnapshot - Snapshot persistence availability.
+ * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
  * @param {(message: string) => void} deps.logWarn - Parameter grouping warning sink.
  * @param {(name: string, value: number, gesture?: object) => boolean} deps.setEngineParam - Main-engine parameter writer.
  * @param {(name: string, value: number) => void} deps.setWorkerParam - Worker parameter writer.
  * @param {(pause: PauseToggle) => void} deps.adoptEnginePause - Pause state reconciliation.
  */
 export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
-  setEngineParam, setWorkerParam, adoptEnginePause}) {
+  setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog}) {
   let unstagedWarned = '';
   /**
    * Build one controller per engine parameter, recording the value-stream order.
@@ -41,8 +44,8 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
     const external = paramFilter() !== null;
     // Fixed for the schema this build is committed to.
     const persistParamKeys = !usesChainSnapshot();
-    fx.paramNames = [];
-    fx.writableParamNames = [];
+    fx.paramNames = params.map(p => p.name);
+    fx.writableParamNames = external ? [] : params.filter(p => !p.readonly).map(p => p.name);
     fx.controllerByName = new Map();
     fx.hasParams = !external && params.length > 0;
     fx.hasEnumControls = false;
@@ -51,8 +54,6 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
     fx.paramsExternal = external;
     const grouping = external ? null : stageGrouping(params);
     const stageAssignments = grouping?.assignments ?? null;
-    const stageTitles = grouping?.titles ?? null;
-    const stageOrder = grouping?.order ?? [];
     const unstagedParams = stageAssignments
       ? params.filter((parameter) => !stageAssignments.has(parameter.name))
         .map((parameter) => parameter.name)
@@ -63,32 +64,25 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
     }
     unstagedWarned = unstaged;
     const stageFolders = new Map();
-    if (stageAssignments) {
-      for (const stage of stageOrder) {
-        stageFolders.set(
-          stage, fx.gui.addDisplayFolder(stageTitles?.get(stage) ?? stage));
-      }
-    }
     fx.stageFolders = stageFolders;
-
-    params.forEach(p => {
-      // External controls still occupy slots in the positional value stream.
-      if (external) {
-        fx.paramNames.push(p.name);
-        return;
-      }
+    if (external) return;
+    const rows = grouping?.titles.has('Colorize') ? shaderControls(params, getShaderCatalog()) : null;
+    const folders = rows ? new Map(rows.map(row => [row.folder, row.title])) : grouping?.titles;
+    for (const [key, title] of folders ?? []) {
+      if (key) stageFolders.set(key, fx.gui.addDisplayFolder(title));
+    }
+    const ordered = rows ?? params.map(p => ({p, folder: p.group?.name, integer: false, label: undefined}));
+    ordered.forEach(({p, folder, integer, label}) => {
       state[p.name] = paramControlKind(p) === 'enum'
         ? selectorControlValue(p)
         : p.value;
 
-      const stage = stageAssignments?.get(p.name);
-      const controlGui = stage ? stageFolders.get(stage) : fx.gui;
-      const controller = addParamControl(controlGui, state, p, {
+      const controlGui = folder ? stageFolders.get(folder) : fx.gui;
+      const controller = addParamControl(controlGui, state, integer ? {...p, step: 1} : p, {
         hydrate: !previousParamNames?.has(p.name),
         persist: persistParamKeys,
       });
-      if (stage) nameStageControl(controller, stage, p.name);
-      fx.paramNames.push(p.name);
+      if (folder) nameStageControl(controller, folder, p.name, label);
       fx.controllerByName.set(p.name, controller);
       if (controller.isEnum) {
         fx.hasEnumControls = true;
@@ -99,7 +93,6 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
         presentReadonlyParam(controller);
         return;
       }
-      fx.writableParamNames.push(p.name);
       if (controller.isContinuous) {
         fx.edits.trackDrag(/** @type {GuiController & {dragging: boolean}} */ (controller));
       }
@@ -127,6 +120,7 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
           acceptedControlValue = v;
           setWorkerParam(p.name, value);
           fx.advisoriesDirty = true;
+          if (controller.isEnum || controller.affectsVisibility) fx.refreshControls?.();
         }
         if (!fx.hydrating) adoptEnginePause(pause);
         fx.warningsDirty = true;
@@ -149,10 +143,72 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
         persistValue();
       });
     });
+    if (rows) hydrationWrites.sort((a, b) => fx.paramNames.indexOf(a.name) - fx.paramNames.indexOf(b.name));
     const hydrationByName = new Map(hydrationWrites.map(write => [write.name, write]));
     replayParameterWrites(hydrationWrites,
       (name) => hydrationByName.get(name)?.apply() ?? false, { APPLIED: true, INADMISSIBLE: false });
     for (const write of hydrationWrites) write.persist();
+    if (rows) {
+      fx.refreshControls = shaderRefresh(fx, rows);
+      fx.refreshControls();
+    }
   }
   return addParamControllers;
+}
+
+/**
+ * @param {EffectRecord} fx - Mounted parameter controllers.
+ * @param {ReturnType<typeof shaderControls>} rows - Shader panel layout.
+ * @returns {() => void} Refreshes visibility without rebuilding or writing parameters.
+ */
+function shaderRefresh(fx, rows) {
+  const values = new Map();
+  const bindings = rows.map(row => {
+    const controller = /** @type {GuiController} */ (fx.controllerByName.get(row.p.name));
+    const resource = row.modulation || row.potential ? row.prefix + '.' : '';
+    const key = resource + row.field;
+    controller.affectsVisibility = row.affectsVisibility;
+    return {row, controller, key, value: (/** @type {string} */ field) => values.get(resource + field)};
+  });
+  return () => {
+    for (const {row: {p}, controller, key} of bindings) {
+      const raw = controller.getValue();
+      values.set(key, p.options ? p.options[p.optionValues?.indexOf(raw) ?? raw] : raw);
+    }
+    const visible = new Set();
+    for (const {row, controller, value} of bindings) {
+      const {p, field, folder} = row;
+      const show = !folder || controlVisible(row, value);
+      const display = show ? '' : 'none';
+      if (controller.domElement.style.display !== display) controller.domElement.style.display = display;
+      if (!show) continue;
+      visible.add(folder);
+      const label = row.knot && knotworkFaceLabel(field, value('solid'));
+      if (label) controller.name(label);
+      const choices = controlChoices(row, value);
+      if (choices && p.options) {
+        const selected = value(field);
+        const effective = row.knot && field.endsWith('motif') ? knotworkMotif(selected, value('ports')) : selected;
+        const ids = choices.map(option => {
+          const index = p.options?.indexOf(option === effective ? selected : option) ?? -1;
+          return p.optionValues?.[index] ?? index;
+        });
+        if (!controller.choiceIds || ids.length !== controller.choiceIds.length ||
+            ids.some((id, index) => id !== controller.choiceIds[index])) {
+          controller.choiceIds = ids;
+          controller.options(enumChoices(choices, ids));
+        }
+      }
+      if (row.modulation && value('modulation-source') !== undefined && controller.isContinuous) {
+        const limits = modulationValueLimits(field, value);
+        const min = Math.max(Number(p.min), limits?.min ?? -Infinity);
+        const max = Math.min(Number(p.max), limits?.max ?? Infinity);
+        updateParamRange(controller, min, max);
+      }
+    }
+    for (const [key, folder] of fx.stageFolders) {
+      const display = visible.has(key) ? '' : 'none';
+      if (folder.domElement.style.display !== display) folder.domElement.style.display = display;
+    }
+  };
 }

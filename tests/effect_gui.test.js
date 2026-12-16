@@ -140,7 +140,8 @@ test('a schema rebuild keeps the stage folders the user collapsed', () => {
   h.panel.sync();
 
   assert.equal(h.guis.length, 2, 'the panel was rebuilt');
-  assert.deepEqual(h.gui().folders.map((f) => f.name), ['Camera', 'Curl', 'Spin + Wander', 'Equirectangular', 'Tessellation', 'Generated Analogous']);
+  assert.deepEqual(h.gui().folders.map((f) => f.name), ['Camera', 'Curl', 'Spin + Wander', 'Equirectangular',
+    'Tessellation', 'Generated Analogous', 'Color mapping', 'Brightness & opacity', 'Modulation']);
   assert.equal(folder('Curl').closed, true);
   assert.equal(folder('Generated Analogous').closed, true);
   assert.equal(folder('Tessellation').closed, false, 'the rest stay open');
@@ -160,7 +161,7 @@ test('KaleidoscopeMelt controls use the fixed pipeline modes as folders', () => 
     [...KALEIDOSCOPE_MELT_STAGES].sort());
   assert.deepEqual(h.gui().folders.map((folder) => folder.name),
     ['Camera', 'Curl', 'Spin + Wander', 'Equirectangular',
-      'Tessellation', 'Generated Analogous']);
+      'Tessellation', 'Generated Analogous', 'Color mapping', 'Brightness & opacity', 'Modulation']);
   assert.equal(h.gui().ctrl('Camera Wander').folder, 'Camera');
   assert.equal(h.gui().ctrl('Camera Wander').label, 'Wander');
   assert.equal(h.gui().ctrl('Surface Noise Strength').folder, 'Curl');
@@ -170,7 +171,7 @@ test('KaleidoscopeMelt controls use the fixed pipeline modes as folders', () => 
   assert.equal(h.gui().ctrl('Central Meridian').folder, 'Equirectangular');
   assert.equal(h.gui().ctrl('Cell Scale').folder, 'Tessellation');
   assert.equal(h.gui().ctrl('Cell Scale').label, 'Cell Scale');
-  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Generated Analogous');
+  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Modulation');
   assert.deepEqual(h.warnings, [], 'every parameter reached a stage');
 });
 
@@ -218,14 +219,14 @@ test('KaleidoscopeSmooth controls use the fixed pipeline modes as folders', () =
     [...KALEIDOSCOPE_SMOOTH_STAGES].sort());
   assert.deepEqual(h.gui().folders.map((folder) => folder.name),
     ['Camera', 'Spin + Wander', 'Stereographic', 'Mirror + Affine', 'Grid',
-      'Generated Analogous']);
+      'Generated Analogous', 'Color mapping', 'Brightness & opacity', 'Modulation']);
   assert.equal(h.gui().ctrl('Camera Wander').folder, 'Camera');
   assert.equal(h.gui().ctrl('Projection Spin Speed').folder, 'Spin + Wander');
   assert.equal(h.gui().ctrl('Singularity Fade').folder, 'Stereographic');
   assert.equal(h.gui().ctrl('Mirror Cell Y').folder, 'Mirror + Affine');
   assert.equal(h.gui().ctrl('Mirror Cell Y').label, 'Cell Y');
   assert.equal(h.gui().ctrl('Pattern Mix').folder, 'Grid');
-  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Generated Analogous');
+  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Modulation');
 });
 
 test('composed-effect controls file each slot parameter into its stage folder', () => {
@@ -246,7 +247,7 @@ test('composed-effect controls file each slot parameter into its stage folder', 
 
   assert.deepEqual(h.gui().folders.map((folder) => folder.name),
     ['Camera', 'Projection', 'Planar Warp 1', 'Planar Warp 2', 'Function',
-      'Coverage', 'Colorize']);
+      'Coverage', 'Palette', 'Color mapping']);
   assert.equal(h.gui().ctrl('Warp Strength').folder, 'Planar Warp 1');
   assert.equal(h.gui().ctrl('Mirror Rotation').folder, 'Planar Warp 2');
   assert.equal(h.gui().ctrl('Edge Width').folder, 'Coverage');
