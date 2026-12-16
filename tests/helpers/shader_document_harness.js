@@ -470,6 +470,7 @@ async function editorWorkbench({
     selectEffect: (effect) => {
       selections.push(effect);
       if (!selectEffect(effect)) return false;
+      if (effect === 'shader-chain' && current === engine && engine.effect === effect) return true;
       current = effect === 'shader-chain' ? engine : compiledEngine;
       if (effect === 'shader-chain') engine.setEffect(effect);
       return true;

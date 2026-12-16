@@ -35,7 +35,8 @@ export function diagnosticText(compiled) {
  * selectEffect: (effect: string) => boolean, teardownChainUi: () => void,
  * setParamFilter: (filter: {external: true}|null) => void,
  * populatePresets: (compiled: CompiledDocument) => void, showDigest: () => void, syncParity: () => boolean,
- * clearPreview: () => void, renderPresetRail: () => void, applyPreset: (id: string) => boolean, buildChainUi: (document: *, container: HTMLElement) => Promise<*>,
+ * stopPreviewForEdit: () => void, clearPreview: () => void, renderPresetRail: () => void,
+ * applyPreset: (id: string) => boolean, buildChainUi: (document: *, container: HTMLElement) => Promise<*>,
  * showError: (message: string) => void, markHalted: (error: unknown) => boolean,
  * setAnimationsPaused: (paused: boolean) => void,
  * showAnimationState: () => void, syncEffectGui: () => void, invalidate: () => void,
@@ -43,7 +44,8 @@ export function diagnosticText(compiled) {
 export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, presetSelect,
   documentActions, status, importCompiler, flushDeepLink, getEngine, getModule,
   selectEffect, teardownChainUi, setParamFilter, populatePresets, showDigest, syncParity,
-  applyPreset, buildChainUi, clearPreview, renderPresetRail, showError, markHalted, setAnimationsPaused, showAnimationState,
+  applyPreset, buildChainUi, stopPreviewForEdit, clearPreview, renderPresetRail, showError, markHalted,
+  setAnimationsPaused, showAnimationState,
   syncEffectGui, invalidate, currentDocument, selectLoadedSource}) {
   /**
    * @param {string|*} source - Document JSON, or the document itself.
@@ -80,6 +82,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       return false;
     }
     if (!allowAdoption()) return false;
+    stopPreviewForEdit();
     // Every load previews through the interpreter; a digest match arms the parity toggle.
     const previousSnapshot = getChainSnapshot(getEngine());
     const official = [...state.sourceCatalog.values()].find((candidate) =>

@@ -260,6 +260,43 @@ test('a shader state link restores its document, preset, bypasses, and pause', a
     .querySelector('.chain-chip-bypass').getAttribute('aria-pressed'), 'true');
 });
 
+for (const refusal of ['bypass', 'snapshot']) {
+  test(`a ${refusal} refusal during a held preview restores the resting preset`, async () => {
+    const document = JSON.parse(CHAIN_STUDY);
+    const [from, to] = document.preset_bank.choreography.generated_order;
+    document.preset_bank.edges = [{from, to, duration: 4, easing: 'LINEAR', path_policy: 'parallel'}];
+    const id = 'camera.wander';
+    document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
+    document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
+    const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
+      prepare(engine) {
+        const getBindings = engine.getShaderChainBindings.bind(engine);
+        engine.getShaderChainBindings = () => {
+          const binding = getBindings();
+          if (binding) binding.setShaderChainTransitionParameters = (writes) =>
+            binding.setShaderChainParameters(writes.filter(({name}) => name === id));
+          return binding;
+        };
+      }});
+    const snapshot = () => harness.engine.getShaderChainBindings().getSnapshot();
+    const resting = snapshot();
+    const rail = harness.elements.get('shader-preset-rail');
+    const slider = rail.querySelectorAll('input').find((input) => input.getAttribute('aria-label') === 'Transition frame');
+    slider.valueAsNumber = 2;
+    slider.dispatch('input');
+    harness.controller.stepPreview();
+    const held = snapshot();
+    assert.equal(held.parameters.find(({name}) => name === id).value, 0.25);
+    const session = refusal === 'bypass' ? {bypassed: ['nosuchstage']} : {bypassed: [], chainSnapshot: held};
+    assert.equal(await harness.controller.loadSource(document, null, {...session, preset: from, paused: false}), false);
+    assert.match(harness.elements.get('shader-document-status').textContent,
+      refusal === 'bypass' ? /could not bypass/ : /snapshot does not match/);
+    assert.deepEqual(snapshot(), resting);
+    const stop = rail.querySelectorAll('button').find((button) => button.getAttribute('aria-label') === 'Stop');
+    assert.equal(stop.disabled, true);
+  });
+}
+
 test('a modulation bypass link is refused without adopting a stuck stage', async () => {
   const document = JSON.parse(CHAIN_STUDY);
   const harness = await editorWorkbench();
