@@ -210,7 +210,8 @@ test('branching stats surface an engine-refused params write until one applies',
   controller.dispose();
 });
 
-test('createBranchingController wires split comparison, noise ladder disabling, seed input, persistence, and reset', () => {
+/** @param {import('node:test').TestContext} t */
+function branchingFixture(t, { split = false } = {}) {
   const { byId, doc, win, winHost } = buildFakeBranchingDom();
   const sim = new BranchingSimulator(primary);
   const compareSim = new BranchingSimulator(secondary, { noiseType: 'none' });
@@ -234,25 +235,42 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
     storage: mockStorage,
     reducedMotion: false,
   });
+  t.after(() => {
+    controller.dispose();
+    assert.equal(winHost.listeners.length, 0);
+  });
 
-  assert.equal(controller.isPaused(), false);
+  /** @param {() => void} action */
+  function expectSync(action) {
+    const before = syncCalls;
+    action();
+    assert.ok(syncCalls > before, 'the control should refresh the scene');
+  }
+
+  if (split) {
+    byId.compareNoiseSelect.value = 'simplex';
+    byId.compareNoiseSelect.dispatch('change');
+  }
+  return { byId, doc, winHost, sim, compareSim, mockStorage, backingStore,
+    controller, expectSync, cameraResets: () => cameraResets };
+}
+
+test('No Noise disables noise controls until a comparison pane requires them', (t) => {
+  const { byId, sim, compareSim, expectSync } = branchingFixture(t);
   assert.equal(byId.splitDivider.hidden, true);
   assert.equal(byId.splitLabels.hidden, true);
   assert.ok(byId.modeNote.textContent.length > 15);
   assert.ok(byId.forkDepth_container.title.length > 10);
 
   const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
-  // Noise ladder control disabling and '—' readout:
-  // 1) 'none' disables strength, frequency, and octaves.
   byId.noiseTypeSelect.value = 'none';
-  byId.noiseTypeSelect.dispatch('change');
+  expectSync(() => byId.noiseTypeSelect.dispatch('change'));
   assert.equal(byId.noiseStrength_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
   assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.octaves_container.querySelector('input').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
-  // 2) Enabling Compare With 'simplex' unlocks multi-octave sliders and shows split HUD badges.
   byId.compareNoiseSelect.value = 'simplex';
   byId.compareNoiseSelect.dispatch('change');
   assert.equal(sim.params.compareNoise, 'simplex');
@@ -269,43 +287,56 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   for (const canvas of [byId.threeCanvas, byId.compareCanvas]) {
     assert.match(canvas.getAttribute('aria-label'), /arrow keys.*zoom.*Space.*R regrows.*steps one frame.*Shift/);
   }
+});
 
-  // Changing primary noiseType while compareNoise is active regrows both viewports in lockstep.
+test('changing primary noise regrows both panes', (t) => {
+  const { byId, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   const beforeNoise = [sim.generation, compareSim.generation];
   byId.noiseTypeSelect.value = 'ridged';
-  byId.noiseTypeSelect.dispatch('change');
+  expectSync(() => byId.noiseTypeSelect.dispatch('change'));
   assert.equal(sim.params.noiseType, 'ridged');
   assert.ok(sim.generation > beforeNoise[0], 'primary regrows');
   assert.ok(compareSim.generation > beforeNoise[1], 'compare pane regrows');
+});
 
+test('Animate Noise clears the saved preset and disables drift', (t) => {
+  const { byId, sim, mockStorage, expectSync } = branchingFixture(t);
+  const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
   byId.presetSelect.value = 'storm';
-  byId.presetSelect.dispatch('change');
+  expectSync(() => byId.presetSelect.dispatch('change'));
   assert.equal(sim.params.palette, 'plasma');
 
   const stormBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'storm');
   assert.equal(stormBtn.getAttribute('aria-pressed'), 'true');
 
-  byId.toggleAnimateNoise.dispatch('click');
+  expectSync(() => byId.toggleAnimateNoise.dispatch('click'));
   assert.equal(sim.params.animateNoise, false);
   assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.presetSelect.value, '');
   assert.equal(stormBtn.getAttribute('aria-pressed'), 'false');
   assert.equal(loadSavedBranchingState(mockStorage).activePresetId, '');
+});
 
-  byId.regrowBtn.dispatch('click');
+test('Regrow refreshes the scene', (t) => {
+  const { byId, expectSync } = branchingFixture(t);
+  expectSync(() => byId.regrowBtn.dispatch('click'));
+});
 
-  // Fork depth 0 disables midpointForkChance; forkDepth > 0 re-enables it.
+test('fork depth gates midpoint fork chance', (t) => {
+  const { byId, expectSync } = branchingFixture(t);
+  byId.presetSelect.value = 'storm';
+  expectSync(() => byId.presetSelect.dispatch('change'));
   const forkDepthInput = byId.forkDepth_container.querySelector('input');
   forkDepthInput.value = '0';
-  forkDepthInput.dispatch('input');
+  expectSync(() => forkDepthInput.dispatch('input'));
   assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, true);
   forkDepthInput.value = '2';
-  forkDepthInput.dispatch('input');
+  expectSync(() => forkDepthInput.dispatch('input'));
   assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
+});
 
-  // Selecting Flow Tendrils (subdivisions === 0, forkDepth > 0) disables midpoint
-  // displacement sliders while keeping midpointForkChance enabled; picking 'dragon'
-  // promotes subdivisions to 4.
+test('a motif promotes zero subdivisions and controls midpoint bias', (t) => {
+  const { byId, sim } = branchingFixture(t, { split: true });
   const tendrilsBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'tendrils');
   assert.ok(tendrilsBtn);
   tendrilsBtn.dispatch('click');
@@ -326,11 +357,13 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   byId.midpointModeSelect.value = 'koch';
   byId.midpointModeSelect.dispatch('change');
   assert.equal(midBiasInput.disabled, false);
+});
 
-  // Direct editable 32-bit seed input + crypto Reseed button.
+test('seed edits normalize on commit without redundant regrowth', (t) => {
+  const { byId, doc, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   doc.activeElement = byId.seedInput;
   byId.seedInput.value = '007';
-  byId.seedInput.dispatch('input');
+  expectSync(() => byId.seedInput.dispatch('input'));
   assert.equal(sim.params.seed, 7);
   assert.equal(byId.seedInput.value, '007');
   byId.seedInput.dispatch('change');
@@ -338,7 +371,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   doc.activeElement = null;
 
   byId.seedInput.value = '0';
-  byId.seedInput.dispatch('input');
+  expectSync(() => byId.seedInput.dispatch('input'));
   assert.equal(sim.params.seed, 0);
   assert.equal(compareSim.params.seed, 0);
 
@@ -361,18 +394,23 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedInput.value, '4000000000');
   assert.deepEqual(regrowths(), afterChange);
+});
 
-  byId.reseedBtn.dispatch('click');
+test('Reseed persists the shared seed and comparison mode', (t) => {
+  const { byId, sim, compareSim, mockStorage, expectSync } = branchingFixture(t, { split: true });
+  expectSync(() => byId.reseedBtn.dispatch('click'));
   assert.equal(sim.params.seed, 246813579);
   assert.equal(compareSim.params.seed, 246813579);
   assert.equal(byId.seedInput.value, '246813579');
 
-  // Saved state round-trips through loadSavedBranchingState.
   const loaded = loadSavedBranchingState(mockStorage);
   assert.ok(loaded);
   assert.equal(loaded.params.seed, 246813579);
   assert.equal(loaded.params.compareNoise, 'simplex');
+});
 
+test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
+  const { byId, sim } = branchingFixture(t, { split: true });
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
   const forkControls = [
@@ -406,14 +444,22 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
       }
     }
   }
+});
 
+test('stepping while paused advances both panes', (t) => {
+  const { byId, controller, sim, compareSim } = branchingFixture(t, { split: true });
+  assert.equal(controller.isPaused(), false);
   byId.playPauseBtn.dispatch('click');
   assert.equal(controller.isPaused(), true);
   const pausedTime = sim.getStats().simTimeSec;
   byId.stepBtn.dispatch('click');
   assert.ok(sim.getStats().simTimeSec > pausedTime);
   assert.equal(compareSim.getStats().simTimeSec, sim.getStats().simTimeSec);
+});
 
+test('keyboard shortcuts respect focus and key repeat', (t) => {
+  const { byId, controller, doc, winHost, sim } = branchingFixture(t);
+  byId.playPauseBtn.dispatch('click');
   const beforePeriod = sim.getStats().simTimeSec;
   winHost.dispatch('keydown', { key: '.', target: doc.body, repeat: true });
   assert.ok(sim.getStats().simTimeSec > beforePeriod);
@@ -428,28 +474,37 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.equal(range.type, 'range');
   winHost.dispatch('keydown', { key: ' ', target: range });
   assert.equal(controller.isPaused(), false);
+});
 
+test('R regrows both panes from a slider or button', (t) => {
+  const { byId, controller, winHost, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
+  const range = byId.growthSpeed_container.querySelector('input');
   for (const target of [range, byId.playPauseBtn]) {
     sim.drawFrame();
     controller.tick();
     assert.ok(sim.getStats().simTimeSec > 0);
-    winHost.dispatch('keydown', { key: 'r', target });
+    expectSync(() => winHost.dispatch('keydown', { key: 'r', target }));
     assert.equal(sim.getStats().simTimeSec, 0);
     assert.equal(compareSim.getStats().simTimeSec, 0);
   }
+});
 
-  byId.resetDefaultsBtn.dispatch('click');
+test('Reset clears saved settings and closes the comparison pane', (t) => {
+  const { byId, sim, backingStore, expectSync } = branchingFixture(t, { split: true });
+  expectSync(() => byId.reseedBtn.dispatch('click'));
+  assert.notEqual(sim.params.seed, BRANCHING_DEFAULTS.seed);
+  assert.ok(backingStore.has(BRANCHING_STORAGE_KEY));
+  expectSync(() => byId.resetDefaultsBtn.dispatch('click'));
   assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);
   assert.equal(sim.params.compareNoise, 'off');
   assert.equal(byId.splitDivider.hidden, true);
   assert.equal(backingStore.has(BRANCHING_STORAGE_KEY), false);
+});
 
+test('camera reset reaches the scene', (t) => {
+  const { byId, cameraResets } = branchingFixture(t);
   byId.resetCameraBtn.dispatch('click');
-  assert.equal(cameraResets, 1);
-  assert.ok(syncCalls > 6);
-
-  controller.dispose();
-  assert.equal(winHost.listeners.length, 0);
+  assert.equal(cameraResets(), 1);
 });
 
 test('Plot locks width and taper while keeping glow available', () => {

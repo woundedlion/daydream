@@ -160,6 +160,12 @@ test('style keeps only the values a browser would keep', () => {
   assert.equal(el.style.left, '12px', 'an interpolated NaN read back as a length');
 
   // The interpolation and paren checks cover every property, grammar or not.
+  for (const width of ['4ch', 'min(4ch, 50%)', 'max(4ch, 50%)', 'clamp(1em, 4ch, 2em)', 'calc(4ch + 22px)']) {
+    el.style.width = width;
+    assert.equal(el.style.width, width);
+  }
+  el.style.width = 'calc(NaNch + 22px)';
+  assert.equal(el.style.width, 'calc(4ch + 22px)');
   el.style.width = '40px';
   el.style.width = `${undefined}px`;
   assert.equal(el.style.width, '40px');
@@ -263,6 +269,10 @@ test('focus respects native tags, tabindex, and disabled state', () => {
   assert.equal(doc.activeElement, button);
   div.focus();
   assert.equal(doc.activeElement, button);
+  div.blur();
+  assert.equal(doc.activeElement, button);
+  button.blur();
+  assert.equal(doc.activeElement, body);
   div.tabIndex = -1;
   div.focus();
   assert.equal(doc.activeElement, div);

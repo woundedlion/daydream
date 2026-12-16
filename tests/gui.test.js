@@ -93,13 +93,6 @@ class StubGUI {
       ? undefined : new StubController(object, prop);
   }
   /**
-   * Creates a color controller bound to a target property.
-   * @param {Object} object - The object whose property the controller edits.
-   * @param {string} prop - The property name to bind.
-   * @returns {StubController} A controller bound to (object, prop).
-   */
-  addColor(object, prop) { return new StubController(object, prop); }
-  /**
    * Creates a nested folder.
    * @returns {StubGUI} A fresh nested GUI stub.
    */

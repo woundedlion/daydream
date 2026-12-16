@@ -566,19 +566,20 @@ const CONTRAST_SURFACES = {
     '.chain-strip-region': ['.chain-strip-region', '.layout-container'],
     '.chain-band-title': ['.chain-strip-region', '.layout-container'],
     '.chain-band-add': ['.chain-strip-region', '.layout-container'],
-    '.chain-strip-actions button': ['.chain-strip-region', '.layout-container'],
+    '.chain-strip-actions button': '.chain-strip-actions button',
     '.chain-strip-note': ['.chain-strip-region', '.layout-container'],
     '.shader-toolbar': ['.shader-toolbar', '.layout-container'],
     '.shader-preset-rail': ['.shader-preset-rail', '.layout-container'],
     ['.shader-preset-rail button, .shader-preset-rail select, .shader-preset-rail input:not([type="range"]),'
       + ' .chain-source-simplify']:
-        ['.shader-preset-rail', '.layout-container'],
+      '.shader-preset-rail button, .shader-preset-rail select, .shader-preset-rail input:not([type="range"]),'
+        + ' .chain-source-simplify',
     '.chain-source-kinds': '.chain-chip',
     '.shader-toolbar label': ['.shader-toolbar', '.layout-container'],
     '.shader-toolbar select': '.shader-toolbar select',
-    '.shader-toolbar button': ['.shader-toolbar', '.layout-container'],
+    '.shader-toolbar button': '.shader-header :is(button, select), .shader-document-digest',
     '.shader-toolbar button:hover:not(:disabled), .shader-toolbar button:focus-visible':
-      ['.shader-toolbar', '.layout-container'],
+      '.shader-header :is(button, select), .shader-document-digest',
     '.shader-panel-toggle[aria-expanded="true"], .shader-toolbar button[aria-pressed="true"]:not(:disabled)':
       '.shader-panel-toggle[aria-expanded="true"], .shader-toolbar button[aria-pressed="true"]:not(:disabled)',
     '.shader-document-status': ['.shader-toolbar', '.layout-container'],
@@ -596,10 +597,10 @@ const CONTRAST_SURFACES = {
       + ' .chain-chip-bypass:hover:not(:disabled), .chain-chip-bypass:focus-visible']: '.chain-chip',
     '.chain-chip-pin[aria-pressed="true"], .chain-chip-bypass[aria-pressed="true"]': '.chain-chip',
     '.chain-chip-function-label': '.chain-chip',
-    '.chain-param-name': '.chain-chip',
-    '.chain-param-group-title': '.chain-chip',
-    '.chain-param-note': '.chain-chip',
-    '.chain-param[data-deactivated="true"] > :not(.chain-param-note)': '.chain-chip',
+    '.chain-param-name': '.chain-chip--expanded',
+    '.chain-param-group-title': '.chain-chip--expanded',
+    '.chain-param-note': '.chain-chip--expanded',
+    '.chain-param[data-deactivated="true"] > :not(.chain-param-note)': '.chain-chip--expanded',
     '.chain-param-control': '.chain-chip',
     '.chain-param-option': '.chain-param-option',
     ['.chain-palette-entry:hover, .chain-palette-entry:focus-visible,'
@@ -1073,6 +1074,22 @@ test('background-only states retain AA contrast with their inherited text', () =
   assert.ok(measured > 0);
 });
 
+
+test('expanded shader chips and active preset tiles retain AA contrast', () => {
+  const page = SERVED_PAGES.find(({ page }) => page === 'tools/shader.html');
+  assert.ok(page);
+  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
+  for (const selector of [
+    '.chain-chip-function-label',
+    '.chain-chip-pin, .chain-chip-reset, .chain-chip-remove, .chain-chip-bypass',
+    '.chain-chip--bypassed .chain-chip-name',
+  ]) {
+    assertScopedContrast(cascade, selector, ['.chain-chip--expanded']);
+  }
+  for (const selector of ['.shader-preset-edge', '.preset-time']) {
+    assertScopedContrast(cascade, selector, ['.shader-preset-tile:has(> [aria-pressed="true"])']);
+  }
+});
 
 test('branching preset descriptions retain AA contrast on hover', () => {
   const page = SERVED_PAGES.find(({ page }) => page === 'tools/branching.html');

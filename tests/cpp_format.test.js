@@ -64,7 +64,7 @@ test('formatFloatCpp: small value keeps its significant figures', () => {
 /** Every emitted literal reads back as the float32 it was formatted from. */
 test('formatFloatCpp: round-trips float32 across a value sweep', () => {
   let seed = 12345;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
   const values = [0, 1, -1, 0.1, 1 / 3, Math.PI, 1e-7, 1e20, -2.5714e-6];
   for (let i = 0; i < 5000; i++) {
     values.push(rnd(), Math.pow(10, -8 + 11 * rnd()) * (rnd() < 0.5 ? -1 : 1));

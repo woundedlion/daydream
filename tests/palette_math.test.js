@@ -390,6 +390,18 @@ function withBlendingPalette(body) {
   withPaletteOps(ops, () => body(new GenerativePalette(defaultPaletteRecipe())));
 }
 
+test('GenerativePalette.getChannelValues returns sRGB at LUT knots', () => {
+  withPaletteOps(mockPaletteOps(), () => {
+    const palette = new GenerativePalette(defaultPaletteRecipe());
+    for (const i of [0, 8, 32, 127, 196, 255]) {
+      const channels = palette.getChannelValues(i / 255);
+      for (let c = 0; c < 3; c++) {
+        assert.ok(Math.abs(channels[c] - palette.lut[3 * i + c] / 255) < NEAR);
+      }
+    }
+  });
+});
+
 test('GenerativePalette.get blends adjacent entries in linear light', () => {
   withBlendingPalette(palette => {
     const grey = 0.21586050011389926;

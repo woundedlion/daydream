@@ -36,7 +36,6 @@ function fakeController(owner, object, property, args = []) {
     replayOnChange: false,
     acceptedUrlValues: [],
     handlers: [],
-    value: undefined,
     domElement,
     [`$${kind}`]: widget,
     getValue() { return object[property]; },
@@ -59,7 +58,6 @@ function fakeController(owner, object, property, args = []) {
       if (object[property] === v) return controller;
       controller.valueSets.push(v);
       object[property] = v;
-      controller.value = v;
       controller.changed?.(v);
       controller.updateDisplay();
       return controller;
@@ -89,11 +87,7 @@ function fakeController(owner, object, property, args = []) {
     ...(kind === 'input' && typeof object[property] === 'number' ? {
       min(value) { controller.args[0] = value; return controller; },
       max(value) { controller.args[1] = value; return controller; },
-      step(value, explicit = true) {
-        controller.args[2] = value;
-        controller.stepExplicit = explicit;
-        return controller;
-      },
+      step(value) { controller.args[2] = value; return controller; },
     } : {}),
     listen() { controller.listening = true; return controller; },
   };

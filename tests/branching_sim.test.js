@@ -424,8 +424,31 @@ test('midpoint fractal motifs produce valid distinct surface geometries', () => 
     }
   }
 
-  assert.notDeepEqual(signatures.get('dragon'), signatures.get('levy'));
-  assert.notDeepEqual(signatures.get('koch'), signatures.get('flowsnake'));
+  const modes = [...signatures.keys()];
+  for (const [i, a] of modes.entries()) {
+    for (const b of modes.slice(i + 1)) {
+      assert.notDeepEqual(signatures.get(a), signatures.get(b), `${a} and ${b}`);
+    }
+  }
+});
+
+test('workbench presets fit the growth pools in both strokes', () => {
+  for (const { id, values } of BRANCHING_PRESETS) {
+    for (const stroke of ['plot', 'scan']) {
+      const session = new wasm.BranchGrowthSession(16);
+      try {
+        const params = sanitizeBranchingParams(BRANCHING_DEFAULTS, { ...values, stroke });
+        assert.equal(session.regrow(params), wasm.ParamSetResult.APPLIED, `${id} ${stroke}`);
+        for (let frame = 0; frame < 480; frame++) session.advance(1);
+        const stats = session.stats();
+        for (const counter of ['droppedSpawns', 'droppedForks', 'droppedEvents']) {
+          assert.equal(stats[counter], 0, `${id} ${stroke} ${counter}`);
+        }
+      } finally {
+        session.delete();
+      }
+    }
+  }
 });
 
 test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', (t) => {

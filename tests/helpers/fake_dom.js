@@ -196,7 +196,8 @@ function fakeDataset(element) {
 
 // A CSS <length>/<percentage>, or a bare zero, which needs no unit.
 const CSS_NUMBER = '-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
-const LENGTH = `(?:0|${CSS_NUMBER}(?:px|em|rem|%|vw|vh))`;
+const LENGTH = `(?:0|${CSS_NUMBER}(?:px|em|rem|%|vw|vh|ch))`;
+const SIZE = `(?:${LENGTH}|(?:calc|min|max|clamp)\\(.+\\))`;
 // One grid track: a size, a fraction, or a content keyword.
 const TRACK = `(?:auto|min-content|max-content|${LENGTH}|${CSS_NUMBER}fr)`;
 const TRACK_SIZE = `(?:${TRACK}|minmax\\(\\s*${TRACK}\\s*,\\s*${TRACK}\\s*\\))`;
@@ -215,12 +216,12 @@ const STYLE_VALUES = {
   gridAutoFlow: /^(?:|row|column|dense|row dense|column dense)$/,
   gridTemplateColumns: TRACK_LIST,
   gridTemplateRows: TRACK_LIST,
-  left: new RegExp(`^(?:|auto|${LENGTH})$`),
-  top: new RegExp(`^(?:|auto|${LENGTH})$`),
-  right: new RegExp(`^(?:|auto|${LENGTH})$`),
-  bottom: new RegExp(`^(?:|auto|${LENGTH})$`),
-  width: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${LENGTH})$`),
-  height: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${LENGTH})$`),
+  left: new RegExp(`^(?:|auto|${SIZE})$`),
+  top: new RegExp(`^(?:|auto|${SIZE})$`),
+  right: new RegExp(`^(?:|auto|${SIZE})$`),
+  bottom: new RegExp(`^(?:|auto|${SIZE})$`),
+  width: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${SIZE})$`),
+  height: new RegExp(`^(?:|auto|min-content|max-content|fit-content|${SIZE})$`),
   zIndex: /^(?:|auto|-?\d+)$/,
   opacity: new RegExp(`^(?:|${CSS_NUMBER}%?)$`),
   position: /^(?:|static|relative|absolute|fixed|sticky)$/,
@@ -598,6 +599,10 @@ export function fakeElement(tag = 'div', options = {}) {
       this.focusCalls++;
       this.focusOptions = options;
       doc.activeElement = this;
+    },
+    blur() {
+      const doc = activeDocument();
+      if (doc?.activeElement === this) doc.activeElement = doc.body || null;
     },
     select() {},
     scrollIntoView() { this.scrollIntoViewCalls++; },

@@ -77,7 +77,15 @@ test('slider range changes rescale implicit steps and preserve integer steps', a
   try {
     const state = { amount: 0, count: 0 };
     const amount = addParamControl(gui, state, { name: 'amount', value: 0, min: -4, max: 4 });
+    const fresh = addParamControl(gui, { level: 0 }, { name: 'level', value: 0, min: 0, max: 1 });
+    const bounds = (control) => {
+      const id = control.$input.getAttribute('aria-describedby');
+      assert.ok(id);
+      return control.domElement.querySelector('#' + id).textContent;
+    };
+    assert.notEqual(bounds(amount), bounds(fresh));
     updateParamRange(amount, 0, 1);
+    assert.equal(bounds(amount), bounds(fresh));
     amount.$input.dispatch('keydown', { code: 'ArrowUp' });
     assert.equal(state.amount, 0.01);
     amount.$input.value = '0.01234';
@@ -352,11 +360,8 @@ test('reduced-motion folders retain a transitionend event to finish opening', ()
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lil-gui\.lil-transition > \.lil-children\s*\{\s*transition: height 1ms !important;/);
 });
 
-test('addColor and addFolder hand back the shapes the GUI layer wraps', async () => {
+test('addFolder returns a nested GUI', async () => {
   const gui = await realGUI();
-  const color = gui.addColor({ tint: '#ff00ff' }, 'tint');
-  assert.equal(typeof color.onChange, 'function');
-
   const folder = gui.addFolder('Shape');
   assert.equal(typeof folder.add, 'function');
   assert.equal(typeof folder.addFolder, 'function');

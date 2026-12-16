@@ -16,9 +16,39 @@ const time = (root, kind) => root.querySelectorAll('input').find((input) => inpu
 const numericInput = (element, value) => {
   element.value = String(value);
   element.valueAsNumber = value;
-  element.checkValidity = () => Number.isInteger(value) && value >= 1;
   element.dispatch('change');
 };
+
+test('Escape restores the dwell and its width before dropping focus', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const tile = selected(rail);
+  const field = time(tile, 'dwell');
+  const {value} = field;
+  const width = field.style.width;
+  field.focus();
+  assert.equal(globalThis.document.activeElement, field);
+  field.value = '12345.0625';
+  field.dispatch('input');
+  assert.notEqual(field.style.width, width);
+  field.dispatch('keydown', {key: 'Escape'});
+  assert.equal(field.value, value);
+  assert.equal(field.style.width, width);
+  assert.equal(globalThis.document.activeElement, globalThis.document.body);
+  numericInput(field, Number(field.value));
+  const state = await linkState(harness);
+  assert.equal(state.document.preset_bank.choreography.dwell[tile.dataset.preset], Number(value) * 16);
+});
+
+test('Enter drops focus from a dwell field', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const field = time(selected(rail), 'dwell');
+  field.focus();
+  assert.equal(globalThis.document.activeElement, field);
+  field.dispatch('keydown', {key: 'Enter'});
+  assert.equal(globalThis.document.activeElement, globalThis.document.body);
+});
 
 test('a dwell commit preserves the pressed preset until its click', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});

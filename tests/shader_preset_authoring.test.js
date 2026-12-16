@@ -319,6 +319,32 @@ test('sparse preset banks retain missing edges across independent edits', async 
   assert.deepEqual(edges(store), [[first, second, 480, 'EASE_IN_OUT_SIN']]);
 });
 
+test('manual moves honor the manual missing-edge policy independently of Show', () => {
+  for (const manual of ['REJECT', 'SNAP']) {
+    const automatic = manual === 'SNAP' ? 'REJECT' : 'SNAP';
+    const bank = {edges: [], choreography: {generated_order: ['a', 'b']},
+      absent_edge_fallback: {manual, automatic}};
+    let current = 'a';
+    let requested = false;
+    const notices = [];
+    const transport = createPresetTransport({
+      bank: () => bank, preset: () => current,
+      snap(id) { current = id; return true; },
+      update() {}, requestFrame() { requested = true; },
+      announce(message) { notices.push(message); },
+    });
+    transport.move(1);
+    if (manual === 'SNAP') {
+      assert.equal(current, 'b');
+      assert.ok(requested);
+      assert.deepEqual(notices, []);
+    } else {
+      assert.equal(current, 'a');
+      assert.match(notices[0], /from a to b was refused because the edge is missing/);
+    }
+  }
+});
+
 test('show honors missing-edge policy after dwell', () => {
   for (const policy of ['REJECT', 'SNAP']) {
     const bank = {edges: [], choreography: {generated_order: ['a', 'b'], dwell: {a: 1, b: 1}},

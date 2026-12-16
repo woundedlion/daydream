@@ -124,12 +124,13 @@ test('an effect the engine rejects leaves the loaded chain editor standing', asy
   assert.ok(before.length > 0, 'the fixture must open with an editor to keep');
 
   installs = false;
-  assert.equal(
-    await harness.controller.loadSource(CHAIN_STUDY), false);
+  assert.equal(await harness.controller.loadSource(KALEIDOSCOPE_STAINED_GLASS), false);
   assert.match(harness.elements.get('shader-document-status').textContent,
     /rejected effect "ShaderChain"/);
   assert.deepEqual(stripChips(harness).map((chip) => chip.dataset.label), before,
     'the refused load must leave the editor it would have replaced');
+  assert.equal(await harness.controller.exportShader(), true);
+  assert.equal(JSON.parse(harness.copied.at(-1)).document_id, 'chain-study');
 });
 
 // The toolbar names the link's document only once it has loaded: a link that
