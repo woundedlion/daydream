@@ -860,6 +860,32 @@ test('a fault latched outside tick() paints the overlay without waiting for one'
     'the fault banner painted without a tick');
 });
 
+test('enabling and resizing a paused pool report spawning without a tick', (t) => {
+  const stats = fakeElement();
+  const announcement = fakeElement();
+  const statsView = new SegmentStatsView(fakeDocumentById({
+    'segment-stats': stats, 'segment-spawn-status': announcement,
+  }));
+  driver.paused = true;
+  const c = makeController({statsView});
+  t.after(() => c.destroy());
+  c.active = true;
+  assert.equal(stats.firstElementChild.childNodes.join(''), 'Spawning workers…');
+  assert.equal(announcement.textContent, 'Spawning workers…');
+
+  c.create(2);
+  deliverReady(c, 0);
+  deliverReady(c, 1);
+  c.updateStats();
+  const table = stats.firstElementChild;
+  assert.equal(announcement.textContent, '');
+
+  c.create(4);
+  assert.notEqual(stats.firstElementChild, table);
+  assert.equal(stats.firstElementChild.childNodes.join(''), 'Spawning workers…');
+  assert.equal(announcement.textContent, 'Spawning workers…');
+});
+
 test('a spawning pool reports the spawn and does not own the display', () => {
   const stats = fakeElement();
   const announcement = fakeElement();

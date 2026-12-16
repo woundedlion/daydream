@@ -322,8 +322,8 @@ export class SegmentController {
   /**
    * Turn segmented mode on or off. Write it before awaiting or tearing anything
    * down: true before awaiting warmModules(), false before destroy(), so an
-   * in-flight warm continuation re-checks it after its await. Turning it off
-   * repaints the stats overlay.
+   * in-flight warm continuation re-checks it after its await. Repaints the
+   * stats overlay even while paused.
    * @param {boolean} on - Whether segmented mode is on.
    * @throws {TypeError} When `on` is not a boolean.
    */
@@ -333,10 +333,8 @@ export class SegmentController {
         + `${typeof on}`);
     }
     this.#active = on;
-    if (!on) {
-      this.faultedRebuilds = 0;
-      this.updateStats();
-    }
+    if (!on) this.faultedRebuilds = 0;
+    this.updateStats();
   }
 
   /**
@@ -552,6 +550,7 @@ export class SegmentController {
       }
     }, INIT_WATCHDOG_MS);
     unrefTimer(this.initWatchdog);
+    this.updateStats();
 
     console.log(`[Segmented] Spawning ${numSegments} workers...`);
   }
