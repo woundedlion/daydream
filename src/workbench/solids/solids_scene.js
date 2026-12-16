@@ -59,7 +59,7 @@ export function createSolidsScene(page, actions, dependencies = {}) {
       cameraPosition: [2, 1.5, 2],
       far: 100,
       minDistance: 0,
-      maxDistance: Infinity,
+      maxDistance: 50,
       autoRotate: page.view.autoRotate,
       autoRotateSpeed: 2.0,
       lights: true,

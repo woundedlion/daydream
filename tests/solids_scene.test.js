@@ -67,6 +67,7 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   assert.equal(page.scene.controls, mounted.controls);
   assert.equal(options.onAfterRender, actions.updateLabels);
   assert.equal(options.autoRotate, true);
+  assert.ok(options.maxDistance + 1 < options.far, 'the unit solid stays inside the far plane');
   assert.equal(options.cameraPosition.length, 3);
   assert.ok(options.cameraPosition.every(Number.isFinite));
   assert.ok(options.cameraPosition.some((component) => component !== 0));
