@@ -321,13 +321,6 @@ test('DeepLinkGUI.add clamps an out-of-range numeric URL value to the slider min
   }
 });
 
-/**
- * The URL path bypasses lil-gui's own step snapping, so a numeric add() carrying
- * a step snaps the deep-linked value onto the step grid and rewrites the stale
- * off-grid one. A value already on the grid is left alone: the snap multiply's
- * float noise (0.3 → 0.30000000000000004) is inside the step tolerance, so it
- * must not read as a correction and re-persist the value.
- */
 test('DeepLinkGUI.add snaps a numeric URL value to the control step', () => {
   const offGrid = installRecordingWindow({search: '?speed=2.7'});
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -343,10 +336,13 @@ test('DeepLinkGUI.add snaps a numeric URL value to the control step', () => {
     assert.equal(new URL(offGrid.written(), 'http://x').searchParams.get('speed'), '2.5',
       'the snapped value replaces the off-grid one in the URL');
 
-    const onGrid = installRecordingWindow({search: '?speed=0.3'});
-    const gridObj = { speed: 1 };
-    new DeepLinkGUI({ autoPlace: false }).add(gridObj, 'speed', 0, 1, 0.1);
-    assert.ok(Math.abs(gridObj.speed - 0.3) < 1e-9, 'an on-grid value survives the snap');
+    const onGrid = installRecordingWindow({search: '?topCap=0.3&poleLod=0.15'});
+    const gridObj = { topCap: 1, poleLod: 1 };
+    const gui = new DeepLinkGUI({ autoPlace: false });
+    gui.add(gridObj, 'topCap', 0, 1, 0.1);
+    gui.add(gridObj, 'poleLod', 0, 1, 0.05);
+    assert.equal(gridObj.topCap, 0.3);
+    assert.equal(gridObj.poleLod, 0.15);
     mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
     assert.deepEqual(onGrid.calls, [], 'an on-grid value triggers no URL rewrite');
   } finally {

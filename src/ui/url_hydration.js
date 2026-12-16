@@ -32,7 +32,8 @@ export function clampSnap(raw, args) {
   if (typeof max === 'number' && numeric > max) numeric = max;
   if (typeof step === 'number' && Number.isFinite(step) && step > 0) {
     const anchor = typeof min === 'number' ? min : 0;
-    numeric = anchor + Math.round((numeric - anchor) / step) * step;
+    const snapped = anchor + Math.round((numeric - anchor) / step) * step;
+    numeric = parseFloat(snapped.toPrecision(15));
     if (typeof min === 'number' && numeric < min) numeric = min;
     if (typeof max === 'number' && numeric > max) numeric = max;
   }
