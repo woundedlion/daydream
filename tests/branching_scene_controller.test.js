@@ -378,7 +378,7 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   const forkControls = [
     'maxDepth', 'forkDepth', 'midpointForkChance', 'childCount', 'branchAngle', 'branchAsymmetry',
     'lateralChance', 'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay',
-    'speedDecay', 'depthFadeScale',
+    'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
   ];
   for (const layout of ['loop', 'cage']) {
     byId.rootLayoutSelect.value = layout;
@@ -391,12 +391,16 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
       levels.value = '0';
       levels.dispatch('input');
       assert.equal(byId.steeringModeSelect.disabled, mode !== 'relay');
+      assert.equal(byId.tropism_container.querySelector('input').disabled, layout === 'cage' && mode !== 'relay');
+      assert.equal(byId.noiseScale_container.querySelector('input').disabled, false);
+      assert.equal(byId.octaves_container.querySelector('input').disabled, false);
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
       }
       levels.value = '2';
       levels.dispatch('input');
       assert.equal(byId.steeringModeSelect.disabled, false);
+      assert.equal(byId.tropism_container.querySelector('input').disabled, false);
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
       }

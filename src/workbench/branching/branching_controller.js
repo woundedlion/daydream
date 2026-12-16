@@ -440,7 +440,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('fadeDuration', false);
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
-    setSliderDisabled('noiseStrength', !anyNoise, !anyNoise);
+    setSliderDisabled('noiseStrength', !anyNoise || inertForks, !anyNoise);
     setSliderDisabled('noiseDrift', !p.animateNoise || !anyNoise || p.noiseSpeed === 0, !anyNoise);
     setSliderDisabled('noiseScale', !anyNoise, !anyNoise);
     setSliderDisabled('octaves', !anyNoise, !anyNoise);
@@ -454,6 +454,9 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
+    setSliderDisabled('spiral', inertForks);
+    setSliderDisabled('smoothing', inertForks);
+    setSliderDisabled('tropism', inertForks && p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
     setSliderDisabled('maxDepth', inertForks);
 
