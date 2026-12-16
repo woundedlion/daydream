@@ -72,6 +72,7 @@ function buildFakeBranchingDom() {
   };
 
   register('threeCanvas', 'canvas');
+  register('compareCanvas', 'canvas');
   register('branchStats', 'div');
   register('splitDivider', 'div');
   register('splitLabels', 'div');
@@ -264,6 +265,10 @@ test('createBranchingController wires split comparison, noise ladder disabling, 
   assert.match(byId.comparePaneLabel.textContent, /Gradient FBM/);
   assert.match(byId.branchStats.textContent, /2× split/);
   assert.match(byId.threeCanvas.getAttribute('aria-label'), /Split 3D comparison/);
+  assert.match(byId.compareCanvas.getAttribute('aria-label'), /Gradient FBM comparison/);
+  for (const canvas of [byId.threeCanvas, byId.compareCanvas]) {
+    assert.match(canvas.getAttribute('aria-label'), /arrow keys.*zoom.*Space.*R regrows.*steps one frame.*Shift/);
+  }
 
   // Changing primary noiseType while compareNoise is active regrows both viewports in lockstep.
   const beforeNoise = [sim.generation, compareSim.generation];

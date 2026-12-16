@@ -469,6 +469,9 @@ export function createBranchingController(sim, deps) {
   const canvasEl = doc.getElementById('threeCanvas');
 
   const compareCanvas = doc.getElementById('compareCanvas');
+  const keyboardHelp = 'Use arrow keys to orbit and plus or minus to zoom. ' +
+    'Space pauses or resumes, and R regrows. ' +
+    'While paused, Period or Right steps one frame, and Shift+Right orbits.';
   const syncViewportChrome = () => {
     const p = sim.params;
     if (modeNoteEl) {
@@ -481,16 +484,15 @@ export function createBranchingController(sim, deps) {
       primaryPaneLabelEl.textContent = `Primary · ${NOISE_LABELS[p.noiseType]}`;
     }
     if (comparePaneLabelEl && p.compareNoise !== 'off') {
-      compareCanvas?.setAttribute('aria-label', NOISE_LABELS[p.compareNoise] + ' comparison. Drag to orbit both views.');
+      compareCanvas?.setAttribute('aria-label',
+        `${NOISE_LABELS[p.compareNoise]} comparison. Drag to orbit both views. ${keyboardHelp}`);
       comparePaneLabelEl.textContent = `Compare · ${NOISE_LABELS[p.compareNoise]}`;
     }
     if (canvasEl) {
       const label = isComparing && p.compareNoise !== 'off'
         ? `Split 3D comparison: ${NOISE_LABELS[p.noiseType]} vs ${NOISE_LABELS[p.compareNoise]}, seed ${p.seed}; drag to orbit both in lockstep`
         : `Noise-driven fractal and lightning sphere (${NOISE_LABELS[p.noiseType]}, seed ${p.seed}); drag to orbit`;
-      canvasEl.setAttribute('aria-label', `${label}. Use arrow keys to orbit and plus or minus to zoom. ` +
-        'Space pauses or resumes, and R regrows. ' +
-        'While paused, Period or Right steps one frame, and Shift+Right orbits.');
+      canvasEl.setAttribute('aria-label', `${label}. ${keyboardHelp}`);
     }
   };
 
