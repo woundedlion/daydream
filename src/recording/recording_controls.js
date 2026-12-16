@@ -104,6 +104,10 @@ export function createRecordingControls({
     driver.invalidate();
   };
 
+  const memoryLimitNotice = () =>
+    ` This browser saves up to ${MEMORY_BUFFER_LIMIT_BYTES / 1_000_000} MB per recording`
+    + ` (about ${Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / (recSettings.recQuality * 1_000_000))} seconds at this quality).`;
+
   const announceStarted = () => {
     startPending = false;
     const axisWarning = driver.labelAxes
@@ -113,9 +117,7 @@ export function createRecordingControls({
       ? ' POV fidelity recordings capture simulation ticks; the sweep animation samples only the beginning of each sweep.'
       : '';
     const memoryNotice = saveFallbackNotice || typeof globalThis.showSaveFilePicker !== 'function'
-      ? ` This browser saves up to ${MEMORY_BUFFER_LIMIT_BYTES / 1_000_000} MB per recording`
-        + ` (about ${Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / (recSettings.recQuality * 1_000_000))} seconds at this quality).`
-      : '';
+      ? memoryLimitNotice() : '';
     const fallbackNotice = saveFallbackNotice ? ` ${saveFallbackNotice}` : '';
     startNotice = 'Recording started.'
       + `${axisWarning}${sweepWarning}${fallbackNotice}${memoryNotice}`;
@@ -201,7 +203,7 @@ export function createRecordingControls({
           return;
         }
         saveFallbackNotice = recorderReason(err);
-        showNotice(saveFallbackNotice);
+        showNotice(saveFallbackNotice + (recordingShown && !startPending ? memoryLimitNotice() : ''));
       };
       recorder.onSaveError = (err, filename) => {
         showNotice(`Recording save failed for ${filename}: ${recorderReason(err)}`);
