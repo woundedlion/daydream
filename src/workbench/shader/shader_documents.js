@@ -928,6 +928,9 @@ export function createShaderDocumentController({
 
   return {
     init, loadSource, exportShader, saveAs, applyPreset,
+    restoreCompiledPreset() {
+      if (state.active?.compiledSide) presetEditor.transport.stop();
+    },
     refreshHeldPreview: presetEditor.transport.refreshHeldPreview,
     /** @param {number} delta */
     movePreset(delta) {

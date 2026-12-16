@@ -299,6 +299,27 @@ test('the parity toggle swaps the preview onto the compiled build and back', asy
   assert.deepEqual(harness.engine.writes.at(-1), ['sample.pattern-freq', 2]);
 });
 
+test('resolution changes restore the compiled document preset and leave interpreter snapshots alone', async () => {
+  const harness = workbench();
+  await chooseCatalogSource(harness);
+  const {engine, elements, controller} = harness;
+  const presets = elements.get('shader-preset-select');
+  presets.value = 'dusk';
+  onChange(presets)();
+  engine.writes.length = 0;
+  controller.restoreCompiledPreset();
+  assert.deepEqual(engine.writes, []);
+
+  elements.get('shader-parity-toggle').dispatch('click');
+  engine.selected.length = 0;
+  engine.writes.length = 0;
+  engine.definitions.find(p => p.name === 'Pattern Freq').value = 1;
+  controller.restoreCompiledPreset();
+
+  assert.deepEqual(engine.selected, ['dusk']);
+  assert.deepEqual(engine.writes, [['Pattern Freq', 5]]);
+});
+
 test('a refused parity preset restores the interpreter and preserves the refusal', async () => {
   const harness = workbench();
   await chooseCatalogSource(harness);

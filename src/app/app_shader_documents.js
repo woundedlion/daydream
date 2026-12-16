@@ -8,7 +8,7 @@ import {canonicalEffectId} from '../effects/effect_identity.js';
 
 /** @param {import('./app_context.js').EffectContext} deps */
 export function createAppShaderDocuments({doc, win, host, loaded, releaseWorkbenchUrl, effectGui,
-  daydream, paramFilterRef, requestedEffect, appState, shaderWorkbench, engineControls}) {
+  daydream, paramFilterRef, requestedEffect, appState, shaderWorkbench, engineControls, switches}) {
   const {setAnimationsPaused} = engineControls;
   const shaderDocuments = shaderWorkbench ? createShaderDocumentController({
     doc,
@@ -30,5 +30,16 @@ export function createAppShaderDocuments({doc, win, host, loaded, releaseWorkben
     win,
   }) : null;
 
-  return shaderDocuments;
+  if (!shaderDocuments) return null;
+  const unsubscribe = appState.subscribe(key => {
+    if (key === 'resolution' && !switches.isRestoring() && !host.moduleDead())
+      shaderDocuments.restoreCompiledPreset();
+  });
+  return {
+    ...shaderDocuments,
+    dispose() {
+      unsubscribe();
+      return shaderDocuments.dispose();
+    },
+  };
 }
