@@ -174,7 +174,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       if (!expected || JSON.stringify(expected.chain) !== JSON.stringify(snapshot.chain)
           || !snapshotValueEqual(expected.modulation, snapshot.modulation)
           || expected.parameters.length !== values.size
-          || expected.parameters.some((/** @type {*} */ entry) => entry.value !== Math.fround(values.get(entry.name)))) {
+          || expected.parameters.some((/** @type {*} */ entry) => !snapshotValueEqual(entry.value, values.get(entry.name)))) {
         showError('The shader link snapshot does not match its document and preset.');
         return abandon({ written: true });
       }
