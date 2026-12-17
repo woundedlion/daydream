@@ -278,6 +278,34 @@ test('Show switches Snap edges at the dwell boundary without a transition', () =
   }
 });
 
+test('the transport primes frozen and polar edges once and snaps zero durations', () => {
+  for (const segue of ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT']) {
+    for (const freeze_outgoing of [undefined, true, false]) {
+      const edge = {from: 'a', to: 'b', segue, duration: 5};
+      if (freeze_outgoing !== undefined) edge.freeze_outgoing = freeze_outgoing;
+      const frames = [];
+      const transport = createPresetTransport({
+        bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
+        preset: () => 'a', start: () => true,
+        snap: (id) => { frames.push(id); return true; },
+        adopt: (id) => frames.push(id),
+        evaluate: (_, frame) => { frames.push(frame); return true; },
+        update() {}, requestFrame() {}, announce: assert.fail,
+      });
+      transport.next();
+      for (let i = 0; i < 7; ++i) transport.tick();
+      const prime = freeze_outgoing || ['CRUMBLE', 'MELT'].includes(segue);
+      assert.deepEqual(frames, ['a', ...(prime ? [0] : []), 1, 2, 3, 4, 5, 'b']);
+      frames.length = 0;
+      edge.duration = 0;
+      transport.next();
+      transport.seek(0);
+      transport.tick();
+      assert.deepEqual(frames, ['b']);
+    }
+  }
+});
+
 test('scrubbing during a show dwell previews the next edge', () => {
   const edges = [
     {from: 'a', to: 'b', duration: 2},

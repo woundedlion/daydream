@@ -4,7 +4,8 @@
  */
 
 import {createPresetRail} from './chain_preset_rail.js';
-import {createPresetTransport} from './chain_preset_transport.js';
+import {createPresetTransport, primesSource} from './chain_preset_transport.js';
+import {getChainSnapshot, restoreChainSnapshot} from '../../engine/workbench_bindings.js';
 import {labelOf} from './chain_presentation.js';
 import {writeChainParameters} from './chain_apply.js';
 import {enumConstantName} from '../../effects/param_sync.js';
@@ -28,11 +29,18 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   let liveValues = {};
   /** @type {Record<string, import('./chain_param_rows.js').EnumPreview>|null} */
   let liveEnums = null;
+  /** @type {ReturnType<typeof getChainSnapshot>} */
+  let origin = null;
+  let heldFrame = -1;
 
   const transport = createPresetTransport({
     bank: () => store()?.presetBankView() ?? null, preset, snap, adopt, announce,
     start(edge) {
-      if (state.active?.compiledSide !== true) return true;
+      if (state.active?.compiledSide !== true) {
+        origin = getChainSnapshot(getEngine());
+        if (!origin) announce('The engine could not capture the outgoing preset.');
+        return origin !== null;
+      }
       const order = store()?.presetBankView().choreography.generated_order;
       if (order && getEngine()?.startPresetTransition?.(order.indexOf(edge.from), order.indexOf(edge.to)) === true)
         return true;
@@ -44,30 +52,56 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       if (!current || !state.active) return false;
       if (seek && state.active.compiledSide && !toInterpreter()) return false;
       const document = current.compile().document;
-      const {values, sourceMorph, modulationMorphs, paletteMorph, segue, opacity, height_scale: heightScale} =
-        state.compiler.evaluateTransition(document.descriptor, document.preset_bank, edge.from, edge.to, frame, state.operatorCatalog);
+      /** @param {number} index @returns {import('./chain_apply.js').TransitionSample} */
+      const sampleAt = (index) => state.compiler.evaluateTransition(document.descriptor, document.preset_bank,
+        edge.from, edge.to, index, state.operatorCatalog);
+      const sample = sampleAt(frame);
+      const {values} = sample;
       if (!state.active.compiledSide) {
         const engine = getEngine();
         const module = getModule();
         if (!engine || !module) return false;
-        const bypassed = new Set(current.bypassedLabels());
-        const entries = Object.entries(values).filter(([id]) => !bypassed.has(labelOf(id)));
-        const written = writeChainParameters(engine, module, definitions(), entries, {
-          transition: true,
-          envelope: segue === 'FADE' || segue === 'COLLAPSE' ? {opacity, heightScale} : undefined,
-          sourceMorph: sourceMorph && !bypassed.has(sourceMorph.instance) ? sourceMorph : undefined,
-          modulationMorphs: modulationMorphs?.filter(
-            (/** @type {import('../../../generated/shader/shader_workbench.mjs').ModulationMorph} */ layer) =>
-              !bypassed.has(layer.instance)),
-          paletteMorph: paletteMorph && !bypassed.has(paletteMorph.instance) ? paletteMorph : undefined,
-          seek,
-        });
-        if (written.refusal !== null || written.code !== null) {
-          const message = written.refusal ?? ('The engine refused this frame (' + enumConstantName(module.ParamSetResult, written.code) + ').');
-          if (!module.HS_MODULE_DEAD) snap(edge.from);
-          announce(message);
-          return false;
+        const first = primesSource(edge) ? 0 : 1;
+        const forward = seek && heldFrame >= first && frame > heldFrame;
+        if (!forward && (seek || frame === first)) {
+          if (!origin) {
+            if (!snap(edge.from)) return false;
+            origin = getChainSnapshot(engine);
+          }
+          const snapshot = origin && {...origin, animationsPaused: engine.getAnimationsPaused()};
+          if (!snapshot || restoreChainSnapshot(engine, module, snapshot) !== module.ChainSnapshotRestoreResult.APPLIED) {
+            snap(edge.from);
+            announce('The engine could not restore the outgoing preset.');
+            return false;
+          }
         }
+        const bypassed = new Set(current.bypassedLabels());
+        const params = definitions();
+        const begin = forward ? heldFrame + 1 : seek ? Math.min(frame, first) : frame;
+        for (let index = begin; index <= frame; ++index) {
+          const step = index === frame ? sample : sampleAt(index);
+          const {sourceMorph, modulationMorphs, paletteMorph, from, to, segue, adopted, duration, evaluation,
+            opacity, height_scale, freeze_outgoing} = step;
+          if (index > 0 && index < frame && freeze_outgoing && segue !== 'LERP' && !adopted) continue;
+          const entries = Object.entries(step.values).filter(([id]) => !bypassed.has(labelOf(id)));
+          const written = writeChainParameters(engine, module, params, entries, {
+            transition: true,
+            departure: {from, to, segue, adopted, duration, evaluation, opacity, height_scale, freeze_outgoing,
+              hold: seek && index === frame,
+              ...(step.noise === undefined ? {} : {noise: step.noise}),
+              ...(step.viscosity === undefined ? {} : {viscosity: step.viscosity})},
+            ...(sourceMorph && !bypassed.has(sourceMorph.instance) ? {sourceMorph} : {}),
+            modulationMorphs: modulationMorphs?.filter((layer) => !bypassed.has(layer.instance)) ?? [],
+            ...(paletteMorph && !bypassed.has(paletteMorph.instance) ? {paletteMorph} : {}),
+          });
+          if (written.refusal !== null || written.code !== null) {
+            const message = written.refusal ?? ('The engine refused this frame (' + enumConstantName(module.ParamSetResult, written.code) + ').');
+            if (!module.HS_MODULE_DEAD) snap(edge.from);
+            announce(message);
+            return false;
+          }
+        }
+        heldFrame = seek ? frame : -1;
       }
       const sourceValues = current.presetValuesView(edge.from);
       const targetValues = current.presetValuesView(edge.to);
@@ -91,6 +125,8 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       const id = preset();
       if (preview) state.chainUi?.strip.showTransitionValues(liveValues, liveEnums, preview.playing);
       else {
+        origin = null;
+        heldFrame = -1;
         liveValues = {};
         liveEnums = null;
         state.chainUi?.strip.showTransitionValues(id === null ? {} : current?.presetValuesView(id) ?? {}, null, false);

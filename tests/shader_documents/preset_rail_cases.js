@@ -216,7 +216,7 @@ test('the edge editor saves and previews each segue with its applicable settings
       const getBindings = engine.getShaderChainBindings.bind(engine);
       engine.getShaderChainBindings = () => {
         const binding = getBindings();
-        if (binding) binding.setShaderChainSegueParameters = (writes, opacity, scale) => {
+        if (binding) binding.setShaderChainDepartureParameters = (writes, {opacity, height_scale: scale}) => {
           frames.push([writes.find(({name}) => name === id).value, opacity, scale]);
           return ParamSetResult.APPLIED;
         };
@@ -280,7 +280,85 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.equal(selected(rail).dataset.preset, to);
   assert.equal(harness.controller.movePreset(-1), true);
   assert.equal(selected(rail).dataset.preset, from);
-  assert.equal(frames.length, 5);
+  assert.equal(frames.length, 7);
+});
+
+test('polar edges prime the source and replay motion through a seek', async () => {
+  const source = JSON.parse(CHAIN_STUDY);
+  const [from, to] = source.preset_bank.choreography.generated_order;
+  source.preset_bank.edges = [{from, to, duration: 4, easing: 'EASE_IN_OUT_SIN', path_policy: 'parallel'}];
+  const frames = [];
+  const harness = await editorWorkbench({source: JSON.stringify(source), withPresetRail: true, prepare(engine) {
+    const getBindings = engine.getShaderChainBindings.bind(engine);
+    engine.getShaderChainBindings = () => {
+      const binding = getBindings();
+      if (binding) binding.setShaderChainDepartureParameters = (writes, departure) => {
+        frames.push(departure);
+        return ParamSetResult.APPLIED;
+      };
+      return binding;
+    };
+  }});
+  const rail = harness.elements.get('shader-preset-rail');
+  const outgoing = () => selected(rail).querySelector('.shader-preset-edge');
+  const setSegue = (segue) => {
+    const control = byLabel(outgoing(), 'select', 'Segue');
+    control.value = segue;
+    control.dispatch('change');
+  };
+  const toggle = () => byLabel(outgoing(), 'input', 'Freeze outgoing');
+  const slider = byLabel(rail, 'input', 'Transition frame');
+  const tick = () => harness.controller.stepPreview();
+  const seek = (frame) => {
+    frames.length = 0;
+    slider.valueAsNumber = frame;
+    slider.dispatch('input');
+    tick();
+    tick();
+    assert.equal(frames.at(-1).hold, true);
+  };
+  assert.equal(toggle().checked, false);
+  setSegue('CRUMBLE');
+  assert.equal(byLabel(outgoing(), 'select', 'Easing'), undefined);
+  assert.equal(toggle().checked, true);
+  assert.equal(slider.max, '42');
+  const noise = byLabel(outgoing(), 'input', 'Noise');
+  assert.equal(noise.value, '0.65');
+  numericInput(noise, 0);
+  click(rail, 'Next');
+  for (let i = 0; i <= 35; i++) tick();
+  assert.deepEqual(frames.map((frame) => frame.evaluation), Array.from({length: 36}, (_, i) => i));
+  assert.deepEqual(frames[34], {from, to, segue: 'CRUMBLE', duration: 42, evaluation: 34,
+    adopted: true, freeze_outgoing: true, noise: 0, hold: false, opacity: 0, height_scale: 1});
+  assert.equal(frames[35].opacity, 1 / 8);
+  seek(35);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 34, 35]);
+  seek(3);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 3]);
+  click(rail, 'Stop');
+  setSegue('MELT');
+  const viscosity = byLabel(outgoing(), 'input', 'Viscosity');
+  assert.equal(viscosity.value, '0.55');
+  numericInput(viscosity, 1);
+  toggle().checked = false;
+  toggle().dispatch('change');
+  const {document} = await linkState(harness);
+  const edge = document.preset_bank.edges.find((edge) => edge.from === from);
+  assert.equal(edge.noise, undefined);
+  assert.equal(edge.freeze_outgoing, false);
+  assert.equal(edge.easing, 'LINEAR');
+  seek(4);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 1, 2, 3, 4]);
+  assert.equal(frames[4].viscosity, 1);
+  assert.equal(frames[4].freeze_outgoing, false);
+  seek(7);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [5, 6, 7]);
+  click(rail, 'Stop');
+  setSegue('SNAP');
+  assert.equal(toggle(), undefined);
+  const snap = (await linkState(harness)).document.preset_bank.edges.find((edge) => edge.from === from);
+  assert.equal(Object.hasOwn(snap, 'freeze_outgoing'), false);
+  assert.equal(Object.hasOwn(snap, 'viscosity'), false);
 });
 
 test('shipped multi-preset patterns are promotable', async () => {
@@ -490,7 +568,7 @@ for (const seek of [false, true]) {
         const getBindings = engine.getShaderChainBindings.bind(engine);
         engine.getShaderChainBindings = () => {
           const binding = getBindings();
-          if (binding) binding.setShaderChainTransitionParameters = (writes) =>
+          if (binding) binding.setShaderChainDepartureParameters = (writes) =>
             refuse ? ParamSetResult.NO_EFFECT : binding.setShaderChainParameters(writes.filter(({name}) => name === id));
           return binding;
         };
@@ -545,7 +623,7 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
       engine.getShaderChainBindings = () => {
         const binding = getBindings();
         if (binding) {
-          binding.setShaderChainMorphParameters = (writes, morph, layers) => {
+          binding.setShaderChainDepartureParameters = (writes, departure, morph, layers) => {
             frames.push(writes.find(({name}) => name === 'camera.wander').value);
             morphs.push(morph);
             modulations.push(layers);
@@ -575,17 +653,17 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   scrubber.dispatch('input');
   harness.controller.stepPreview();
   harness.controller.stepPreview();
-  assert.deepEqual(frames, [0.125, 0.375]);
-  assert.deepEqual(morphs[1], {...morphs[0], evaluation: 3, snap: true});
-  assert.deepEqual(modulations[1], [{...modulations[0][0], mix: 0.75, snap: true}]);
+  assert.deepEqual(frames, [0.125, 0.125, 0.25, 0.375]);
+  assert.deepEqual(morphs.at(-1), {...morphs[0], evaluation: 3});
+  assert.deepEqual(modulations.at(-1), [{...modulations[0][0], mix: 0.75}]);
   assert.equal(progress(), '75%');
 
   harness.controller.refreshHeldPreview();
   harness.controller.stepPreview();
   harness.controller.stepPreview();
-  assert.deepEqual(frames, [0.125, 0.375, 0.375]);
-  assert.deepEqual(modulations[2], modulations[1]);
-  assert.deepEqual(morphs[2], morphs[1]);
+  assert.deepEqual(frames, [0.125, 0.125, 0.25, 0.375, 0.125, 0.25, 0.375]);
+  assert.deepEqual(modulations.slice(4), modulations.slice(1, 4));
+  assert.deepEqual(morphs.slice(4), morphs.slice(1, 4));
   assert.equal(progress(), '75%');
 
   stageEditor(harness, 'camera')('camera.wander', 0.625);

@@ -1254,6 +1254,7 @@ select.chain-param-control {
   grid-column: 2;
   grid-row: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   color: var(--muted-text);
@@ -1280,6 +1281,25 @@ select.chain-param-control {
 
 .shader-preset-edge option {
   background: var(--panel-bg);
+}
+
+.preset-motion {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preset-motion label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preset-motion input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .preset-time {
@@ -1324,6 +1344,11 @@ select.chain-param-control {
 .preset-time input::-webkit-inner-spin-button, .preset-time input::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.preset-motion .preset-time input[type="number"] {
+  width: calc(5ch + 10px);
+  padding: 0 4px;
 }
 
 .preset-time input[type="number"]:is(:hover, :focus) {

@@ -3,11 +3,17 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {DEFAULT_PRESET_DWELL, neighbouringPresets} from './chain_preset_bank.js';
+import {DEFAULT_PRESET_DWELL, isPolar, neighbouringPresets} from './chain_preset_bank.js';
 
 /** @typedef {import('./chain_preset_bank.js').Bank} Bank */
 /** @typedef {import('./chain_preset_bank.js').Edge} Edge */
 /** @typedef {{edge: Edge, frame: number, playing: boolean}} Preview */
+
+/** @param {Edge} edge */
+export const primesSource = (edge) => edge.freeze_outgoing === true || isPolar(edge.segue);
+
+/** @param {Edge} edge */
+const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;
 
 /**
  * @param {{bank: () => Bank|null, preset: () => string|null, snap: (id: string) => boolean,
@@ -23,6 +29,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
   let showing = false;
   let dwell = 0;
   let seeking = false;
+  let priming = false;
 
   /** @param {string|null} id @returns {Edge|null} */
   function nextEdge(id) {
@@ -39,13 +46,14 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     selected = null;
     showing = false;
     seeking = false;
+    priming = false;
     dwell = 0;
     update(null);
   }
 
   /** @param {Edge} edge */
   function begin(edge) {
-    if (edge.segue === 'SNAP') {
+    if (snaps(edge)) {
       if (!snap(edge.to)) {
         clear();
         return false;
@@ -60,6 +68,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       return false;
     }
     selected = edge;
+    priming = primesSource(edge);
     active = {edge, frame: 0, playing: true};
     update(active);
     return true;
@@ -114,8 +123,10 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       }
     }
     if (active?.playing) {
-      if (evaluate(active.edge, active.frame + 1, false)) {
-        active.frame += 1;
+      const frame = priming ? 0 : active.frame + 1;
+      priming = false;
+      if (evaluate(active.edge, frame, false)) {
+        active.frame = frame;
         update(active);
       } else clear();
     }
@@ -124,7 +135,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
   /** @param {Edge} edge */
   function play(edge) {
     clear();
-    if ((edge.segue === 'SNAP' || snap(edge.from)) && begin(edge)) requestFrame();
+    if ((snaps(edge) || snap(edge.from)) && begin(edge)) requestFrame();
   }
 
   return {
@@ -178,7 +189,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     /** @param {number} frame */
     seek(frame) {
       const edge = selected ?? nextEdge(preset());
-      if (edge === null || edge.segue === 'SNAP') return;
+      if (edge === null || snaps(edge)) return;
       showing = false;
       active = {edge, frame: Math.min(edge.duration, Math.max(0, frame)), playing: false};
       seeking = true;

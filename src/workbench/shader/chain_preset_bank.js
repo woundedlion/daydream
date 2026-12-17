@@ -7,11 +7,15 @@ import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {refusal} from './chain_document_history.js';
 
 /** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
-/** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string}} Edge */
+/** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string,
+ * freeze_outgoing?: boolean, noise?: number, viscosity?: number}} Edge */
 /** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string, manual: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 export const DEFAULT_PRESET_DWELL = 600;
+
+/** @param {string|undefined} segue */
+export const isPolar = (segue) => segue === 'CRUMBLE' || segue === 'MELT';
 
 /** @param {string[]} order @returns {{from: string, to: string}[]} */
 export function neighbouringPresets(order) {
@@ -132,7 +136,7 @@ export function createPresetBankEdits({document, commit}) {
         order.splice(index, 0, id);
       });
     },
-    /** @param {string} from @param {string} to @param {Partial<Pick<Edge, 'segue'|'duration'|'easing'>>} settings */
+    /** @param {string} from @param {string} to @param {Partial<Omit<Edge, 'from'|'to'|'path_policy'>>} settings */
     setPresetEdge(from, to, settings) {
       const previous = document();
       const candidate = structuredClone(previous);
@@ -141,6 +145,15 @@ export function createPresetBankEdits({document, commit}) {
       const bank = candidate.preset_bank;
       const edge = bank.edges.find((edge) => edge.from === from && edge.to === to);
       if (!edge) return refusal('ABSENT_EDGE', '$.preset_bank.edges', 'There is no edge between these presets.');
+      if (settings.segue && settings.segue !== edge.segue) {
+        delete edge.noise;
+        delete edge.viscosity;
+        if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
+        if (isPolar(settings.segue)) {
+          if (!isPolar(edge.segue)) edge.duration = 42;
+          edge.easing = 'LINEAR';
+        }
+      }
       Object.assign(edge, settings);
       if ((edge.segue ?? presetSegue(candidate.descriptor, edge)) === 'LERP')
         edge.path_policy = parallelPath(candidate.descriptor);

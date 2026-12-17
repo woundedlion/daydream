@@ -274,7 +274,7 @@ for (const refusal of ['bypass', 'snapshot']) {
         const getBindings = engine.getShaderChainBindings.bind(engine);
         engine.getShaderChainBindings = () => {
           const binding = getBindings();
-          if (binding) binding.setShaderChainTransitionParameters = (writes) =>
+          if (binding) binding.setShaderChainDepartureParameters = (writes) =>
             binding.setShaderChainParameters(writes.filter(({name}) => name === id));
           return binding;
         };

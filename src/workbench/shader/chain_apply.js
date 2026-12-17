@@ -12,6 +12,8 @@ import { labelOf } from './chain_presentation.js';
 /** @typedef {import('../../../generated/shader/shader_workbench.mjs').SourceMorph} SourceMorph */
 /** @typedef {import('../../../generated/shader/shader_workbench.mjs').ModulationMorph} ModulationMorph */
 /** @typedef {import('../../../generated/shader/shader_workbench.mjs').PaletteMorph} PaletteMorph */
+/** @typedef {ReturnType<typeof import('../../../generated/shader/shader_workbench.mjs').evaluateTransition>} TransitionSample */
+/** @typedef {Pick<TransitionSample, 'segue'|'from'|'to'|'freeze_outgoing'|'adopted'|'duration'|'evaluation'|'opacity'|'height_scale'|'noise'|'viscosity'> & {hold: boolean}} Departure */
 
 /**
  * @param {ParameterDefinition[]} definitions
@@ -71,10 +73,10 @@ function resolveMorph(definitions, morph, seek) {
  * @param {*} module - Engine module and admission codes.
  * @param {ParameterDefinition[]} definitions - Active parameter definitions.
  * @param {Array<[string, *]>} entries - Parameter ids and authored values.
- * @param {{transition?: boolean, envelope?: {opacity: number, heightScale: number}|undefined, sourceMorph?: SourceMorph, modulationMorphs?: ModulationMorph[], paletteMorph?: PaletteMorph, seek?: boolean}} [options] - Preview writes and their sampled endpoints.
+ * @param {{transition?: boolean, envelope?: {opacity: number, heightScale: number}|undefined, departure?: Departure|undefined, sourceMorph?: SourceMorph, modulationMorphs?: ModulationMorph[], paletteMorph?: PaletteMorph, seek?: boolean}} [options] - Preview writes and their sampled endpoints.
  * @returns {{refusal: string|null, code: number|null}} Resolution refusal, admission failure, or success.
  */
-export function writeChainParameters(engine, module, definitions, entries, {transition = false, envelope, sourceMorph, modulationMorphs = [], paletteMorph, seek = false} = {}) {
+export function writeChainParameters(engine, module, definitions, entries, {transition = false, envelope, departure, sourceMorph, modulationMorphs = [], paletteMorph, seek = false} = {}) {
   /** @type {Parameters<import('../../../generated/holosphere_wasm.js').ShaderChainBindings['setShaderChainTransitionParameters']>[0]} */
   const writes = [];
   for (const [id, value] of entries) {
@@ -102,17 +104,19 @@ export function writeChainParameters(engine, module, definitions, entries, {tran
   }
   const source = sourceMorph ? resolveMorph(definitions, sourceMorph, seek) : null;
   if (typeof source === 'string') return {refusal: source, code: null};
-  if (modulationMorphs.length || paletteMorph) {
+  if (departure || modulationMorphs.length || paletteMorph) {
     const layers = [];
     for (const morph of modulationMorphs) {
       const layer = resolveMorph(definitions, morph, seek);
       if (typeof layer === 'string') return {refusal: layer, code: null};
       layers.push(layer);
     }
+    const palette = paletteMorph ? resolveMorph(definitions, paletteMorph, seek) : null;
+    if (typeof palette === 'string') return {refusal: palette, code: null};
+    if (departure) return finish(callWorkbenchBinding(engine, 'setShaderChainDepartureParameters',
+      [writes, departure, source, layers, palette], module.ParamSetResult.NO_EFFECT));
     let code = null;
-    if (paletteMorph) {
-      const palette = resolveMorph(definitions, paletteMorph, seek);
-      if (typeof palette === 'string') return {refusal: palette, code: null};
+    if (palette) {
       code = callWorkbenchBinding(engine, 'setShaderChainPaletteMorphParameters', [writes, source, layers, palette]);
     }
     if (code === null && layers.length)

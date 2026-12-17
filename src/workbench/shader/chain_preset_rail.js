@@ -3,10 +3,10 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
+import {polarControl, presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
-import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {isPolar, neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {presetDrag} from './chain_preset_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
 import {presetSourceKind} from './chain_planar_source.js';
@@ -59,7 +59,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const input = doc.createElement('input');
     input.type = 'number';
     input.inputMode = seconds ? 'decimal' : 'numeric';
-    input.min = input.step = String(1 / scale);
+    input.step = String(1 / scale);
+    input.min = hold ? input.step : '0';
     input.value = String(frames / scale);
     input.dataset.railFocus = kind;
     input.setAttribute('aria-label', (hold ? 'Hold' : 'Transition duration') + ' for ' + name
@@ -71,7 +72,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.addEventListener('focus', () => input.select());
     input.addEventListener('change', () => {
       const next = Math.round(input.valueAsNumber * scale);
-      const valid = Number.isSafeInteger(next) && next > 0 && (seconds || Number.isInteger(input.valueAsNumber));
+      const valid = Number.isSafeInteger(next) && next >= (hold ? 1 : 0) && (seconds || Number.isInteger(input.valueAsNumber));
       input.value = String((valid ? next : frames) / scale);
       fit();
       if (valid && next !== frames) change(next);
@@ -110,6 +111,43 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.value = value;
     input.addEventListener('change', () => change(input.value));
     return input;
+  }
+
+  /** @param {Edge} edge @param {(settings: Partial<Edge>) => void} save */
+  function motionControls(edge, save) {
+    const row = doc.createElement('div');
+    row.className = 'preset-motion';
+    const freeze = doc.createElement('label');
+    const toggle = doc.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.setAttribute('aria-label', 'Freeze outgoing');
+    toggle.checked = edge.freeze_outgoing ?? isPolar(edge.segue);
+    toggle.addEventListener('change', () => save({freeze_outgoing: toggle.checked}));
+    freeze.append(toggle, 'Freeze outgoing');
+    row.appendChild(freeze);
+
+    const control = polarControl(edge);
+    if (control !== undefined) {
+      const key = edge.segue === 'CRUMBLE' ? 'noise' : 'viscosity';
+      const label = doc.createElement('label');
+      label.className = 'preset-time';
+      label.textContent = titleCase(key);
+      const input = doc.createElement('input');
+      input.type = 'number';
+      input.setAttribute('aria-label', titleCase(key));
+      input.min = '0';
+      input.max = '1';
+      input.step = '0.01';
+      input.value = String(control);
+      input.addEventListener('change', () => {
+        const value = input.valueAsNumber;
+        if (value >= 0 && value <= 1) save({[key]: value});
+        else input.value = String(control);
+      });
+      label.appendChild(input);
+      row.appendChild(label);
+    }
+    return row;
   }
 
   const toolbar = doc.createElement('div');
@@ -303,7 +341,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       group.title = [route + morph, refusal?.message].filter(Boolean).join(' · ');
       /** @param {Partial<Edge>} settings */
       const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
-      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'SNAP'], (segue) => save({segue}));
+      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'SNAP'], (segue) => save({segue}));
       type.dataset.railFocus = 'segue';
       group.appendChild(type);
       if (segue === 'SNAP') {
@@ -312,9 +350,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         group.appendChild(instant);
       } else {
         frames += edge.duration;
-        const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
-        easing.title = 'Easing';
-        group.append(easing, timing(edge.duration, route, 'duration', (duration) => save({duration})));
+        if (!isPolar(segue)) {
+          const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
+          easing.title = 'Easing';
+          group.appendChild(easing);
+        }
+        group.append(timing(edge.duration, route, 'duration', (duration) => save({duration})), motionControls(edge, save));
       }
     }
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
