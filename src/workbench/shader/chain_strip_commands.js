@@ -97,7 +97,7 @@ export function createStripCommands(context) {
   /** @param {string|null} [focusAction] */
   const undo = (focusAction = null) => {
     if (!store.undo()) return false;
-    return commit(view.focusedLabel, null, focusAction);
+    return commit(focusAction === null ? null : view.focusedLabel, null, focusAction);
   };
 
   /** @param {string} label - The instance whose editable parameters reset. */
@@ -131,7 +131,7 @@ export function createStripCommands(context) {
   /** @param {string|null} [focusAction] */
   const redo = (focusAction = null) => {
     if (!store.redo()) return false;
-    return commit(view.focusedLabel, null, focusAction);
+    return commit(focusAction === null ? null : view.focusedLabel, null, focusAction);
   };
 
   return {report, moveChip, removeChip, toggleStage, undo, redo, resetParameters};

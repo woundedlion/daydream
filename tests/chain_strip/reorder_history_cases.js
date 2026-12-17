@@ -61,6 +61,26 @@ test('history shortcuts work from sliders and checkboxes', async () => {
   assert.equal(labels(h).length, 8);
 });
 
+test('keyboard undo and redo keep focus on a pinned slider in another chip', async () => {
+  const h = await makeStrip({writeThrough: true});
+  chipByLabel(h, 'camera').dispatch('click');
+  chipByLabel(h, 'sample').querySelector('.chain-chip-pin').dispatch('click');
+  const slider = () => controlIn(rowFor(h, 'sample', 'sample.pattern-freq'));
+  const initial = slider().value;
+  slider().focus();
+  slider().value = '5.5';
+  slider().dispatch('input');
+  runFrame();
+  slider().dispatch('change');
+
+  slider().dispatch('keydown', {key: 'z', ctrlKey: true});
+  assert.equal(slider().value, initial);
+  assert.ok(h.doc.activeElement === slider());
+  slider().dispatch('keydown', {key: 'y', ctrlKey: true});
+  assert.equal(slider().value, '5.5');
+  assert.ok(h.doc.activeElement === slider());
+});
+
 test('bypass toggles the program shape without touching the document', async () => {
   const h = await makeStrip();
   const digest = h.store.compile().descriptor_digest;
