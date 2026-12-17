@@ -36,8 +36,8 @@ import { resolveParamSync, paramValueSkew, selectorControlValue } from "../effec
  *   element.
  * @param {(message: string) => void} deps.logWarn - Console sink.
  * @returns {{syncValues: (display: ParamDisplay,
- *     options: {advanced: boolean, presetAdvanced: boolean, presetValues?: ArrayLike<number>}) => void,
- *   adoptRequestedEnums: (display: ParamDisplay, focused: Node|null) => void,
+ *     options: {advanced: boolean, presetAdvanced: boolean, presetValues?: ArrayLike<number>, params?: ParameterDefinition[]}) => void,
+ *   adoptRequestedEnums: (display: ParamDisplay, focused: Node|null, params?: ParameterDefinition[]) => void,
  *   resetSkew: () => void}}
  */
 export function createParamValueSync({
@@ -53,13 +53,14 @@ export function createParamValueSync({
    * @param {ParamDisplay} display - The displayed controllers.
    * @param {Node|null} focused - The document's focused element, or null; a
    *   focused selector is left alone.
+   * @param {ParameterDefinition[]} [params] - Previously read definitions.
    * @returns {void}
    */
-  function adoptRequestedEnums(display, focused) {
+  function adoptRequestedEnums(display, focused, params) {
     selectorsPending = false;
     if (!display.hasEnumControls) return;
     let changed = false;
-    for (const parameter of getParameterDefinitions()) {
+    for (const parameter of params ?? getParameterDefinitions()) {
       const controller = display.controllerByName.get(parameter.name);
       if (!controller?.isEnum || controller.isReadonly) continue;
       const isEditing = focused !== null
@@ -86,9 +87,10 @@ export function createParamValueSync({
    * @param {boolean} options.presetAdvanced - Whether the live preset moved off the
    *   displayed one.
    * @param {ArrayLike<number>} [options.presetValues] - Initial writable values while workers catch up.
+   * @param {ParameterDefinition[]} [options.params] - Previously read definitions.
    * @returns {void}
    */
-  function syncValues(display, { advanced, presetAdvanced, presetValues }) {
+  function syncValues(display, { advanced, presetAdvanced, presetValues, params }) {
     if (!display.hasParams) return;
     // One focus read for the whole pass: at most one element has focus.
     const focused = focusedElement() ?? null;
@@ -96,7 +98,7 @@ export function createParamValueSync({
     // selector can have moved.
     if (!segmentsOwnDisplay() && display.hasEnumControls
         && ((advanced && (display.hasAnimatedEnums || presetAdvanced)) || selectorsPending)) {
-      adoptRequestedEnums(display, focused);
+      adoptRequestedEnums(display, focused, params);
     }
 
     const values = presetValues ?? liveParamValues();

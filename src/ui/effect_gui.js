@@ -250,14 +250,13 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * was built from; a refused write changes them without a schema generation
    * bump. Deferred while a pointer or keyboard edit is in flight.
    * @param {EffectRecord} fx - The active effect record.
+   * @param {ParameterDefinition[]|undefined} params - A pending warnings snapshot.
    * @returns {boolean} True when the panel must be rebuilt to show them.
    */
-  function paramWarningsStale(fx) {
-    if (!fx.warningsDirty || fx.edits.active) {
-      return false;
-    }
+  function paramWarningsStale(fx, params) {
+    if (!params) return false;
     fx.warningsDirty = false;
-    const current = paramWarningTexts(getParameterDefinitions());
+    const current = paramWarningTexts(params);
     if (current.size !== fx.paramWarnings.size) return true;
     for (const [name, warning] of current) {
       if (fx.paramWarnings.get(name) !== warning) return true;
@@ -276,9 +275,15 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
   function sync(advanced = true) {
     if (!activeEffect || !activeEffect.controllerByName) return;
     const { presetAdvanced, presetSynced } = followPreset(activeEffect);
-    if (schemaStale(activeEffect) && !rebuildSchema()) return;
+    if (presetAdvanced) activeEffect.warningsDirty = true;
+    let params = activeEffect.warningsDirty && !activeEffect.edits.active
+      ? getParameterDefinitions() : undefined;
+    if (schemaStale(activeEffect, params)) {
+      if (!rebuildSchema()) return;
+      params = undefined;
+    }
     if (!presetSynced) return;
-    showLiveState(activeEffect, advanced, presetAdvanced);
+    showLiveState(activeEffect, advanced, presetAdvanced, params);
   }
 
   /**
@@ -304,12 +309,13 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * moved, the engine's warnings changed, or the parameter filter toggled. A
    * warnings change also clears the rebuild-failure latch.
    * @param {EffectRecord} fx - The active effect record.
+   * @param {ParameterDefinition[]|undefined} params - A pending warnings snapshot.
    * @returns {boolean} True when the schema is stale.
    */
-  function schemaStale(fx) {
+  function schemaStale(fx, params) {
     const filterStale =
       (paramFilter() !== null) !== (fx.paramsExternal === true);
-    const warningsStale = paramWarningsStale(fx);
+    const warningsStale = paramWarningsStale(fx, params);
     if (warningsStale) rebuildFailureGeneration = undefined;
     return paramGenerationStale(fx.paramGeneration, paramGeneration())
       || warningsStale || filterStale;
@@ -322,9 +328,10 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * @param {boolean} advanced - Whether the simulation stepped this frame.
    * @param {boolean} presetAdvanced - Whether the live preset moved off the
    *   displayed one.
+   * @param {ParameterDefinition[]|undefined} params - Definitions already read for warnings.
    * @returns {void}
    */
-  function showLiveState(fx, advanced, presetAdvanced) {
+  function showLiveState(fx, advanced, presetAdvanced, params) {
     fx.pause.show(engineAnimationsPaused());
     if (presetAdvanced && !usesChainSnapshot()) {
       const stored = fx.gui.readStoredNumber(PRESET_STORAGE_KEY);
@@ -333,7 +340,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     if (fx.actions.hasPresets()) {
       fx.actions.showPreset(getPresetCount(), getPresetIndex());
     }
-    valueSync.syncValues(fx, { advanced, presetAdvanced });
+    valueSync.syncValues(fx, { advanced, presetAdvanced, params });
     syncAdvisories(fx);
   }
 
