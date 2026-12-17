@@ -244,11 +244,6 @@ class DeepLinkGUI {
       this.urlWriter(key, controller.getValue());
     }
 
-    if (!isFunction && urlApplied) {
-      try { controller.updateDisplay(); }
-      catch (e) { console.warn(`DeepLinkGUI: updateDisplay failed for "${key}":`, e); }
-    }
-
     return controller;
   }
 

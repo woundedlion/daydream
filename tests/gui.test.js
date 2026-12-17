@@ -34,7 +34,12 @@ class StubController {
    * @param {Object} object - The object whose property this controller edits.
    * @param {string} prop - The property name bound by this controller.
    */
-  constructor(object, prop) { this.object = object; this.prop = prop; this.on = null; }
+  constructor(object, prop) {
+    this.object = object;
+    this.prop = prop;
+    this.on = null;
+    this.updateDisplay();
+  }
   /**
    * Registers the change callback, mirroring lil-gui's chaining API.
    * @param {Function} fn - Handler invoked with the new value on setValue.
@@ -871,18 +876,17 @@ test('duplicate enum values warn while retaining the admitted URL value', () => 
   assert.match(warnings[0], /enum "fx\.mode" has options sharing a value/);
 });
 
-test('a hydrated display refresh failure warns and retains its controller', (t) => {
+test('a hydrated control receives its URL value at construction without an extra paint', (t) => {
   installWindowAt('?fx.speed=0.5');
   const gui = new DeepLinkGUI({autoPlace: false}, 'fx');
-  const error = new Error('paint');
-  t.mock.method(StubController.prototype, 'updateDisplay', () => { throw error; });
+  const paints = [];
+  t.mock.method(StubController.prototype, 'updateDisplay', function() {
+    paints.push(this.getValue());
+    return this;
+  });
   const state = {speed: 0};
-  let controller;
-  const warnings = captureWarnings(() => { controller = gui.add(state, 'speed', 0, 1); });
-  assert.equal(controller.getValue(), 0.5);
-  assert.deepEqual(gui.collectUrlKeys(), ['fx.speed']);
-  assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /updateDisplay failed for "fx\.speed": Error: paint/);
+  gui.add(state, 'speed', 0, 1);
+  assert.deepEqual(paints, [0.5]);
 });
 
 test('a fallback URL writer hands pending keys to a newly registered URLSync', () => {
