@@ -209,6 +209,41 @@ test('HyperLattice pattern defaults replace edited values across URL reload', as
   }
 });
 
+test('an IslamicStars link restores the selected solid and preset navigation', async () => {
+  const module = await loadEngineModule();
+  const engine = new module.HolosphereEngine();
+  const win = urlWindow('https://example.test/?effect=IslamicStars');
+  const sync = new URLSync(new AppState({ effect: 'IslamicStars' }), ['effect'], {}, win);
+  const warnings = [];
+  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings }));
+  const load = () => {
+    assert.equal(engine.setEffect('IslamicStars'), module.EffectSetResult.INSTALLED);
+    panel.build();
+    panel.applyAnimationPause();
+  };
+  try {
+    engine.setResolution(96, 20);
+    load();
+    const initial = engine.getPresetIndex();
+    assert.equal(panel.movePreset(1), true);
+    const selected = engine.getPresetIndex();
+    assert.notEqual(selected, initial);
+    sync.flush();
+    panel.destroy();
+    load();
+    assert.equal(engine.getPresetIndex(), selected);
+    assert.equal(panel.active().actions.displayedPresetIndex(), selected);
+    assert.equal(engine.getAnimationsPaused(), true);
+    assert.equal(panel.movePreset(-1), true);
+    assert.equal(engine.getPresetIndex(), initial);
+    assert.deepEqual(warnings, []);
+  } finally {
+    panel.destroy();
+    sync.dispose();
+    engine.delete();
+  }
+});
+
 test('preset values survive URL reload after flushed or pending parameter edits', async () => {
   const module = await loadEngineModule();
   const warnings = [];
@@ -239,12 +274,14 @@ test('preset values survive URL reload after flushed or pending parameter edits'
       const edited = speed();
       if (mode === 'flushed') sync.flush();
       new Map(panel.active().actions.focusTargets()).get('presetIndex').setValue(1);
+      const selected = engine.getPresetIndex();
       const presetSpeed = speed();
       if (mode === 'refused') assert.equal(presetSpeed, edited);
       else assert.notEqual(presetSpeed, edited);
       deps.host.dragTarget.dispatch('pointerup', { pointerId: 1 });
       sync.flush();
       reload();
+      assert.equal(engine.getPresetIndex(), selected);
       assert.equal(speed(), presetSpeed);
 
       panel.active().controllerByName.get('Speed').setValue(0.02);
@@ -252,6 +289,7 @@ test('preset values survive URL reload after flushed or pending parameter edits'
       assert.notEqual(editedSpeed, presetSpeed);
       sync.flush();
       reload();
+      assert.equal(engine.getPresetIndex(), selected);
       assert.equal(speed(), editedSpeed);
     } finally {
       panel.destroy();

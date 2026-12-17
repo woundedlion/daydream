@@ -56,7 +56,8 @@ import { formatExportParams } from "../shared/export_params.js";
  * @property {number[]|null} advisoryValues - Parameter values used for the displayed fold estimates.
  */
 
-const RESERVED_CONTROL_NAMES = new Set(['pause']);
+const PRESET_STORAGE_KEY = '__preset';
+const RESERVED_CONTROL_NAMES = new Set(['pause', PRESET_STORAGE_KEY]);
 
 const ENGINE_MEMBERS = [
   'getParameterDefinitions', 'paramGeneration', 'paramValues', 'setParam',
@@ -131,8 +132,8 @@ function checkedGroup(group, members, required, defaults = /** @type {D} */ ({})
  *   live effect.
  * @param {() => number} deps.engine.getPresetIndex - Selected preset on the live
  *   effect, or -1 when no effect is installed.
- * @param {(index: number) => boolean} deps.engine.synchronizePreset - Mirrors a
- *   live worker preset into the engine that owns GUI parameter definitions.
+ * @param {(index: number) => boolean} deps.engine.synchronizePreset - Applies a
+ *   stored or live worker preset to the main engine without pausing.
  * @param {(index: number) => boolean} deps.engine.selectPreset - Selects one
  *   preset on every engine.
  *
@@ -325,6 +326,10 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    */
   function showLiveState(fx, advanced, presetAdvanced) {
     fx.pause.show(engineAnimationsPaused());
+    if (presetAdvanced && !usesChainSnapshot()) {
+      const stored = fx.gui.readStoredNumber(PRESET_STORAGE_KEY);
+      if (stored !== undefined && stored !== getPresetIndex()) fx.gui.writeStoredValue(PRESET_STORAGE_KEY, null);
+    }
     if (fx.actions.hasPresets()) {
       fx.actions.showPreset(getPresetCount(), getPresetIndex());
     }
@@ -407,6 +412,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     fx.warningsDirty = true;
     fx.advisoriesDirty = true;
     if (!usesChainSnapshot()) {
+      fx.gui.writeStoredValue(PRESET_STORAGE_KEY, index);
       for (const parameter of getParameterDefinitions()) {
         if (!parameter.readonly) fx.gui.writeStoredValue(parameter.name, null);
       }
@@ -556,7 +562,14 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     fx.edits = new EffectPanelEdits(dragTarget, (edited) => persistence.persist(fx.gui, { edited }));
 
     try {
-      if (restoreAccepted) persistence.restore(fx.gui);
+      if (restoreAccepted) {
+        if (!usesChainSnapshot()) {
+          const index = fx.gui.readStoredNumber(PRESET_STORAGE_KEY);
+          if (index !== undefined && Number.isInteger(index) && index >= 0 && index < getPresetCount())
+            synchronizePreset(index);
+        }
+        persistence.restore(fx.gui);
+      }
       const params = getParameterDefinitions();
       const reservedParams = params
         .filter((p) => RESERVED_CONTROL_NAMES.has(p.name))

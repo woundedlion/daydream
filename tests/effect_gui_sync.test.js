@@ -1143,6 +1143,43 @@ for (const chainSnapshotEnabled of [false, true]) test(`preset selection ${chain
   assert.equal(h.panel.movePreset(1), true);
   const cleared = h.gui().storedWrites.filter(([, value]) => value === null).map(([name]) => name);
   assert.deepEqual(cleared, chainSnapshotEnabled ? [] : ['Speed']);
+  assert.equal(h.gui().stored.__preset, chainSnapshotEnabled ? undefined : 1);
+});
+
+test('automatic advancement clears a manually selected preset from the link', () => {
+  const h = makeHarness({ presetCount: 3 });
+  h.panel.build();
+  assert.equal(h.panel.movePreset(1), true);
+  h.panel.sync();
+  assert.equal(h.gui().stored.__preset, 1);
+  h.state.presetIndex = 2;
+  h.panel.sync();
+  assert.equal(h.gui().stored.__preset, undefined);
+});
+
+test('a worker catching up with the restored preset keeps the link intact', () => {
+  const h = makeHarness({ ownsDisplay: true, presetCount: 3, acceptedStored: { __preset: 1 } });
+  h.panel.build();
+  assert.equal(h.state.hostPresetIndex, 1);
+  h.state.presetIndex = 1;
+  h.panel.sync();
+  assert.equal(h.gui().ctrl('presetIndex').getValue(), 1);
+  assert.equal(h.gui().stored.__preset, 1);
+});
+
+test('preset restore ignores invalid indices', () => {
+  for (const index of [-1, 1.5, 3]) {
+    const h = makeHarness({ presetCount: 3, acceptedStored: { __preset: index } });
+    h.panel.build();
+    assert.deepEqual(h.writes, []);
+    h.panel.destroy();
+  }
+});
+
+test('snapshot effects ignore the preset companion', () => {
+  const h = makeHarness({ presetCount: 3, acceptedStored: { __preset: 1 }, chainSnapshotEnabled: true });
+  h.panel.build();
+  assert.deepEqual(h.writes, []);
 });
 
 test('a rejected preset selection does not change the pause state', () => {
