@@ -166,9 +166,8 @@ const SAVED_FLAGS = ['geodesics', 'faces', 'colorize', 'vertices', 'normals', 'i
  * Rebuilds one imported entry as a saved card, field by field.
  * @param {any} entry - A shape-checked entry from an exported file.
  * @returns {any} The card to hold in the saved list.
- * @details Only the fields the card and the C++ export read are carried across;
- * a flag the entry does not hold is left absent. A thumbnail is taken only as a
- * data image.
+ * @details Preserves fields for card display, view restoration and C++ export.
+ * Missing view flags stay absent. Only data images are accepted as thumbnails.
  */
 export function importedSavedSolid(entry) {
   const text = (/** @type {any} */ value) => (typeof value === 'string' ? value : '');

@@ -10,8 +10,7 @@ import {createRecordingControls} from '../src/recording/recording_controls.js';
 import {createApplyNotice} from '../src/ui/apply_notice.js';
 
 /**
- * A MediaRecorder stand-in as VideoRecorder presents one: a toggle that flips
- * the session, the settings the controls push, and the two hooks they wire.
+ * Recorder double that fires the start and format-fallback hooks.
  * @param {?string} [refusedAs] - Container extension the browser substitutes,
  *   reported through onFormatFallback after the start toggle.
  * @param {boolean} [deferStart] - Waits for a simulated picker after toggling.

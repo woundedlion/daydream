@@ -109,7 +109,6 @@ function createSegmentWorkerSession() {
         reason: `setClip(${segRange.x0}, ${segRange.x1}, `
           + `${segRange.y0}, ${segRange.y1}) rejected`,
       });
-      // The engine kept its current clip, so the latch keeps describing it.
       return false;
     }
     if (result === wasmModule.ClipSetResult.NO_EFFECT) {

@@ -361,3 +361,4 @@ Parameter keys remain in the `fx` namespace.
 | Module | Responsibility |
 | --- | --- |
 | `src/effects/shader_controls.js` | Composed shader panel control order, grouping, visibility and selector choices |
+| `src/workbench/shader/chain_planar_controls.js` | Planar variant and per-preset source controls |
