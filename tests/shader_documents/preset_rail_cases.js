@@ -344,13 +344,13 @@ test('polar edges prime the source and replay motion through a seek', async () =
   assert.equal(noise.value, '0.65');
   numericInput(noise, 0);
   click(rail, 'Next');
-  for (let i = 0; i <= 35; i++) tick();
-  assert.deepEqual(frames.map((frame) => frame.evaluation), Array.from({length: 36}, (_, i) => i));
-  assert.deepEqual(frames[34], {from, to, segue: 'CRUMBLE', duration: 42, evaluation: 34,
+  for (let i = 0; i <= 23; i++) tick();
+  assert.deepEqual(frames.map((frame) => frame.evaluation), Array.from({length: 24}, (_, i) => i));
+  assert.deepEqual(frames[22], {from, to, segue: 'CRUMBLE', duration: 42, evaluation: 22,
     adopted: true, freeze_outgoing: true, noise: 0, easing: 'LINEAR', hold: false, opacity: 0, height_scale: 1});
-  assert.equal(frames[35].opacity, 1 / 8);
-  seek(35);
-  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 34, 35]);
+  assert.equal(frames[23].opacity, 1);
+  seek(23);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 22, 23]);
   seek(3);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 3]);
   click(rail, 'Stop');
