@@ -158,6 +158,22 @@ input[type=range]:disabled::-moz-range-thumb {
 }
 
 @media (forced-colors: active) {
+  :is(.tab-btn[aria-selected="true"], .branch-preset-btn[aria-pressed="true"],
+      .preset-btn[aria-pressed="true"], .thumb-btn[aria-checked="true"]) {
+    position: relative;
+  }
+
+  :is(.tab-btn[aria-selected="true"], .branch-preset-btn[aria-pressed="true"],
+      .preset-btn[aria-pressed="true"], .thumb-btn[aria-checked="true"])::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border: 2px solid Highlight;
+    border-radius: inherit;
+    forced-color-adjust: none;
+    pointer-events: none;
+  }
+
   .toggle-switch {
     --toggle-knob-fill: ButtonText;
     forced-color-adjust: none;

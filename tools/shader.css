@@ -1423,6 +1423,11 @@ select.chain-param-control {
     border-color: Highlight;
   }
 
+  .preset-grip {
+    forced-color-adjust: none;
+    background: radial-gradient(circle, ButtonText 1px, transparent 1.3px) 0 0 / 4.5px 4.5px;
+  }
+
   .chain-scroll-icon,
   .chain-chip-pin-icon,
   .chain-chip-reset-icon,
