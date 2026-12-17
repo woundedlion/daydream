@@ -171,9 +171,7 @@ export function saveBranchingState(storage, params, activePresetId) {
  * }} deps
  * @returns {{
  *   tick: () => void,
- *   setPaused: (paused: boolean) => void,
  *   isPaused: () => boolean,
- *   syncAllControls: () => void,
  *   dispose: () => void,
  * }}
  */
@@ -723,9 +721,7 @@ export function createBranchingController(sim, deps) {
 
   return {
     tick,
-    setPaused,
     isPaused: () => paused,
-    syncAllControls,
     dispose,
   };
 }

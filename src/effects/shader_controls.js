@@ -3,8 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR, fragmentReadCoupling,
-  supportsPromotedTilingSolid} from '../../generated/shader/shader_workbench.mjs';
+import {FIXED_TESSELLATION_OPERATOR, FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR,
+  fragmentReadCoupling, supportsPromotedTilingSolid} from '../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../shared/labels.js';
 import {COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, KNOTWORK_PARAMETER_GROUPS,
   MODULATION_PARAMETER_GROUPS, POTENTIAL_PARAMETER_GROUPS, PALETTE_OPERATOR, POTENTIAL_OPERATOR,
@@ -89,7 +89,7 @@ export function shaderControls(params, catalog) {
       label = titleCase(field);
       order = COORDINATE.indexOf(field);
     } else if (stage === 'Projection Frame') operator = 'project.cubed-sphere.v1';
-    else if (stage === 'Function' && field === 'edge-width') operator = 'sample.tessellation.v3';
+    else if (stage === 'Function' && field === 'edge-width') operator = FIXED_TESSELLATION_OPERATOR;
     else if (stage === 'Function' && field.startsWith('center-')) operator = 'sample.spiral.v3';
     else if (prefix && ['Camera', 'Lens', 'Surface Noise'].includes(stage))
       label = stageControlLabel(stage, local);

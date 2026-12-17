@@ -446,7 +446,6 @@ export class SegmentController {
     }
 
     this.count = numSegments;
-    this.workers = [];
     this.#results = new Array(numSegments).fill(null);
     this.#scratch = new Array(numSegments).fill(null);
     this.#timings = new Array(numSegments).fill(0);
@@ -456,7 +455,6 @@ export class SegmentController {
     this.paramValues = null;
     this.refreshPresetState();
     this.animationsPaused = this.getWasmEngine()?.getAnimationsPaused() ?? this.animationsPaused;
-    this.#ready = false;
 
     const resolution = this.appState.get('resolution');
     const res = Object.hasOwn(this.resolutionPresets, resolution)

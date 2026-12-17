@@ -36,7 +36,7 @@ export function usesAnyNoise(kind) {
  * @param {number} salt - Stream salt.
  * @returns {number} Unsigned 32-bit mixed seed.
  */
-export function mixSeed(seed, salt) {
+function mixSeed(seed, salt) {
   let h = (seed ^ Math.imul(salt | 0, 0x9e3779b9)) | 0;
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);

@@ -3,7 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {declarationFromCatalogField, isCatalogFieldLive, PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
+import {declarationFromCatalogField, FIXED_TESSELLATION_OPERATOR, isCatalogFieldLive,
+  PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
 import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
 
@@ -13,7 +14,7 @@ const LEGACY_PLANAR_SOURCES = Object.freeze({
   'twin-wave': 'sample.twin-wave.v3',
   bands: 'sample.bands.v1',
   spiral: 'sample.spiral.v3',
-  tessellation: 'sample.tessellation.v3',
+  tessellation: FIXED_TESSELLATION_OPERATOR,
   'projected-noise': 'sample.projected-noise.v2',
 });
 

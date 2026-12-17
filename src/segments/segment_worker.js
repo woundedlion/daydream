@@ -277,8 +277,6 @@ function createSegmentWorkerSession() {
       return;
     }
 
-    paramRejectedKey = '';
-    divergenceWarnings = new Map();
     segId = msg.segId;
     totalSegs = msg.totalSegs;
     paramRevision = msg.paramRevision;
@@ -295,8 +293,6 @@ function createSegmentWorkerSession() {
       return;
     }
     engine.setTemporalSampling(msg.temporalSampling ?? false);
-    // The latch tracks the live engine; a fresh one starts unlatched.
-    awaitingEffect = false;
     // A rejected resolution leaves no usable geometry.
     if (engine.setResolution(msg.w, msg.h)
         === wasmModule.ResolutionSetResult.UNSUPPORTED) {
