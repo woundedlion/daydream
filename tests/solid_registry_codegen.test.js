@@ -108,6 +108,17 @@ test('registry pastes use the derived count and complex category', () => {
   }
 });
 
+test('registry pastes warn when the lowered chain cannot morph', () => {
+  const code = generateRegistryCpp({ base: 'cube', ops: [{ op: 'expand', params: { t: 0.5 } }] });
+  assert.match(code, /expand is not swept/);
+  assert.match(code, /islamic_registry entries must be morph-feasible/);
+  assert.doesNotMatch(code, /Append this Entry/);
+  for (const line of code.split('\n')) assert.ok(line.length <= 80, line);
+
+  const swept = generateRegistryCpp({ base: 'cube', ops: [{ op: 'bevel', params: { t: 0.5 } }] });
+  assert.doesNotMatch(swept, /morph-feasible/);
+});
+
 test('generateRegistryCpp refuses a Catalan seed, which no Recipe can index', () => {
   assert.throws(
     () => generateRegistryCpp({ base: 'rhombicDodecahedron', ops: ['ambo'] }),

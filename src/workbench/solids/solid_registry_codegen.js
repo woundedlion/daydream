@@ -408,11 +408,14 @@ export function generateRegistryCpp(item, baseRecipe = null) {
   const stepsName = `${upperSnake(funcName)}_STEPS`;
   const recipeName = `${upperSnake(funcName)}_RECIPE`;
   const stepList = baseSteps.concat(item.ops.map(opStepCpp));
-  const lowered = ops.reduce((count, op) => count + primitiveCount(op), 0);
-  if (lowered > MAX_BUILD_STEPS) {
-    throw new Error(`generateRegistryCpp: the flattened chain lowers to ${lowered} `
+  const primitives = ops.flatMap(lowerOp);
+  if (primitives.length > MAX_BUILD_STEPS) {
+    throw new Error(`generateRegistryCpp: the flattened chain lowers to ${primitives.length} `
       + `primitive steps; IslamicStars supports at most ${MAX_BUILD_STEPS}`);
   }
+  const reason = primitives.map(unsweepableReason).find(Boolean);
+  const morphNotice = reason ? '// islamic_registry entries must be morph-feasible.\n'
+    + fillColumns(reason.split(' '), '// ').join('\n') + '\n' : '';
   const table = definitionHeadCpp('OpStep', `${stepsName}[]`);
   const liveRelaxIterations = (baseRecipe?.ops ?? [])
     .reduce((count, step) => count + (step.op === 'relax' ? step.param : 0), 0)
@@ -421,12 +424,12 @@ export function generateRegistryCpp(item, baseRecipe = null) {
   const relaxNotice = liveRelaxIterations > 0
     ? `// Live relax: ${liveRelaxIterations} iterations run on the device;\n`
       + '// add a RelaxBakes entry before shipping.\n' : '';
-  return relaxNotice + seedConstant
+  return morphNotice + relaxNotice + seedConstant
     + `// clang-format off\n${docCommentCpp(`Step table for ${funcName}.`)}\n`
     + `${table.prefix}${stepList.join(`,\n${' '.repeat(table.indent)}`)},\n};\n// clang-format on\n`
     + `${docCommentCpp(`Authored recipe for ${funcName}.`)}\n`
     + `${recipeDefinitionCpp(recipeName, `SEED_${upperSnake(seedName)}`, stepsName)}\n\n`
-    + '// Append this Entry to islamic_registry.\n'
+    + (reason ? '' : '// Append this Entry to islamic_registry.\n')
     + fillCpp([
       `{"${displayName}",`,
       `generate_recipe<${recipeName}>,`,
