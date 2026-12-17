@@ -7,6 +7,7 @@ import {polarControl, PRESET_EASINGS, presetSegue} from '../../../generated/shad
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {isPolar, neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {presetLabel} from './chain_presentation.js';
 import {presetDrag} from './chain_preset_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
 import {presetSourceKind} from './chain_planar_source.js';
@@ -288,7 +289,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
 
     drag = presetDrag(doc, track, (id, index) => edit(current.movePreset(id, index)));
     for (const [index, id] of order.entries()) {
-      const name = `Preset ${index + 1}`;
+      const name = presetLabel(index);
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
@@ -336,7 +337,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const segue = edge && presetSegue(document.descriptor, edge);
       group.dataset.from = id;
       group.dataset.to = pair.to;
-      const route = `${name} → Preset ${(index + 1) % order.length + 1}`;
+      const route = `${name} → ${presetLabel((index + 1) % order.length)}`;
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', 'Transition ' + route);
       if (!edge || !segue) {
@@ -385,7 +386,10 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       report.appendChild(button(issue.message, () => jump(issue)));
     }
     for (const edge of extras) {
-      const control = button('Off-rail edge ' + edge.from + ' → ' + edge.to, () => transport.selectEdge(edge));
+      const from = presetLabel(order.indexOf(edge.from));
+      const to = presetLabel(order.indexOf(edge.to));
+      const control = button(`Off-rail edge ${from} → ${to}`, () => transport.selectEdge(edge));
+      control.title = `${edge.from} → ${edge.to}`;
       control.dataset.offrail = 'true';
       control.dataset.from = edge.from;
       control.dataset.to = edge.to;

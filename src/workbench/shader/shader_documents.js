@@ -6,7 +6,7 @@
 import { canonicalEffectId, effectDisplayName } from "../../effects/effect_identity.js";
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
-import {labelOf} from './chain_presentation.js';
+import {labelOf, presetLabel} from './chain_presentation.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
 import {
@@ -154,19 +154,20 @@ export function createShaderDocumentController({
   /** @type {Set<string>} The catalog's topology fields, once it has loaded. */
   let bakedFields = new Set();
 
-  /** @param {string} message @param {boolean} error */
-  const writeStatus = (message, error) => {
+  /** @param {string} message @param {boolean} error @param {string} [title] */
+  const writeStatus = (message, error, title = '') => {
     if (notice) notice.textContent = error ? '' : message;
     if (errorNotice) errorNotice.textContent = error ? message : '';
     status.dataset.status = error ? 'error' : 'ok';
     status.textContent = message;
+    status.title = title;
   };
   /** @param {string} message */
   const showStatus = (message) => writeStatus(message, false);
   const showParityDropStatus = () => showStatus(
     'The edit changed the descriptor or preset bank. Preview is back on the interpreter and the parity toggle is disarmed.');
-  /** @param {string} message */
-  const showError = (message) => writeStatus(message, true);
+  /** @param {string} message @param {string} [title] */
+  const showError = (message, title) => writeStatus(message, true, title);
   /** @param {string} detail Refusal text, with or without its closing period. */
   const showLinkError = (detail) =>
     showError(`The shader link could not be restored: ${detail.replace(/\.$/, '')}.`);
@@ -242,7 +243,7 @@ export function createShaderDocumentController({
     for (const [index, id] of compiled.document.preset_bank.choreography.generated_order.entries()) {
       const option = doc.createElement('option');
       option.value = id;
-      option.textContent = `Preset ${index + 1}`;
+      option.textContent = presetLabel(index);
       presetSelect.appendChild(option);
     }
     presetSelect.disabled = presetSelect.options.length === 0;

@@ -19,7 +19,7 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * adopt: (id: string) => void, snap: (id: string) => boolean, choose: (id: string) => void,
  * onEdit: (result: import('./chain_document_store.js').EditResult, id?: string) => void,
  * toInterpreter: () => boolean, showChainPanel: () => void,
- * announce: (message: string) => void, requestFrame: () => void
+ * announce: (message: string, title?: string) => void, requestFrame: () => void
  * }} deps */
 export function createShaderPresetEditor({state, doc, mount, getEngine, getModule,
   definitions, adopt, snap, choose, onEdit, toInterpreter, showChainPanel, announce, requestFrame}) {

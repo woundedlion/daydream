@@ -4,6 +4,7 @@
  */
 
 import {DEFAULT_PRESET_DWELL, isPolar, neighbouringPresets} from './chain_preset_bank.js';
+import {presetLabel} from './chain_presentation.js';
 
 /** @typedef {import('./chain_preset_bank.js').Bank} Bank */
 /** @typedef {import('./chain_preset_bank.js').Edge} Edge */
@@ -19,7 +20,7 @@ const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;
  * @param {{bank: () => Bank|null, preset: () => string|null, snap: (id: string) => boolean,
  * adopt: (id: string) => void, start: (edge: Edge) => boolean,
  * evaluate: (edge: Edge, frame: number, seek: boolean) => boolean,
- * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string) => void}} deps
+ * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string, title?: string) => void}} deps
  */
 export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame, announce}) {
   /** @type {Preview|null} */
@@ -79,6 +80,15 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     dwell = bank()?.choreography.dwell?.[id] ?? DEFAULT_PRESET_DWELL;
   }
 
+  /** @param {string[]} order @param {string} from @param {string} to @param {boolean} [automatic] */
+  function announceMissingEdge(order, from, to, automatic = false) {
+    const transition = automatic ? 'Automatic transition' : 'Transition';
+    const origin = presetLabel(order.indexOf(from));
+    const target = presetLabel(order.indexOf(to));
+    announce(`${transition} from ${origin} to ${target} was refused because the edge is missing.`,
+      `${from} → ${to}`);
+  }
+
   function tick() {
     if (seeking && active) {
       const {edge, frame} = active;
@@ -111,7 +121,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
         const next = order[(order.indexOf(id) + 1) % order.length];
         if (next !== id && current.absent_edge_fallback.automatic === 'REJECT') {
           clear();
-          announce(`Automatic transition from ${id} to ${next} was refused because the edge is missing.`);
+          announceMissingEdge(order, id, next, true);
           return;
         }
         if (next !== id && !snap(next)) {
@@ -165,7 +175,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
           requestFrame();
         }
       } else {
-        announce(`Transition from ${from} to ${to} was refused because the edge is missing.`);
+        announceMissingEdge(order, from, to);
       }
       return true;
     },

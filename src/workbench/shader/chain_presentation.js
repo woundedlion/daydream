@@ -24,6 +24,9 @@ import { float32Decimal } from '../../shared/cpp_format.js';
  * @typedef {{carrier: string, gaps: number[], chips: number[], socket: number|null}} BandLayout
  */
 
+/** @param {number} index - Zero-based playback position. */
+export const presetLabel = (index) => `Preset ${index + 1}`;
+
 const READOUT_STEPS = 1000;
 const DEFAULT_SOURCE_PROJECTION = 'project.equirectangular.v2';
 

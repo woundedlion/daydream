@@ -359,7 +359,7 @@ test('manual moves honor the manual missing-edge policy independently of Show', 
       bank: () => bank, preset: () => current,
       snap(id) { current = id; return true; },
       update() {}, requestFrame() { requested = true; },
-      announce(message) { notices.push(message); },
+      announce(message, title) { notices.push([message, title]); },
     });
     transport.move(1);
     if (manual === 'SNAP') {
@@ -368,7 +368,7 @@ test('manual moves honor the manual missing-edge policy independently of Show', 
       assert.deepEqual(notices, []);
     } else {
       assert.equal(current, 'a');
-      assert.match(notices[0], /from a to b was refused because the edge is missing/);
+      assert.deepEqual(notices, [['Transition from Preset 1 to Preset 2 was refused because the edge is missing.', 'a → b']]);
     }
   }
 });
@@ -383,13 +383,13 @@ test('show honors missing-edge policy after dwell', () => {
     const transport = createPresetTransport({bank: () => bank, preset: () => current,
       snap(id) { current = id; return true; },
       update(active) { updates.push({preset: current, active}); }, requestFrame() {},
-      announce(message) { notices.push(message); }});
+      announce(message, title) { notices.push([message, title]); }});
     transport.show();
     updates.length = 0;
     transport.tick();
     assert.equal(current, policy === 'SNAP' ? 'b' : 'a');
     assert.equal(transport.inProgress(), policy === 'SNAP');
     if (policy === 'SNAP') assert.deepEqual(updates, [{preset: 'b', active: null}]);
-    else assert.match(notices[0], /from a to b was refused/);
+    else assert.deepEqual(notices, [['Automatic transition from Preset 1 to Preset 2 was refused because the edge is missing.', 'a → b']]);
   }
 });

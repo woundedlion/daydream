@@ -472,6 +472,8 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   assert.ok(globalThis.document.activeElement === time(edge, 'duration'));
 
   const offRail = rail.querySelector('[data-offrail]');
+  assert.equal(offRail.textContent, 'Off-rail edge Preset 2 → Preset 1');
+  assert.equal(offRail.title, `${second} → ${first}`);
   rail.querySelector('details').open = true;
   click(rail, `Preset ${second} edge does not target its successor`);
   assert.ok(globalThis.document.activeElement === offRail);
