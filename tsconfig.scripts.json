@@ -11,6 +11,7 @@
     ]
   },
   "files": [
+    "scripts/browser.mjs",
     "scripts/deployment-pair.mjs",
     "scripts/copy-engine-contracts.mjs",
     "scripts/stage-site.mjs",

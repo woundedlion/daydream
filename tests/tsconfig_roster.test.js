@@ -168,7 +168,6 @@ test('the typecheck roster stays inside its stated scope', () => {
 const SOURCE_EXEMPTIONS = {
   'eslint.config.mjs': 'ESLint configuration loaded by the lint gate; no application callers.',
   'scripts/browser-smoke.mjs': 'Browser automation entry point; browser harness types are not yet declared.',
-  'scripts/browser.mjs': 'Browser discovery and launch helpers require typed Puppeteer options.',
   'scripts/check-cdn-integrity.mjs': 'Required CI gate; not yet annotated.',
   'scripts/generate-importmap.mjs': 'Generated import-map writer validated by output parity tests.',
   'scripts/lissajous-probe.mjs': 'Browser probe callbacks require DOM element narrowing.',
