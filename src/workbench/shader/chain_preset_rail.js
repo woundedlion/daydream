@@ -319,6 +319,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
 
     const report = doc.createElement('details');
+    report.open = mount.querySelector('details')?.open ?? false;
     const summary = doc.createElement('summary');
     summary.dataset.railFocus = 'promotion-report';
     const extras = bank.edges.filter((edge) => !edges.some((pair) => pair.from === edge.from && pair.to === edge.to));

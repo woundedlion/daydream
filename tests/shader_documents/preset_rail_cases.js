@@ -323,6 +323,16 @@ test('scratch Knotwork inherits topology and palette support without enabling co
   assert.ok(byLabel(rail, 'button', 'Composed topology must be uniform: sample.curve'));
 });
 
+test('the promotion report stays open after a timing edit', async () => {
+  const harness = await editorWorkbench({withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const report = rail.querySelector('details');
+  report.open = true;
+  numericInput(time(selected(rail), 'dwell'), 23);
+  assert.ok(rail.querySelector('details') !== report);
+  assert.equal(rail.querySelector('details').open, true);
+});
+
 test('promotion issues focus their edges and an off-rail edge can be selected', async () => {
   const document = withPreset(JSON.parse(CHAIN_STUDY), 'third-preset');
   const {choreography} = document.preset_bank;
@@ -341,9 +351,12 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   assert.ok(globalThis.document.activeElement === time(edge, 'duration'));
 
   const offRail = rail.querySelector('[data-offrail]');
+  rail.querySelector('details').open = true;
   click(rail, `Preset ${second} edge does not target its successor`);
   assert.ok(globalThis.document.activeElement === offRail);
   offRail.dispatch('click');
+  assert.equal(rail.querySelector('details').open, true);
+  assert.ok(globalThis.document.activeElement === rail.querySelector('[data-offrail]'));
   assert.equal(selected(rail).dataset.preset, second);
   assert.equal(byLabel(rail, 'input', 'Transition frame').max, '7');
 });
