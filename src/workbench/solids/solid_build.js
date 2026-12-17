@@ -146,7 +146,7 @@ export function buildChainMesh(base, ops, ctx) {
   let failing = null;
   try {
     replayMeshOps(cursor, ops, {
-      before: (_mesh, op) => { failing = chainOpName(op); },
+      before: (mesh, op) => { failing = chainOpName(op); },
     });
   } catch (e) {
     console.error('WASM Op Error:', e);

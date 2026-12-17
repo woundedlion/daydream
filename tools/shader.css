@@ -677,6 +677,8 @@
   box-sizing: border-box;
   white-space: normal;
   cursor: default;
+  border-color: #5882a6;
+  background: var(--tone);
 }
 
 .chain-chip-params {
@@ -853,11 +855,6 @@ select.chain-param-control {
   white-space: nowrap;
 }
 
-
-.chain-chip--expanded {
-  border-color: #5882a6;
-  background: var(--tone);
-}
 
 #chain-strip :is(select, input:not([type="range"], [type="checkbox"])) {
   background: #0e1117;
@@ -1051,6 +1048,9 @@ select.chain-param-control {
 .shader-preset-transport, .preset-actions, .preset-units {
   display: flex;
   align-items: center;
+}
+
+.shader-preset-transport {
   gap: 3px;
 }
 
@@ -1139,7 +1139,6 @@ select.chain-param-control {
   border-radius: 6px;
   background: #090d13;
   padding: 2px;
-  gap: 0;
 }
 
 .preset-units button {
