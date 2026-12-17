@@ -476,7 +476,15 @@ export function createShaderDocumentController({
 
   const presetEditor = createShaderPresetEditor({
     state, doc, mount: railMount, getEngine, getModule, definitions: liveDefinitions,
-    snap: applyPreset,
+    snap: (id) => {
+      const changed = id !== state.active?.presetId;
+      if (!applyPreset(id)) return false;
+      if (changed && linkWriter.preservesOriginalLink()) {
+        linkWriter.releaseOriginalLink();
+        linkWriter.schedule();
+      }
+      return true;
+    },
     adopt: (id) => {
       if (!state.active) return;
       previewMatchesPreset = true;

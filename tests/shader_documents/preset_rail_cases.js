@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
-import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, displayedParameter, editorWorkbench, linkState,
+import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, displayedParameter, editorWorkbench, handlerOf, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
@@ -155,6 +155,25 @@ test('a backward step without an edge displays the destination preset values', a
   assert.equal(harness.controller.movePreset(-1), true);
   assert.equal(selected(rail).dataset.preset, target);
   assert.equal(Number(displayedParameter(harness, 'sample', 'sample.pattern-freq')), 3);
+});
+
+test('a snap replaces a refused link only when the preset changes', async () => {
+  let releases = 0;
+  const harness = await editorWorkbench({source: null, withPresetRail: true,
+    onOriginalLinkReleased: () => { releases++; }});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const target = selected(rail).dataset.preset;
+  click(rail, 'Add preset');
+  harness.win.location.hash = '#shader=invalid';
+  await handlerOf(harness.win, 'hashchange')();
+  click(rail, 'Show');
+  click(rail, 'Stop');
+  assert.equal(harness.controller.preservesOriginalLink(), true);
+  assert.equal(harness.controller.movePreset(-1), true);
+  assert.equal(harness.controller.preservesOriginalLink(), false);
+  assert.equal(releases, 1);
+  assert.equal((await linkState(harness)).preset, target);
 });
 
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
