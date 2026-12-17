@@ -261,6 +261,7 @@ test('No Noise disables noise controls until a comparison pane requires them', (
   assert.equal(byId.splitLabels.hidden, true);
   assert.ok(byId.modeNote.textContent.length > 15);
   assert.ok(byId.forkDepth_container.title.length > 10);
+  assert.equal(byId.forkDepth_container.querySelector('input').title, byId.forkDepth_container.title);
 
   const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
   byId.noiseTypeSelect.value = 'none';

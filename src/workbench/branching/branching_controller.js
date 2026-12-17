@@ -318,7 +318,7 @@ export function createBranchingController(sim, deps) {
     if (!containerEl) continue;
     containerEl.title = SLIDER_TOOLTIPS[key];
     const spec = SLIDER_SPECS[key];
-    sliderHandles[key] = createSlider(containerId, {
+    const handle = createSlider(containerId, {
       id: key,
       label: spec.label,
       min: spec.min,
@@ -340,6 +340,8 @@ export function createBranchingController(sim, deps) {
       syncComparePatch(patch);
       commitParamChange();
     });
+    handle.slider.title = containerEl.title;
+    sliderHandles[key] = handle;
   }
 
   for (const { id, key } of SELECT_BINDINGS) {
