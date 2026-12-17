@@ -1001,18 +1001,12 @@ test('a pool fault notifies the host once after workers stop', () => {
   controller.destroy();
 });
 
-for (const delayed of [false, true]) for (const povFidelity of [false, true]) test(`paused steps capture completed worker generations once after painting (fidelity=${povFidelity}, delayed=${delayed})`, async (t) => {
-  const pixels = new Uint16Array(4 * 2 * 3);
-  const captured = [];
-  let displayed = -1;
+function pooledRenderRig(t, fields) {
+  const W = 4;
+  const H = 2;
+  const pixels = new Uint16Array(W * H * 3);
   const renderer = Object.assign(fakeDriver(), {
-    W: 4, H: 2, pixels, paused: true, needsRender: false,
-    povFidelity, timeAccumulator: 31.25, frameInterval: 62.5,
-    dotMesh: { instanceColor: fakeColorAttribute(pixels) },
-    advanceFrameClock: () => false,
-    invalidate: Daydream.prototype.invalidate,
-    renderMainView() { displayed = pixels[0]; },
-    recorder: { isRecording: true, captureFrame() { captured.push(displayed); } },
+    W, H, pixels, dotMesh: { instanceColor: fakeColorAttribute(pixels) }, ...fields,
   });
   const controller = readyController(2, { driver: renderer });
   t.after(() => controller.destroy());
@@ -1021,6 +1015,20 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
   const adapter = createRenderAdapter({
     driver: renderer, segments: controller, syncEffectGui() {},
     host: { engine: { drawFrame() { assert.fail('main engine stepped'); } } },
+  });
+  return { pixels, renderer, controller, adapter };
+}
+
+for (const delayed of [false, true]) for (const povFidelity of [false, true]) test(`paused steps capture completed worker generations once after painting (fidelity=${povFidelity}, delayed=${delayed})`, async (t) => {
+  const captured = [];
+  let displayed = -1;
+  const { pixels, renderer, controller, adapter } = pooledRenderRig(t, {
+    paused: true, needsRender: false,
+    povFidelity, timeAccumulator: 31.25, frameInterval: 62.5,
+    advanceFrameClock: () => false,
+    invalidate: Daydream.prototype.invalidate,
+    renderMainView() { displayed = pixels[0]; },
+    recorder: { isRecording: true, captureFrame() { captured.push(displayed); } },
   });
   const repaint = () => Daydream.prototype.render.call(renderer, adapter);
   const complete = async (value) => {
@@ -1070,20 +1078,9 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
 
 
 for (const queued of [false, true]) test(`pause publishes a completed generation before stepping (queued=${queued})`, async (t) => {
-  const pixels = new Uint16Array(4 * 2 * 3);
   const captured = [];
-  const renderer = Object.assign(fakeDriver(), {
-    W: 4, H: 2, pixels,
-    dotMesh: { instanceColor: fakeColorAttribute(pixels) },
+  const { pixels, renderer, controller, adapter } = pooledRenderRig(t, {
     recorder: { isRecording: true, captureFrame() { captured.push(pixels[0]); } },
-  });
-  const controller = readyController(2, { driver: renderer });
-  t.after(() => controller.destroy());
-  controller.active = true;
-  controller.showBoundaries = false;
-  const adapter = createRenderAdapter({
-    driver: renderer, segments: controller, syncEffectGui() {},
-    host: { engine: { drawFrame() { assert.fail('main engine stepped'); } } },
   });
   const repaint = () => renderer.render(adapter);
   repaint();
@@ -1107,21 +1104,10 @@ for (const queued of [false, true]) test(`pause publishes a completed generation
 });
 
 test('recorded worker intervals remain contiguous across an overrun', async (t) => {
-  const pixels = new Uint16Array(4 * 2 * 3);
   const captured = [];
-  const renderer = Object.assign(fakeDriver(), {
-    W: 4, H: 2, pixels,
+  const { pixels, renderer, controller, adapter } = pooledRenderRig(t, {
     frameInterval: 1 / Daydream.FPS,
-    dotMesh: { instanceColor: fakeColorAttribute(pixels) },
     recorder: { isRecording: true, captureFrame() { captured.push(pixels[0]); } },
-  });
-  const controller = readyController(2, { driver: renderer });
-  t.after(() => controller.destroy());
-  controller.active = true;
-  controller.showBoundaries = false;
-  const adapter = createRenderAdapter({
-    driver: renderer, segments: controller, syncEffectGui() {},
-    host: { engine: { drawFrame() { assert.fail('main engine stepped'); } } },
   });
   const repaint = () => Daydream.prototype.render.call(renderer, adapter);
 

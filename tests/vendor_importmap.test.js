@@ -6,8 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { parse } from 'espree';
-import { reachableModules } from './helpers/module_graph.js';
+import { moduleSpecifiers, reachableModules } from './helpers/module_graph.js';
 import { servedPages } from './helpers/site_pages.js';
 import { isolatedGitEnv } from './helpers/fixture_repo.js';
 
@@ -124,25 +123,6 @@ test('local variant emits no integrity map', () => {
     'same-origin vendored modules gain nothing from SRI');
 });
 
-const MODULE_NODE_TYPES = new Set([
-  'ImportDeclaration', 'ImportExpression', 'ExportNamedDeclaration', 'ExportAllDeclaration',
-]);
-
-function specifiersOf(source) {
-  const specifiers = [];
-  const visit = (node) => {
-    if (!node || typeof node !== 'object') return;
-    if (MODULE_NODE_TYPES.has(node.type) && typeof node.source?.value === 'string')
-      specifiers.push(node.source.value);
-    for (const value of Object.values(node)) {
-      if (Array.isArray(value)) value.forEach(visit);
-      else visit(value);
-    }
-  };
-  visit(parse(source, {ecmaVersion: 'latest', sourceType: 'module'}));
-  return specifiers;
-}
-
 test('served pages load exactly one matching import map before modules that need it', () => {
   const expected = evalImportmapJson();
   const importKeys = Object.keys(expected.imports);
@@ -173,12 +153,12 @@ test('served pages load exactly one matching import map before modules that need
     for (const [, attrs, body] of modules) {
       const src = attrs.match(/\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s]+))/i);
       const path = src?.[1] ?? src?.[2] ?? src?.[3];
-      if (!path) entries.push(...relativeTargets(page, specifiersOf(body)));
+      if (!path) entries.push(...relativeTargets(page, moduleSpecifiers(body)));
       else if (!/^(?:[a-z]+:)?\/\//i.test(path)) entries.push(resolveFrom(page, path));
     }
     reachableModules(entries, (file) => {
       if (!moduleEdges.has(file))
-        moduleEdges.set(file, specifiersOf(readFileSync(join(REPO, file), 'utf8')));
+        moduleEdges.set(file, moduleSpecifiers(readFileSync(join(REPO, file), 'utf8')));
       return relativeTargets(file, moduleEdges.get(file));
     }, (file) => /\.m?js$/.test(file) && (!file.startsWith('generated/') || existsSync(join(REPO, file))));
     assert.equal(maps.length, Number(needed), page + ' import map count');

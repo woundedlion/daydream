@@ -4,6 +4,7 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'espree';
 
+const STATIC_MODULE_TYPES = new Set(['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration']);
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const RELATIVE_SPECIFIER = /\b(?:(?:from|import)\s*\(?|new\s+Worker\s*\(\s*new\s+URL\s*\()\s*["'](\.{1,2}\/[^"']+)["']/g;
 
@@ -36,16 +37,35 @@ export function reachableModules(entries, importsOf, accept = () => true) {
 }
 
 /**
- * Static import/export-from specifiers of one module source; dynamic `import()`
- * is not collected.
  * @param {string} source - Module source text.
+ * @param {{includeDynamic?: boolean}} [options] - Whether to collect literal dynamic imports.
  * @returns {string[]} Specifiers, in source order.
  */
+export function moduleSpecifiers(source, {includeDynamic = true} = {}) {
+  const {body} = parse(source, {ecmaVersion: 'latest', sourceType: 'module'});
+  const specifiers = [];
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if ((STATIC_MODULE_TYPES.has(node.type) || (includeDynamic && node.type === 'ImportExpression'))
+        && typeof node.source?.value === 'string')
+      specifiers.push(node.source.value);
+    if (includeDynamic) {
+      for (const value of Object.values(node)) {
+        if (Array.isArray(value)) value.forEach(visit);
+        else visit(value);
+      }
+    }
+  };
+  body.forEach(visit);
+  return specifiers;
+}
+
+/**
+ * @param {string} source - Module source text.
+ * @returns {string[]} Static import/export-from specifiers, in source order.
+ */
 export function staticSpecifiers(source) {
-  return parse(source, { ecmaVersion: 'latest', sourceType: 'module' }).body
-    .filter((node) => ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type)
-      && node.source)
-    .map((node) => node.source.value);
+  return moduleSpecifiers(source, {includeDynamic: false});
 }
 
 /**

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, displayedParameter, editorWorkbench, handlerOf, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
@@ -337,11 +338,11 @@ test('polar edges prime the source and replay motion through a seek', async () =
   setSegue('CRUMBLE');
   const menu = byLabel(outgoing(), 'select', 'Easing');
   assert.equal(menu.value, 'LINEAR');
-  assert.equal(menu.children.length, 11);
+  assert.deepEqual(menu.children.map((option) => option.value), PRESET_EASINGS);
   assert.equal(toggle().checked, true);
   assert.equal(slider.max, '42');
   const noise = byLabel(outgoing(), 'input', 'Noise');
-  assert.equal(noise.value, '0.65');
+  assert.equal(Number(noise.value), polarControl({segue: 'CRUMBLE'}));
   numericInput(noise, 0);
   click(rail, 'Next');
   for (let i = 0; i <= 23; i++) tick();
@@ -359,7 +360,7 @@ test('polar edges prime the source and replay motion through a seek', async () =
   easing.dispatch('change');
   setSegue('MELT');
   const viscosity = byLabel(outgoing(), 'input', 'Viscosity');
-  assert.equal(viscosity.value, '0.55');
+  assert.equal(Number(viscosity.value), polarControl({segue: 'MELT'}));
   numericInput(viscosity, 1);
   toggle().checked = false;
   toggle().dispatch('change');
