@@ -65,7 +65,7 @@ body {
 .thumbnail-group {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(64px, var(--main-width) * 0.08), 1fr));
-  grid-auto-rows: calc((var(--footer-height) - 1.5rem) / 2);
+  grid-auto-rows: max(4.5rem, calc((var(--footer-height) - 1.5rem) / 2));
   gap: 0.5rem;
 }
 
