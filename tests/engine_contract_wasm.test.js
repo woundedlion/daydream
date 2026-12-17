@@ -928,11 +928,11 @@ test('MeshOps exposes the method surface the solids tool drives', () => {
     'getLastResult', 'getLastAdjusted',
   ]) {
     assert.equal(typeof M.MeshOps[name], 'function',
-      `MeshOps is missing class function ${name} (solids.html calls it)`);
+      `MeshOps is missing class function ${name} (src/workbench/solids calls it)`);
   }
   for (const name of ['getVertices', 'getFaces', 'classifyFaces']) {
     assert.equal(typeof M.MeshOps.prototype[name], 'function',
-      `MeshOps is missing method ${name} (solids.html calls it)`);
+      `MeshOps is missing method ${name} (src/workbench/solids calls it)`);
   }
   assert.ok(meshOpNames().length > 0,
     'MeshOps must bind at least one Conway operator');
