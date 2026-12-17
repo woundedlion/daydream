@@ -163,11 +163,13 @@ test('inactive cards edit dwell and duration in place across unit switches and u
   click(rail, 'Add preset');
   const [from, active] = tiles(rail).map((tile) => tile.dataset.preset);
   const field = (kind) => time(tiles(rail)[0], kind);
+  assert.equal(field('dwell').getAttribute('aria-label'), 'Hold for Preset 1 in seconds');
   numericInput(field('dwell'), 20);
   numericInput(field('duration'), 3.0625);
   assert.equal(selected(rail).dataset.preset, active);
   click(rail, 'Show timings in frames');
   assert.equal(field('dwell').value, '320');
+  assert.equal(field('dwell').getAttribute('aria-label'), 'Hold for Preset 1 in frames');
   assert.equal(field('duration').value, '49');
   numericInput(field('duration'), 3.5);
   assert.equal(field('duration').value, '49');

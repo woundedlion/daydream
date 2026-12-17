@@ -62,7 +62,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.min = input.step = String(1 / scale);
     input.value = String(frames / scale);
     input.dataset.railFocus = kind;
-    input.setAttribute('aria-label', (hold ? 'Dwell' : 'Transition duration') + ' for ' + name
+    input.setAttribute('aria-label', (hold ? 'Hold' : 'Transition duration') + ' for ' + name
       + (seconds ? ' in seconds' : ' in frames'));
     input.title = name + ' · ' + frames + ' frames · ' + frames / FPS + ' s';
     const fit = () => { input.style.width = 'calc(' + Math.max(2, input.value.length) + 'ch + 22px)'; };
