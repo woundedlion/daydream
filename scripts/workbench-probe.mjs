@@ -920,8 +920,10 @@ export async function probeSnapshotImport(tab) {
     const {decodeShaderStateHash} = await import('../src/workbench/shader/shader_deeplink.js');
     return decodeShaderStateHash(location.hash);
   });
-  check(JSON.stringify(restored.chainSnapshot) === JSON.stringify(imported.chainSnapshot),
-    'reloading the snapshot link preserves its typed state');
+  // The link is rewritten after load, when runtime and palette state may have advanced.
+  const authored = ({chainSnapshot}) => JSON.stringify({...chainSnapshot, runtime: undefined, paletteBank: undefined});
+  check(authored(restored) === authored(imported),
+    'reloading the snapshot link preserves its authored state');
   url.search = new URLSearchParams({effect: 'ShaderChain',
     'fx.__chainSnapshot': JSON.stringify({...snapshot, schemaVersion: 0})}).toString();
   await tab.goto(url.href, {timeout: TIMEOUT_MS});
