@@ -340,7 +340,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     if (fx.actions.hasPresets()) {
       fx.actions.showPreset(getPresetCount(), getPresetIndex());
     }
-    valueSync.syncValues(fx, { advanced, presetAdvanced, params });
+    valueSync.syncValues(fx, { advanced, presetAdvanced }, params);
     syncAdvisories(fx);
   }
 

@@ -36,7 +36,7 @@ import { resolveParamSync, paramValueSkew, selectorControlValue } from "../effec
  *   element.
  * @param {(message: string) => void} deps.logWarn - Console sink.
  * @returns {{syncValues: (display: ParamDisplay,
- *     options: {advanced: boolean, presetAdvanced: boolean, presetValues?: ArrayLike<number>, params?: ParameterDefinition[]}) => void,
+ *     options: {advanced: boolean, presetAdvanced: boolean, presetValues?: ArrayLike<number>}, params?: ParameterDefinition[]) => void,
  *   adoptRequestedEnums: (display: ParamDisplay, focused: Node|null, params?: ParameterDefinition[]) => void,
  *   resetSkew: () => void}}
  */
@@ -87,10 +87,10 @@ export function createParamValueSync({
    * @param {boolean} options.presetAdvanced - Whether the live preset moved off the
    *   displayed one.
    * @param {ArrayLike<number>} [options.presetValues] - Initial writable values while workers catch up.
-   * @param {ParameterDefinition[]} [options.params] - Previously read definitions.
+   * @param {ParameterDefinition[]} [params] - Previously read definitions.
    * @returns {void}
    */
-  function syncValues(display, { advanced, presetAdvanced, presetValues, params }) {
+  function syncValues(display, { advanced, presetAdvanced, presetValues }, params) {
     if (!display.hasParams) return;
     // One focus read for the whole pass: at most one element has focus.
     const focused = focusedElement() ?? null;
