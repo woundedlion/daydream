@@ -1289,6 +1289,8 @@ export async function probeNarrowLayout(tab) {
   const menu = `${tile} [aria-label="Segue"]`;
   for (const [segue, parameter] of [['FADE', 'Easing'], ['MELT', 'Viscosity'], ['CRUMBLE', 'Noise']]) {
     await tab.select(menu, segue);
+    await tab.select(`${tile} [aria-label="Easing"]`, 'EASE_IN_OUT_CUBIC');
+    const card = await boxOf(tab, tile);
     const fields = ['[data-rail-focus="dwell"]', '[aria-label="Freeze outgoing"]', '[aria-label="Segue"]',
       '[data-rail-focus="duration"]', '[aria-label="Easing"]'];
     if (parameter !== 'Easing') fields.push(`[aria-label="${parameter}"]`);
@@ -1296,7 +1298,7 @@ export async function probeNarrowLayout(tab) {
     const [hold] = boxes;
     check(boxes.slice(1).every((box, i) => boxes[i].x + boxes[i].width <= box.x
         && Math.abs(box.y + box.height / 2 - hold.y - hold.height / 2) < 1),
-    `at ${size} ${segue} keeps timings, freeze, easing and effect controls in one row`);
+    `at ${size} ${segue} keeps all controls in one row (${Math.ceil(card.width)}px)`);
   }
   return failures;
 }

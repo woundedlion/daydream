@@ -1199,8 +1199,8 @@ select.chain-param-control {
   white-space: nowrap;
   cursor: pointer;
   align-items: center;
-  gap: 8px;
-  padding: 3px 5px;
+  gap: 4px;
+  padding: 2px 3px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: var(--panel-bg);
@@ -1218,8 +1218,8 @@ select.chain-param-control {
   flex-direction: row-reverse;
   justify-content: center;
   align-items: center;
-  gap: 3px;
-  min-width: 22px;
+  gap: 2px;
+  min-width: 18px;
   border: none;
   background: transparent;
   padding: 0;
@@ -1243,13 +1243,14 @@ select.chain-param-control {
 
 .shader-preset-tile > .preset-delete {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E");
+  width: 18px;
   color: #ffada9;
 }
 
 .shader-preset-edge {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--muted-text);
   font-size: 11px;
 }
@@ -1257,11 +1258,11 @@ select.chain-param-control {
 .shader-preset-edge > select {
   color: #b9d7ee;
   appearance: none;
-  padding: 0 14px 0 0;
+  padding: 0 10px 0 0;
   height: 22px;
   background: transparent;
   background-image: linear-gradient(45deg, transparent 50%, #9eb2c5 51%), linear-gradient(135deg, #9eb2c5 50%, transparent 51%);
-  background-position: right 6px center, right 2px center;
+  background-position: right 4px center, right 0 center;
   background-size: 4px 4px;
   background-repeat: no-repeat;
   font: 500 11px var(--ui-font);
@@ -1278,7 +1279,7 @@ select.chain-param-control {
   gap: 4px;
 }
 
-.preset-freeze input {
+.preset-freeze input[type="checkbox"] {
   margin: 0;
   accent-color: var(--accent);
 }
@@ -1287,7 +1288,7 @@ select.chain-param-control {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   cursor: text;
   font-size: 11px;
   color: #9caec1;
@@ -1295,7 +1296,7 @@ select.chain-param-control {
 
 .preset-time > span {
   position: absolute;
-  right: 4px;
+  right: 2px;
   font-size: 10px;
   color: #96a9c0;
   pointer-events: none;
@@ -1310,10 +1311,14 @@ select.chain-param-control {
   cursor: text;
   font: 11.5px/20px Consolas, monospace;
   text-align: right;
-  padding: 0 15px 0 4px;
+  padding: 0 9px 0 2px;
   border: 1px solid #364253;
   height: 22px;
   appearance: textfield;
+}
+
+.preset-time input[inputmode="numeric"] {
+  padding-right: 13px;
 }
 
 .preset-time input::-webkit-inner-spin-button, .preset-time input::-webkit-outer-spin-button {
@@ -1322,8 +1327,8 @@ select.chain-param-control {
 }
 
 .preset-time.preset-polar input[type="number"] {
-  width: calc(5ch + 10px);
-  padding: 0 4px;
+  width: calc(4ch + 7px);
+  padding: 0 2px;
 }
 
 .preset-time input[type="number"]:is(:hover, :focus) {

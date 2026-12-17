@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {polarControl, presetSegue} from '../../../generated/shader/shader_workbench.mjs';
+import {polarControl, PRESET_EASINGS, presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {isPolar, neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
@@ -66,7 +66,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.setAttribute('aria-label', (hold ? 'Hold' : 'Transition duration') + ' for ' + name
       + (seconds ? ' in seconds' : ' in frames'));
     input.title = name + ' · ' + frames + ' frames · ' + frames / FPS + ' s';
-    const fit = () => { input.style.width = 'calc(' + Math.max(2, input.value.length) + 'ch + 22px)'; };
+    const fit = () => { input.style.width = 'calc(' + Math.max(2, input.value.length) + 'ch + ' + (seconds ? 15 : 19) + 'px)'; };
     fit();
     input.addEventListener('input', fit);
     input.addEventListener('focus', () => input.select());
@@ -98,14 +98,20 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return label;
   }
 
-  /** @param {string} label @param {string} value @param {string[]} choices @param {(value: string) => void} change */
+  /** @param {string} label @param {string} value @param {readonly string[]} choices @param {(value: string) => void} change */
   function selector(label, value, choices, change) {
     const input = doc.createElement('select');
     input.setAttribute('aria-label', label);
     for (const choice of choices) {
       const option = doc.createElement('option');
       option.value = choice;
-      option.textContent = choice === 'EASE_IN_OUT_SIN' ? 'Ease in-out sine' : titleCase(choice.toLowerCase());
+      const curve = /^EASE_(IN_OUT|IN|OUT)_(.+)$/.exec(choice);
+      if (curve) {
+        const family = curve[2] === 'SIN' ? 'Sine' : titleCase(curve[2].toLowerCase());
+        option.textContent = family + ' ' + curve[1].toLowerCase().replace('_', '-');
+      } else {
+        option.textContent = titleCase(choice.toLowerCase());
+      }
       input.appendChild(option);
     }
     input.value = value;
@@ -358,7 +364,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       } else {
         frames += edge.duration;
         group.appendChild(timing(edge.duration, route, 'duration', (duration) => save({duration})));
-        const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
+        const easing = selector('Easing', edge.easing, PRESET_EASINGS, (easing) => save({easing}));
         easing.title = 'Easing';
         group.appendChild(easing);
         const control = polarControl(edge);

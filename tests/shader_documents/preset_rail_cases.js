@@ -335,7 +335,9 @@ test('polar edges prime the source and replay motion through a seek', async () =
   };
   assert.equal(toggle().checked, false);
   setSegue('CRUMBLE');
-  assert.equal(byLabel(outgoing(), 'select', 'Easing').value, 'LINEAR');
+  const menu = byLabel(outgoing(), 'select', 'Easing');
+  assert.equal(menu.value, 'LINEAR');
+  assert.equal(menu.children.length, 11);
   assert.equal(toggle().checked, true);
   assert.equal(slider.max, '42');
   const noise = byLabel(outgoing(), 'input', 'Noise');
@@ -353,7 +355,7 @@ test('polar edges prime the source and replay motion through a seek', async () =
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 3]);
   click(rail, 'Stop');
   const easing = byLabel(outgoing(), 'select', 'Easing');
-  easing.value = 'EASE_IN_OUT_SIN';
+  easing.value = 'EASE_OUT_EXPO';
   easing.dispatch('change');
   setSegue('MELT');
   const viscosity = byLabel(outgoing(), 'input', 'Viscosity');
@@ -365,11 +367,11 @@ test('polar edges prime the source and replay motion through a seek', async () =
   const edge = document.preset_bank.edges.find((edge) => edge.from === from);
   assert.equal(edge.noise, undefined);
   assert.equal(edge.freeze_outgoing, false);
-  assert.equal(edge.easing, 'EASE_IN_OUT_SIN');
+  assert.equal(edge.easing, 'EASE_OUT_EXPO');
   seek(4);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 1, 2, 3, 4]);
   assert.equal(frames[4].viscosity, 1);
-  assert.equal(frames[4].easing, 'EASE_IN_OUT_SIN');
+  assert.equal(frames[4].easing, 'EASE_OUT_EXPO');
   assert.equal(frames[4].freeze_outgoing, false);
   seek(7);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [5, 6, 7]);

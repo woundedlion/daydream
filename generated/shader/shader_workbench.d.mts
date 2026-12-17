@@ -16,6 +16,7 @@ export const FRAGMENT_COORDINATE_OPERATOR: 'field.transfer.fragment-coordinate.v
 export function suppliesFragment(supplied: string | undefined, required: string | undefined): boolean;
 export function fragmentReadCoupling(chain: ReadonlyArray<{label: string; operator: string}>, parameterId: string, value: unknown, valueOf: (id: string) => unknown): Record<string, string>;
 export function planarSourceFamily(kind: string): string|null;
+export const PRESET_EASINGS: readonly string[];
 export type SourceMorph = {
   instance: string;
   from: Record<string, number|string>;
@@ -41,7 +42,7 @@ export function evaluateTransition(descriptor: object, bank: object, fromId: str
   adopted: boolean;
   noise?: number;
   viscosity?: number;
-  easing?: 'LINEAR'|'EASE_IN_OUT_SIN';
+  easing?: string;
   evaluation: number;
   duration: number;
   segue: ReturnType<typeof presetSegue>;
