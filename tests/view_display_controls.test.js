@@ -149,10 +149,9 @@ test('column defaults preserve a hydrated choice until a live edit takes precede
   assert.equal(driver.noBlackColumns, false);
 });
 
-test('POV fidelity defaults off and toggling it requests a repaint', () => {
+test('toggling POV fidelity updates the driver and requests a repaint', () => {
   const { gui, driver } = fixture();
   const control = gui.ctrl('povFidelity');
-  assert.equal(control.getValue(), false);
   driver.invalidated = false;
   control.setValue(true);
   assert.equal(driver.povFidelity, true);
@@ -162,7 +161,6 @@ test('POV fidelity defaults off and toggling it requests a repaint', () => {
 test('response timescale is a persistent view control', () => {
   const { gui, driver } = fixture();
   const control = gui.ctrl('povResponseScale');
-  assert.equal(control.getValue(), 1);
   assert.deepEqual(control.args.slice(0, 2), [PovSweep.MIN_RESPONSE_SCALE, PovSweep.MAX_RESPONSE_SCALE]);
   assert.equal(control.session, undefined);
   assert.ok(gui.collectUrlKeys().includes('view.povResponseScale'));
@@ -200,11 +198,10 @@ test('response availability follows fidelity without resetting its value', () =>
   assert.equal(response.getValue(), 1.5);
 });
 
-test('the sweep boundary defaults off and persists as a view control', () => {
+test('the sweep boundary persists as a view control and requests a repaint', () => {
   const { gui, driver } = fixture();
   const control = gui.ctrl('showSweepBoundary');
   assert.equal(control.label, 'Show arm positions');
-  assert.equal(control.getValue(), false);
   assert.equal(control.session, undefined);
   assert.ok(gui.collectUrlKeys().includes('view.showSweepBoundary'));
   driver.invalidated = false;

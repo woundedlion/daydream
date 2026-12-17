@@ -230,7 +230,9 @@ test('booted requires a matching worker revision even with the current shared ve
 test('a booted ping with a mismatched protocol version faults fast', () => {
   const c = makeController();
   c.create(2);
-  c.workers[0].onmessage({ data: { type: 'booted', version: PROTOCOL_VERSION + 1 } });
+  c.workers[0].onmessage({ data: {
+    type: 'booted', version: PROTOCOL_VERSION + 1, endpointRevision: PROTOCOL_VERSION,
+  } });
   assert.equal(c.faulted, true);
   assert.equal(c.faultInfo.segId, 0);
   assert.match(c.faultInfo.message, /protocol version/);

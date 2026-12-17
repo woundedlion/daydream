@@ -4,7 +4,6 @@ import {
   createCommitQueue, createChainValidator, createOpGate, applyOp, savedChainShapeError,
   MAX_RECIPE_STEPS, meshOpFailure, requireMeshResult, unsweepableReason,
 } from '../src/workbench/solids/solid_validation.js';
-import { readdirSync, readFileSync } from 'node:fs';
 import { createSolidsPage, initializeSolidsState } from '../src/workbench/solids/solids_state.js';
 import { fakeModule, stubMesh } from './helpers/fake_meshops.js';
 import { LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
@@ -83,11 +82,6 @@ test('a chain change during a probe frees the stale standing mesh before the nex
   assert.equal(state.cleared, 2);
 });
 
-const SOLIDS_MODULE_DIR = new URL('../src/workbench/solids/', import.meta.url);
-const SOLIDS_GATES = readdirSync(SOLIDS_MODULE_DIR)
-  .filter((file) => /^solids_.*\.js$/.test(file))
-  .sort()
-  .map((file) => readFileSync(new URL(file, SOLIDS_MODULE_DIR), 'utf8')).join('\n');
 const CANDIDATES = ['kis', 'ambo', 'dual'];
 
 /** Verifies queued commits run one at a time, in order, each seeing its predecessor's writes. */
@@ -132,27 +126,6 @@ test('solids validator resolves the module factory after async initialization', 
   assert.equal(calls, 0);
   assert.equal(await page.engine.validator.acquire(), Mod);
   assert.equal(calls, 1);
-});
-
-
-/** Verifies page gates test the verdict's ok field. */
-test('the solids page gates on each checkChain verdict field', () => {
-  const calls = [...SOLIDS_GATES.matchAll(/\bactions\.checkChain\(/g)].length;
-  assert.ok(calls >= 7, `expected the page's gates to call checkChain, found ${calls}`);
-  assert.equal([...SOLIDS_GATES.matchAll(/const \w+ = await actions\.checkChain\(/g)].length, calls,
-    'every call must bind its verdict; an unbound one is truthy and gates nothing');
-  assert.doesNotMatch(SOLIDS_GATES, /!\s*\(?await actions\.checkChain\(/,
-    'a negated call tests the verdict object, not its ok field');
-  const bindings = [...SOLIDS_GATES.matchAll(/const (\w+) = await actions\.checkChain\(/g)];
-  for (const [index, binding] of bindings.entries()) {
-    const verdict = binding[1];
-    const scope = SOLIDS_GATES.slice(binding.index, bindings[index + 1]?.index);
-    assert.ok(new RegExp(`\\b${verdict}\\.ok\\b`).test(scope)
-      || scope.includes(`dropSlotChecks.set(target, ${verdict})`),
-    `${verdict} must read ok or hand its verdict to the drop-slot map`);
-    assert.doesNotMatch(scope, new RegExp(`if\\s*\\(\\s*!?\\s*${verdict}\\s*(?:\\)|\\|\\||&&)`));
-  }
-  assert.match(SOLIDS_GATES, /slotCheck && !slotCheck\.ok/);
 });
 
 

@@ -68,6 +68,7 @@ function recordingRig({ labelAxes = false, showNotice } = {}) {
     notices,
     canvasEl,
     button: folder.ctrl('record'),
+    resolution: folder.ctrl('recResolution'),
     settings: folder.ctrl('recQuality').object,
     attach(fake) {
       recorder = fake;
@@ -85,6 +86,16 @@ for (const povFidelity of [false, true]) test(`recording discloses sweep samplin
   assert.equal(rig.notices.at(-1).includes('the sweep animation samples only the beginning'), povFidelity);
   rig.button.object.record();
   assert.equal(rig.notices.at(-1).includes('the sweep animation samples only the beginning'), false);
+});
+
+test('recording resolution sets the recorder target height', () => {
+  const rig = recordingRig();
+  const recorder = rig.attach(fakeRecorder());
+  for (const [label, height] of [['720p', 720], ['1080p', 1080], ['Native', null]]) {
+    assert.ok(rig.resolution.args[0].includes(label));
+    rig.resolution.setValue(label);
+    assert.equal(recorder.targetHeight, height);
+  }
 });
 
 test('attaching a recorder enables the toggle and replays its selected format', () => {
