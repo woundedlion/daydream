@@ -114,7 +114,7 @@ function sizeCtx(width, height) {
       Daydream.CAMERA_FOV, 3, Daydream.CAMERA_NEAR, Daydream.CAMERA_FAR),
     controls: {
       target: new THREE.Vector3(),
-      minDistance: Daydream.CAMERA_NEAR + Daydream.SPHERE_RADIUS + Daydream.DEFAULT_DOT_SIZE + 0.01,
+      minDistance: Daydream.MIN_ORBIT_CLEARANCE + Daydream.SPHERE_RADIUS + Daydream.DEFAULT_DOT_SIZE + 0.01,
       maxDistance: Daydream.CAMERA_FAR - Daydream.SPHERE_RADIUS - Daydream.DEFAULT_DOT_SIZE - 0.01,
     },
     renderer: {
@@ -1904,7 +1904,20 @@ test('keyboard orbit leaves browser chords and unowned keys untouched', () => {
   }
 });
 
-test('orbit bounds keep cap tops strictly inside both clipping planes at every dot size', () => {
+test('orbiting after a pan at minimum zoom keeps the nearest cap beyond the near plane', () => {
+  const {ctx, keydown} = keyboardOrbitRig();
+  ctx.DOT_SIZE = 0.25;
+  Daydream.prototype.updateOrbitLimits.call(ctx);
+  ctx.controls.target.set(6, 0, 0);
+  ctx.camera.position.set(6, 0, ctx.controls.minDistance);
+  for (let i = 0; i < Math.round(Math.PI / 2 / Daydream.KEY_ORBIT_STEP); i++) keydown('ArrowLeft');
+
+  const forward = ctx.camera.getWorldDirection(new THREE.Vector3());
+  const centerDepth = -ctx.camera.position.dot(forward);
+  assert.ok(centerDepth - Daydream.SPHERE_RADIUS - ctx.DOT_SIZE > Daydream.CAMERA_NEAR);
+});
+
+test('centered orbit bounds keep cap tops strictly inside both clipping planes at every dot size', () => {
   let updates = 0;
   const ctx = {controls: {update() { updates++; }}};
   for (const size of [0.25, 2, 5]) {

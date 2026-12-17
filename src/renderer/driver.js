@@ -64,8 +64,9 @@ export class Daydream {
   static SCENE_BACKGROUND_COLOR = 0x000000;
 
   static CAMERA_FOV = 20;
-  static CAMERA_NEAR = 100;
+  static CAMERA_NEAR = 1;
   static CAMERA_FAR = 1000;
+  static MIN_ORBIT_CLEARANCE = 100;
   static CAMERA_X = 0;
   static CAMERA_Y = 0;
   static CAMERA_Z = 220;
@@ -660,10 +661,10 @@ export class Daydream {
     return updateStats(this, duration, adapter);
   }
 
-  /** Updates the zoom bounds to keep dot caps inside the clipping planes. */
+  /** Updates the zoom bounds relative to the possibly panned orbit target. */
   updateOrbitLimits() {
     const extent = Daydream.SPHERE_RADIUS + this.DOT_SIZE + 0.01;
-    this.controls.minDistance = Daydream.CAMERA_NEAR + extent;
+    this.controls.minDistance = Daydream.MIN_ORBIT_CLEARANCE + extent;
     this.controls.maxDistance = Daydream.CAMERA_FAR - extent;
     this.controls.update();
   }
