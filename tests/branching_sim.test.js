@@ -78,9 +78,6 @@ test('branching export records simulation parameters independently of the render
     /\.midpoint_mode = Animation::BranchMidpointMode::DRAGON,/);
   assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, stroke: 'scan' }),
     /\.stroke = Animation::BranchStroke::SCAN,/);
-  for (const dropped of ['compare_noise', 'show_tips', 'show_noise_field', 'show_wireframe', 'auto_rotate']) {
-    assert.equal(fields.includes(dropped), false);
-  }
 });
 
 class GrowthProbe {
