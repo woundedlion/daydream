@@ -131,6 +131,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   scrubber.addEventListener('input', () => transport.seek(scrubber.valueAsNumber));
   const progress = doc.createElement('output');
   progress.setAttribute('aria-label', 'Transition progress');
+  progress.setAttribute('aria-live', 'off');
   toolbar.append(previous, nextButton, showButton, stopButton, scrubber, progress);
 
   function sync() {

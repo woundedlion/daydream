@@ -536,6 +536,7 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
     }});
   const rail = harness.elements.get('shader-preset-rail');
   const progress = () => rail.querySelector('output').textContent;
+  assert.equal(rail.querySelector('output').getAttribute('aria-live'), 'off');
   click(rail, 'Next');
   harness.controller.stepPreview();
   assert.deepEqual(frames, [0.125]);
