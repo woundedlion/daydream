@@ -61,6 +61,18 @@ test('reduced-motion view reset immediately recenters the orbit at the same radi
   assert.equal(pending.size, 0);
 });
 
+test('animated view reset preserves a mid-animation resize refit', () => {
+  const {button, controls, camera, advance} = resetHarness();
+  button.dispatch('click');
+  advance(100);
+  const radius = 50;
+  camera.position.sub(controls.target).setLength(radius).add(controls.target);
+  advance(150);
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target) - radius) < 1e-12);
+  advance(250);
+  assert.ok(camera.position.distanceTo(front.clone().multiplyScalar(radius)) < 1e-12);
+});
+
 test('animated view reset approaches the front at the original orbit radius', () => {
   const {button, controls, camera, pending, advance} = resetHarness();
   const offset = () => camera.position.clone().sub(controls.target);

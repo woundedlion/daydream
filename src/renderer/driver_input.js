@@ -108,7 +108,8 @@ export function createViewReset({doc, win, canvas, controls, camera, invalidate,
     const animate = (/** @type {number} */ now) => {
       const progress = duration === 0 ? 1 : THREE.MathUtils.clamp((now - started) / duration, 0, 1);
       const remaining = (1 - progress) ** 3;
-      spherical.set(orbit.radius, Math.PI / 2 + (orbit.phi - Math.PI / 2) * remaining,
+      const radius = camera.position.distanceTo(controls.target);
+      spherical.set(radius, Math.PI / 2 + (orbit.phi - Math.PI / 2) * remaining,
         orbit.theta * remaining);
       controls.target.copy(target).multiplyScalar(remaining);
       camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
