@@ -149,8 +149,8 @@ export function createPresetBankEdits({document, commit}) {
         delete edge.noise;
         delete edge.viscosity;
         if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
-        if (isPolar(settings.segue)) {
-          if (!isPolar(edge.segue)) edge.duration = 42;
+        if (isPolar(settings.segue) && !isPolar(edge.segue)) {
+          edge.duration = 42;
           edge.easing = 'LINEAR';
         }
       }

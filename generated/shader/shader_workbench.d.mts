@@ -41,6 +41,7 @@ export function evaluateTransition(descriptor: object, bank: object, fromId: str
   adopted: boolean;
   noise?: number;
   viscosity?: number;
+  easing?: 'LINEAR'|'EASE_IN_OUT_SIN';
   evaluation: number;
   duration: number;
   segue: ReturnType<typeof presetSegue>;

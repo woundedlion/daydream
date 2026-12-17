@@ -88,6 +88,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
             transition: true,
             departure: {from, to, segue, adopted, duration, evaluation, opacity, height_scale, freeze_outgoing,
               hold: seek && index === frame,
+              ...(step.easing === undefined ? {} : {easing: step.easing}),
               ...(step.noise === undefined ? {} : {noise: step.noise}),
               ...(step.viscosity === undefined ? {} : {viscosity: step.viscosity})},
             ...(sourceMorph && !bypassed.has(sourceMorph.instance) ? {sourceMorph} : {}),
@@ -149,7 +150,8 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
         .find((element) => element.getAttribute('data-from') === issue.from
           && element.getAttribute('data-to') === issue.to);
       if (edge) {
-        const duration = issue.code === 'DEPARTURE_OUTLASTS_DWELL' && edge.querySelector('input');
+        const duration = issue.code === 'DEPARTURE_OUTLASTS_DWELL'
+          && Array.from(edge.querySelectorAll('input')).find((input) => input.dataset.railFocus === 'duration');
         (duration || edge.querySelector('select') || edge.querySelector('button'))?.focus();
         return;
       }

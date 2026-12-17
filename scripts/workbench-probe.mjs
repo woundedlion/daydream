@@ -1285,12 +1285,19 @@ export async function probeNarrowLayout(tab) {
   check(shown, `at ${size} scrolling brings the whole preview into view`);
 
   await tab.click('[aria-label="Add preset"]');
-  await tab.select('.shader-preset-edge > select', 'FADE');
   const tile = '.shader-preset-tile:first-child';
-  const hold = await boxOf(tab, `${tile} [data-rail-focus="dwell"]`);
-  const fade = await boxOf(tab, `${tile} [data-rail-focus="duration"]`);
-  check(hold.y + hold.height <= fade.y && Math.abs(hold.x + hold.width - fade.x - fade.width) < 1,
-    `at ${size} the fade time aligns below the hold time`);
+  const menu = `${tile} [aria-label="Segue"]`;
+  for (const [segue, parameter] of [['FADE', 'Easing'], ['MELT', 'Viscosity'], ['CRUMBLE', 'Noise']]) {
+    await tab.select(menu, segue);
+    const fields = ['[data-rail-focus="dwell"]', '[aria-label="Freeze outgoing"]', '[aria-label="Segue"]',
+      '[data-rail-focus="duration"]', '[aria-label="Easing"]'];
+    if (parameter !== 'Easing') fields.push(`[aria-label="${parameter}"]`);
+    const boxes = await Promise.all(fields.map((field) => boxOf(tab, `${tile} ${field}`)));
+    const [hold] = boxes;
+    check(boxes.slice(1).every((box, i) => boxes[i].x + boxes[i].width <= box.x
+        && Math.abs(box.y + box.height / 2 - hold.y - hold.height / 2) < 1),
+    `at ${size} ${segue} keeps timings, freeze, easing and effect controls in one row`);
+  }
   return failures;
 }
 

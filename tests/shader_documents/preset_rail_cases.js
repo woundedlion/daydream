@@ -125,6 +125,22 @@ test('the preset rail copies the active preset and edits it independently', asyn
     {from: second, to: first, duration: 45, easing: 'LINEAR', path_policy: 'parallel'});
 });
 
+test('clicking the card background selects its preset and editing controls leaves selection alone', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const [first, second] = tiles(rail);
+  const edge = first.querySelector('.shader-preset-edge');
+  byLabel(edge, 'select', 'Segue').dispatch('click');
+  time(first, 'dwell').dispatch('click');
+  byLabel(edge, 'input', 'Freeze outgoing').parentElement.dispatch('click');
+  assert.equal(selected(rail).dataset.preset, second.dataset.preset);
+  first.dispatch('click');
+  assert.equal(selected(rail).dataset.preset, first.dataset.preset);
+  tiles(rail)[1].querySelector('.shader-preset-edge').dispatch('click');
+  assert.equal(selected(rail).dataset.preset, second.dataset.preset);
+});
+
 test('Add preset appends a copy of the active preset and selects it', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
@@ -319,7 +335,7 @@ test('polar edges prime the source and replay motion through a seek', async () =
   };
   assert.equal(toggle().checked, false);
   setSegue('CRUMBLE');
-  assert.equal(byLabel(outgoing(), 'select', 'Easing'), undefined);
+  assert.equal(byLabel(outgoing(), 'select', 'Easing').value, 'LINEAR');
   assert.equal(toggle().checked, true);
   assert.equal(slider.max, '42');
   const noise = byLabel(outgoing(), 'input', 'Noise');
@@ -329,13 +345,16 @@ test('polar edges prime the source and replay motion through a seek', async () =
   for (let i = 0; i <= 35; i++) tick();
   assert.deepEqual(frames.map((frame) => frame.evaluation), Array.from({length: 36}, (_, i) => i));
   assert.deepEqual(frames[34], {from, to, segue: 'CRUMBLE', duration: 42, evaluation: 34,
-    adopted: true, freeze_outgoing: true, noise: 0, hold: false, opacity: 0, height_scale: 1});
+    adopted: true, freeze_outgoing: true, noise: 0, easing: 'LINEAR', hold: false, opacity: 0, height_scale: 1});
   assert.equal(frames[35].opacity, 1 / 8);
   seek(35);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 34, 35]);
   seek(3);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 3]);
   click(rail, 'Stop');
+  const easing = byLabel(outgoing(), 'select', 'Easing');
+  easing.value = 'EASE_IN_OUT_SIN';
+  easing.dispatch('change');
   setSegue('MELT');
   const viscosity = byLabel(outgoing(), 'input', 'Viscosity');
   assert.equal(viscosity.value, '0.55');
@@ -346,10 +365,11 @@ test('polar edges prime the source and replay motion through a seek', async () =
   const edge = document.preset_bank.edges.find((edge) => edge.from === from);
   assert.equal(edge.noise, undefined);
   assert.equal(edge.freeze_outgoing, false);
-  assert.equal(edge.easing, 'LINEAR');
+  assert.equal(edge.easing, 'EASE_IN_OUT_SIN');
   seek(4);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 1, 2, 3, 4]);
   assert.equal(frames[4].viscosity, 1);
+  assert.equal(frames[4].easing, 'EASE_IN_OUT_SIN');
   assert.equal(frames[4].freeze_outgoing, false);
   seek(7);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [5, 6, 7]);

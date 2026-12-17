@@ -114,40 +114,39 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   }
 
   /** @param {Edge} edge @param {(settings: Partial<Edge>) => void} save */
-  function motionControls(edge, save) {
-    const row = doc.createElement('div');
-    row.className = 'preset-motion';
+  function freezeControl(edge, save) {
     const freeze = doc.createElement('label');
     const toggle = doc.createElement('input');
     toggle.type = 'checkbox';
     toggle.setAttribute('aria-label', 'Freeze outgoing');
     toggle.checked = edge.freeze_outgoing ?? isPolar(edge.segue);
     toggle.addEventListener('change', () => save({freeze_outgoing: toggle.checked}));
-    freeze.append(toggle, 'Freeze outgoing');
-    row.appendChild(freeze);
+    freeze.className = 'preset-freeze';
+    freeze.title = 'Freeze outgoing';
+    freeze.append('Freeze', toggle);
+    return freeze;
+  }
 
-    const control = polarControl(edge);
-    if (control !== undefined) {
-      const key = edge.segue === 'CRUMBLE' ? 'noise' : 'viscosity';
-      const label = doc.createElement('label');
-      label.className = 'preset-time';
-      label.textContent = titleCase(key);
-      const input = doc.createElement('input');
-      input.type = 'number';
-      input.setAttribute('aria-label', titleCase(key));
-      input.min = '0';
-      input.max = '1';
-      input.step = '0.01';
-      input.value = String(control);
-      input.addEventListener('change', () => {
-        const value = input.valueAsNumber;
-        if (value >= 0 && value <= 1) save({[key]: value});
-        else input.value = String(control);
-      });
-      label.appendChild(input);
-      row.appendChild(label);
-    }
-    return row;
+  /** @param {Edge} edge @param {number} control @param {(settings: Partial<Edge>) => void} save */
+  function polarParameter(edge, control, save) {
+    const key = edge.segue === 'CRUMBLE' ? 'noise' : 'viscosity';
+    const label = doc.createElement('label');
+    label.className = 'preset-time preset-polar';
+    label.textContent = titleCase(key);
+    const input = doc.createElement('input');
+    input.type = 'number';
+    input.setAttribute('aria-label', titleCase(key));
+    input.min = '0';
+    input.max = '1';
+    input.step = '0.01';
+    input.value = String(control);
+    input.addEventListener('change', () => {
+      const value = input.valueAsNumber;
+      if (value >= 0 && value <= 1) save({[key]: value});
+      else input.value = String(control);
+    });
+    label.appendChild(input);
+    return label;
   }
 
   const toolbar = doc.createElement('div');
@@ -287,6 +286,10 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const tile = doc.createElement('div');
       tile.className = 'shader-preset-tile';
       tile.dataset.preset = id;
+      tile.addEventListener('click', (event) => {
+        const target = /** @type {Element} */ (event.target);
+        if (!target.closest('button, input, select, label')) choose(id);
+      });
       const select = button(String(index + 1), () => choose(id), name);
       select.className = 'preset-select';
       select.title = 'Drag to reorder · Alt + ← / →';
@@ -312,25 +315,27 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       remove.className = 'preset-icon preset-delete';
       remove.title = 'Delete ' + name;
       remove.disabled = order.length === 1;
-      tile.append(select, hold, remove);
+      const group = doc.createElement('div');
+      group.className = 'shader-preset-edge';
+      tile.append(select, hold, group, remove);
       drag.attach(select, id, index);
       track.appendChild(tile);
 
       const pair = edges.find((edge) => edge.from === id);
-      if (!pair) continue;
+      if (!pair) {
+        group.textContent = 'Add a second preset for segues';
+        continue;
+      }
       const edge = bank.edges.find((edge) => edge.from === id && edge.to === pair.to);
       const segue = edge && presetSegue(document.descriptor, edge);
-      const group = doc.createElement('div');
-      group.className = 'shader-preset-edge';
       group.dataset.from = id;
       group.dataset.to = pair.to;
       const route = `${name} → Preset ${(index + 1) % order.length + 1}`;
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', 'Transition ' + route);
-      tile.appendChild(group);
       if (!edge || !segue) {
         missing = true;
-        group.appendChild(button('Add edge', () => edit(current.setPresetEdge(id, pair.to, {}))));
+        group.appendChild(button('Add segue', () => edit(current.setPresetEdge(id, pair.to, {}))));
         continue;
       }
       const fromSource = sourceName(id);
@@ -343,6 +348,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
       const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'SNAP'], (segue) => save({segue}));
       type.dataset.railFocus = 'segue';
+      type.title = 'Segue';
+      if (segue !== 'SNAP') group.appendChild(freezeControl(edge, save));
       group.appendChild(type);
       if (segue === 'SNAP') {
         const instant = doc.createElement('span');
@@ -350,12 +357,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         group.appendChild(instant);
       } else {
         frames += edge.duration;
-        if (!isPolar(segue)) {
-          const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
-          easing.title = 'Easing';
-          group.appendChild(easing);
-        }
-        group.append(timing(edge.duration, route, 'duration', (duration) => save({duration})), motionControls(edge, save));
+        group.appendChild(timing(edge.duration, route, 'duration', (duration) => save({duration})));
+        const easing = selector('Easing', edge.easing, ['EASE_IN_OUT_SIN', 'LINEAR'], (easing) => save({easing}));
+        easing.title = 'Easing';
+        group.appendChild(easing);
+        const control = polarControl(edge);
+        if (control !== undefined) group.appendChild(polarParameter(edge, control, save));
       }
     }
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
@@ -379,6 +386,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       report.appendChild(control);
     }
     const scrollTop = lastTrack?.scrollTop ?? 0;
+    const scrollLeft = lastTrack?.scrollLeft ?? 0;
     // Keep the range input mounted during a drag, including interpreter handoff.
     if (toolbar.parentElement === mount) {
       for (const section of Array.from(mount.children).slice(1)) section.remove();
@@ -387,6 +395,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       mount.replaceChildren(toolbar, header, track, report);
     }
     track.scrollTop = scrollTop;
+    track.scrollLeft = scrollLeft;
     lastTrack = track;
     const dwellInput = /** @type {HTMLInputElement} */ (track.querySelector('#shader-preset-dwell'));
     if (active !== lastActive && lastActive
