@@ -39,7 +39,6 @@ const SharedFavorites = [
   "AlienBrain",
   "AlienOcean",
   "AlienCore",
-  "KaleidoscopeMandala",
   "GridSpace",
   "GridWorms",
   "GridWarp",
