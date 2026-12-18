@@ -3,13 +3,25 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
   createChainPresentation,
-  effectiveNumericDeclaration, formatNumericValue, colorParameterHidden,
+  effectiveNumericDeclaration, formatNumericValue, colorParameterHidden, hasDisplacementProvider,
   deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
   snapWholeMappingRepeats,
 } from '../src/workbench/shader/chain_presentation.js';
 
 const CATALOG = JSON.parse(readFileSync(
   new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
+
+test('Displacement is offered only for operators that measure path length', () => {
+  const program = (...operators) => operators.map((operator, index) => ({instance: 'op' + index, operator}));
+  const noise = program('sphere.rotate.v2', 'sample.spherical-noise.v1', 'colorize.generated-palette.v4');
+  assert.equal(hasDisplacementProvider(noise, {}), false);
+  for (const operator of ['sphere.lens.glitch.v2', 'sphere.lens.kaleidoscope.v2', 'warp.polar-chart.v2'])
+    assert.equal(hasDisplacementProvider(program(operator), {}), false, operator);
+  for (const operator of ['sphere.displace.curl.v2', 'sphere.lens.twist.v2', 'sphere.lens.mobius.v3',
+    'warp.wave-shear.v2', 'warp.vortex.v2', 'warp.curl-flow.v2'])
+    assert.equal(hasDisplacementProvider(program('warp.affine.v4', operator), {'op0.path-length': 'off'}),
+      true, operator);
+});
 
 test('parameter labels end at the first dot and dotless ids have no label', () => {
   assert.equal(labelOf('warp.center.x'), 'warp');

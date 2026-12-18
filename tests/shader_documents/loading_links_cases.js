@@ -261,6 +261,28 @@ test('a shader state link restores its document, preset, bypasses, and pause', a
     .querySelector('.chain-chip-bypass').getAttribute('aria-pressed'), 'true');
 });
 
+test('a Displacement link keeps its selection but hides it while the only warp is bypassed', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  const id = 'modulation.modulation-source';
+  const preset = document.preset_bank.presets[0];
+  preset.values[id] = 'displacement';
+  const hash = await encodeShaderStateHash({document, preset: preset.preset_id, bypassed: ['warp2'], paused: true});
+  const harness = await editorWorkbench({source: null, hash});
+  const select = () => paramRow(harness, 'modulation', id).querySelector('select');
+  const displacement = () => select().options.find(option => option.value === 'displacement');
+  assert.equal(select().value, 'displacement');
+  assert.equal(displacement().hidden, true);
+  assert.equal(displacement().disabled, true);
+  assert.equal((await linkState(harness)).document.preset_bank.presets[0].values[id], 'displacement');
+  select().value = 'noise';
+  select().dispatch('change');
+  assert.equal((await linkState(harness)).document.preset_bank.presets[0].values[id], 'noise');
+  assert.equal(displacement().hidden, true);
+  stripChip(harness, 'warp2').querySelector('.chain-chip-bypass').dispatch('click');
+  assert.equal(displacement().hidden, false);
+  assert.equal(displacement().disabled, false);
+});
+
 for (const refusal of ['bypass', 'snapshot']) {
   test(`a ${refusal} refusal during a held preview restores the resting preset`, async () => {
     const document = JSON.parse(CHAIN_STUDY);

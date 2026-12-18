@@ -14,7 +14,7 @@ import {
   COLOR_PARAMETER_GROUPS, MODULATION_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES,
   POTENTIAL_OPERATOR, POTENTIAL_PARAMETER_GROUPS,
   KNOTWORK_PARAMETER_GROUPS, knotworkFaceLabel, knotworkMotif,
-  colorParameterHidden, modulationParameterHidden, modulationValueLimits,
+  colorParameterHidden, hasDisplacementProvider, modulationParameterHidden, modulationValueLimits,
   PALETTE_OPERATOR, MODULATION_OPERATOR,
 } from './chain_presentation.js';
 
@@ -187,14 +187,17 @@ export function createChainParamRows({
         const source = operator === FRAGMENT_COORDINATE_OPERATOR && field === 'read'
           ? chain[stageIndex - 1] : undefined;
         const outputId = source && `${source.label}.output`;
+        const modulationSource = modulation && field === 'modulation-source';
+        const hideDisplacement = modulationSource && !hasDisplacementProvider(store.programShape(), values);
         const ports = String(values[`${label}.ports`]);
         for (const option of select?.options ?? []) {
           const index = declaration.domain?.values?.indexOf(option.value) ?? -1;
           const unavailable = outputId
             ? fragmentReadCoupling(chain, outputId, values[outputId],
               (key) => key === id ? option.value : values[key])[id] !== undefined
-            : motif && knotworkMotif(option.value, ports) !== option.value;
-          if (motif || source) option.hidden = unavailable;
+            : (motif && knotworkMotif(option.value, ports) !== option.value)
+              || (hideDisplacement && option.value === 'displacement');
+          if (motif || source || modulationSource) option.hidden = unavailable;
           option.disabled = unavailable || Boolean(bounded
             && (index < Math.fround(range.min) || index > Math.fround(range.max)));
         }

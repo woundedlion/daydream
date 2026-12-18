@@ -250,6 +250,11 @@ test('unrelated slider edits preserve fractional periodic repeats and undo toget
 
 test('Grid Space keeps baked sampling for a source within the baked band', async () => {
   const harness = await editorWorkbench({ source: JSON.stringify(promotedDocument('grid_space.shader.json')) });
+  const displacement = () => paramControl(harness, 'modulation', 'modulation.modulation-source')
+    .options.find(option => option.value === 'displacement');
+  assert.equal(displacement().hidden, true);
+  stageEditor(harness, 'warp1')('warp1.path-length', 'on');
+  assert.equal(displacement().hidden, false);
   const edit = stageEditor(harness, 'modulation');
   for (const source of ['directional-sine', 'sphere-interference', 'sphere-smooth-grid', 'displacement']) {
     edit('modulation.modulation-source', source);

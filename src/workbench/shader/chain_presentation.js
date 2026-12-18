@@ -175,6 +175,20 @@ export const COLOR_PARAMETER_NAMES = {
 };
 
 /**
+ * @param {ReadonlyArray<{instance: string, operator: string}>} program - Active stages without bypasses.
+ * @param {Record<string, number|string>} values - Current preset values.
+ * @returns {boolean} Whether any active stage can accumulate path length.
+ */
+export function hasDisplacementProvider(program, values) {
+  return program.some(({instance, operator}) => {
+    if (operator === 'warp.affine.v4') return values[`${instance}.path-length`] !== 'off';
+    return operator.startsWith('sphere.displace.')
+      || operator === 'sphere.lens.twist.v2' || operator === 'sphere.lens.mobius.v3'
+      || (operator.startsWith('warp.') && operator !== 'warp.polar-chart.v2');
+  });
+}
+
+/**
  * @param {string} field - Modulation field id.
  * @param {(field: string) => *} value - Current modulation values.
  * @returns {boolean} Whether the field is hidden.
