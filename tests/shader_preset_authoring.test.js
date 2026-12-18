@@ -258,6 +258,48 @@ test('Show waits for authored dwell and loops the neighbour rail', () => {
   assert.equal(transport.view().showing, true);
 });
 
+test('Play and Pause preserve the remaining dwell and an in-flight edge', () => {
+  const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 3};
+  const bank = {edges: [edge], choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 3}}};
+  const frames = [];
+  const pauses = [];
+  const transport = createPresetTransport({
+    bank: () => bank, preset: () => 'a',
+    snap: () => true, adopt: assert.fail, start: () => true,
+    evaluate: (_, frame) => { frames.push(frame); return true; },
+    setTransitionPaused: (paused) => { pauses.push(paused); },
+    update() {}, requestFrame() {}, announce: assert.fail,
+  });
+
+  assert.equal(transport.view().playing, false);
+  transport.togglePlayback();
+  transport.tick();
+  transport.togglePlayback();
+  transport.tick();
+  assert.deepEqual(frames, []);
+  assert.equal(transport.view().playing, false);
+
+  transport.togglePlayback();
+  transport.tick();
+  assert.deepEqual(frames, [1]);
+  transport.togglePlayback();
+  transport.refreshHeldPreview();
+  transport.tick();
+  assert.equal(transport.view().active.frame, 1);
+  assert.equal(transport.view().playing, false);
+  assert.deepEqual(frames, [1]);
+
+  transport.togglePlayback();
+  transport.tick();
+  assert.equal(transport.view().playing, true);
+  assert.deepEqual(frames, [1, 2]);
+  assert.deepEqual(pauses, [true, false]);
+
+  transport.stop();
+  assert.equal(transport.view().playing, false);
+  assert.equal(transport.view().active, null);
+});
+
 test('Show switches Snap edges at the dwell boundary without a transition', () => {
   let preset = 'a';
   const bank = {edges: [{from: 'a', to: 'b', segue: 'SNAP', duration: 480},

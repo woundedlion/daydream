@@ -1108,12 +1108,10 @@ select.chain-param-control {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='M5 5h14v14H5z'/%3E%3C/svg%3E");
 }
 
-.shader-preset-transport .preset-show {
+.shader-preset-transport .preset-show[data-playing="true"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='2.4'%3E%3Cpath d='M8 5v14M16 5v14'/%3E%3C/svg%3E");
   color: #131923;
   background: var(--accent);
-}
-
-.preset-show[aria-pressed="true"] {
   box-shadow: 0 0 0 1px var(--tone), 0 0 0 2px var(--accent);
 }
 

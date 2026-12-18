@@ -17,12 +17,14 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * doc: Document, mount: HTMLElement|null,
  * getEngine: () => *, getModule: () => *, definitions: () => import('./chain_apply.js').ParameterDefinition[],
  * adopt: (id: string) => void, snap: (id: string) => boolean, choose: (id: string) => void,
+ * setCompiledTransitionPaused: (paused: boolean) => void,
  * onEdit: (result: import('./chain_document_store.js').EditResult, id?: string) => void,
  * toInterpreter: () => boolean, showChainPanel: () => void,
  * announce: (message: string, title?: string) => void, requestFrame: () => void
  * }} deps */
 export function createShaderPresetEditor({state, doc, mount, getEngine, getModule,
-  definitions, adopt, snap, choose, onEdit, toInterpreter, showChainPanel, announce, requestFrame}) {
+  definitions, adopt, snap, choose, onEdit, toInterpreter, showChainPanel, announce, requestFrame,
+  setCompiledTransitionPaused}) {
   const store = () => state.chainUi?.store ?? null;
   const preset = () => state.active?.presetId ?? null;
   /** @type {Record<string, *>} */
@@ -35,6 +37,9 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
 
   const transport = createPresetTransport({
     bank: () => store()?.presetBankView() ?? null, preset, snap, adopt, announce,
+    setTransitionPaused(paused) {
+      if (state.active?.compiledSide) setCompiledTransitionPaused(paused);
+    },
     start(edge) {
       if (state.active?.compiledSide !== true) {
         origin = getChainSnapshot(getEngine());

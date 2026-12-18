@@ -477,6 +477,10 @@ export function createShaderDocumentController({
 
   const presetEditor = createShaderPresetEditor({
     state, doc, mount: railMount, getEngine, getModule, definitions: liveDefinitions,
+    setCompiledTransitionPaused(paused) {
+      setAnimationsPaused(paused);
+      showAnimationState();
+    },
     snap: (id) => {
       const changed = id !== state.active?.presetId;
       if (!applyPreset(id)) return false;

@@ -93,8 +93,9 @@ For timed transitions, set the easing and duration on the same card.
 **Lerp** interpolates parameters, **Fade** dims to black and **Collapse**
 compresses the image toward the screen equator. Easing shapes all three.
 Fade and Collapse switch presets halfway through the duration and reverse
-the effect on the incoming preset. Next plays one edge, Show loops the rail
-and the scrubber previews a timed edge frame.
+the effect on the incoming preset. **Next** plays one edge and **Play** loops the
+rail. **Pause** holds the playback position, and **Stop** resets the preview to
+the current preset. The scrubber previews a timed edge frame.
 An interpreter morph sends the two authored source endpoints with each frame's
 parameter writes. The source blends their sampled fields at column time. A scrub
 uses the requested morph position across the frame, and live slider readouts

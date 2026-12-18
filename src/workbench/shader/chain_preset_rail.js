@@ -160,13 +160,14 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   toolbar.className = 'shader-preset-transport';
   const previous = button('Previous', () => choose(prior));
   const nextButton = button('Next', transport.next);
-  const showButton = button('Show', () => transport.view().showing ? transport.stop() : transport.show());
+  const playback = button('Play', transport.togglePlayback);
   const stopButton = button('Stop', transport.stop);
   previous.className = 'preset-icon preset-previous';
   nextButton.className = 'preset-icon preset-next';
-  showButton.className = 'preset-icon preset-show';
+  playback.className = 'preset-icon preset-show';
+  playback.dataset.railFocus = 'playback';
   stopButton.className = 'preset-icon preset-stop';
-  for (const control of [previous, nextButton, showButton, stopButton]) control.title = control.textContent;
+  for (const control of [previous, nextButton, playback, stopButton]) control.title = control.textContent;
   const scrubber = doc.createElement('input');
   scrubber.type = 'range';
   scrubber.min = '0';
@@ -176,10 +177,10 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   const progress = doc.createElement('output');
   progress.setAttribute('aria-label', 'Transition progress');
   progress.setAttribute('aria-live', 'off');
-  toolbar.append(previous, nextButton, showButton, stopButton, scrubber, progress);
+  toolbar.append(previous, nextButton, playback, stopButton, scrubber, progress);
 
   function sync() {
-    const {active, selected, showing} = transport.view();
+    const {active, selected, showing, playing} = transport.view();
     const frame = active?.frame ?? 0;
     const total = selected?.segue === 'SNAP' ? 0 : selected?.duration ?? 0;
     scrubber.max = String(total);
@@ -188,7 +189,14 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     progress.textContent = total === 0 ? '' : Math.round(frame * 100 / total) + '%';
     nextButton.disabled = selected === null;
     stopButton.disabled = !active && !showing;
-    showButton.setAttribute('aria-pressed', String(showing));
+    const playingState = String(playing);
+    if (playback.dataset.playing !== playingState) {
+      const action = playing ? 'Pause' : 'Play';
+      playback.textContent = action;
+      playback.setAttribute('aria-label', action);
+      playback.title = action;
+      playback.dataset.playing = playingState;
+    }
   }
 
   /** @param {Element} control */

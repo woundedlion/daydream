@@ -20,14 +20,18 @@ const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;
  * @param {{bank: () => Bank|null, preset: () => string|null, snap: (id: string) => boolean,
  * adopt: (id: string) => void, start: (edge: Edge) => boolean,
  * evaluate: (edge: Edge, frame: number, seek: boolean) => boolean,
- * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string, title?: string) => void}} deps
+ * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string, title?: string) => void,
+ * setTransitionPaused?: (paused: boolean) => void}} deps
  */
-export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame, announce}) {
+export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame, announce,
+  setTransitionPaused = () => {},
+}) {
   /** @type {Preview|null} */
   let active = null;
   /** @type {Edge|null} */
   let selected = null;
   let showing = false;
+  let paused = false;
   let dwell = 0;
   let seeking = false;
   let priming = false;
@@ -46,6 +50,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     active = null;
     selected = null;
     showing = false;
+    paused = false;
     seeking = false;
     priming = false;
     dwell = 0;
@@ -90,6 +95,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
   }
 
   function tick() {
+    if (paused) return;
     if (seeking && active) {
       const {edge, frame} = active;
       seeking = false;
@@ -148,6 +154,19 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     if ((snaps(edge) || snap(edge.from)) && begin(edge)) requestFrame();
   }
 
+  function show() {
+    const id = preset();
+    if (id === null) return;
+    clear();
+    if (!snap(id)) return;
+    showing = true;
+    setDwell(id);
+    update(null);
+    requestFrame();
+  }
+
+  const playing = () => !paused && (showing || (active?.playing ?? false));
+
   return {
     tick,
     clear,
@@ -179,14 +198,18 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       }
       return true;
     },
-    show() {
-      const id = preset();
-      if (id === null) return;
-      clear();
-      if (!snap(id)) return;
-      showing = true;
-      setDwell(id);
-      update(null);
+    show,
+    togglePlayback() {
+      if (!paused && !playing()) {
+        show();
+        return;
+      }
+      paused = !paused;
+      if (active) {
+        active.playing = !paused;
+        setTransitionPaused(paused);
+      }
+      update(active);
       requestFrame();
     },
     /** @param {Edge} edge */
@@ -201,19 +224,20 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       const edge = selected ?? nextEdge(preset());
       if (edge === null || snaps(edge)) return;
       showing = false;
+      paused = false;
       active = {edge, frame: Math.min(edge.duration, Math.max(0, frame)), playing: false};
       seeking = true;
       update(active);
       requestFrame();
     },
     refreshHeldPreview() {
-      if (active && !active.playing) seeking = true;
+      if (!paused && active && !active.playing) seeking = true;
     },
     stop() {
       const id = preset();
       clear();
       if (id !== null) snap(id);
     },
-    view: () => ({active, selected: selected ?? nextEdge(preset()), showing}),
+    view: () => ({active, selected: selected ?? nextEdge(preset()), showing, playing: playing()}),
   };
 }

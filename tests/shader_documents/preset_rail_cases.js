@@ -184,13 +184,36 @@ test('a snap replaces a refused link only when the preset changes', async () => 
   click(rail, 'Add preset');
   harness.win.location.hash = '#shader=invalid';
   await handlerOf(harness.win, 'hashchange')();
-  click(rail, 'Show');
+  click(rail, 'Play');
   click(rail, 'Stop');
   assert.equal(harness.controller.preservesOriginalLink(), true);
   assert.equal(harness.controller.movePreset(-1), true);
   assert.equal(harness.controller.preservesOriginalLink(), false);
   assert.equal(releases, 1);
   assert.equal((await linkState(harness)).preset, target);
+});
+
+test('the rail offers Play when held and Pause during playback', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const control = byLabel(rail, 'button', 'Play');
+  assert.equal(control.dataset.playing, 'false');
+
+  click(rail, 'Play');
+  assert.equal(byLabel(rail, 'button', 'Pause'), control);
+  assert.equal(control.title, 'Pause');
+  assert.equal(control.dataset.playing, 'true');
+
+  click(rail, 'Pause');
+  assert.equal(byLabel(rail, 'button', 'Play'), control);
+  assert.equal(control.title, 'Play');
+  assert.equal(control.dataset.playing, 'false');
+
+  click(rail, 'Play');
+  click(rail, 'Stop');
+  assert.equal(byLabel(rail, 'button', 'Play'), control);
+  assert.equal(control.dataset.playing, 'false');
 });
 
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
