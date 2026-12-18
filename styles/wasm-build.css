@@ -1,0 +1,11 @@
+.wasm-build {
+  color: #a5afbd;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.wasm-build time {
+  white-space: nowrap;
+}

@@ -13,6 +13,7 @@
   <link href="../favicon.svg" rel="icon" type="image/svg+xml">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/","lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js":"sha384-tDnOBR4yGB9V87jI7t3/bA2vGgtDUaOU+poekPUUnV7O3yEhLb4f+gRAXEd6eoCN","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/controls/OrbitControls.js":"sha384-qwbKZfqvfut7iKUj5OTm9S0ZtyKO8qwf6tgArWhWhvjzpRG9qEN88IL6J8gVOZOx","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/renderers/CSS2DRenderer.js":"sha384-z6mvHHI+Qnu2M3bcgZ/iybgTVGXzWGHgPkH8lSvg0AYfVzzQm62z5G1K00co2ncK","https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.core.js":"sha384-T0d5qlOvyPT92JVj73IjXSVeqEuJIXH7hs2dZzcsSyRv/ugCdA1BDA07IZZ1QryO","https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js":"sha384-6d+WSm8Yon/yBd0igp6VIN3j2vn1gYETuplvJw4ARkxsNorY87Y3rVaTkuebZ17j"}}</script>
   <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="../styles/wasm-build.css">
   <link rel="stylesheet" href="tools.css">
   <link rel="stylesheet" href="../styles/index.css">
   <link rel="stylesheet" href="branching.css">
@@ -51,6 +52,7 @@
             class="branch-seed-input" title="Deterministic 32-bit unsigned seed (0–4294967295)">
         </div>
       </div>
+      <div id="wasm-build" class="wasm-build" hidden></div>
       <span id="seedStatus" class="visually-hidden" role="status" aria-live="polite"></span>
       <p class="text-xs text-gray-300 mt-1">
         Unified midpoint forking, self-similar motifs, relay grafting, and side-by-side comparison of animated 3D noise.
@@ -264,6 +266,7 @@
   </div>
 
   <script src="../src/shared/module_load_guard.js"></script>
+  <script type="module" src="../src/shared/wasm_build_badge.js"></script>
   <script type="module" src="../src/workbench/branching/branching_page.js"></script>
 </body>
 

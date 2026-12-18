@@ -10,8 +10,10 @@
 index.html
 favicon.svg
 styles/index.css
+styles/wasm-build.css
 src/app/main.js
 src/shared/module_load_guard.js
+src/shared/wasm_build_badge.js
 src/app/bootstrap.js
 src/app/render_adapter.js
 src/app/frame_loop_guard.js

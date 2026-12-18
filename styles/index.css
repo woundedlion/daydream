@@ -102,6 +102,10 @@
   align-items: center;
 }
 
+.nav-tabs > .wasm-build {
+  margin-inline-start: auto;
+}
+
 .nav-label {
   color: var(--bright-text);
   font-family: var(--nav-font);
@@ -617,8 +621,13 @@
   .nav-tabs {
     padding: 6px;
     gap: 4px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .nav-tabs > .wasm-build {
+    flex-basis: 100%;
+    text-align: center;
   }
 
   #global-stats-desktop {

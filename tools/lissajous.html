@@ -13,6 +13,7 @@
   <link href="../favicon.svg" rel="icon" type="image/svg+xml">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/","lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js":"sha384-tDnOBR4yGB9V87jI7t3/bA2vGgtDUaOU+poekPUUnV7O3yEhLb4f+gRAXEd6eoCN","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/controls/OrbitControls.js":"sha384-qwbKZfqvfut7iKUj5OTm9S0ZtyKO8qwf6tgArWhWhvjzpRG9qEN88IL6J8gVOZOx","https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/renderers/CSS2DRenderer.js":"sha384-z6mvHHI+Qnu2M3bcgZ/iybgTVGXzWGHgPkH8lSvg0AYfVzzQm62z5G1K00co2ncK","https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.core.js":"sha384-T0d5qlOvyPT92JVj73IjXSVeqEuJIXH7hs2dZzcsSyRv/ugCdA1BDA07IZZ1QryO","https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js":"sha384-6d+WSm8Yon/yBd0igp6VIN3j2vn1gYETuplvJw4ARkxsNorY87Y3rVaTkuebZ17j"}}</script>
   <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="../styles/wasm-build.css">
   <link rel="stylesheet" href="tools.css">
   <!-- Linked last: utilities must outrank tools.css. -->
   <link rel="stylesheet" href="tailwind.css">
@@ -24,7 +25,10 @@
   </div>
 
   <div id="controls" class="tool-panel space-y-6" role="complementary" aria-label="Curve controls">
-    <h1 class="text-3xl font-bold text-white text-center">Lissajous Visualizer</h1>
+    <div class="text-center">
+      <h1 class="text-3xl font-bold text-white">Lissajous Visualizer</h1>
+      <div id="wasm-build" class="wasm-build" hidden></div>
+    </div>
     <p class="text-sm text-gray-300 text-center">
       Spherical Lissajous Curve (on unit sphere): F(t) = (sin(C₂t) cos(C₁t - A), cos(C₂t), sin(C₂t) sin(C₁t
       - A))
@@ -85,6 +89,7 @@
   </div>
 
   <script src="../src/shared/module_load_guard.js"></script>
+  <script type="module" src="../src/shared/wasm_build_badge.js"></script>
   <script type="module" src="../src/workbench/lissajous/lissajous_page.js"></script>
 </body>
 

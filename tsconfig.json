@@ -76,6 +76,7 @@
     "src/effects/shader_stages.js",
     "src/effects/shader_controls.js",
     "src/shared/banner.js",
+    "src/shared/wasm_build_badge.js",
     "src/workbench/shader/chain_apply.js",
     "src/workbench/shader/chain_document_store.js",
     "src/workbench/shader/chain_strip.js",

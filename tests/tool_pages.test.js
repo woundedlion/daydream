@@ -465,11 +465,24 @@ test('tailwind.css keeps the upstream license banner of the pinned Tailwind', ()
 // and not bold.
 const AA_CONTRAST = 4.5;
 
+const WASM_BUILD_SURFACES = {
+  'index.html': '.nav-tabs',
+  'tools/branching.html': ['.tool-panel', 'body'],
+  'tools/lissajous.html': ['.tool-panel', 'body'],
+  'tools/mobius.html': ['#controls', 'body'],
+  'tools/palettes.html': 'body',
+  'tools/shader.html': '.layout-container',
+  'tools/solids.html': ['#sidebar', 'body'],
+};
+
 // Sheet -> text rule -> the rule painting the surface under it, front to back
 // where the nearer fill is translucent. Swept color rules are listed here
 // or in CONTRAST_EXEMPT. tailwind.css is generated
 // from the page and source classes: its rules stay in the cascade but out of the sweep.
 const CONTRAST_SURFACES = {
+  'wasm-build.css': {
+    '.wasm-build': (page) => WASM_BUILD_SURFACES[page],
+  },
   'index.css': {
     '.nav-label': '.nav-tabs',
     '.tab': ['.tab', '.nav-tabs'],
@@ -1013,9 +1026,11 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
       if (selectors.length) sweptNames.add(name);
       for (const selector of selectors) {
         if (exempt[selector]) continue;
-        assert.ok(surfaces[selector],
+        const entry = surfaces[selector];
+        const fillRules = typeof entry === 'function' ? entry(page) : entry;
+        assert.ok(fillRules,
           `${page}: ${name} colours ${selector} against no listed surface and no exemption`);
-        const fills = [].concat(surfaces[selector]);
+        const fills = [].concat(fillRules);
         const carriers = name === 'shader.css' && ['.chain-band-title', '.chain-band-add'].includes(selector)
           ? ['sphere', 'plane', 'field', 'color'] : [''];
         for (const carrier of carriers) {

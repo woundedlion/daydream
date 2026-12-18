@@ -13,6 +13,7 @@
   <title>Shader Workbench — Holosphere</title>
   <link href="../favicon.svg" rel="icon" type="image/svg+xml">
   <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="../styles/wasm-build.css">
   <link href="tools.css" rel="stylesheet">
   <link href="../styles/index.css" rel="stylesheet">
   <link href="shader.css" rel="stylesheet">
@@ -48,6 +49,7 @@
       <button type="button" class="shader-panel-toggle" aria-controls="chain-strip" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12m4 0h2M3 12h2m4 0h12M3 18h9m4 0h5M15 4v4M9 10v4m7 2v4"/></svg>Chain</button>
       <button type="button" class="shader-panel-toggle" aria-controls="shader-preset-rail" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M9 5v14m6-14v14"/></svg>Presets</button>
       <button type="button" class="shader-panel-toggle" aria-controls="gui-container" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M9 12a3 3 0 1 1 6 0a3 3 0 1 1 -6 0"/></svg>View</button>
+      <div id="wasm-build" class="wasm-build" hidden></div>
     </header>
     <main class="main-area">
       <section id="chain-strip" class="chain-strip-region" aria-label="Shader chain"></section>
@@ -101,6 +103,7 @@
     </footer>
   </div>
   <script src="../src/shared/module_load_guard.js"></script>
+  <script type="module" src="../src/shared/wasm_build_badge.js"></script>
   <script type="module" src="../src/app/main.js"></script>
 </body>
 

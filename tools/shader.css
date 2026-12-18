@@ -64,6 +64,10 @@
   flex-shrink: 0;
 }
 
+.shader-header > .wasm-build {
+  margin-inline-start: auto;
+}
+
 .shader-header svg {
   width: 16px;
   height: 16px;

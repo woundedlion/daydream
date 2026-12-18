@@ -12,6 +12,7 @@
   <title>Palette Workbench</title>
   <link href="../favicon.svg" rel="icon" type="image/svg+xml">
   <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="../styles/wasm-build.css">
   <!-- Shared design tokens + control styling; page rules linked after it win. -->
   <link rel="stylesheet" href="tools.css">
   <link rel="stylesheet" href="palettes.css">
@@ -23,7 +24,10 @@
 
   <div class="container palette-shell" data-active-tab="procedural">
     <header class="palette-header">
-      <h1 class="font-bold text-white">Palette Workbench</h1>
+      <div>
+        <h1 class="font-bold text-white">Palette Workbench</h1>
+        <div id="wasm-build" class="wasm-build" hidden></div>
+      </div>
       <div id="export_flyout" class="export-flyout">
         <button id="export_toggle" class="export-trigger" type="button"
           aria-expanded="false" aria-controls="export_panel">Export</button>
@@ -397,6 +401,7 @@
     </div>
   </div>
   <script src="../src/shared/module_load_guard.js"></script>
+  <script type="module" src="../src/shared/wasm_build_badge.js"></script>
   <script type="module" src="../src/workbench/palettes/palettes_page.js"></script>
 </body>
 
