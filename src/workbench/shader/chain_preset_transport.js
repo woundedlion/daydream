@@ -46,11 +46,18 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     return current.edges.find((edge) => edge.from === pair.from && edge.to === pair.to) ?? null;
   }
 
+  /** @param {boolean} value */
+  function setPaused(value) {
+    if (paused === value) return;
+    paused = value;
+    setTransitionPaused(value);
+  }
+
   function clear() {
+    setPaused(false);
     active = null;
     selected = null;
     showing = false;
-    paused = false;
     seeking = false;
     priming = false;
     dwell = 0;
@@ -204,11 +211,8 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
         show();
         return;
       }
-      paused = !paused;
-      if (active) {
-        active.playing = !paused;
-        setTransitionPaused(paused);
-      }
+      setPaused(!paused);
+      if (active) active.playing = !paused;
       update(active);
       requestFrame();
     },
@@ -224,7 +228,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       const edge = selected ?? nextEdge(preset());
       if (edge === null || snaps(edge)) return;
       showing = false;
-      paused = false;
+      setPaused(false);
       active = {edge, frame: Math.min(edge.duration, Math.max(0, frame)), playing: false};
       seeking = true;
       update(active);

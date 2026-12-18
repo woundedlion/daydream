@@ -475,10 +475,12 @@ export function createShaderDocumentController({
     if (dropped && applied) showParityDropStatus();
   };
 
+  let compiledPauseBeforeRailHold = false;
   const presetEditor = createShaderPresetEditor({
     state, doc, mount: railMount, getEngine, getModule, definitions: liveDefinitions,
     setCompiledTransitionPaused(paused) {
-      setAnimationsPaused(paused);
+      if (paused) compiledPauseBeforeRailHold = getAnimationsPaused() === true;
+      setAnimationsPaused(paused || compiledPauseBeforeRailHold);
       showAnimationState();
     },
     snap: (id) => {

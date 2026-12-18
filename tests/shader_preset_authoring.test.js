@@ -293,7 +293,7 @@ test('Play and Pause preserve the remaining dwell and an in-flight edge', () => 
   transport.tick();
   assert.equal(transport.view().playing, true);
   assert.deepEqual(frames, [1, 2]);
-  assert.deepEqual(pauses, [true, false]);
+  assert.deepEqual(pauses, [true, false, true, false]);
 
   transport.stop();
   assert.equal(transport.view().playing, false);

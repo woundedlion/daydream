@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
-import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, displayedParameter, editorWorkbench, handlerOf, linkState,
+import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
@@ -214,6 +214,27 @@ test('the rail offers Play when held and Pause during playback', async () => {
   click(rail, 'Stop');
   assert.equal(byLabel(rail, 'button', 'Play'), control);
   assert.equal(control.dataset.playing, 'false');
+});
+
+test('a paused compiled dwell holds the engine and restores its prior pause setting', async () => {
+  const harness = await editorWorkbench({patternCatalog: STUDY_PATTERN_CATALOG, withPresetRail: true});
+  const parity = harness.elements.get('shader-parity-toggle');
+  parity.dispatch('click');
+  assert.equal(parity.getAttribute('aria-pressed'), 'true');
+  const rail = harness.elements.get('shader-preset-rail');
+  const enginePause = harness.elements.get('shader-animation-toggle');
+
+  for (const originallyPaused of [false, true]) {
+    if (harness.animationsPaused() !== originallyPaused) enginePause.dispatch('click');
+    click(rail, 'Play');
+    assert.equal(harness.animationsPaused(), originallyPaused);
+    click(rail, 'Pause');
+    assert.equal(harness.animationsPaused(), true);
+    click(rail, 'Play');
+    assert.equal(harness.animationsPaused(), originallyPaused);
+    click(rail, 'Stop');
+    assert.equal(harness.animationsPaused(), originallyPaused);
+  }
 });
 
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
