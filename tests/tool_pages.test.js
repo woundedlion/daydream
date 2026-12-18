@@ -548,7 +548,7 @@ const CONTRAST_SURFACES = {
       '#chain-strip :is(select, input:not([type="range"], [type="checkbox"]))',
     '.shader-preset-transport output': '.shader-preset-rail',
     '.shader-preset-rail .preset-icon': '.shader-preset-rail',
-    '.shader-preset-transport .preset-show': '.shader-preset-transport .preset-show',
+    '.shader-preset-transport .preset-show[data-playing="true"]': '.shader-preset-transport .preset-show[data-playing="true"]',
     '.preset-actions > button': '.preset-actions > button',
     '.preset-total': '.shader-preset-rail',
     '.preset-units button': '.preset-units',
