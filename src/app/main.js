@@ -4,6 +4,7 @@
  */
 
 // Page entry module; importing bootstrap.js alone does not start the simulator.
+import '../shared/wasm_build_badge.js';
 import { bootstrap } from './bootstrap.js';
 
 void bootstrap();
