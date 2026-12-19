@@ -57,6 +57,8 @@ const PAGE_READY = {
   'tools/lissajous.html': null,
   'tools/mobius.html': null,
   'tools/palettes.html': paletteRecipesListed,
+  'tools/profiler.html': () => !!document.querySelector('#list tr[data-id]') &&
+    !!document.getElementById('readout')?.textContent,
   'tools/shader.html': enginePainted,
   'tools/solids.html': solidMeshBuilt,
 };
@@ -267,7 +269,7 @@ async function smokePage(browser, origin, page) {
     phase = 'canvas draw';
     await tab.waitForFunction(
       () => window.daydreamSmokeDraws > 0, { timeout: READY_TIMEOUT_MS });
-    if (page !== 'tools/palettes.html') {
+    if (page !== 'tools/palettes.html' && page !== 'tools/profiler.html') {
       phase = 'WebGL pixels';
       await tab.waitForFunction(() => window.daydreamSmokeGlDraws > 0 &&
         window.daydreamSmokeGlPixels, { timeout: READY_TIMEOUT_MS });

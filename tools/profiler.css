@@ -1,0 +1,68 @@
+/*
+ * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
+ * Licensed under the Polyform Noncommercial License 1.0.0
+ */
+
+:root {color-scheme:dark; --mint:#74ead0; --lilac:#c7a9ff; --gold:#ffbd6d; --line:#324650}
+* {box-sizing:border-box}
+body {margin:0; background:#10181e; color:#edf5f8; font:15px/1.5 system-ui; font-variant-numeric:tabular-nums}
+main {max-width:1600px; margin:auto; padding:22px 3vw}
+small,p,th,footer,.legend {color:#acc1cb; font-size:13px}
+main h1,main h2,main h3 {margin:0; font-weight:700}
+main h1 {font-size:clamp(22px,3vw,32px); letter-spacing:-1px}
+main h2 {font-size:24px}
+main h3 {font-size:19px}
+header,.tools,.legend,.stats {display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+header {border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:18px}
+.now {color:var(--mint)}
+.then {color:var(--lilac)}
+.warn {color:var(--gold)}
+.workspace {display:grid; grid-template-columns:minmax(390px,35%) minmax(0,1fr); gap:2vw}
+nav {position:sticky; top:14px; min-width:0; align-self:start}
+section {background:#19262e; border:1px solid var(--line); padding:18px 22px; border-radius:12px; margin-bottom:16px}
+.scroll {overflow:auto}
+nav .scroll {max-height:calc(100vh - 90px)}
+main input,main select {font:inherit; color:#edf5f8; background:#1b2b34; border:1px solid #415763; border-radius:6px; padding:7px 10px; min-width:0}
+.tools input {flex:1; width:130px}
+.tools {gap:7px; margin-bottom:9px}
+table {width:100%; border-collapse:collapse; white-space:nowrap; font-size:14px}
+td,th {padding:7px 6px; text-align:right; border-bottom:1px solid var(--line)}
+th {position:sticky; top:0; background:#21333d; font-weight:500; z-index:1}
+td:first-child,th:first-child {text-align:left}
+tr[data-id] {cursor:pointer}
+tr[data-id]:hover {background:#223843}
+tr[aria-selected=true] {background:#21504e; box-shadow:inset 3px 0 var(--mint)}
+button {font:inherit; color:#edf5f8; border:0; padding:0; background:none; cursor:pointer}
+button:hover {text-decoration:underline}
+button:disabled {opacity:0.5; cursor:default; text-decoration:none}
+.stats {margin:12px 0; gap:8px}
+.stats strong {font-size:20px; display:block; font-weight:600}
+canvas {display:block; width:100%; height:clamp(185px,27vh,335px); touch-action:pan-y; cursor:crosshair}
+.legend {justify-content:flex-start; gap:6px 16px; margin:12px 0}
+.legend span:before {content:"━ "; font-weight:900}
+#markers:before {content:"┊ "}
+#pos {width:100%; accent-color:var(--mint); padding:0; margin:8px 0}
+#readout,#controls {font-size:14px}
+#controls {margin-top:14px}
+#controls select {max-width:100%}
+#scope td:first-child {font:13px ui-monospace,monospace}
+#scope button {text-align:left}
+#scope .bar {background:linear-gradient(to right,#26504f var(--share),transparent var(--share))}
+#scope small {margin-left:10px; font-size:11px}
+footer,details {margin:14px 0 0}
+summary {cursor:pointer; color:#c8dce4}
+[hidden] {display:none}
+@media(max-width:1000px) {
+  .workspace {display:block}
+  nav {position:static; margin-bottom:12px}
+  nav .scroll {max-height:175px}
+  section {padding:14px}
+  table {font-size:13px}
+  main {padding:14px}
+  header {gap:6px}
+  .stats strong {font-size:16px}
+  td,th {padding:6px 4px}
+}
+#file {display:none}
+#open {padding:7px 14px; border-radius:6px; border:1px solid var(--mint)}
+#failure {margin-bottom:12px}

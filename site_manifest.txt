@@ -130,6 +130,10 @@ tools/mobius.html
 tools/mobius.css
 tools/palettes.html
 tools/palettes.css
+tools/profiler.html
+tools/profiler.css
+tools/profiler.js
+tools/profiler.json
 tools/shader.html
 tools/shader.css
 src/workbench/shader/shader_deeplink.js

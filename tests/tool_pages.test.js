@@ -22,6 +22,23 @@ test('the served site carries tool pages', () => {
   assert.ok(PAGES.length > 0, 'no served page lives under tools/');
 });
 
+test('the simulator links to Profiler and its bundled sweep matches the live frame totals', () => {
+  assert.match(read('index.html'), /<a href="tools\/profiler\.html"[^>]*>Profiler /);
+  const { current, effects } = JSON.parse(read('tools', 'profiler.json'));
+  assert.ok(effects.length > 0);
+  assert.equal(new Set(effects.map(row => row.effect)).size, effects.length);
+  assert.equal(effects.reduce((sum, row) => sum + row.trace.length, 0), current.frames);
+  for (const row of effects) {
+    assert.equal(row.trace.length, row.frames, row.effect);
+    assert.equal(row.trace[row.frame - 2], row.peak_us, row.effect);
+    assert.equal(row.trace.reduce((peak, time) => Math.max(peak, time), 0), row.peak_us, row.effect);
+    if (row.profile) {
+      assert.equal(row.profile.effect, row.effect);
+      assert.ok(row.profile.windows.length > 0);
+    }
+  }
+});
+
 test('every tool page inherits the reduced-motion stylesheet fence', () => {
   const css = read('tools', 'tools.css');
   assert.match(css,
@@ -139,6 +156,7 @@ const SCRIPT_SRC = {
   'tools/lissajous.html': ["'self'", ...CDN_PACKAGES],
   'tools/mobius.html': ["'self'", ...CDN_PACKAGES],
   'tools/palettes.html': ["'self'", "'wasm-unsafe-eval'"],
+  'tools/profiler.html': ["'self'"],
   'tools/shader.html': ["'self'", "'wasm-unsafe-eval'", ...CDN_PACKAGES],
   'tools/solids.html': ["'self'", "'wasm-unsafe-eval'", ...CDN_PACKAGES],
   'index.html': ["'self'", "'wasm-unsafe-eval'", ...CDN_PACKAGES],
@@ -480,6 +498,11 @@ const WASM_BUILD_SURFACES = {
 // or in CONTRAST_EXEMPT. tailwind.css is generated
 // from the page and source classes: its rules stay in the cascade but out of the sweep.
 const CONTRAST_SURFACES = {
+  'profiler.css': {
+    body: 'body', 'small,p,th,footer,.legend': 'th',
+    '.now': 'section', '.then': 'section', '.warn': 'section',
+    'main input,main select': 'main input,main select', button: 'tr[aria-selected=true]', summary: 'section',
+  },
   'wasm-build.css': {
     '.wasm-build': (page) => WASM_BUILD_SURFACES[page],
   },
@@ -635,6 +658,10 @@ const CONTRAST_SURFACES = {
 };
 
 const STATE_SURFACES = {
+  'profiler.css': {
+    'tr[data-id]:hover': [['button', 'tr[data-id]:hover']],
+    'tr[aria-selected=true]': [['button', 'tr[aria-selected=true]']],
+  },
   'index.css': {
     '.tab:hover': [['.tab', ['.tab:hover', '.nav-tabs']]],
     '.context-lost-reload:hover': [['.context-lost-reload', '.context-lost-reload:hover']],

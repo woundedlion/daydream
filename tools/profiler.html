@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+ Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
+ Licensed under the Polyform Noncommercial License 1.0.0
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Profiler · Phantasm</title>
+  <link href="../favicon.svg" rel="icon" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="tools.css">
+  <link rel="stylesheet" href="profiler.css">
+  <link rel="stylesheet" href="tailwind.css">
+</head>
+<body>
+<main>
+<header>
+  <div><small id="meta"></small><h1 id="heading"></h1></div>
+  <div><strong id="status"></strong><span id="count"></span><br><small id="totals"></small></div>
+  <button id="open" class="now" type="button">Open sweep</button>
+  <input id="file" type="file" accept=".json,application/json">
+</header>
+<p role="status" id="failure" class="warn">Loading sweep…</p>
+<div class="workspace" hidden>
+<nav>
+  <div class="tools">
+    <input id="query" type="search" placeholder="Find an effect" aria-label="Find effect">
+    <select id="sort" aria-label="Sort effects">
+      <option value="peak_us">Highest peak</option><option value="delta">Largest increase</option>
+      <option value="p99_us">Highest p99</option><option value="mean_us">Highest mean</option>
+      <option value="setup_us">Longest setup</option><option value="effect">A to Z</option>
+    </select>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Effect</th><th>Peak ms</th><th id="comparison">Δ ms</th><th>p99 ms</th></tr></thead>
+    <tbody id="list"></tbody>
+  </table></div>
+</nav>
+<article>
+  <section>
+    <div class="tools"><h2 id="title"></h2><small id="device"></small></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend"><span class="now" id="current"></span><span class="then" id="previous"></span>
+      <span class="warn" id="limit"></span><span id="markers"></span>
+    </div>
+    <canvas id="chart" aria-label="Draw time by frame. Use the frame slider for exact values."></canvas>
+    <input type="range" id="pos" aria-label="Scheduled frame" step="1">
+    <div class="tools"><div id="readout"></div><button id="peak" class="now">Jump to peak</button></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Build</th><th>Mean ms</th><th>p99 ms</th><th>Peak ms</th><th>Frame</th><th>Setup ms</th><th>Spills</th></tr></thead>
+      <tbody id="summary"></tbody>
+    </table></div>
+    <p id="warning" class="warn"></p>
+    <details id="intervals">
+      <summary>Preset intervals</summary>
+      <p id="interval-note"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Preset</th><th>Frames</th><th>Mean ms</th><th>p99 ms</th><th>Peak ms</th><th>Jump to</th></tr></thead>
+        <tbody id="interval-list"></tbody>
+      </table></div>
+    </details>
+  </section>
+  <section>
+    <div class="tools"><h3>Call tree &amp; hotspots</h3><small id="source"></small></div>
+    <p id="origin"></p>
+    <div id="detail">
+      <div class="tools" id="controls">
+        <select id="window" aria-label="Counter window"></select>
+        <button id="hottest" class="now">Hottest live window</button>
+        <button id="match" class="now">Find frame</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Inclusive scope</th><th>Frame share</th><th>ms/draw</th><th>Calls/draw</th><th>Cycles/draw</th></tr></thead>
+        <tbody id="scope"></tbody>
+      </table></div>
+      <footer id="method"></footer>
+    </div>
+  </section>
+  <details><summary>How to read this sweep</summary>
+    <p>Open a report.json from a Phantasm qualification run to inspect another sweep. Files stay in this browser tab.</p>
+    <p>Setup includes construction and the first draw. Live timing starts at frame 2 and includes interrupts.
+    A draw above 62.5 ms spills. The peak must stay below the orange line. The table compares independent
+    peaks. Hover or use the slider to compare the same scheduled frame. Dotted lines mark the start of a
+    full hold from the captured choreography, or a switch from the indicated instrumented run when no
+    authored schedule is available. Switches can precede the end of a transition.</p>
+    <footer id="provenance"></footer>
+  </details>
+</article>
+</div>
+</main>
+<script src="../src/shared/module_load_guard.js"></script>
+<script type="module" src="profiler.js"></script>
+</body>
+</html>
