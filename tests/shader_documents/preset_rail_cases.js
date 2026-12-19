@@ -752,3 +752,33 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   assert.equal(preset, from);
   assert.deepEqual(edited.preset_bank.presets.map(({values}) => values['camera.wander']), [0.625, 0.5]);
 });
+
+test('a blur-triggered dwell commit during rail teardown does not re-entrantly detach the track', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const tile = selected(rail);
+  const presetId = tile.dataset.preset;
+  const field = time(tile, 'dwell');
+  field.focus();
+  field.value = '40';
+  field.valueAsNumber = 40;
+  const track = rail.querySelector('.shader-preset-track');
+  const detach = track.remove.bind(track);
+  let detachedDuringBlur = false;
+  track.remove = () => {
+    field.dispatch('change');
+    if (track.parentElement !== rail) {
+      detachedDuringBlur = true;
+      throw new DOMException(
+        "Failed to execute 'remove' on 'Element': The node to be removed is no longer a child of this node.",
+        'NotFoundError',
+      );
+    }
+    detach();
+  };
+  assert.equal(harness.controller.movePreset(1), true);
+  assert.equal(detachedDuringBlur, false);
+  const {document: edited} = await linkState(harness);
+  assert.equal(edited.preset_bank.choreography.dwell[presetId], 640);
+});

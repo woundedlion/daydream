@@ -226,12 +226,30 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
 
   const pointer = createPointerDeferral(doc);
   mount.addEventListener('pointerdown', pointer.pointerDown, true);
+  let rendering = false;
+  let renderAgain = false;
 
   function render() {
     pointer.run(renderRail);
   }
 
   function renderRail() {
+    if (rendering) {
+      renderAgain = true;
+      return;
+    }
+    rendering = true;
+    try {
+      do {
+        renderAgain = false;
+        renderRailOnce();
+      } while (renderAgain);
+    } finally {
+      rendering = false;
+    }
+  }
+
+  function renderRailOnce() {
     const current = store();
     const active = preset();
     const focused = mount.contains(doc.activeElement) ? doc.activeElement : null;
