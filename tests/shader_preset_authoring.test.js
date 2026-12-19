@@ -320,8 +320,8 @@ test('Show switches Snap edges at the dwell boundary without a transition', () =
   }
 });
 
-test('the transport primes frozen and polar edges once and snaps zero durations', () => {
-  for (const segue of ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT']) {
+test('the transport primes frozen, polar and circle edges once and snaps zero durations', () => {
+  for (const segue of ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'CIRCLE']) {
     for (const freeze_outgoing of [undefined, true, false]) {
       const edge = {from: 'a', to: 'b', segue, duration: 5};
       if (freeze_outgoing !== undefined) edge.freeze_outgoing = freeze_outgoing;
@@ -336,7 +336,7 @@ test('the transport primes frozen and polar edges once and snaps zero durations'
       });
       transport.next();
       for (let i = 0; i < 7; ++i) transport.tick();
-      const prime = freeze_outgoing || ['CRUMBLE', 'MELT'].includes(segue);
+      const prime = freeze_outgoing || ['CRUMBLE', 'MELT', 'CIRCLE'].includes(segue);
       assert.deepEqual(frames, ['a', ...(prime ? [0] : []), 1, 2, 3, 4, 5, 'b']);
       frames.length = 0;
       edge.duration = 0;

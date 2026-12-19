@@ -87,7 +87,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
           const step = index === frame ? sample : sampleAt(index);
           const {sourceMorph, modulationMorphs, paletteMorph, from, to, segue, adopted, duration, evaluation,
             opacity, height_scale, freeze_outgoing} = step;
-          if (index > 0 && index < frame && freeze_outgoing && segue !== 'LERP' && !adopted) continue;
+          if (index > 0 && index < frame && freeze_outgoing && segue !== 'LERP' && segue !== 'CIRCLE' && !adopted) continue;
           const entries = Object.entries(step.values).filter(([id]) => !bypassed.has(labelOf(id)));
           const written = writeChainParameters(engine, module, params, entries, {
             transition: true,

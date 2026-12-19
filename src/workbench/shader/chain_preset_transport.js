@@ -11,7 +11,7 @@ import {presetLabel} from './chain_presentation.js';
 /** @typedef {{edge: Edge, frame: number, playing: boolean}} Preview */
 
 /** @param {Edge} edge */
-export const primesSource = (edge) => edge.freeze_outgoing === true || isPolar(edge.segue);
+export const primesSource = (edge) => edge.freeze_outgoing === true || isPolar(edge.segue) || edge.segue === 'CIRCLE';
 
 /** @param {Edge} edge */
 const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;

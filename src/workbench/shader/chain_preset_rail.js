@@ -361,7 +361,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       group.title = [route + morph, refusal?.message].filter(Boolean).join(' · ');
       /** @param {Partial<Edge>} settings */
       const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
-      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'SNAP'], (segue) => save({segue}));
+      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'CIRCLE', 'SNAP'], (segue) => save({segue}));
       type.dataset.railFocus = 'segue';
       type.title = 'Segue';
       if (segue !== 'SNAP') group.appendChild(freezeControl(edge, save));

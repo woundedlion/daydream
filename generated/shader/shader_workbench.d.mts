@@ -32,7 +32,7 @@ export type ModulationMorph = {
   mix: number;
 };
 export type PaletteMorph = ModulationMorph;
-export function presetSegue(descriptor: object, edge: object): 'SNAP'|'LERP'|'FADE'|'COLLAPSE'|'CRUMBLE'|'MELT';
+export function presetSegue(descriptor: object, edge: object): 'SNAP'|'LERP'|'FADE'|'COLLAPSE'|'CRUMBLE'|'MELT'|'CIRCLE';
 export function freezesOutgoing(descriptor: object, edge: object): boolean;
 export function polarControl(edge: object): number|undefined;
 export function evaluateTransition(descriptor: object, bank: object, fromId: string, toId: string, evaluation: number, catalog?: object): {

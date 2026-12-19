@@ -344,7 +344,7 @@ test('the edge editor saves and previews each segue with its applicable settings
   assert.equal(frames.length, 7);
 });
 
-test('polar edges prime the source and replay motion through a seek', async () => {
+test('polar and circle edges prime the source and replay motion through a seek', async () => {
   const source = JSON.parse(CHAIN_STUDY);
   const [from, to] = source.preset_bank.choreography.generated_order;
   source.preset_bank.edges = [{from, to, duration: 4, easing: 'EASE_IN_OUT_SIN', path_policy: 'parallel'}];
@@ -420,6 +420,15 @@ test('polar edges prime the source and replay motion through a seek', async () =
   assert.equal(frames[4].freeze_outgoing, false);
   seek(7);
   assert.deepEqual(frames.map((frame) => frame.evaluation), [5, 6, 7]);
+  click(rail, 'Stop');
+  setSegue('CIRCLE');
+  toggle().checked = true;
+  toggle().dispatch('change');
+  seek(3);
+  assert.deepEqual(frames.map((frame) => frame.evaluation), [0, 1, 2, 3]);
+  assert.equal(frames[3].segue, 'CIRCLE');
+  assert.equal(frames[3].freeze_outgoing, true);
+  assert.equal(frames[3].easing, 'EASE_OUT_EXPO');
   click(rail, 'Stop');
   setSegue('SNAP');
   assert.equal(toggle(), undefined);
