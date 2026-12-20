@@ -15,6 +15,7 @@ function render({current, previous, effects}) {
   const delta = us => (us > 0 ? "+" : "") + ms(us);
   const number = n => n.toLocaleString("en-US");
   const short = sha => sha.slice(0, 9);
+  const build = run => short(run.build_source || run.capture_source);
   const budget = current.limit_exclusive_us;
   const canvas = $("chart"), pos = $("pos");
   let selected, boundaries;
@@ -33,11 +34,13 @@ function render({current, previous, effects}) {
   $("status").className = current.passed ? "now" : "warn";
   $("count").textContent = " · " + number(current.frames) + " live draws";
   $("totals").textContent = current.spills + " spills · " + current.dma_overruns + " DMA overruns";
-  $("current").textContent = short(current.capture_source);
+  $("current").textContent = build(current);
   $("limit").textContent = budget / 1000 + " ms limit";
-  $("provenance").textContent = [current, previous].filter(Boolean).map(run =>
-    short(run.capture_source) + " · HEX " + run.image.hex.slice(0, 12) + " · " +
-    run.ports.join(", ")).join(" / ");
+  $("provenance").textContent = [current, previous].filter(Boolean).map(run => {
+    const capture = run.build_source && run.build_source !== run.capture_source
+      ? " · captured at " + short(run.capture_source) : "";
+    return build(run) + capture + " · HEX " + run.image.hex.slice(0, 12) + " · " + run.ports.join(", ");
+  }).join(" / ");
   $("sort").value = "peak_us";
   $("query").value = "";
   $("sort").querySelector('[value="delta"]').hidden = !previous;
@@ -70,7 +73,7 @@ function render({current, previous, effects}) {
     $("title").textContent = row.effect;
     $("device").textContent = row.port + " · " + number(row.frames) + " live draws";
     $("previous").hidden = !row.prior;
-    if (row.prior) $("previous").textContent = short(previous.capture_source);
+    if (row.prior) $("previous").textContent = build(previous);
     const warnings = [];
     if (previous && !row.prior) warnings.push("No previous capture for this effect.");
     if (row.prior && row.board_changed) warnings.push("Different Teensy boards.");
@@ -87,7 +90,7 @@ function render({current, previous, effects}) {
     $("summary").replaceChildren();
     for (const r of [row, row.prior].filter(Boolean)) {
       const tr = add($("summary"), "tr", "");
-      add(tr, "td", short((r === row ? current : previous).capture_source), r === row ? "now" : "then");
+      add(tr, "td", build(r === row ? current : previous), r === row ? "now" : "then");
       for (const v of [ms(r.mean_us), ms(r.p99_us), ms(r.peak_us), r.frame, ms(r.setup_us), r.spills])
         add(tr, "td", v);
     }
