@@ -513,14 +513,6 @@ export function createShaderDocumentController({
       }
       refreshAfterEdit(id);
     },
-    toInterpreter: () => {
-      if (!state.active?.compiledSide) return true;
-      if (!selectEffect(CHAIN_EFFECT)) return false;
-      state.active.compiledSide = false;
-      syncParity();
-      state.chainUi?.strip.render();
-      return state.active.presetId !== null && applyPreset(state.active.presetId);
-    },
     announce: showError, requestFrame: requestPreviewFrame,
   });
 

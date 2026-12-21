@@ -83,14 +83,23 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     }
     if (!allowAdoption()) return false;
     stopPreviewForEdit();
-    // Every load previews through the interpreter; a digest match arms the parity toggle.
-    const previousSnapshot = getChainSnapshot(getEngine());
-    const official = [...state.sourceCatalog.values()].find((candidate) =>
-      candidate.descriptorDigest === compiled.descriptor_digest) ?? null;
+    const engine = getEngine();
+    const previousSnapshot = getChainSnapshot(engine);
+    const matches = [...state.sourceCatalog.values()].filter((candidate) =>
+      candidate.descriptorDigest === compiled.descriptor_digest);
+    const official = matches.find((candidate) =>
+      candidate.presetBankDigest === compiled.preset_bank_digest)
+      ?? matches[0] ?? null;
+    const compiledSide = official !== null
+      && typeof engine?.getPresetBankDigestForEffect === 'function'
+      && Boolean(official.presetBankDigest)
+      && official.presetBankDigest === compiled.preset_bank_digest
+      && !session?.chainSnapshot && !(session?.bypassed?.length);
+    const previewEffect = compiledSide ? official.effectId : CHAIN_EFFECT;
     // Ahead of the teardown, so a refusal leaves the current editor standing.
     try {
-      if (!selectEffect(CHAIN_EFFECT)) {
-        showError(`The preview engine rejected effect "${effectDisplayName(CHAIN_EFFECT)}".`);
+      if (!selectEffect(previewEffect)) {
+        showError(`The preview engine rejected effect "${effectDisplayName(previewEffect)}".`);
         return false;
       }
     } catch (error) {
@@ -106,7 +115,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     state.active = {
       compiled,
       official,
-      compiledSide: false,
+      compiledSide,
       presetId,
       referencePresetIds: official?.presetIds ?? [],
     };
@@ -130,7 +139,9 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
       }
       if (previous?.compiledSide && previous.official)
         selectEffect(previous.official.effectId);
-      if (previous && (written || previous.compiledSide)) {
+      else if (compiledSide)
+        selectEffect(CHAIN_EFFECT);
+      if (previous && (written || previous.compiledSide || compiledSide)) {
         const refusal = status.textContent;
         applyPreset(previous.presetId ?? presetSelect.value);
         if (previousSnapshot) restoreChainSnapshot(getEngine(), getModule(), previousSnapshot);

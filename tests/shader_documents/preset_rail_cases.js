@@ -266,6 +266,49 @@ test('a paused compiled dwell holds the engine and restores its prior pause sett
   }
 });
 
+test('scrubbing a compiled circle edge replays engine draws and stays compiled', async () => {
+  const source = JSON.parse(CHAIN_STUDY);
+  const [from, to] = source.preset_bank.choreography.generated_order;
+  source.preset_bank.edges = [{from, to, segue: 'CIRCLE', duration: 12, easing: 'LINEAR',
+    path_policy: 'parallel', freeze_outgoing: false, antialias: 8}];
+  const content = JSON.stringify(source);
+  const harness = await editorWorkbench({source: content, patternCatalog: STUDY_PATTERN_CATALOG,
+    sourceFiles: {'chain_study.shader.json': content}, withPresetRail: true});
+  const parity = harness.elements.get('shader-parity-toggle');
+  const starts = [];
+  harness.compiledEngine.startPresetTransition = (...indices) => { starts.push(indices); return true; };
+  parity.dispatch('click');
+  assert.equal(parity.getAttribute('aria-pressed'), 'true');
+  const rail = harness.elements.get('shader-preset-rail');
+  const slider = byLabel(rail, 'input', 'Transition frame');
+  const tick = harness.controller.stepPreview;
+  const seek = (frame) => {
+    slider.valueAsNumber = frame;
+    slider.dispatch('input');
+  };
+
+  seek(3);
+  tick();
+  assert.equal(slider.value, '0');
+  assert.deepEqual(starts, []);
+  for (let i = 0; i < 4; i++) tick();
+  assert.equal(slider.value, '3');
+  assert.deepEqual(starts, [[0, 1]]);
+  assert.equal(harness.animationsPaused(), true);
+
+  seek(5);
+  for (let i = 0; i < 3; i++) tick();
+  assert.equal(slider.value, '5');
+  assert.equal(starts.length, 1);
+
+  seek(1);
+  for (let i = 0; i < 3; i++) tick();
+  assert.equal(slider.value, '1');
+  assert.deepEqual(starts, [[0, 1], [0, 1]]);
+  assert.equal(parity.getAttribute('aria-pressed'), 'true');
+  assert.notEqual(harness.selections.at(-1), 'shader-chain');
+});
+
 test('inactive cards edit dwell and duration in place across unit switches and undo', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

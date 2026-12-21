@@ -252,10 +252,7 @@ test('a deep link naming no catalog document opens the scratch chain', async () 
   }
 });
 
-// A shipped pattern previews through
-// the interpreter exactly as a scratch chain does; the digest match only arms
-// the parity toggle to the promoted build.
-test('choosing a catalog source previews it through the interpreter', async () => {
+test('a preview engine without the preset digest API loads the editable graph', async () => {
   const harness = workbench();
 
   await chooseCatalogSource(harness);
@@ -276,6 +273,16 @@ test('choosing a catalog source previews it through the interpreter', async () =
   assert.equal(harness.elements.get('shader-parity-toggle').disabled, false,
     'the digest match arms the toggle');
   assert.deepEqual(harness.ran, { gui: 2, invalidated: 2 });
+});
+
+test('a matching promoted document opens on the compiled engine effect', async () => {
+  const matching = workbench();
+  matching.engine.getPresetBankDigestForEffect = () => JSON.parse(shaderDocument()).preset_bank_digest;
+  await chooseCatalogSource(matching);
+  assert.equal(matching.selections.at(-1), 'KaleidoscopeFlowers');
+  assert.equal(matching.elements.get('shader-parity-toggle').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(matching.engine.selected, ['noon']);
+  assert.match(matching.elements.get('shader-document-status').textContent, /compiled build/);
 });
 
 test('the parity toggle swaps the preview onto the compiled build and back', async () => {

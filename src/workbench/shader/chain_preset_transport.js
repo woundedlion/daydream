@@ -22,10 +22,10 @@ const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;
  * adopt: (id: string) => void, start: (edge: Edge) => boolean,
  * evaluate: (edge: Edge, frame: number, seek: boolean) => boolean,
  * update: (preview: Preview|null) => void, requestFrame: () => void, announce: (message: string, title?: string) => void,
- * setTransitionPaused?: (paused: boolean) => void}} deps
+ * setTransitionPaused?: (paused: boolean) => void, replaySeek?: () => boolean}} deps
  */
 export function createPresetTransport({bank, preset, snap, adopt, start, evaluate, update, requestFrame, announce,
-  setTransitionPaused = () => {},
+  setTransitionPaused = () => {}, replaySeek = () => false,
 }) {
   /** @type {Preview|null} */
   let active = null;
@@ -35,6 +35,8 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
   let paused = false;
   let dwell = 0;
   let seeking = false;
+  /** @type {number|null} */
+  let replayTarget = null;
   let priming = false;
 
   /** @param {string|null} id @returns {Edge|null} */
@@ -60,6 +62,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     selected = null;
     showing = false;
     seeking = false;
+    replayTarget = null;
     priming = false;
     dwell = 0;
     update(null);
@@ -82,7 +85,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       return false;
     }
     selected = edge;
-    priming = primesSource(edge);
+    priming = primesSource(edge) && (!showing || !replaySeek());
     active = {edge, frame: 0, playing: true};
     update(active);
     return true;
@@ -104,6 +107,29 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
 
   function tick() {
     if (paused) return;
+    if (replayTarget !== null && active) {
+      if (active.frame === replayTarget) {
+        replayTarget = null;
+        if (active.frame === 0 && !evaluate(active.edge, 0, false)) {
+          clear();
+          return;
+        }
+        priming = false;
+        setPaused(true);
+        update(active);
+        return;
+      }
+      const frame = priming ? 0 : active.frame + 1;
+      priming = false;
+      if (!evaluate(active.edge, frame, false)) {
+        clear();
+        return;
+      }
+      active.frame = frame;
+      update(active);
+      requestFrame();
+      return;
+    }
     if (seeking && active) {
       const {edge, frame} = active;
       seeking = false;
@@ -228,15 +254,33 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     seek(frame) {
       const edge = selected ?? nextEdge(preset());
       if (edge === null || snaps(edge)) return;
+      const target = Math.min(edge.duration, Math.max(0, frame));
+      if (replaySeek()) {
+        // The compiled effect advances one real draw per frame. Keep replay on
+        // the render loop so a long edge never monopolizes the UI thread.
+        const sameEdge = active?.edge.from === edge.from && active.edge.to === edge.to;
+        if (!active || !sameEdge || target < active.frame) {
+          clear();
+          if (!snap(edge.from) || !begin(edge)) return;
+        }
+        if (!active) return;
+        showing = false;
+        setPaused(false);
+        active.playing = false;
+        replayTarget = target;
+        update(active);
+        requestFrame();
+        return;
+      }
       showing = false;
       setPaused(false);
-      active = {edge, frame: Math.min(edge.duration, Math.max(0, frame)), playing: false};
+      active = {edge, frame: target, playing: false};
       seeking = true;
       update(active);
       requestFrame();
     },
     refreshHeldPreview() {
-      if (!paused && active && !active.playing) seeking = true;
+      if (!replaySeek() && !paused && active && !active.playing) seeking = true;
     },
     stop() {
       const id = preset();

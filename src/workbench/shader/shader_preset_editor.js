@@ -19,11 +19,11 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * adopt: (id: string) => void, snap: (id: string) => boolean, choose: (id: string) => void,
  * setCompiledTransitionPaused: (paused: boolean) => void,
  * onEdit: (result: import('./chain_document_store.js').EditResult, id?: string) => void,
- * toInterpreter: () => boolean, showChainPanel: () => void,
+ * showChainPanel: () => void,
  * announce: (message: string, title?: string) => void, requestFrame: () => void
  * }} deps */
 export function createShaderPresetEditor({state, doc, mount, getEngine, getModule,
-  definitions, adopt, snap, choose, onEdit, toInterpreter, showChainPanel, announce, requestFrame,
+  definitions, adopt, snap, choose, onEdit, showChainPanel, announce, requestFrame,
   setCompiledTransitionPaused}) {
   const store = () => state.chainUi?.store ?? null;
   const preset = () => state.active?.presetId ?? null;
@@ -40,22 +40,23 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     setTransitionPaused(paused) {
       if (state.active?.compiledSide) setCompiledTransitionPaused(paused);
     },
-    start(edge) {
-      if (state.active?.compiledSide !== true) {
-        origin = getChainSnapshot(getEngine());
-        if (!origin) announce('The engine could not capture the outgoing preset.');
-        return origin !== null;
-      }
-      const order = store()?.presetBankView().choreography.generated_order;
-      if (order && getEngine()?.startPresetTransition?.(order.indexOf(edge.from), order.indexOf(edge.to)) === true)
-        return true;
-      announce('The compiled effect refused this transition.');
-      return false;
+    replaySeek: () => state.active?.compiledSide === true,
+    start() {
+      if (state.active?.compiledSide === true) return true;
+      origin = getChainSnapshot(getEngine());
+      if (!origin) announce('The engine could not capture the outgoing preset.');
+      return origin !== null;
     },
     evaluate(edge, frame, seek) {
       const current = store();
       if (!current || !state.active) return false;
-      if (seek && state.active.compiledSide && !toInterpreter()) return false;
+      if (state.active.compiledSide && frame === 1) {
+        const order = current.presetBankView().choreography.generated_order;
+        if (getEngine()?.startPresetTransition?.(order.indexOf(edge.from), order.indexOf(edge.to)) !== true) {
+          announce('The compiled effect refused this transition.');
+          return false;
+        }
+      }
       const document = current.compile().document;
       /** @param {number} index @returns {import('./chain_apply.js').TransitionSample} */
       const sampleAt = (index) => state.compiler.evaluateTransition(document.descriptor, document.preset_bank,
