@@ -412,6 +412,14 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     }
   }
 
+  /** @param {EffectRecord} fx - Panel whose live preset anchors the edit. */
+  function persistLivePreset(fx) {
+    if (fx.hydrating || usesChainSnapshot() || getPresetCount() === 0) return;
+    const index = getPresetIndex();
+    if (index >= 0 && fx.gui.readStoredNumber(PRESET_STORAGE_KEY) !== index)
+      fx.gui.writeStoredValue(PRESET_STORAGE_KEY, index);
+  }
+
   /**
    * Adopt a preset selection the engine accepted: re-read warnings, drop the
    * stored values the preset replaced, persist, and re-seat the displays.
@@ -493,6 +501,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
      */
     const transitionPaused = (v) => {
       animationState.pause = Boolean(v);
+      if (animationState.pause) persistLivePreset(fx);
       if (fx.animationPauseApplied) setAnimationsPaused(animationState.pause);
     };
     /** @param {boolean} v */
@@ -541,6 +550,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     paramGeneration, getParameterDefinitions,
     onSchemaChange(fx, edited) {
       fx.edits.discardPending();
+      persistLivePreset(fx);
       for (const name of fx.writableParamNames) {
         if (name !== edited) fx.gui.writeStoredValue(name, null);
       }
@@ -572,7 +582,10 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
       advisoryList: null,
     }));
 
-    fx.edits = new EffectPanelEdits(dragTarget, (edited) => persistence.persist(fx.gui, { edited }));
+    fx.edits = new EffectPanelEdits(dragTarget, (edited) => {
+      persistLivePreset(fx);
+      persistence.persist(fx.gui, { edited });
+    });
 
     try {
       if (restoreAccepted) {

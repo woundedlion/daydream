@@ -1150,6 +1150,39 @@ for (const chainSnapshotEnabled of [false, true]) test(`preset selection ${chain
   assert.equal(h.gui().stored.__preset, chainSnapshotEnabled ? undefined : 1);
 });
 
+for (const [control, value] of [['Speed', 0.7], ['pause', true]]) {
+  test(`changing ${control} after automatic advancement restores the live preset`, () => {
+    const h = makeHarness({ params: [SPEED], presetCount: 3 });
+    h.panel.build();
+    h.state.presetIndex = 2;
+    h.panel.sync();
+    assert.equal(h.gui().stored.__preset, undefined);
+    h.gui().ctrl(control).setValue(value);
+    const restored = makeHarness({ params: [SPEED], presetCount: 3, acceptedStored: h.gui().stored });
+    restored.panel.build();
+    assert.equal(restored.state.hostPresetIndex, 2);
+  });
+}
+
+test('advancing past a static edit clears it from the link', () => {
+  const h = makeHarness({ params: [{ ...SPEED, animated: false }], presetCount: 3 });
+  h.panel.build();
+  h.state.presetIndex = 1;
+  h.panel.sync();
+  h.gui().ctrl('Speed').setValue(0.7);
+  assert.equal(h.gui().stored['__accepted.Speed'], 0.7);
+  h.state.presetIndex = 2;
+  h.panel.sync();
+  assert.equal(h.gui().stored['__accepted.Speed'], undefined);
+  assert.equal(h.gui().stored.__preset, undefined);
+});
+
+test('hydrating parameters and pause leaves an omitted preset unset', () => {
+  const h = makeHarness({ params: [SPEED], presetCount: 3, hydrated: { Speed: 0.6, pause: true } });
+  h.panel.build();
+  assert.equal(h.gui().stored.__preset, undefined);
+});
+
 test('automatic advancement clears the selected preset and its parameters from the link', () => {
   const preference = { ...SPEED, name: 'Preference', value: 0.4, preset: false };
   const h = makeHarness({ params: [SPEED, preference], presetCount: 3 });
