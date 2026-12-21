@@ -1,13 +1,12 @@
 // The composition root's shader-workbench startup, with the document controller replaced by a module mock.
 import { mock, test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { restoreDocumentAfterEach } from './helpers/fake_dom.js';
+import { fakeElement, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 import { installConsoleCapture } from './helpers/fake_console.js';
 import { getActiveURLSync, URL_FLUSH_DEBOUNCE_MS } from '../src/app/state.js';
 import { canonicalEffectId } from '../src/effects/effect_identity.js';
 import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
 import { keydown } from '../src/renderer/driver_input.js';
-import { fakeElement } from './helpers/fake_dom.js';
 
 let initFailure = null;
 let initResult = null;
