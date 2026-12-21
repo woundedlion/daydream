@@ -53,7 +53,8 @@ export const CHAIN_SNAPSHOT_STORAGE_KEY = '__chainSnapshot';
  * @param {PersistenceEngine} engine - Engine state source and sink.
  * @param {PersistenceUi} ui - Notice and console sinks.
  * @returns {{persist: (gui: PersistenceGui, options?: {edited?: {name: string, accepted: number|boolean}, existingOnly?: boolean}) => void,
- *   restore: (gui: PersistenceGui) => void}} The persistence pair.
+ *   restore: (gui: PersistenceGui) => void,
+ *   clear: (gui: PersistenceGui, names: string[]) => void}} Effect persistence actions.
  */
 export function createEffectPersistence(engine, ui) {
   const {
@@ -184,5 +185,17 @@ export function createEffectPersistence(engine, ui) {
     }
   }
 
-  return { persist: persistEffectState, restore: restoreEffectState };
+  /** Remove raw and accepted storage for the named parameters.
+   * @param {PersistenceGui} gui
+   * @param {string[]} names
+   */
+  function clear(gui, names) {
+    for (const name of names) {
+      gui.writeStoredValue(name, null);
+      gui.writeStoredValue(acceptedStorageKey(name), null);
+      restoredKeys.delete(name);
+    }
+  }
+
+  return { persist: persistEffectState, restore: restoreEffectState, clear };
 }

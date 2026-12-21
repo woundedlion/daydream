@@ -335,7 +335,13 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     fx.pause.show(engineAnimationsPaused());
     if (presetAdvanced && !usesChainSnapshot()) {
       const stored = fx.gui.readStoredNumber(PRESET_STORAGE_KEY);
-      if (stored !== undefined && stored !== getPresetIndex()) fx.gui.writeStoredValue(PRESET_STORAGE_KEY, null);
+      if (stored !== undefined && stored !== getPresetIndex()) {
+        fx.gui.writeStoredValue(PRESET_STORAGE_KEY, null);
+        const replaced = (params ?? getParameterDefinitions())
+          .filter((parameter) => !parameter.readonly && parameter.preset !== false)
+          .map((parameter) => parameter.name);
+        persistence.clear(fx.gui, replaced);
+      }
     }
     if (fx.actions.hasPresets()) {
       fx.actions.showPreset(getPresetCount(), getPresetIndex());

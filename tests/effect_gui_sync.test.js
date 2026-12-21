@@ -1150,15 +1150,25 @@ for (const chainSnapshotEnabled of [false, true]) test(`preset selection ${chain
   assert.equal(h.gui().stored.__preset, chainSnapshotEnabled ? undefined : 1);
 });
 
-test('automatic advancement clears a manually selected preset from the link', () => {
-  const h = makeHarness({ presetCount: 3 });
+test('automatic advancement clears the selected preset and its parameters from the link', () => {
+  const preference = { ...SPEED, name: 'Preference', value: 0.4, preset: false };
+  const h = makeHarness({ params: [SPEED, preference], presetCount: 3 });
   h.panel.build();
   assert.equal(h.panel.movePreset(1), true);
   h.panel.sync();
-  assert.equal(h.gui().stored.__preset, 1);
+  const gui = h.gui();
+  assert.equal(gui.stored.__preset, 1);
+  assert.equal(gui.stored['__accepted.Speed'], SPEED.value);
+  assert.equal(gui.stored['__accepted.Preference'], preference.value);
+  gui.writeStoredValue('Speed', SPEED.value);
+  gui.writeStoredValue('Preference', preference.value);
   h.state.presetIndex = 2;
   h.panel.sync();
-  assert.equal(h.gui().stored.__preset, undefined);
+  assert.equal(gui.stored.__preset, undefined);
+  assert.equal(gui.stored.Speed, undefined);
+  assert.equal(gui.stored['__accepted.Speed'], undefined);
+  assert.equal(gui.stored.Preference, preference.value);
+  assert.equal(gui.stored['__accepted.Preference'], preference.value);
 });
 
 test('a worker catching up with the restored preset keeps the link intact', () => {
