@@ -32,6 +32,9 @@ td:first-child,th:first-child {text-align:left}
 tr[data-id] {cursor:pointer}
 tr[data-id]:hover {background:#223843}
 tr[aria-selected=true] {background:#21504e; box-shadow:inset 3px 0 var(--mint)}
+@media (forced-colors: active) {
+  tr[aria-selected=true] {outline:2px solid Highlight; outline-offset:-2px}
+}
 button {font:inherit; color:#edf5f8; border:0; padding:0; background:none; cursor:pointer}
 button:hover {text-decoration:underline}
 button:disabled {opacity:0.5; cursor:default; text-decoration:none}
