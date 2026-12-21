@@ -343,6 +343,35 @@ test('branching palette choices follow the engine enum order', { skip: engineSki
   assert.deepEqual(Object.keys(PALETTES), Array.from(roster.values(), (name) => name.toLowerCase()));
 });
 
+test('branchingCodeString exports scalar values in engine units', { skip: engineSkip }, () => {
+  const decode = functionBody(header('targets/wasm/branch_growth_bindings.h'), 'decode_params');
+  const pairs = Array.from(decode.matchAll(/p\.(\w+)\s*=\s*read_(\w+)_field\(js,\s*"([^"]+)"/g),
+    ([, field, kind, key]) => ({field, kind, key}));
+  const scalars = engineStructFields(branchingLayout(), 'BranchingParams')
+    .filter(({type}) => !type.startsWith('Branch'));
+  assert.deepEqual(pairs.map(({field}) => field).sort(), scalars.map(({field}) => field).sort());
+
+  const params = {...BRANCHING_DEFAULTS};
+  for (const [index, {key, kind}] of pairs.entries()) {
+    if (kind !== 'bool') params[key] = kind === 'float' ? (index + 1) / 100 : index + 1;
+  }
+  for (const animateNoise of [true, false]) {
+    const code = branchingCodeString({...params, animateNoise});
+    const literals = new Map(Array.from(code.matchAll(/\.(\w+)\s*=\s*([^,\s]+),/g),
+      ([, field, literal]) => [field, literal]));
+    for (const {field, key, kind} of pairs) {
+      const literal = literals.get(field);
+      assert.ok(literal, field);
+      if (kind === 'bool') {
+        assert.equal(literal, String(animateNoise), field);
+      } else {
+        const expected = key === 'branchAngle' ? params[key] * Math.PI / 180 : params[key];
+        assert.equal(Math.fround(Number(literal.replace(/[fu]$/, ''))), Math.fround(expected), field);
+      }
+    }
+  }
+});
+
 test('branchingCodeString follows the engine field order and enum declarations', { skip: engineSkip }, () => {
   const cpp = branchingLayout();
   const fields = engineStructFields(cpp, 'BranchingParams');

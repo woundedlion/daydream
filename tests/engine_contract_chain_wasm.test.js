@@ -382,7 +382,10 @@ function chainFixture() {
 
 test('chain snapshots expose matching fake and engine key sets', () => {
   const {fake, saved} = chainFixture();
-  assert.deepEqual(Object.keys(chainCall(fake, 'getSnapshot')).sort(), Object.keys(saved).sort());
+  const snapshot = chainCall(fake, 'getSnapshot');
+  assert.deepEqual(Object.keys(snapshot).sort(), Object.keys(saved).sort());
+  assert.deepEqual(snapshot.paletteBank.cycles.map(cycle => cycle.subFrame),
+    saved.paletteBank.cycles.map(cycle => cycle.subFrame));
 });
 
 test('chain snapshot decoders refuse malformed payload shapes', () => {
@@ -486,6 +489,21 @@ test('chain snapshot seeds respect signed 32-bit bounds', () => {
   }
 });
 
+test('palette snapshots default omitted subframes to zero and store float32 progress', () => {
+  const {fake, saved} = chainFixture();
+  for (const progress of [undefined, 0.1]) {
+    for (const cycle of saved.paletteBank.cycles) {
+      if (progress === undefined) delete cycle.subFrame;
+      else cycle.subFrame = progress;
+    }
+    for (const target of [engine, fake]) {
+      assert.equal(chainCall(target, 'restoreSnapshot', saved).value, ChainSnapshotRestoreResult.APPLIED.value);
+      for (const cycle of chainCall(target, 'getSnapshot').paletteBank.cycles)
+        assert.equal(cycle.subFrame, Math.fround(progress ?? 0));
+    }
+  }
+});
+
 test('palette snapshot restores reject inconsistent fade state', () => {
   const {fake, saved} = chainFixture();
   const advanced = structuredClone(saved);
@@ -512,6 +530,10 @@ test('palette snapshot restores reject inconsistent fade state', () => {
     (snapshot) => { snapshot.paletteBank.cycles[0].nextSequence = 1; },
     (snapshot) => { snapshot.paletteBank.hues[0] += 1; },
     (snapshot) => { snapshot.paletteBank.cycles[0].frame -= 1; },
+    (snapshot) => { snapshot.paletteBank.cycles[0].subFrame = 0.5; },
+    ...[-0.1, 1 - Number.EPSILON, 1.5, '0', null, NaN].map(value => (snapshot) => {
+      for (const cycle of snapshot.paletteBank.cycles) cycle.subFrame = value;
+    }),
     (snapshot) => {
       snapshot.paletteBank.cycles[0].nextSequence += 1;
       snapshot.paletteBank.hues[0] += PALETTE_HUE_STEP;
@@ -825,6 +847,22 @@ function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFE
     return result.value;
   });
   assert.equal(results[0], results[1]);
+}
+
+const rippleChain = [DEFAULT_CHAIN[0], {instance: 'ripple', operator: 'sphere.displace.ripple.v2'},
+  ...DEFAULT_CHAIN.slice(1)];
+for (const [phase, age, expected] of [
+  [1 - Number.EPSILON, -49, 'APPLIED'],
+  [0, 1000, 'APPLIED'],
+  [1, 0, 'INVALID_VALUE'],
+  [0, -50, 'INVALID_VALUE'],
+  [0, 1001, 'INVALID_VALUE'],
+]) {
+  test(`real/fake ripple phase ${phase} and age ${age}`, () => snapshotDifferential((snapshot) => {
+    const {state} = snapshot.runtime.find(({instance}) => instance === 'ripple');
+    state.phase = phase;
+    state.waves[0].age = age;
+  }, expected, {chain: rippleChain}));
 }
 
 const planarChain = [DEFAULT_CHAIN[1], {instance: 'sample', operator: 'sample.planar.v1'}, DEFAULT_CHAIN[3]];

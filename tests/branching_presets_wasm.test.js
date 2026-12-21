@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import createHolosphereModule from '../generated/holosphere_wasm.js';
-import { BRANCHING_PRESETS } from '../src/workbench/branching/branching_params.js';
+import { BRANCHING_DEFAULTS, BRANCHING_PRESETS, SLIDER_SPECS } from '../src/workbench/branching/branching_params.js';
 
 const M = await createHolosphereModule({ print() {}, printErr() {} });
 const engine = new M.HolosphereEngine();
@@ -58,6 +58,15 @@ const ENGINE_NAMES = {
   widthTaper: 'Taper',
   glowIntensity: 'Glow',
 };
+
+test('the engine accepts both endpoints of each branching slider', () => {
+  for (const [key, {min, max}] of Object.entries(SLIDER_SPECS)) {
+    for (const bound of [min, max]) {
+      assert.equal(engine.setBranchingParams({ ...BRANCHING_DEFAULTS, [key]: bound }, true),
+        M.ParamSetResult.APPLIED, `${key}=${bound}`);
+    }
+  }
+});
 
 test('the engine applies and reports every workbench preset field', () => {
   const presetNames = engine.getParameterDefinitions()

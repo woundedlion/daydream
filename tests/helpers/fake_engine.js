@@ -25,6 +25,8 @@ export const DEFAULT_CHAIN = Object.freeze([
 ].map((entry) => Object.freeze(entry)));
 
 const RIPPLE_WAVE_COUNT = 16;
+const RIPPLE_MIN_SNAPSHOT_AGE = -49;
+const RIPPLE_RETIRED_AGE = 1000;
 
 const SHADER_CHAIN_BINDING_METHODS = CLASS_METHODS.ShaderChainBindings;
 
@@ -69,6 +71,8 @@ for (const source of ['sine', 'interference', 'grid']) {
 const signed32 = (value) => Number.isInteger(value) && value >= -0x80000000 && value <= 0x7fffffff;
 
 const finiteFloat = (value) => Number.isFinite(value) && Number.isFinite(Math.fround(value));
+const doublePhase = (value) => Number.isFinite(value) && value >= 0 && value < 1;
+const subFrame = (cycle) => Math.fround(cycle.subFrame ?? 0);
 const phase = (value) => finiteFloat(value) && Math.fround(value) >= 0 && Math.fround(value) < 1;
 const angle = (value) => finiteFloat(value) && Math.abs(Math.fround(value)) < Math.fround(2 * Math.PI);
 const sourceClock = (state) => angle(state?.primary) && angle(state.secondary) && angle(state.angle);
@@ -275,7 +279,7 @@ export class FakeChainEngine {
       } else if (operator === 'sphere.displace.ripple.v2') {
         kind = 'ripple-burst-v1';
         state = { phase: 0, seed: 1337, burstCount: 0, frames: 0,
-          waves: Array.from({length: RIPPLE_WAVE_COUNT}, () => ({age: 1000, burst: 0})) };
+          waves: Array.from({length: RIPPLE_WAVE_COUNT}, () => ({age: RIPPLE_RETIRED_AGE, burst: 0})) };
       } else if (operator === 'sample.planar.v1') {
         kind = 'planar-source-clock-v1';
         state = {grid: {primary: 0, secondary: 0, angle: 0},
@@ -293,7 +297,7 @@ export class FakeChainEngine {
       return [{ instance, kind, state }];
     });
     this.paletteBank = { chroma: 0.15, hues: Array(3).fill(PALETTE_HUE_STEP), cycles: Array.from({ length: 3 },
-      () => ({ frame: 0, nextSequence: 2, fadeActive: false, displayDirty: true })) };
+      () => ({ frame: 0, subFrame: 0, nextSequence: 2, fadeActive: false, displayDirty: true })) };
     this.modulation = entries.filter(({operator}) => operator === 'color.modulate.v1')
       .map(({instance}) => ({instance, recipe: modulationRecipe()}));
     this.generation += 1;
@@ -359,10 +363,12 @@ export class FakeChainEngine {
           if (entry.kind === 'probability-clock-v1')
             return !unsigned(entry.state.seed) || !unsigned(entry.state.frame);
           if (entry.kind === 'ripple-burst-v1')
-            return !phase(entry.state.phase) || !unsigned(entry.state.seed)
+            return !doublePhase(entry.state.phase) || !unsigned(entry.state.seed)
               || !unsigned(entry.state.burstCount) || !unsigned(entry.state.frames)
               || !Array.isArray(entry.state.waves) || entry.state.waves.length !== RIPPLE_WAVE_COUNT
-              || entry.state.waves.some((wave) => !Number.isFinite(wave?.age) || !unsigned(wave?.burst));
+              || entry.state.waves.some((wave) => !finiteFloat(wave?.age) || !unsigned(wave.burst)
+                || Math.fround(wave.age) < RIPPLE_MIN_SNAPSHOT_AGE
+                || Math.fround(wave.age) > RIPPLE_RETIRED_AGE);
           const {state} = entry;
           switch (entry.kind) {
             case 'planar-source-clock-v1':
@@ -389,6 +395,7 @@ export class FakeChainEngine {
           return ChainSnapshotRestoreResult.INVALID_LENGTH;
         if (palette !== undefined && (palette.hues.some((hue) => !unsigned(hue))
             || palette.cycles.some((cycle) => !cycle || !unsigned(cycle.frame)
+              || (cycle.subFrame !== undefined && !finiteFloat(cycle.subFrame))
               || !unsigned(cycle.nextSequence)
               || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean')))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
@@ -398,6 +405,8 @@ export class FakeChainEngine {
               || cycle.nextSequence > PALETTE_MAX_SNAPSHOT_SEQUENCE
               || cycle.frame >= (cycle.fadeActive ? PALETTE_FADE_FRAMES : 1)
               || cycle.frame !== palette.cycles[0].frame
+              || !phase(cycle.subFrame ?? 0)
+              || subFrame(cycle) !== subFrame(palette.cycles[0])
               || cycle.nextSequence !== palette.cycles[0].nextSequence
               || cycle.fadeActive !== palette.cycles[0].fadeActive
               || palette.hues[index] !== (((cycle.nextSequence - 1) * PALETTE_HUE_STEP) >>> 0))))
@@ -459,7 +468,10 @@ export class FakeChainEngine {
         }
         this.paused = snapshot.animationsPaused;
         if (snapshot.runtime !== undefined) this.runtime = structuredClone(snapshot.runtime);
-        if (palette !== undefined) this.paletteBank = structuredClone(palette);
+        if (palette !== undefined) {
+          this.paletteBank = structuredClone(palette);
+          for (const cycle of this.paletteBank.cycles) cycle.subFrame = subFrame(cycle);
+        }
         return ChainSnapshotRestoreResult.APPLIED;
       },
       setShaderChain: (entries) => isValid() ? this.bindings.setShaderChain(entries)

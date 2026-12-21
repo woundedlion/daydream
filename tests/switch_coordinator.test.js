@@ -65,12 +65,12 @@ function makeApp({
   };
   app.activeEffect = makeEffectRecord('Alpha', 0.5, false, app.paramWrites);
 
-  const applyEffect = ({preserveParams = false, chainSnapshot} = {}) => {
+  const applyEffect = ({preserveParams = false, chainSnapshot, presetIndex} = {}) => {
     const effect = appState.get('effect');
     if (app.switches.isRestoring()) app.rollbackApplyUrls.push(app.url);
     else app.url = `/?effect=${effect}`;
     app.calls.push({
-      fn: 'applyEffect', effect, preserveParams,
+      fn: 'applyEffect', effect, preserveParams, presetIndex,
       restoring: app.switches.isRestoring(),
     });
     if (throwOnEffect && !app.switches.isRestoring()) throw throwOnEffect;
@@ -205,9 +205,9 @@ test('a rejected effect switch re-applies with preserveParams and stays muted', 
   // the rollback's appState.set() re-entered the subscription.
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0], {
-    fn: 'applyEffect', effect: 'Beta', preserveParams: false, restoring: false });
+    fn: 'applyEffect', effect: 'Beta', preserveParams: false, presetIndex: undefined, restoring: false });
   assert.deepEqual(calls[1], {
-    fn: 'applyEffect', effect: 'Alpha', preserveParams: true, restoring: true });
+    fn: 'applyEffect', effect: 'Alpha', preserveParams: true, presetIndex: 2, restoring: true });
   assert.equal(app.switches.isRestoring(), false);
 });
 

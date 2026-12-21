@@ -71,6 +71,34 @@ test('the operations controller wires its clear button and add grid', () => {
   assert.deepEqual(calls, ['reset', 'add']);
 });
 
+test('saved solids import clears the file input after successful and failed reads', async () => {
+  const controls = new Map(['saveBtn', 'exportSavedBtn', 'importSavedBtn', 'clearSavedBtn']
+    .map(id => [id, fakeElement('button')]));
+  const input = fakeElement('input');
+  controls.set('importSavedFile', input);
+  const imports = [];
+  const messages = [];
+  saved({
+    document: { getElementById: id => controls.get(id) },
+    importSavedSolids: text => imports.push(text),
+    showGateMsg: message => messages.push(message),
+  }).wireSavedSolidControls();
+
+  async function selectFile(text) {
+    input.value = 'solids.json';
+    input.files = [{text}];
+    input.dispatch('change');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '');
+  }
+  await selectFile(async () => '[{"base":"cube"}]');
+  assert.deepEqual(imports, ['[{"base":"cube"}]']);
+  assert.deepEqual(messages, []);
+  await selectFile(async () => { throw new Error('unreadable'); });
+  assert.equal(imports.length, 1);
+  assert.deepEqual(messages, ['import failed: unreadable']);
+});
+
 test('solids view toggles share the state used to render and publish them', () => {
   const state = { autoRotate: false, showNormals: false, showIndices: true };
   const buttons = new Map(['toggleRotate', 'toggleNormals', 'toggleIndices']
