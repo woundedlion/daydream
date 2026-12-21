@@ -96,7 +96,7 @@ test('formatFloatCpp: magnitude at or above 1e21 throws', () => {
   assert.equal(formatFloatCpp(1e20), '100000000000000000000.0f');
 });
 
-/** Below the toFixed(100) floor the small-value rescue cannot recover a digit. */
+/** A nonzero magnitude that toFixed(100) still rounds to zero throws. */
 test('formatFloatCpp: magnitude below the max-precision floor throws', () => {
   assert.throws(() => formatFloatCpp(1e-200), /underflows to zero/);
   assert.throws(() => formatFloatCpp(-Number.MIN_VALUE), /underflows to zero/);

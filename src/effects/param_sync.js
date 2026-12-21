@@ -150,14 +150,13 @@ export function paramExportBlocker(values, expectedLength, canCopy) {
 }
 
 /**
- * Whether the engine's live value stream still describes the effect the GUI's
- * parameter-definition snapshot was taken from. The engine bumps a generation
- * counter on every effect load; length alone cannot decide it, since two
- * same-sized effects pass paramValueSkew().
+ * Check whether the GUI's parameter definitions are stale. The generation
+ * advances on each effect replacement or parameter schema change.
  * @param {number|undefined} snapshotGeneration - Generation recorded when the
  *   parameter definitions were read.
  * @param {number|undefined} streamGeneration - Generation read alongside the values.
- * @returns {boolean} True when the two describe different effect loads.
+ * @returns {boolean} True when the snapshot and stream come from different
+ *   effect loads or parameter schema generations.
  */
 export function paramGenerationStale(snapshotGeneration, streamGeneration) {
   return snapshotGeneration !== streamGeneration;

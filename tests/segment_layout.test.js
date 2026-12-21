@@ -63,8 +63,7 @@ test('an odd canvas width fails fast instead of leaving a column uncovered', () 
 });
 
 test('an uneven height remainder spreads one row per band', () => {
-  // total=4 → 2 bands per arm; h=21 → segH=10 and one spare row, taken by the
-  // northern band, so neither band exceeds the other by more than a row.
+  // 10 rows per band, with one spare row for the northern band.
   const top = computeSegmentRange(0, 4, 96, 21);
   const bottom = computeSegmentRange(1, 4, 96, 21);
   assert.deepEqual([top.y0, top.y1], [0, 11]);
@@ -122,9 +121,8 @@ test('four bands per arm tile north top-down then south from the pole inward', (
 });
 
 test('an uneven height remainder spreads across four bands per arm', () => {
-  // total=8 → 4 bands per arm; h=15 → segH=3 and three spare rows, so the three
-  // northmost bands run 4 rows and the S-pole band 3. The bottom band belongs to
-  // within-arm slot 2, not slot 3.
+  // 3 rows per band, with one extra row for each of the three northern bands.
+  // The southernmost band belongs to within-arm slot 2.
   const slot2 = computeSegmentRange(2, 8, 96, 15);
   const slot3 = computeSegmentRange(3, 8, 96, 15);
   assert.deepEqual([slot2.y0, slot2.y1], [12, 15]);
