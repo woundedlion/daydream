@@ -11,6 +11,7 @@ import {
 } from './chain_presentation.js';
 
 import {createChipDrag} from './chain_chip_drag.js';
+import {createPointerDeferral} from './chain_pointer.js';
 import {createChainViewport} from './chain_viewport.js';
 import {createChainSelection} from './chain_selection.js';
 import {createStripViewState} from './chain_strip_context.js';
@@ -60,8 +61,8 @@ import {createStripHistory} from './chain_strip_history.js';
  * @param {(parameterId: string, value: number|string) => boolean|void} [options.onEditParameter] -
  *   Takes every inline control edit as the document value the store stores: a
  *   number for a binary32 field, the option id for an enum8 one.
- * @param {() => void} [options.onCommitParameter] - Runs once an inline control
- *   edit completes: a slider release, a chosen option, an entered value.
+ * @param {(rebuild: () => void) => void} [options.onCommitParameter] - Completes an
+ *   inline edit and may request a rebuild after the pending click.
  * @param {() => boolean} [options.bypassAvailable] - Whether a bypass reaches
  *   what is rendering. False disables the toggles and states why.
  * @param {(parameterId: string) => boolean} [options.parameterLive] - Whether a parameter reaches the active build.
@@ -176,9 +177,12 @@ export function createChainStrip({
     chip.focus();
   };
 
+  const pointer = createPointerDeferral(doc);
+  const renderAfterEdit = () => pointer.run(() => render());
   const parameterRows = createChainParamRows({
     el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
-    onEditParameter, onCommitParameter, beforeEditParameter, render: () => render(),
+    onEditParameter, beforeEditParameter, render: renderAfterEdit,
+    onCommitParameter: () => onCommitParameter(renderAfterEdit),
   });
 
   const {buildChip, bandAddButton} = createChipElements({
@@ -196,6 +200,7 @@ export function createChainStrip({
    * @returns {void}
    */
   const render = ({ focusLabel = null, focusControl = null, focusAction = null } = {}) => {
+    pointer.cancel();
     const active = doc.activeElement ?? null;
     const hadFocus = active !== null && container.contains(active);
     const activeChip = /** @type {HTMLElement|null} */ (
@@ -307,6 +312,7 @@ export function createChainStrip({
   // Bound after the first render: a throwing render returns no destroy().
   render();
   container.addEventListener('keydown', history.keydown);
+  container.addEventListener('pointerdown', pointer.pointerDown, true);
   doc.addEventListener('pointerdown', pointerDown, true);
   const win = doc.defaultView;
   win?.addEventListener('resize', closePalette);
@@ -340,7 +346,9 @@ export function createChainStrip({
      * @returns {void}
      */
     destroy() {
+      pointer.cancel();
       parameterRows.destroy();
+      container.removeEventListener('pointerdown', pointer.pointerDown, true);
       container.removeEventListener('keydown', history.keydown);
       doc.removeEventListener('pointerdown', pointerDown, true);
       win?.removeEventListener('resize', closePalette);

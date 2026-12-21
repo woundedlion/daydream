@@ -263,6 +263,35 @@ test('separate slider drags form separate undo entries', async () => {
   assert.equal(h.store.document().preset_bank.presets[0].values['sample.pattern-freq'], 5.5);
 });
 
+test('a refused typed edit preserves a pressed Pin through its click', async () => {
+  const h = await makeStrip({acceptParameter: () => false});
+  const pin = () => chipByLabel(h, 'camera').querySelector('.chain-chip-pin');
+  const target = pin();
+  const readout = rowFor(h, 'sample', 'sample.pattern-freq').querySelector('.chain-param-value');
+  const original = readout.value;
+  target.dispatch('pointerdown', {pointerId: 1, isPrimary: true});
+  readout.value = '5.5';
+  readout.dispatch('change');
+  h.doc.dispatch('pointerup', {pointerId: 1});
+  assert.ok(pin() === target);
+  target.dispatch('click');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(pin().getAttribute('aria-pressed'), 'true');
+  assert.equal(rowFor(h, 'sample', 'sample.pattern-freq').querySelector('.chain-param-value').value, original);
+});
+
+test('a cancelled press cannot rebuild a destroyed strip', async () => {
+  const h = await makeStrip({acceptParameter: () => false});
+  const readout = rowFor(h, 'sample', 'sample.pattern-freq').querySelector('.chain-param-value');
+  h.container.dispatch('pointerdown', {pointerId: 1, isPrimary: true});
+  readout.value = '5.5';
+  readout.dispatch('change');
+  h.doc.dispatch('pointercancel', {pointerId: 1});
+  h.strip.destroy();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(h.container.children.length, 0);
+});
+
 test('a refused slider edit closes its undo gesture before replacing the control', async () => {
   let accepted = true;
   const h = await makeStrip({writeThrough: true, acceptParameter: () => accepted});

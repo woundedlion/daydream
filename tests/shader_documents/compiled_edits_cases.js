@@ -1,4 +1,4 @@
-import { singlePatternCatalog, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, displayedParameter, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import { engineControlNames, compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
@@ -170,6 +170,25 @@ test('compiled Twist stage edits resolve an arbitrary instance label', async () 
   assert.equal(saved['whorl.twist-distribution'], 0.625);
   assert.equal(saved['whorl.speed'], Math.fround(0.035));
   assert.equal(saved['whorl.drift'], Math.fround(0.006));
+});
+
+test('leaving the compiled preview on blur preserves a pressed Pin through its click', async () => {
+  const h = await editorWorkbench({ patternCatalog: STUDY_PATTERN_CATALOG });
+  h.elements.get('shader-parity-toggle').dispatch('click');
+  stripChip(h, 'warp2').dispatch('click');
+  const pin = () => stripChip(h, 'camera').querySelector('.chain-chip-pin');
+  const target = pin();
+  const readout = paramRow(h, 'warp2', 'warp2.speed').querySelector('.chain-param-value');
+  target.dispatch('pointerdown', {pointerId: 1, isPrimary: true});
+  readout.value = '0.01';
+  readout.dispatch('change');
+  assert.equal(h.selections.at(-1), 'shader-chain');
+  /** @type {*} */ (globalThis.document).dispatch('pointerup', {pointerId: 1});
+  assert.ok(pin() === target);
+  target.dispatch('click');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.ok(pin() !== target);
+  assert.equal(pin().getAttribute('aria-pressed'), 'true');
 });
 
 test('an accepted compiled edit clears the previous refusal', async () => {

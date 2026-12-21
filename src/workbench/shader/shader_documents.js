@@ -408,10 +408,10 @@ export function createShaderDocumentController({
       parameterLive,
       parameterRanges: () => state.chainUi?.store === store && state.active?.compiledSide !== true
         ? callWorkbenchBinding(getEngine(), 'getShaderChainParameterRanges', [], []) : [],
-      onCommitParameter: () => {
+      onCommitParameter: (rebuild) => {
         if (state.rebuildAfterParameterCommit) {
           state.rebuildAfterParameterCommit = false;
-          state.chainUi?.strip.render();
+          rebuild();
         }
         presetEditor.render();
         void flushDeepLink();

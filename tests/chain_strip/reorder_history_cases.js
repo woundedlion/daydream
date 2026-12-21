@@ -393,8 +393,7 @@ test('a strip whose first render throws binds nothing to the mount', async () =>
 
   failing = false;
   build();
-  assert.deepEqual(container.listeners.map((listener) => listener.type), ['keydown'],
-    'the next successful build owns the only history shortcut');
+  assert.deepEqual(container.listeners.map((listener) => listener.type), ['keydown', 'pointerdown']);
   assert.equal(doc.listenerCount('pointerdown'), 1);
   assert.equal(doc.listenerCount('pointerup'), 0);
   assert.equal(doc.listenerCount('pointercancel'), 0);
@@ -405,8 +404,10 @@ test('destroy detaches the strip listeners and empties the strip', async () => {
   const h = await makeStrip();
   bandFor(h, 'plane').querySelector('.chain-band-add').dispatch('click');
   paletteEntries(h)[0].dispatch('click');
-  assert.deepEqual(h.container.listeners.map((listener) => listener.type), ['keydown'],
-    'the history shortcut is the one listener the strip binds to its mount');
+  assert.deepEqual(h.container.listeners.map((listener) => listener.type), ['keydown', 'pointerdown']);
+  h.container.dispatch('pointerdown', {pointerId: 1, isPrimary: true});
+  assert.equal(h.doc.listenerCount('pointerup'), 1);
+  assert.equal(h.doc.listenerCount('pointercancel'), 1);
 
   h.strip.destroy();
   assert.equal(h.container.childNodes.length, 0);
