@@ -34,6 +34,7 @@ tr[data-id]:hover {background:#223843}
 tr[aria-selected=true] {background:#21504e; box-shadow:inset 3px 0 var(--mint)}
 @media (forced-colors: active) {
   tr[aria-selected=true] {outline:2px solid Highlight; outline-offset:-2px}
+  canvas,.legend {forced-color-adjust:none; background:#19262e}
 }
 button {font:inherit; color:#edf5f8; border:0; padding:0; background:none; cursor:pointer}
 button:hover {text-decoration:underline}

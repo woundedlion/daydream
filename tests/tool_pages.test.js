@@ -784,11 +784,21 @@ const rules = (css) => {
   return found;
 };
 
+const forcedColorRules = (sheet) => new Map(rules(read('tools', sheet))
+  .filter(([, , scope]) => scope.includes('@media (forced-colors: active)'))
+  .flatMap(([selectors, body]) => selectors.split(',').map((selector) => [selector.trim(), body])));
+
+test('the profiler chart and legend retain their dark surface in forced colors', () => {
+  const forcedColors = forcedColorRules('profiler.css');
+  for (const selector of ['canvas', '.legend']) {
+    const body = forcedColors.get(selector) ?? '';
+    assert.match(body, /forced-color-adjust:\s*none;/, selector);
+    assert.match(body, /background:\s*#19262e\b/, selector);
+  }
+});
+
 test('the shader workbench keeps icons, drop markers and switches visible in forced colors', () => {
-  const css = read('tools', 'shader.css');
-  const forcedColors = new Map(rules(css)
-    .filter(([, , scope]) => scope.includes('@media (forced-colors: active)'))
-    .flatMap(([selectors, body]) => selectors.split(',').map((selector) => [selector.trim(), body])));
+  const forcedColors = forcedColorRules('shader.css');
   assert.match(forcedColors.get('#gui-container .lil-boolean input') ?? '', /border:\s*1px solid ButtonText;/);
   const pseudoElements = [
     ['#gui-container .lil-boolean input::after', 'ButtonText'],
