@@ -274,18 +274,19 @@ test('outside, same-position and cross-band drops leave the chain and pin unchan
 });
 
 test('cancelling, rebuilding or destroying a dragged strip clears its preview and capture', async () => {
-  for (const action of ['pointercancel', 'lostpointercapture', 'Escape', 'render', 'destroy']) {
+  for (const action of ['pointercancel', 'lostpointercapture', 'Escape', 'render', 'destroy', 'renderOnFocus']) {
     const h = await makeStrip();
     dragGeometry(h);
     const chip = chipByLabel(h, 'camera');
     const header = chip.querySelector('.chain-chip-header');
+    if (action === 'renderOnFocus') chip.focus = () => h.strip.render();
     header.dispatch('pointerdown', dragPointer(25));
     header.dispatch('pointermove', dragPointer(100));
     if (action === 'render' || action === 'destroy') h.strip[action]();
     else if (action === 'Escape') {
       assert.equal(chip.dispatch('keydown', {key: 'Escape'}).defaultPrevented, true);
       assert.equal(header.dispatch('click').defaultPrevented, true);
-    } else header.dispatch(action, dragPointer(100));
+    } else if (action !== 'renderOnFocus') header.dispatch(action, dragPointer(100));
     assert.equal(h.doc.body.querySelector('.chain-drag-preview'), null);
     assert.equal(chip.classList.contains('chain-chip--dragging'), false);
     assert.equal(header.hasPointerCapture(7), false);

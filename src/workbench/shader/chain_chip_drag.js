@@ -109,6 +109,7 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
           dragging = true;
           suppressClick = true;
           focusChip(index);
+          if (!dragging) return;
           chip.classList.add('chain-chip--dragging');
           preview = el('div', 'chain-drag-preview');
           preview.setAttribute('aria-hidden', 'true');
