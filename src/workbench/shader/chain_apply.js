@@ -13,7 +13,7 @@ import { labelOf } from './chain_presentation.js';
 /** @typedef {import('../../../generated/shader/shader_workbench.mjs').ModulationMorph} ModulationMorph */
 /** @typedef {import('../../../generated/shader/shader_workbench.mjs').PaletteMorph} PaletteMorph */
 /** @typedef {ReturnType<typeof import('../../../generated/shader/shader_workbench.mjs').evaluateTransition>} TransitionSample */
-/** @typedef {Pick<TransitionSample, 'segue'|'from'|'to'|'freeze_outgoing'|'adopted'|'duration'|'evaluation'|'opacity'|'height_scale'|'easing'|'noise'|'viscosity'> & {hold: boolean}} Departure */
+/** @typedef {Pick<TransitionSample, 'segue'|'from'|'to'|'freeze_outgoing'|'adopted'|'duration'|'evaluation'|'opacity'|'height_scale'|'easing'|'noise'|'viscosity'|'dither'|'antialias'> & {hold: boolean}} Departure */
 
 /**
  * @param {ParameterDefinition[]} definitions

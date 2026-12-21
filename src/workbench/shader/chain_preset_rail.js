@@ -127,22 +127,25 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return freeze;
   }
 
-  /** @param {Edge} edge @param {number} control @param {(settings: Partial<Edge>) => void} save */
-  function polarParameter(edge, control, save) {
-    const key = edge.segue === 'CRUMBLE' ? 'noise' : 'viscosity';
+  /** @param {'noise'|'viscosity'|'dither'|'antialias'} key @param {number} control @param {(settings: Partial<Edge>) => void} save */
+  function segueParameter(key, control, save) {
+    const isWidth = key === 'antialias';
+    const name = isWidth ? 'Antialias width' : titleCase(key);
+    const max = isWidth ? 8 : 1;
     const label = doc.createElement('label');
     label.className = 'preset-time preset-polar';
-    label.textContent = titleCase(key);
+    label.textContent = name;
+    if (isWidth) label.title = 'Antialias width in pixels';
     const input = doc.createElement('input');
     input.type = 'number';
-    input.setAttribute('aria-label', titleCase(key));
+    input.setAttribute('aria-label', name);
     input.min = '0';
-    input.max = '1';
-    input.step = '0.01';
+    input.max = String(max);
+    input.step = isWidth ? '0.1' : '0.01';
     input.value = String(control);
     input.addEventListener('change', () => {
       const value = input.valueAsNumber;
-      if (value >= 0 && value <= 1) save({[key]: value});
+      if (value >= 0 && value <= max) save({[key]: value});
       else input.value = String(control);
     });
     keepTabOrder(input, String(control));
@@ -409,7 +412,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         easing.title = 'Easing';
         group.appendChild(easing);
         const control = polarControl(edge);
-        if (control !== undefined) group.appendChild(polarParameter(edge, control, save));
+        if (control !== undefined)
+          group.appendChild(segueParameter(segue === 'CRUMBLE' ? 'noise' : 'viscosity', control, save));
+        if (segue === 'CIRCLE') {
+          group.append(segueParameter('dither', edge.dither ?? 0, save),
+            segueParameter('antialias', edge.antialias ?? 0, save));
+        }
       }
     }
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';
