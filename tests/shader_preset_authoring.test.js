@@ -301,6 +301,25 @@ test('Play and Pause preserve the remaining dwell and an in-flight edge', () => 
   assert.equal(transport.view().active, null);
 });
 
+test('Play after a scrub starts the looping show on both preview backends', () => {
+  const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 3};
+  for (const compiled of [false, true]) {
+    const transport = createPresetTransport({
+      bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
+      preset: () => 'a', snap: () => true, start: () => true, adopt: assert.fail,
+      evaluate: () => true, replaySeek: () => compiled,
+      update() {}, requestFrame() {}, announce: assert.fail,
+    });
+    transport.seek(2);
+    for (let i = 0; i < 3; i++) transport.tick();
+    assert.equal(transport.view().active.frame, 2);
+    transport.togglePlayback();
+    assert.equal(transport.view().showing, true);
+    assert.equal(transport.view().playing, true);
+    assert.equal(transport.view().active, null);
+  }
+});
+
 test('Show switches Snap edges at the dwell boundary without a transition', () => {
   let preset = 'a';
   const bank = {edges: [{from: 'a', to: 'b', segue: 'SNAP', duration: 480},

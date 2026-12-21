@@ -109,7 +109,6 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     if (paused) return;
     if (replayTarget !== null && active) {
       if (active.frame === replayTarget) {
-        replayTarget = null;
         if (active.frame === 0 && !evaluate(active.edge, 0, false)) {
           clear();
           return;
@@ -234,7 +233,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     },
     show,
     togglePlayback() {
-      if (!paused && !playing()) {
+      if (replayTarget !== null || (!paused && !playing())) {
         show();
         return;
       }
@@ -274,6 +273,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       }
       showing = false;
       setPaused(false);
+      replayTarget = null;
       active = {edge, frame: target, playing: false};
       seeking = true;
       update(active);
