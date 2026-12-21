@@ -68,9 +68,9 @@ const SLIDER_TOOLTIPS = {
 };
 
 /** @type {BranchSliderKey[]} */
-const FORK_SLIDERS = [
-  'forkDepth', 'childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance',
-  'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale',
+const SIDE_FORK_SLIDERS = [
+  'childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance', 'angleJitter',
+  'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale',
 ];
 
 /** @type {Array<{id: string, key: 'animateNoise'}>} */
@@ -421,7 +421,9 @@ export function createBranchingController(sim, deps) {
     const isContinuous = p.growthMode === 'continuous';
     const hasMidpoint = p.subdivisions > 0;
     const isFixedEdgeSeed = p.rootLayout === 'loop' || p.rootLayout === 'cage';
-    const inertForks = isFixedEdgeSeed && !hasMidpoint && p.growthMode !== 'relay';
+    const fixedNonRelay = isFixedEdgeSeed && p.growthMode !== 'relay';
+    const inertForks = fixedNonRelay && !hasMidpoint;
+    const noSideForks = fixedNonRelay && (!hasMidpoint || p.forkDepth === 0 || p.midpointForkChance === 0);
     const activeKinds = p.compareNoise === 'off'
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
@@ -450,14 +452,16 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
-    for (const key of FORK_SLIDERS) setSliderDisabled(key, inertForks);
+    for (const key of SIDE_FORK_SLIDERS) setSliderDisabled(key, noSideForks);
+    setSliderDisabled('forkDepth', inertForks);
+    setSliderDisabled('intervalJitter', inertForks);
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
-    setSliderDisabled('spiral', inertForks);
+    setSliderDisabled('spiral', noSideForks);
     setSliderDisabled('smoothing', inertForks);
-    setSliderDisabled('tropism', inertForks && p.rootLayout === 'cage');
-    setSliderDisabled('splitInterval', isFixedEdgeSeed && p.growthMode !== 'relay');
+    setSliderDisabled('tropism', noSideForks && p.rootLayout === 'cage');
+    setSliderDisabled('splitInterval', fixedNonRelay);
     setSliderDisabled('maxDepth', inertForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));

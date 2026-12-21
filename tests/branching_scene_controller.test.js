@@ -447,6 +447,34 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
   }
 });
 
+test('fixed edges with midpoint subdivisions disable unused side-fork controls', (t) => {
+  const { byId } = branchingFixture(t);
+  const slider = (key) => byId[key + '_container'].querySelector('input');
+  const set = (input, value) => {
+    input.value = value;
+    input.dispatch('input');
+  };
+  byId.rootLayoutSelect.value = 'cage';
+  byId.rootLayoutSelect.dispatch('change');
+  byId.growthModeSelect.value = 'continuous';
+  byId.growthModeSelect.dispatch('change');
+  set(slider('subdivisions'), '2');
+
+  for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
+    set(slider(key), '0');
+    for (const fork of ['childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance', 'angleJitter',
+      'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'tropism']) {
+      assert.equal(slider(fork).disabled, true, fork);
+    }
+    for (const active of [key, 'intervalJitter', 'maxDepth', 'smoothing', 'noiseStrength']) {
+      assert.equal(slider(active).disabled, false, active);
+    }
+    assert.equal(byId.steeringModeSelect.disabled, false);
+    set(slider(key), restored);
+    assert.equal(slider('childCount').disabled, false);
+  }
+});
+
 test('stepping while paused advances both panes', (t) => {
   const { byId, controller, sim, compareSim } = branchingFixture(t, { split: true });
   assert.equal(controller.isPaused(), false);
