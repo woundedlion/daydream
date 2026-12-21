@@ -3,7 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {DEFAULT_PRESET_DWELL, isPolar, neighbouringPresets} from './chain_preset_bank.js';
+import {polarSegue} from '../../../generated/shader/shader_workbench.mjs';
+import {DEFAULT_PRESET_DWELL, neighbouringPresets} from './chain_preset_bank.js';
 import {presetLabel} from './chain_presentation.js';
 
 /** @typedef {import('./chain_preset_bank.js').Bank} Bank */
@@ -11,7 +12,7 @@ import {presetLabel} from './chain_presentation.js';
 /** @typedef {{edge: Edge, frame: number, playing: boolean}} Preview */
 
 /** @param {Edge} edge */
-export const primesSource = (edge) => edge.freeze_outgoing === true || isPolar(edge.segue) || edge.segue === 'CIRCLE';
+export const primesSource = (edge) => edge.freeze_outgoing === true || polarSegue(edge.segue) || edge.segue === 'CIRCLE';
 
 /** @param {Edge} edge */
 const snaps = (edge) => edge.segue === 'SNAP' || edge.duration === 0;

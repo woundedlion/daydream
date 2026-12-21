@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {presetSegue} from '../../../generated/shader/shader_workbench.mjs';
+import {polarSegue, presetSegue} from '../../../generated/shader/shader_workbench.mjs';
 import {refusal} from './chain_document_history.js';
 
 /** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
@@ -13,9 +13,6 @@ import {refusal} from './chain_document_history.js';
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 export const DEFAULT_PRESET_DWELL = 600;
-
-/** @param {string|undefined} segue */
-export const isPolar = (segue) => segue === 'CRUMBLE' || segue === 'MELT';
 
 /** @param {string[]} order @returns {{from: string, to: string}[]} */
 export function neighbouringPresets(order) {
@@ -149,7 +146,7 @@ export function createPresetBankEdits({document, commit}) {
         delete edge.noise;
         delete edge.viscosity;
         if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
-        if (isPolar(settings.segue) && !isPolar(edge.segue)) {
+        if (polarSegue(settings.segue) && !polarSegue(edge.segue)) {
           edge.duration = 42;
           edge.easing = 'LINEAR';
         }

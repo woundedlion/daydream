@@ -3,10 +3,10 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {polarControl, PRESET_EASINGS, presetSegue} from '../../../generated/shader/shader_workbench.mjs';
+import {polarControl, polarSegue, PRESET_EASINGS, presetSegue, SEGUE_KINDS} from '../../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
-import {isPolar, neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
+import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {presetLabel} from './chain_presentation.js';
 import {presetDrag} from './chain_preset_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
@@ -119,7 +119,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const toggle = doc.createElement('input');
     toggle.type = 'checkbox';
     toggle.setAttribute('aria-label', 'Freeze outgoing');
-    toggle.checked = edge.freeze_outgoing ?? isPolar(edge.segue);
+    toggle.checked = edge.freeze_outgoing ?? polarSegue(edge.segue);
     toggle.addEventListener('change', () => save({freeze_outgoing: toggle.checked}));
     freeze.className = 'preset-freeze';
     freeze.title = 'Freeze outgoing';
@@ -393,7 +393,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       group.title = [route + morph, refusal?.message].filter(Boolean).join(' · ');
       /** @param {Partial<Edge>} settings */
       const save = (settings) => edit(current.setPresetEdge(edge.from, edge.to, settings));
-      const type = selector('Segue', segue, ['LERP', 'FADE', 'COLLAPSE', 'CRUMBLE', 'MELT', 'CIRCLE', 'SNAP'], (segue) => save({segue}));
+      const type = selector('Segue', segue, SEGUE_KINDS, (segue) => save({segue}));
       type.dataset.railFocus = 'segue';
       type.title = 'Segue';
       if (segue !== 'SNAP') group.appendChild(freezeControl(edge, save));

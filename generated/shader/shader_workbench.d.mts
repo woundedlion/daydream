@@ -17,6 +17,7 @@ export function suppliesFragment(supplied: string | undefined, required: string 
 export function fragmentReadCoupling(chain: ReadonlyArray<{label: string; operator: string}>, parameterId: string, value: unknown, valueOf: (id: string) => unknown): Record<string, string>;
 export function planarSourceFamily(kind: string): string|null;
 export const PRESET_EASINGS: readonly string[];
+export const SEGUE_KINDS: readonly ReturnType<typeof presetSegue>[];
 export type SourceMorph = {
   instance: string;
   from: Record<string, number|string>;
@@ -34,6 +35,7 @@ export type ModulationMorph = {
 export type PaletteMorph = ModulationMorph;
 export function presetSegue(descriptor: object, edge: object): 'SNAP'|'LERP'|'FADE'|'COLLAPSE'|'CRUMBLE'|'MELT'|'CIRCLE';
 export function freezesOutgoing(descriptor: object, edge: object): boolean;
+export function polarSegue(segue: string|undefined): boolean;
 export function polarControl(edge: object): number|undefined;
 export function evaluateTransition(descriptor: object, bank: object, fromId: string, toId: string, evaluation: number, catalog?: object): {
   from: string;
