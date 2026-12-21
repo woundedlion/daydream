@@ -13,6 +13,7 @@ import {refusal} from './chain_document_history.js';
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
 export const DEFAULT_PRESET_DWELL = 600;
+export const DEFAULT_TRANSITION_DURATION = 480;
 
 /** @param {string[]} order @returns {{from: string, to: string}[]} */
 export function neighbouringPresets(order) {
@@ -51,7 +52,7 @@ export function reconcilePresetEdges(candidate, previous, requested) {
 
   const path = parallelPath(candidate.descriptor);
   for (const pair of defaults)
-    bank.edges.push({...pair, path_policy: path, easing: 'EASE_IN_OUT_SIN', duration: 480});
+    bank.edges.push({...pair, path_policy: path, easing: 'EASE_IN_OUT_SIN', duration: DEFAULT_TRANSITION_DURATION});
 }
 
 /** @param {*} descriptor */

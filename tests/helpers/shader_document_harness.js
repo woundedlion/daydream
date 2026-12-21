@@ -611,6 +611,15 @@ const recordParameterBatches = (engine) => {
   return batches;
 };
 
+const interceptDepartureParameters = (engine, apply) => {
+  const getBindings = engine.getShaderChainBindings.bind(engine);
+  engine.getShaderChainBindings = () => {
+    const binding = getBindings();
+    if (binding) binding.setShaderChainDepartureParameters = (...args) => apply(binding, ...args);
+    return binding;
+  };
+};
+
 const interceptRestoreSnapshot = (engine, intercept) => {
   const getBindings = engine.getShaderChainBindings.bind(engine);
   engine.getShaderChainBindings = () => {
@@ -652,6 +661,6 @@ export {
   KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, compiledBuildEngine, singlePatternCatalog,
   editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, stripBand, paramRow, paramControl,
   displayedParameter, sampleFrequencySlider,
-  expectStageAbsent, stageEditor, undo, redo, exportedValues, activePresetValues, linkState, recordParameterBatches, interceptRestoreSnapshot, affineLatticeStudy,
+  expectStageAbsent, stageEditor, undo, redo, exportedValues, activePresetValues, linkState, recordParameterBatches, interceptDepartureParameters, interceptRestoreSnapshot, affineLatticeStudy,
   applyFixed,
 };

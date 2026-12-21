@@ -72,6 +72,22 @@ test('axis handles leave browser zoom reset to the browser', () => {
   }
 });
 
+test('axis keys commit one component or recenter both', () => {
+  const writes = [];
+  let prevented = 0;
+  const onAxisKeyDown = handler('onAxisKeyDown', {
+    axisKeyValue, maxExtent: 4, paramObj: { re: 1, im: -2 },
+    commit: (re, im) => writes.push([re, im]),
+  });
+  const press = (axis, key) => onAxisKeyDown(axis)({ key, preventDefault: () => { prevented++; } });
+  press('re', 'ArrowRight');
+  press('im', 'ArrowUp');
+  press('re', '0');
+  press('im', '0');
+  assert.deepEqual(writes, [[1.05, -2], [1, -1.95], [0, 0], [0, 0]]);
+  assert.equal(prevented, 4);
+});
+
 test('the axis handles advertise Home, End and 0', () => {
   const keys = [];
   const element = () => ({ setAttribute() {}, append() {}, replaceChildren() {} });

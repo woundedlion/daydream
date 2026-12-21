@@ -5,6 +5,30 @@
 
 const $ = id => document.getElementById(id);
 
+/**
+ * @param {[number, string][]} boundaries Preset labels paired with their start frames, in playback order.
+ * @param {number[]} trace Draw times in microseconds starting at frame 2.
+ * @param {number} lastFrame Last scheduled frame in the trace.
+ */
+export function presetIntervals(boundaries, trace, lastFrame) {
+  const spans = boundaries.filter(([start]) => start <= lastFrame);
+  if (!spans.length || spans[0][0] > 2) spans.unshift([2, "Initial"]);
+  const intervals = [];
+  for (const [i, [first, name]] of spans.entries()) {
+    const next = spans[i + 1];
+    const start = Math.max(2, first);
+    const end = next ? next[0] - 1 : lastFrame;
+    if (end < start) continue;
+    const values = trace.slice(start - 2, end - 1);
+    const mean = values.reduce((a, b) => a + b) / values.length;
+    const sorted = [...values].sort((a, b) => a - b);
+    const peak = sorted[sorted.length - 1];
+    intervals.push({name, start, end, mean, p99: sorted[Math.ceil(0.99 * values.length) - 1],
+      peak, frame: start + values.lastIndexOf(peak)});
+  }
+  return intervals;
+}
+
 function render({current, previous, effects}) {
   if (!Number.isSafeInteger(current?.limit_exclusive_us) || current.limit_exclusive_us <= 0 ||
       !Array.isArray(effects) || !effects.length ||
@@ -113,24 +137,15 @@ function render({current, previous, effects}) {
     $("interval-note").textContent = row.presets.length
       ? "Live draws from each authored hold start through the outgoing transition."
       : "Approximate grouping by switch frames from the separate instrumented run. Times come from the full sweep.";
-    const spans = boundaries.filter(([start]) => start <= +pos.max);
-    if (!spans.length || spans[0][0] > 2) spans.unshift([2, "Initial"]);
-    spans.forEach(([start, name], i) => {
-      start = Math.max(2, start);
-      const end = spans[i + 1] ? spans[i + 1][0] - 1 : +pos.max;
-      if (end < start) return;
-      const values = row.trace.slice(start - 2, end - 1);
-      const mean = values.reduce((a, b) => a + b) / values.length;
-      const sorted = [...values].sort((a, b) => a - b);
-      const peak = sorted.at(-1), frame = start + values.lastIndexOf(peak);
+    for (const {name, start, end, mean, p99, peak, frame} of presetIntervals(boundaries, row.trace, +pos.max)) {
       const tr = add($("interval-list"), "tr", "");
-      for (const value of [name, start + "–" + end, ms(mean), ms(sorted[Math.ceil(0.99 * values.length) - 1]), ms(peak)])
+      for (const value of [name, start + "–" + end, ms(mean), ms(p99), ms(peak)])
         add(tr, "td", value);
       add(add(tr, "td", ""), "button", "Frame " + frame, "now").onclick = () => {
         pos.value = frame;
         draw();
       };
-    });
+    }
   }
 
   function draw() {

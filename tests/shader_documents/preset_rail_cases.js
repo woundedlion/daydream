@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
-import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, linkState,
+import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
@@ -303,15 +303,10 @@ test('the edge editor saves and previews each segue with its applicable settings
   const frames = [];
   const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
     prepare(engine) {
-      const getBindings = engine.getShaderChainBindings.bind(engine);
-      engine.getShaderChainBindings = () => {
-        const binding = getBindings();
-        if (binding) binding.setShaderChainDepartureParameters = (writes, {opacity, height_scale: scale}) => {
-          frames.push([writes.find(({name}) => name === id).value, opacity, scale]);
-          return ParamSetResult.APPLIED;
-        };
-        return binding;
-      };
+      interceptDepartureParameters(engine, (_binding, writes, {opacity, height_scale: scale}) => {
+        frames.push([writes.find(({name}) => name === id).value, opacity, scale]);
+        return ParamSetResult.APPLIED;
+      });
     }});
   const rail = harness.elements.get('shader-preset-rail');
   const edge = () => rail.querySelectorAll('.shader-preset-edge').find((edge) => edge.dataset.from === from);
@@ -379,15 +374,10 @@ test('polar and circle edges prime the source and replay motion through a seek',
   source.preset_bank.edges = [{from, to, duration: 4, easing: 'EASE_IN_OUT_SIN', path_policy: 'parallel'}];
   const frames = [];
   const harness = await editorWorkbench({source: JSON.stringify(source), withPresetRail: true, prepare(engine) {
-    const getBindings = engine.getShaderChainBindings.bind(engine);
-    engine.getShaderChainBindings = () => {
-      const binding = getBindings();
-      if (binding) binding.setShaderChainDepartureParameters = (writes, departure) => {
-        frames.push(departure);
-        return ParamSetResult.APPLIED;
-      };
-      return binding;
-    };
+    interceptDepartureParameters(engine, (_binding, _writes, departure) => {
+      frames.push(departure);
+      return ParamSetResult.APPLIED;
+    });
   }});
   const rail = harness.elements.get('shader-preset-rail');
   const outgoing = () => selected(rail).querySelector('.shader-preset-edge');
@@ -409,6 +399,8 @@ test('polar and circle edges prime the source and replay motion through a seek',
   };
   assert.equal(toggle().checked, false);
   setSegue('CRUMBLE');
+  click(rail, 'Show timings in frames');
+  numericInput(time(outgoing(), 'duration'), 42);
   const menu = byLabel(outgoing(), 'select', 'Easing');
   assert.equal(menu.value, 'LINEAR');
   assert.deepEqual(menu.children.map((option) => option.value), PRESET_EASINGS);
@@ -672,13 +664,8 @@ for (const seek of [false, true]) {
     let refuse = false;
     const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
       prepare(engine) {
-        const getBindings = engine.getShaderChainBindings.bind(engine);
-        engine.getShaderChainBindings = () => {
-          const binding = getBindings();
-          if (binding) binding.setShaderChainDepartureParameters = (writes) =>
-            refuse ? ParamSetResult.NO_EFFECT : binding.setShaderChainParameters(writes.filter(({name}) => name === id));
-          return binding;
-        };
+        interceptDepartureParameters(engine, (binding, writes) =>
+          refuse ? ParamSetResult.NO_EFFECT : binding.setShaderChainParameters(writes.filter(({name}) => name === id)));
       }});
     const rail = harness.elements.get('shader-preset-rail');
     const value = (snapshot) => snapshot.parameters.find(({name}) => name === id).value;
@@ -726,19 +713,12 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
       }};
     },
     prepare(engine) {
-      const getBindings = engine.getShaderChainBindings.bind(engine);
-      engine.getShaderChainBindings = () => {
-        const binding = getBindings();
-        if (binding) {
-          binding.setShaderChainDepartureParameters = (writes, departure, morph, layers) => {
-            frames.push(writes.find(({name}) => name === 'camera.wander').value);
-            morphs.push(morph);
-            modulations.push(layers);
-            return ParamSetResult.APPLIED;
-          };
-        }
-        return binding;
-      };
+      interceptDepartureParameters(engine, (_binding, writes, _departure, morph, layers) => {
+        frames.push(writes.find(({name}) => name === 'camera.wander').value);
+        morphs.push(morph);
+        modulations.push(layers);
+        return ParamSetResult.APPLIED;
+      });
     }});
   const rail = harness.elements.get('shader-preset-rail');
   const progress = () => rail.querySelector('output').textContent;

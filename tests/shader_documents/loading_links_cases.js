@@ -1,4 +1,4 @@
-import { paramRow, SCRATCH, workbench, handlerOf, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
+import { paramRow, SCRATCH, workbench, handlerOf, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, interceptDepartureParameters, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -293,13 +293,8 @@ for (const refusal of ['bypass', 'snapshot']) {
     document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
     const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
       prepare(engine) {
-        const getBindings = engine.getShaderChainBindings.bind(engine);
-        engine.getShaderChainBindings = () => {
-          const binding = getBindings();
-          if (binding) binding.setShaderChainDepartureParameters = (writes) =>
-            binding.setShaderChainParameters(writes.filter(({name}) => name === id));
-          return binding;
-        };
+        interceptDepartureParameters(engine, (binding, writes) =>
+          binding.setShaderChainParameters(writes.filter(({name}) => name === id)));
       }});
     const snapshot = () => harness.engine.getShaderChainBindings().getSnapshot();
     const resting = snapshot();

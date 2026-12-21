@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} from '../generated/shader/shader_workbench.mjs';
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
+import {DEFAULT_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url)));
@@ -31,12 +32,12 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.equal(store.setPresetEdge(first, second, {duration: 63, easing: 'LINEAR'}).ok, true);
   assert.ok(bank(store).presets.every((preset) => !Object.hasOwn(preset, 'display_name')));
   assert.deepEqual(edges(store), [
-    [first, second, 63, 'LINEAR'], [second, third, 480, 'EASE_IN_OUT_SIN'], [third, first, 480, 'EASE_IN_OUT_SIN'],
+    [first, second, 63, 'LINEAR'], [second, third, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN'], [third, first, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN'],
   ]);
   assert.equal(store.movePreset(third, 1).ok, true);
   assert.deepEqual(bank(store).choreography.generated_order, [first, third, second]);
   assert.deepEqual(edges(store), [
-    [first, third, 63, 'LINEAR'], [third, second, 480, 'EASE_IN_OUT_SIN'], [second, first, 480, 'EASE_IN_OUT_SIN'],
+    [first, third, 63, 'LINEAR'], [third, second, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN'], [second, first, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN'],
   ]);
   const moved = store.document();
   assert.equal(store.undo(), true);
@@ -44,7 +45,7 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.equal(store.redo(), true);
   assert.deepEqual(store.document(), moved);
   assert.equal(store.deletePreset(third).ok, true);
-  assert.deepEqual(edges(store), [[second, first, 480, 'EASE_IN_OUT_SIN'], [first, second, 63, 'LINEAR']]);
+  assert.deepEqual(edges(store), [[second, first, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN'], [first, second, 63, 'LINEAR']]);
   assert.deepEqual(validateShaderDocument(store.exportDocument(), {catalog}), []);
 });
 
@@ -386,7 +387,7 @@ test('sparse preset banks retain missing edges across independent edits', async 
   assert.equal(store.setPresetDwell(first, 30).ok, true);
   assert.deepEqual(edges(store), []);
   assert.equal(store.setPresetEdge(first, second, {}).ok, true);
-  assert.deepEqual(edges(store), [[first, second, 480, 'EASE_IN_OUT_SIN']]);
+  assert.deepEqual(edges(store), [[first, second, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN']]);
 });
 
 test('manual moves honor the manual missing-edge policy independently of Show', () => {
