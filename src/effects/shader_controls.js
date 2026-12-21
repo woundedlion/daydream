@@ -96,7 +96,8 @@ export function shaderControls(params, catalog) {
     const gate = operators.get(operator)?.find(entry => entry.id === field)?.gated_by;
     const integer = knot && (field === 'seed' || field === 'repeats');
     const affectsVisibility = field === 'mapping-gap' || field === 'phase-oscillation-depth' ||
-      (modulation && (field === 'modulation-amount' || field === 'pattern-scale' || field.includes('frequency')));
+      (modulation && (field === 'modulation-amount' || field === 'pattern-scale' ||
+        field === 'pattern-contrast' || field.includes('frequency')));
     return {p, field, prefix, folder, title, label, section, order, color, modulation, knot, tiling,
       gate, integer, potential, affectsVisibility};
   });
@@ -143,6 +144,9 @@ export function controlVisible(row, value) {
 export function controlChoices(row, value) {
   const {p, field, knot, tiling, potential} = row;
   if (!p.options) return;
+  if (field === 'pattern-noise-variant')
+    return value('pattern-noise-basis') === 'simplex' && value('pattern-contrast') === 0
+      ? p.options : p.options.filter(option => option !== 'configured-single');
   if (field === 'modulation-mechanic') {
     const amount = value('modulation-amount');
     return amount < 0 || amount > 1 ? ['hue-rotation'] : p.options;

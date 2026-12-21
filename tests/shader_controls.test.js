@@ -129,6 +129,24 @@ test('modulation layers independently follow amount, source and admissible range
   assert.deepEqual(fields(h, 'Modulation 1'), other);
 });
 
+test('single noise requires simplex and zero contrast on its layer', () => {
+  const h = build('Elemental');
+  assert.ok(engine.selectPreset(1));
+  h.state.params = engine.getParameterDefinitions();
+  h.state.engineValues = engine.getParamValues();
+  h.state.presetIndex = 1;
+  h.state.generation++;
+  h.panel.sync();
+  const choices = () => ({...h.gui().ctrl('modulate.pattern-noise-variant').args[0]});
+  assert.deepEqual(choices(), {'octave-contour': 1});
+  h.gui().ctrl('modulate.pattern-contrast').setValue(0);
+  assert.equal(choices()['configured-single'], 0);
+  choose(h, 'modulate.pattern-noise-basis', 'fbm3');
+  assert.deepEqual(choices(), {'octave-contour': 1});
+  choose(h, 'modulate.pattern-noise-basis', 'simplex');
+  assert.equal(choices()['configured-single'], 0);
+});
+
 test('every promoted preset presents usable selectors and keeps inactive rows out of view', () => {
   const checked = new Set();
   for (const {id, display_name: name} of EFFECT_IDENTITIES) {
