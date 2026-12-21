@@ -177,6 +177,8 @@ function render({current, previous, effects}) {
     ctx.globalAlpha = 1;
     line(x(frame), 10, x(frame), h - 24, "#fff");
     const us = r.trace[frame - 2], old = r.prior?.trace[frame - 2];
+    pos.setAttribute("aria-valuetext", "Frame " + frame + ", draw time " + ms(us) + " milliseconds" +
+      (old === undefined ? "" : ", previous build " + ms(old) + " milliseconds"));
     ctx.fillStyle = "white";
     ctx.beginPath();
     ctx.arc(x(frame), y(us), 3, 0, Math.PI * 2);
