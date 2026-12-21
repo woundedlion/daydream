@@ -228,8 +228,12 @@
   min-width: 0;
 }
 
+.shader-header > .wasm-build,
 .shader-footer .global-stats {
   font: 11px/1.4 Consolas, monospace;
+}
+
+.shader-footer .global-stats {
   margin: 0;
   white-space: nowrap;
 }

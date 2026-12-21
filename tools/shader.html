@@ -54,10 +54,12 @@
     <main class="main-area">
       <section id="chain-strip" class="chain-strip-region" aria-label="Shader chain"></section>
       <div id="canvas-container" class="canvas-container">
-        <button id="reset-view" class="viewport-reset" type="button" aria-label="Reset viewport orientation"
-          title="Reset view (or double-click the viewport)">
+        <button id="reset-view" class="viewport-reset" type="button" aria-label="Recenter view"
+          title="Recenter view (or double-click the viewport)">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6" />
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
           </svg>
         </button>
         <div id="loading-overlay" class="loading-overlay" role="status"><div class="spinner"></div><span>Loading Shader workbench…</span></div>
@@ -66,7 +68,7 @@
         </div>
         <canvas id="canvas" tabindex="0" role="application" aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown Plus - Shift+ArrowLeft Shift+ArrowRight"
                         aria-label="Shader document preview" aria-describedby="canvas-help"></canvas>
-        <p id="canvas-help" class="visually-hidden">Use Reset viewport to reset the view orientation.
+        <p id="canvas-help" class="visually-hidden">Use Recenter view to return to the default orientation.
           Space toggles pause. While playing, Left and Right transition between presets. While paused, Right steps one frame.
           With the canvas focused, Up, Down, and Shift+Left or Shift+Right orbit the view. Plus and minus zoom.</p>
       </div>

@@ -104,6 +104,8 @@
 
 .nav-tabs > .wasm-build {
   margin-inline-start: auto;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .nav-label {
@@ -627,6 +629,7 @@
 
   .nav-tabs > .wasm-build {
     flex-basis: 100%;
+    font-size: 10px;
     text-align: center;
   }
 

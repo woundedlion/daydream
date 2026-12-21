@@ -78,10 +78,12 @@
                 </table>
             </div>
             <div id="canvas-container" class="canvas-container">
-                <button id="reset-view" class="viewport-reset" type="button" aria-label="Reset viewport orientation"
-                    title="Reset view (or double-click the viewport)">
+                <button id="reset-view" class="viewport-reset" type="button" aria-label="Recenter view"
+                    title="Recenter view (or double-click the viewport)">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6" />
+                        <circle cx="12" cy="12" r="7" />
+                        <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+                        <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
                     </svg>
                 </button>
                 <div id="loading-overlay" class="loading-overlay" role="status">
@@ -100,7 +102,7 @@
                 <canvas id="canvas" tabindex="0" role="application"
                     aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown Plus - Shift+ArrowRight"
                     aria-label="LED sphere simulation" aria-describedby="canvas-help"></canvas>
-                <p id="canvas-help" class="visually-hidden">Use Reset viewport to reset the view orientation.
+                <p id="canvas-help" class="visually-hidden">Use Recenter view to return to the default orientation.
                     Outside controls, Space pauses or resumes playback. Left and Right change presets
                     during playback. While paused, Right steps one frame.
                     Tab to the canvas to use the arrow keys to orbit and plus and minus to zoom.
