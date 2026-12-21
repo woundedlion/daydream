@@ -100,7 +100,7 @@ export function formatFloatCpp(n, digits = 6) {
     const parsed = parseFloat(s);
     // A nonzero coefficient must never be emitted as 0.0f, even where it is
     // below the float32 subnormal floor and so rounds to a zero target.
-    if (parsed === 0 && n !== 0) continue;
+    if (parsed === 0) continue;
     if (Math.fround(parsed) === target) return s + 'f';
   }
   throw new Error(`formatFloatCpp: magnitude ${n} underflows to zero at max precision`);
