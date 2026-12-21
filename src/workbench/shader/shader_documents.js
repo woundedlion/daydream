@@ -812,6 +812,7 @@ export function createShaderDocumentController({
     const paused = getAnimationsPaused();
     if (paused === null) return;
     linkWriter.releaseOriginalLink();
+    compiledPauseBeforeRailHold = !paused;
     setAnimationsPaused(!paused);
     showAnimationState();
     invalidate();

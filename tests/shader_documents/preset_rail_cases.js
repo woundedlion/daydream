@@ -245,7 +245,7 @@ test('the rail offers Play when held and Pause during playback', async () => {
   assert.equal(control.dataset.playing, 'false');
 });
 
-test('a paused compiled dwell holds the engine and restores its prior pause setting', async () => {
+test('a paused compiled dwell holds the engine and restores the latest user pause setting', async () => {
   const harness = await editorWorkbench({patternCatalog: STUDY_PATTERN_CATALOG, withPresetRail: true});
   const parity = harness.elements.get('shader-parity-toggle');
   parity.dispatch('click');
@@ -263,6 +263,16 @@ test('a paused compiled dwell holds the engine and restores its prior pause sett
     assert.equal(harness.animationsPaused(), originallyPaused);
     click(rail, 'Stop');
     assert.equal(harness.animationsPaused(), originallyPaused);
+
+    click(rail, 'Play');
+    click(rail, 'Pause');
+    enginePause.dispatch('click');
+    if (!originallyPaused) enginePause.dispatch('click');
+    assert.equal(harness.animationsPaused(), !originallyPaused);
+    click(rail, 'Play');
+    assert.equal(harness.animationsPaused(), !originallyPaused);
+    click(rail, 'Stop');
+    assert.equal(harness.animationsPaused(), !originallyPaused);
   }
 });
 
