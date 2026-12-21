@@ -127,11 +127,11 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return freeze;
   }
 
-  /** @param {'noise'|'viscosity'|'dither'|'antialias'} key @param {number} control @param {(settings: Partial<Edge>) => void} save */
+  /** @param {'noise'|'viscosity'|'antialias'} key @param {number} control @param {(settings: Partial<Edge>) => void} save */
   function segueParameter(key, control, save) {
     const isWidth = key === 'antialias';
     const name = isWidth ? 'Antialias width' : titleCase(key);
-    const max = isWidth ? 8 : 1;
+    const max = isWidth ? 16 : 1;
     const label = doc.createElement('label');
     label.className = 'preset-time preset-polar';
     label.textContent = name;
@@ -414,10 +414,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         const control = polarControl(edge);
         if (control !== undefined)
           group.appendChild(segueParameter(segue === 'CRUMBLE' ? 'noise' : 'viscosity', control, save));
-        if (segue === 'CIRCLE') {
-          group.append(segueParameter('dither', edge.dither ?? 0, save),
-            segueParameter('antialias', edge.antialias ?? 0, save));
-        }
+        if (segue === 'CIRCLE')
+          group.appendChild(segueParameter('antialias', edge.antialias ?? 0, save));
       }
     }
     total.textContent = missing ? '' : (seconds ? frames / FPS + ' s' : frames + ' fr') + ' loop';

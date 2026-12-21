@@ -44,7 +44,6 @@ export function evaluateTransition(descriptor: object, bank: object, fromId: str
   adopted: boolean;
   noise?: number;
   viscosity?: number;
-  dither?: number;
   antialias?: number;
   easing?: string;
   evaluation: number;

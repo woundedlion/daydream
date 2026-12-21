@@ -8,7 +8,7 @@ import {refusal} from './chain_document_history.js';
 
 /** @typedef {{preset_id: string, values: Record<string, *>}} Preset */
 /** @typedef {{from: string, to: string, segue?: string, duration: number, easing: string, path_policy: string,
- * freeze_outgoing?: boolean, noise?: number, viscosity?: number, dither?: number, antialias?: number}} Edge */
+ * freeze_outgoing?: boolean, noise?: number, viscosity?: number, antialias?: number}} Edge */
 /** @typedef {{presets: Preset[], edges: Edge[], absent_edge_fallback: {automatic: string, manual: string}, choreography: {generated_order: string[], dwell?: Record<string, number>}}} Bank */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
@@ -146,7 +146,6 @@ export function createPresetBankEdits({document, commit}) {
       if (settings.segue && settings.segue !== edge.segue) {
         delete edge.noise;
         delete edge.viscosity;
-        delete edge.dither;
         delete edge.antialias;
         if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
         if (polarSegue(settings.segue) && !polarSegue(edge.segue)) {

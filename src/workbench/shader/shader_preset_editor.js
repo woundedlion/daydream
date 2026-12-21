@@ -96,7 +96,6 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
               ...(step.easing === undefined ? {} : {easing: step.easing}),
               ...(step.noise === undefined ? {} : {noise: step.noise}),
               ...(step.viscosity === undefined ? {} : {viscosity: step.viscosity}),
-              ...(step.dither === undefined ? {} : {dither: step.dither}),
               ...(step.antialias === undefined ? {} : {antialias: step.antialias})},
             ...(sourceMorph && !bypassed.has(sourceMorph.instance) ? {sourceMorph} : {}),
             modulationMorphs: modulationMorphs?.filter((layer) => !bypassed.has(layer.instance)) ?? [],
