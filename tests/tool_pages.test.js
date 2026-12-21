@@ -784,12 +784,15 @@ const rules = (css) => {
   return found;
 };
 
-test('the shader workbench keeps masked icons and drop markers visible in forced colors', () => {
+test('the shader workbench keeps icons, drop markers and switches visible in forced colors', () => {
   const css = read('tools', 'shader.css');
   const forcedColors = new Map(rules(css)
     .filter(([, , scope]) => scope.includes('@media (forced-colors: active)'))
     .flatMap(([selectors, body]) => selectors.split(',').map((selector) => [selector.trim(), body])));
+  assert.match(forcedColors.get('#gui-container .lil-boolean input') ?? '', /border:\s*1px solid ButtonText;/);
   const pseudoElements = [
+    ['#gui-container .lil-boolean input::after', 'ButtonText'],
+    ['#gui-container .lil-boolean input:checked::after', 'ButtonText'],
     ['.preset-icon::before', 'ButtonText'],
     ['.chain-chip--drop-before::before', 'Highlight'],
     ['.chain-chip--drop-after::after', 'Highlight'],

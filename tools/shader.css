@@ -1413,6 +1413,20 @@ select.chain-param-control {
 }
 
 @media (forced-colors: active) {
+  #gui-container .lil-boolean input {
+    border: 1px solid ButtonText;
+  }
+
+  #gui-container .lil-boolean input::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  #gui-container .lil-boolean input:checked::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
   .shader-panel-toggle[aria-expanded="true"],
   .shader-toolbar button[aria-pressed="true"]:not(:disabled),
   .chain-chip[aria-current="true"],
