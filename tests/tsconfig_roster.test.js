@@ -1,5 +1,5 @@
 // Check both typecheck rosters against reachable imports, @ts-check files,
-// and every root, src/ and scripts/ module.
+// and every module in the root, src/, scripts/ and tools/.
 import { relativeImports, reachableModules } from './helpers/module_graph.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -198,6 +198,7 @@ test('every source module is typechecked or has a written exemption', () => {
   };
   collect('src/');
   collect('scripts/');
+  collect('tools/');
   const exemptions = SOURCE_EXEMPTIONS;
   for (const [file, reason] of Object.entries(exemptions)) assert.ok(reason.trim(), file);
   assert.deepEqual(modules.filter((file) => !roster.includes(file)).sort(),
