@@ -5,7 +5,7 @@
 
 import {refusal} from './chain_document_history.js';
 import {reconcilePresetEdges} from './chain_preset_bank.js';
-import {reconcileMappingRepeats} from './chain_presentation.js';
+import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from './chain_presentation.js';
 import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
 export {refusal};
@@ -223,16 +223,22 @@ function replaceSpan(context, start, deleteCount, sequence) {
       error instanceof Error ? error.message : String(error));
   }
   const declarations = /** @type {ParameterDeclaration[]} */ (candidate.descriptor.parameters);
-  for (const entry of added) {
-    const output = `${entry.label}.output`;
-    for (const preset of /** @type {Bank} */ (candidate.preset_bank).presets) {
-      const valueOf = (/** @type {string} */ id) => preset.values[id]
-        ?? declarations.find((parameter) => parameter.id === id)?.default;
-      /** @type {Record<string, string|number>} */
-      const edits = fragmentReadCoupling(newChain, output, valueOf(output), valueOf);
-      reconcileMappingRepeats(newChain, edits, valueOf);
-      Object.assign(preset.values, edits);
+  const previous = /** @type {ParameterDeclaration[]} */ (state.doc.descriptor.parameters);
+  const palette = newChain.find((entry) => entry.operator === PALETTE_OPERATOR);
+  for (const [index, preset] of /** @type {Bank} */ (candidate.preset_bank).presets.entries()) {
+    const valueOf = (/** @type {string} */ id) => preset.values[id]
+      ?? declarations.find((parameter) => parameter.id === id)?.default;
+    for (const entry of added) {
+      const output = `${entry.label}.output`;
+      Object.assign(preset.values, fragmentReadCoupling(newChain, output, valueOf(output), valueOf));
     }
+    if (!palette || !mappingRepeatsWholeNumber(newChain, valueOf)) continue;
+    const oldValues = state.doc.preset_bank.presets[index].values;
+    if (mappingRepeatsWholeNumber(current, (id) => oldValues[id]
+      ?? previous.find((parameter) => parameter.id === id)?.default)) continue;
+    const repeatId = `${palette.label}.mapping-frequency`;
+    const repeats = Number(valueOf(repeatId));
+    if (Number.isFinite(repeats)) preset.values[repeatId] = snapWholeMappingRepeats(repeats);
   }
   reconcilePresetEdges(candidate, state.doc.preset_bank);
   return commit(candidate);

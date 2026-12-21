@@ -500,6 +500,26 @@ test('reusing a label under a new operator re-seeds it from catalog defaults', a
   assertGreen(store);
 });
 
+test('removing a transfer snaps only newly periodic presets in the same undo step', async () => {
+  const document = scratchChainDocument(CATALOG, [
+    {label: 'sample', operator: 'sample.spherical-knotwork.v1'},
+    {label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1'},
+    {label: 'ridge', operator: 'field.transfer.ridge.v2'},
+    {label: 'colorize', operator: 'colorize.generated-palette.v4'},
+  ]);
+  const repeats = 'colorize.mapping-frequency';
+  const values = document.preset_bank.presets[0].values;
+  values['coordinate.read'] = 'progress';
+  values[repeats] = 2.5;
+  withPreset(document, 'identity', {'coordinate.read': 'identity'});
+  const store = await createChainDocumentStore({document, catalog: CATALOG});
+  const before = store.document();
+  assert.equal(store.replaceSpan(2, 1, []).ok, true);
+  assert.deepEqual(store.document().preset_bank.presets.map((preset) => preset.values[repeats]), [3, 2.5]);
+  assert.equal(store.undo(), true);
+  assert.deepEqual(store.document(), before);
+});
+
 test('undo reverts a whole structural edit atomically', async () => {
   const store = await makeStore({ mutate: addStaggered });
   const before = store.document();
