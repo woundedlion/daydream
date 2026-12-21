@@ -51,6 +51,35 @@ test('Enter drops focus from a dwell field', async () => {
   assert.equal(globalThis.document.activeElement, globalThis.document.body);
 });
 
+test('Tab after a numeric rail edit focuses the neighbouring control', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const editAndTab = (field, value, shiftKey = false) => {
+    const blur = field.blur.bind(field);
+    field.blur = () => {
+      blur();
+      field.dispatch('change');
+    };
+    field.focus();
+    field.value = String(value);
+    field.valueAsNumber = value;
+    assert.equal(field.dispatch('keydown', {key: 'Tab', shiftKey}).defaultPrevented, true);
+  };
+
+  editAndTab(time(selected(rail), 'dwell'), 40);
+  assert.equal(globalThis.document.activeElement, byLabel(selected(rail), 'input', 'Freeze outgoing'));
+
+  editAndTab(time(selected(rail), 'duration'), 4, true);
+  assert.equal(globalThis.document.activeElement, byLabel(selected(rail), 'select', 'Segue'));
+
+  const segue = byLabel(selected(rail), 'select', 'Segue');
+  segue.value = 'CRUMBLE';
+  segue.dispatch('change');
+  editAndTab(byLabel(selected(rail), 'input', 'Noise'), 0.37);
+  assert.equal(globalThis.document.activeElement, selected(rail).querySelector('.preset-delete'));
+});
+
 test('a dwell commit preserves the pressed preset until its click', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

@@ -85,16 +85,9 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         input.blur();
       } else if (event.key === 'Enter') {
         input.blur();
-      } else if (event.key === 'Tab' && input.value !== String(frames / scale)
-          && !event.altKey && !event.ctrlKey && !event.metaKey) {
-        const fields = Array.from(mount.querySelectorAll('input[type="number"]'));
-        const next = fields.indexOf(input) + (event.shiftKey ? -1 : 1);
-        if (!fields[next]) return;
-        event.preventDefault();
-        input.blur();
-        /** @type {HTMLInputElement|undefined} */ (mount.querySelectorAll('input[type="number"]')[next])?.focus();
       }
     });
+    keepTabOrder(input, String(frames / scale));
     label.append(input, unit);
     return label;
   }
@@ -152,6 +145,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       if (value >= 0 && value <= 1) save({[key]: value});
       else input.value = String(control);
     });
+    keepTabOrder(input, String(control));
     label.appendChild(input);
     return label;
   }
@@ -207,12 +201,32 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       control.getAttribute('data-rail-focus') ?? control.getAttribute('aria-label')]);
   }
 
+  function focusableControls() {
+    const controls = /** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (
+      mount.querySelectorAll('button, input, select, summary'));
+    return Array.from(controls).filter((control) => !control.disabled);
+  }
+
+  /** @param {HTMLInputElement} input @param {string} initialValue */
+  function keepTabOrder(input, initialValue) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || input.value === initialValue
+          || event.altKey || event.ctrlKey || event.metaKey) return;
+      const controls = focusableControls();
+      const index = controls.indexOf(input);
+      const neighbour = controls[index + (event.shiftKey ? -1 : 1)];
+      if (index < 0 || !neighbour) return;
+      const key = focusKey(neighbour);
+      event.preventDefault();
+      input.blur();
+      focusableControls().find((control) => focusKey(control) === key)?.focus();
+    });
+  }
+
   /** @param {Element} focused @param {HTMLInputElement} dwell */
   function restoreFocus(focused, dwell) {
     const key = focusKey(focused);
-    const controls = /** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (
-      mount.querySelectorAll('button, input, select, summary'));
-    const replacement = Array.from(controls).find((control) => !control.disabled && focusKey(control) === key);
+    const replacement = focusableControls().find((control) => focusKey(control) === key);
     if (replacement) {
       replacement.focus();
       return;
