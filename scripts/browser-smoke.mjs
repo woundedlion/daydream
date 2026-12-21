@@ -57,7 +57,7 @@ const PAGE_READY = {
   'tools/lissajous.html': null,
   'tools/mobius.html': null,
   'tools/palettes.html': paletteRecipesListed,
-  'tools/profiler.html': () => !!document.querySelector('#list tr[data-id]') &&
+  'tools/profiler.html': () => !!document.querySelector('#list tr[aria-selected="true"] button[aria-current="true"]') &&
     !!document.getElementById('readout')?.textContent,
   'tools/shader.html': enginePainted,
   'tools/solids.html': solidMeshBuilt,

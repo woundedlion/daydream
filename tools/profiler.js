@@ -105,6 +105,14 @@ function render({current, previous, effects}) {
   $("comparison").textContent = previous ? "Δ ms" : "Mean ms";
   for (const row of effects) row.delta = row.prior ? row.peak_us - row.prior.peak_us : null;
 
+  function updateSelection() {
+    for (const tr of Array.from($("list").rows)) {
+      const active = String(Number(tr.dataset.id) === selected.index);
+      tr.setAttribute("aria-selected", active);
+      tr.querySelector("button")?.setAttribute("aria-current", active);
+    }
+  }
+
   function table() {
     const key = /** @type {SortKey} */ ($("sort").value);
     const query = $("query").value.trim().toLowerCase();
@@ -116,19 +124,19 @@ function render({current, previous, effects}) {
     for (const row of rows) {
       const tr = add($("list"), "tr", "");
       tr.dataset.id = String(row.index);
-      tr.setAttribute("aria-selected", String(row === selected));
       add(add(tr, "td", ""), "button", row.effect);
       add(tr, "td", ms(row.peak_us), row.peak_us >= budget ? "warn" : "");
       add(tr, "td", previous ? (row.delta == null ? "—" : delta(row.delta)) : ms(row.mean_us));
       add(tr, "td", ms(row.p99_us));
       tr.onclick = () => show(row);
     }
+    updateSelection();
   }
 
   /** @param {EffectRow} row */
   function show(row) {
     selected = row;
-    for (const tr of Array.from($("list").rows)) tr.setAttribute("aria-selected", String(Number(tr.dataset.id) === row.index));
+    updateSelection();
     $("title").textContent = row.effect;
     $("device").textContent = row.port + " · " + number(row.frames) + " live draws";
     $("previous").hidden = !row.prior;
