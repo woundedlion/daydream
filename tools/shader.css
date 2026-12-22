@@ -282,25 +282,30 @@
   margin-top: -4px;
 }
 
+#layout-container input[type="range"]:disabled {
+  cursor: default;
+}
+
+#layout-container input[type="range"]:disabled::-webkit-slider-thumb {
+  background: var(--panel-border);
+  box-shadow: none;
+}
+
 /* One fixed hue per carrier domain, worn by the strip band. */
 [data-carrier="sphere"] {
   --carrier: #5aa9ff;
-  --carrier-fill: rgb(90 169 255 / 0.1);
 }
 
 [data-carrier="plane"] {
   --carrier: #4fd1a5;
-  --carrier-fill: rgb(79 209 165 / 0.1);
 }
 
 [data-carrier="field"] {
   --carrier: #b78bff;
-  --carrier-fill: rgb(183 139 255 / 0.1);
 }
 
 [data-carrier="color"] {
   --carrier: #f2bc63;
-  --carrier-fill: rgb(242 188 99 / 0.1);
 }
 
 /* ── Pipeline strip ──────────────────────────────────────────────────────── */

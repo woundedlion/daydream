@@ -714,6 +714,7 @@ const CONTRAST_EXEMPT = {
   'shader.css': {
     '#gui-container .lil-boolean input:checked': 'the switch track has no text',
     '#gui-container .lil-boolean input:checked::after': 'the switch thumb has no text',
+    '#layout-container input[type="range"]:disabled::-webkit-slider-thumb': 'disabled slider graphics contain no text',
     '.shader-toolbar button:disabled':
       'inactive control, which SC 1.4.3 exempts from the contrast floor',
     '.chain-strip-actions button:disabled':
@@ -1271,6 +1272,17 @@ test('the rendered solids remove glyph clears AA against its op-row fill', () =>
   assert.ok(contrast(cascade, `.${textClass}`, '.op-item') >= AA_CONTRAST);
   assert.ok(contrast(`${cascade} .dim {color: #64748b}`, '.dim', '.op-item') < AA_CONTRAST,
     'slate-500 text on the op-row fill must measure under the AA floor');
+});
+
+
+test('disabled shader sliders lose their pointer cursor and accent thumb', () => {
+  const css = read('tools', 'shader.css');
+  const slider = '#layout-container input[type="range"]';
+  const thumb = '::-webkit-slider-thumb';
+  assert.match(ruleBody(css, `${slider}:disabled`), /cursor: default/);
+  assert.match(ruleBody(css, `${slider}:disabled${thumb}`), /box-shadow: none/);
+  assert.ok(luminance(channels(fill(css, `${slider}:disabled${thumb}`)))
+    < luminance(channels(fill(css, `${slider}${thumb}`))));
 });
 
 
