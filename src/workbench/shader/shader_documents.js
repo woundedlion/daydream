@@ -577,6 +577,7 @@ export function createShaderDocumentController({
         if (previous) restoreChainSnapshot(getEngine(), getModule(), previous);
         return 'the imported chain snapshot was rejected';
       }
+      (/** @type {ActiveDocument} */ (state.active)).documentBaseline = null;
       const paused = getAnimationsPaused();
       if (paused !== null) setAnimationsPaused(paused);
       showAnimationState();

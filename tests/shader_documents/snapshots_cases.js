@@ -33,6 +33,29 @@ test('a chain snapshot restores its program and accepted parameters into the edi
   assert.equal(harness.controller.preservesOriginalLink(), false);
 });
 
+test('discarding an imported query snapshot requires confirmation until export', async () => {
+  const engine = new FakeChainEngine();
+  engine.setEffect('shader-chain');
+  engine.setParameter('sample.pattern-freq', 2.25);
+  const snapshot = callWorkbenchBinding(engine, 'getSnapshot', []);
+  const harness = await editorWorkbench({source: null,
+    search: `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`});
+  const source = harness.elements.get('shader-document-select');
+  const prompts = [];
+  harness.win.confirm = (message) => { prompts.push(message); return false; };
+  source.value = '';
+  await onChange(source)();
+  assert.deepEqual(prompts, ['Discard unexported shader edits?']);
+  assert.equal(source.value, '__loaded-document__');
+  assert.deepEqual(callWorkbenchBinding(harness.engine, 'getSnapshot', []), snapshot);
+
+  assert.equal(await harness.controller.exportShader(), true);
+  source.value = '';
+  await onChange(source)();
+  assert.equal(prompts.length, 1);
+  assert.equal(source.value, '');
+});
+
 for (const route of ['link', 'query']) {
   test(`schema ${CHAIN_SNAPSHOT_SCHEMA_VERSION} ${route} Twist snapshots restore total angles and runtime`, async () => {
     const catalog = JSON.parse(ENGINE_CATALOG);
