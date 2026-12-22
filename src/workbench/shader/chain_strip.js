@@ -178,11 +178,30 @@ export function createChainStrip({
   };
 
   const pointer = createPointerDeferral(doc);
-  const renderAfterEdit = () => pointer.run(() => render());
+  /** @param {string|null} [sliderId] */
+  const renderAfterEdit = (sliderId = null) => {
+    const sliderTop = () => sliderId === null ? undefined
+      : elementBy('.chain-param', 'parameter', sliderId)
+        ?.querySelector('.chain-param-control')?.getBoundingClientRect().top;
+    const top = sliderTop();
+    pointer.run(() => {
+      render();
+      if (top === undefined) return;
+      const next = sliderTop();
+      const strip = /** @type {HTMLElement|null} */ (container.querySelector('.chain-strip'));
+      const viewport = strip?.parentElement;
+      if (next === undefined || !strip || !viewport) return;
+      const offset = viewport.scrollTop + next - top;
+      // Removing baked notes can put the anchor beyond the new scroll limit.
+      const extra = offset - (viewport.scrollHeight - viewport.clientHeight);
+      if (extra > 0) strip.style.paddingBottom = Math.ceil(extra) + 'px';
+      viewport.scrollTop = offset;
+    });
+  };
   const parameterRows = createChainParamRows({
     doc, el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
     onEditParameter, beforeEditParameter, render: renderAfterEdit,
-    onCommitParameter: () => onCommitParameter(renderAfterEdit),
+    onCommitParameter: (sliderId) => onCommitParameter(() => renderAfterEdit(sliderId)),
   });
 
   const {buildChip, bandAddButton} = createChipElements({

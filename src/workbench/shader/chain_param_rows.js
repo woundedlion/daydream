@@ -49,7 +49,7 @@ function paintEnumPreview(output, preview) {
  *   activePresetId: () => string,
  *   parameterRanges: () => ParameterRange[],
  *   onEditParameter: (id: string, value: number|string) => boolean|void,
- *   onCommitParameter: () => void, beforeEditParameter: () => void,
+ *   onCommitParameter: (sliderId: string|null) => void, beforeEditParameter: () => void,
  *   render: () => void}} deps
  */
 export function createChainParamRows({
@@ -65,6 +65,8 @@ export function createChainParamRows({
   /** @type {Record<string, EnumPreview>|null} */
   let enumPreview = null;
   let previewPlaying = false;
+  /** @type {string|null} */
+  let editingSlider = null;
   /** @type {Map<string, Map<number, boolean>>} */
   const potentialSectionChoices = new Map();
   /** @type {WeakMap<HTMLElement, (open: boolean) => void>} */
@@ -242,7 +244,7 @@ export function createChainParamRows({
         || (color && colorParameterHidden(field, (field) => values[`${label}.${field}`]))
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');
-      const live = parameterLive(id);
+      const live = parameterLive(id) && (editingSlider === null || shown === null);
       for (const control of /** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (row.querySelectorAll('input, select')))
         control.disabled = !live;
       const readout = /** @type {HTMLElement|null} */ (row.querySelector('.chain-enum-preview'));
@@ -268,7 +270,8 @@ export function createChainParamRows({
   };
 
   const commitParameter = () => {
-    onCommitParameter();
+    onCommitParameter(editingSlider);
+    editingSlider = null;
     syncParameterRows();
   };
 
@@ -395,6 +398,7 @@ export function createChainParamRows({
       slider.value = String(numericSliderPosition(active, value));
       slider.setAttribute('aria-valuetext', formatNumericValue(value));
       readout.value = formatNumericValue(value);
+      editingSlider = declaration.id;
       pendingSliderEdit = { parameterId: declaration.id, value };
       scheduleSliderEdit();
     });
@@ -560,6 +564,7 @@ export function createChainParamRows({
     reset(nextDeclarations, nextValues) {
       scheduleSliderEdit.cancel();
       pendingSliderEdit = null;
+      editingSlider = null;
       rows.clear();
       enumPreview = null;
       previewPlaying = false;

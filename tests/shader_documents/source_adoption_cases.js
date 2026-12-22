@@ -282,6 +282,12 @@ test('a compiled slider declaration keeps its control through release and explai
   stripChip(harness, 'sample').querySelector('.chain-chip-pin').dispatch('click');
   const slider = sliderFor();
   assert.ok(!slider.closest('[hidden]'), 'the slider is visible');
+  const strip = harness.elements.get('chain-strip');
+  const notes = () => strip.querySelectorAll('.chain-param-note').length;
+  const baked = notes();
+  assert.ok(baked > 0);
+  strip.querySelector('.chain-strip-viewport').scrollTop = 120;
+  slider.offsetTop = 30;
   slider.focus();
   assert.ok(globalThis.document.activeElement === slider, 'the slider has focus during the drag');
   for (const value of [0.25, 0.3]) {
@@ -289,6 +295,8 @@ test('a compiled slider declaration keeps its control through release and explai
     slider.dispatch('input');
     harness.animationFrames.flush();
     assert.equal(sliderFor() === slider, true, 'the slider stays mounted during the drag');
+    assert.equal(notes(), baked);
+    assert.equal(strip.querySelector('.chain-strip-viewport').scrollTop, 120);
     assert.ok(harness.engine.writes.some(([name, written]) =>
       name === 'sample.edge-width' && written === value));
   }
@@ -297,6 +305,8 @@ test('a compiled slider declaration keeps its control through release and explai
     /back on the interpreter.*parity toggle is disarmed/);
   slider.dispatch('change');
   assert.equal(sliderFor() === slider, false, 'the panel refreshes after release');
+  assert.equal(notes(), 0);
+  assert.equal(strip.querySelector('.chain-strip-viewport').scrollTop, 90);
   assert.ok(globalThis.document.activeElement === sliderFor(), 'the rebuilt slider has focus');
   assert.equal(Number(sliderFor().value), 0.3);
 });
