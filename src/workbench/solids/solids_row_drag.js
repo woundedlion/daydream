@@ -6,6 +6,8 @@ import {dropSlotIndex, dropTargetIndex, reorderPreviewShift, movedOps} from './s
 import { createPointerDrag } from '../../shared/pointer_drag.js';
 /** @typedef {{el: HTMLElement, grip: HTMLElement, list: HTMLElement, index: number, originX: number, originY: number, originListTop: number, originListLeft: number, lastEvent?: PointerEvent|null}} RowGesture */
 const DRAG_SLOP_PX = 4;
+/** Vertical gap between #opsList rows (space-y-1). */
+const ROW_GAP_PX = 4;
 
 /** Supplies operation and browser services. */
 function defaultDependencies() {
@@ -77,7 +79,7 @@ export function createSolidsRowDrag(page, actions, dependencies = {}) {
       return;
     }
 
-    const shiftAmount = draggingItem.offsetHeight + 4;
+    const shiftAmount = draggingItem.offsetHeight + ROW_GAP_PX;
     items.forEach((item, idx) => {
       if (idx === index) return;
       const shift = env.reorderPreviewShift(index, targetIndex, idx);

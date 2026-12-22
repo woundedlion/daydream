@@ -175,10 +175,6 @@
   color: var(--accent);
 }
 
-.shader-parity-toggle {
-  margin-left: auto;
-}
-
 #shader-document-export {
   background: var(--accent);
   color: #0c1017;
@@ -1515,10 +1511,6 @@ select.chain-param-control {
 
   .shader-toolbar select {
     max-width: 150px;
-  }
-
-  #shader-parity-toggle {
-    margin: 0;
   }
 
   .shader-footer {
