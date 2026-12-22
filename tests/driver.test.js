@@ -579,40 +579,40 @@ function stepCtx(colors) {
     paused: false,
     stepFrames: 0,
     pixels: colors,
-    dotMesh: { instanceColor: fakeColorAttribute(colors) },
+    dotMesh: { count: colors.length / 3, instanceColor: fakeColorAttribute(colors) },
     updateStats: () => {},
   };
 }
 
 test('stepSimulation flags the color upload on a normal frame', () => {
-  const ctx = stepCtx(new Uint16Array(4));
+  const ctx = stepCtx(new Uint16Array(3));
   assert.equal(Daydream.prototype.stepSimulation.call(ctx, { drawFrame: () => {} }), true);
   assert.equal(ctx.dotMesh.instanceColor.version, 1);
 });
 
 test('stepSimulation holds the displayed frame until the adapter can replace it', () => {
-  const ctx = stepCtx(new Uint16Array(4).fill(123));
+  const ctx = stepCtx(new Uint16Array(3).fill(123));
   let retain = true;
   const adapter = {retainsDisplay: () => retain, drawFrame: () => {}};
   assert.equal(Daydream.prototype.stepSimulation.call(ctx, adapter), true);
-  assert.deepEqual([...ctx.pixels], [123, 123, 123, 123]);
+  assert.deepEqual([...ctx.pixels], [123, 123, 123]);
   retain = false;
   adapter.drawFrame = () => { ctx.pixels.fill(456); };
   Daydream.prototype.stepSimulation.call(ctx, adapter);
-  assert.deepEqual([...ctx.pixels], [456, 456, 456, 456]);
+  assert.deepEqual([...ctx.pixels], [456, 456, 456]);
   adapter.drawFrame = () => {};
   Daydream.prototype.stepSimulation.call(ctx, adapter);
-  assert.deepEqual([...ctx.pixels], [0, 0, 0, 0]);
+  assert.deepEqual([...ctx.pixels], [0, 0, 0]);
 });
 
 test('stepSimulation adds no upload flag when a mid-frame heap growth detached the view', () => {
-  const ctx = stepCtx(new Uint16Array(4));
+  const ctx = stepCtx(new Uint16Array(3));
   // The draw flags the upload, then a heap growth detaches the view it just
   // flagged.
   const effect = {
     drawFrame: () => {
       ctx.dotMesh.instanceColor.needsUpdate = true;
-      ctx.dotMesh.instanceColor.array = detachedView();
+      ctx.dotMesh.instanceColor.array = detachedView(6);
     },
   };
 
@@ -626,7 +626,7 @@ test('stepSimulation adds no upload flag when a mid-frame heap growth detached t
 const countingAdapter = () => ({ frames: 0, drawFrame() { this.frames++; } });
 
 test('stepSimulation advances nothing while paused', () => {
-  const ctx = stepCtx(new Uint16Array([7, 7, 7, 7]));
+  const ctx = stepCtx(new Uint16Array([7, 7, 7]));
   ctx.paused = true;
   let stats = 0;
   ctx.updateStats = () => { stats++; };
@@ -634,13 +634,13 @@ test('stepSimulation advances nothing while paused', () => {
 
   assert.equal(Daydream.prototype.stepSimulation.call(ctx, adapter), false);
   assert.equal(adapter.frames, 0, 'a paused sim drew a frame');
-  assert.deepEqual([...ctx.pixels], [7, 7, 7, 7], 'a paused sim cleared the buffer');
+  assert.deepEqual([...ctx.pixels], [7, 7, 7], 'a paused sim cleared the buffer');
   assert.equal(stats, 0, 'a paused sim charged the stats a frame time');
   assert.equal(ctx.dotMesh.instanceColor.version, 0);
 });
 
 test('a queued single step advances one frame and spends itself', () => {
-  const ctx = stepCtx(new Uint16Array([7, 7, 7, 7]));
+  const ctx = stepCtx(new Uint16Array([7, 7, 7]));
   ctx.paused = true;
   ctx.stepFrames = 2;
   const adapter = countingAdapter();
@@ -648,7 +648,7 @@ test('a queued single step advances one frame and spends itself', () => {
   assert.equal(Daydream.prototype.stepSimulation.call(ctx, adapter), true);
   assert.equal(ctx.stepFrames, 1, 'the step was not spent, so it repeats forever');
   assert.equal(adapter.frames, 1);
-  assert.deepEqual([...ctx.pixels], [0, 0, 0, 0], 'the stepped frame kept stale pixels');
+  assert.deepEqual([...ctx.pixels], [0, 0, 0], 'the stepped frame kept stale pixels');
 
   assert.equal(Daydream.prototype.stepSimulation.call(ctx, adapter), true);
   assert.equal(ctx.stepFrames, 0);
@@ -681,7 +681,7 @@ function renderCtx(colors, log) {
     clock: { update: () => {}, getDelta: () => 0 },
     advanceFrameClock: Daydream.prototype.advanceFrameClock,
     controls: { update: () => log.push('controls.update') },
-    dotMesh: { instanceColor: fakeColorAttribute(colors) },
+    dotMesh: { count: colors.length / 3 || 1, instanceColor: fakeColorAttribute(colors) },
     xAxis: {}, yAxis: {}, zAxis: {},
     labelPool: { activeCount: 0 },
     labelRenderer: { render: () => log.push('labelRenderer.render') },
@@ -1027,6 +1027,7 @@ test('POV fidelity reseeds after resize and restores aliases if drawing throws',
   const resized = new Uint16Array(4 * 2 * 3).fill(20);
   ctx.W = 4;
   ctx.pixels = resized;
+  ctx.dotMesh.count = ctx.W * ctx.H;
   ctx.dotMesh.instanceColor = fakeColorAttribute(resized);
   ctx.needsRender = true;
   ctx.renderMainView = () => {
@@ -1063,7 +1064,7 @@ test('enabling POV fidelity while paused normalizes an existing frame backlog', 
 
 test('render repaints a pending frame while paused', () => {
   const log = [];
-  const ctx = renderCtx(new Uint16Array(4), log);
+  const ctx = renderCtx(new Uint16Array(3), log);
   Daydream.prototype.render.call(ctx, null);
 
   assert.ok(log.includes('renderMainView'));
@@ -1072,7 +1073,7 @@ test('render repaints a pending frame while paused', () => {
 
 test('container changes coalesce into one resize immediately before repaint', () => {
   const events = [];
-  const ctx = renderCtx(detachedView(), []);
+  const ctx = renderCtx(detachedView(6), []);
   ctx.needsRender = false;
   ctx.invalidate = Daydream.prototype.invalidate;
   ctx.setCanvasSize = () => { events.push('resize'); ctx.invalidate(); };
@@ -1094,7 +1095,7 @@ test('container changes coalesce into one resize immediately before repaint', ()
   ctx.contextLost = false;
   Daydream.prototype.render.call(ctx, null);
   assert.deepEqual(events, []);
-  ctx.dotMesh.instanceColor.array = new Uint16Array(4);
+  ctx.dotMesh.instanceColor.array = new Uint16Array(3);
   Daydream.prototype.render.call(ctx, null);
   assert.deepEqual(events, ['resize', 'paint']);
   Daydream.prototype.render.call(ctx, null);
@@ -1103,7 +1104,7 @@ test('container changes coalesce into one resize immediately before repaint', ()
 
 test('render preserves the pending frame while the WebGL context is lost', () => {
   const log = [];
-  const ctx = renderCtx(new Uint16Array(4), log);
+  const ctx = renderCtx(new Uint16Array(3), log);
   ctx.contextLost = true;
   ctx.paused = false;
   ctx.clock.update = () => log.push('clock.update');
@@ -1116,7 +1117,7 @@ test('render preserves the pending frame while the WebGL context is lost', () =>
 
 test('render reconciles the effect panel while simulation is paused', () => {
   const log = [];
-  const ctx = renderCtx(new Uint16Array(4), log);
+  const ctx = renderCtx(new Uint16Array(3), log);
   ctx.needsRender = false;
   const adapter = {
     draws: 0,
@@ -1134,7 +1135,7 @@ test('render reconciles the effect panel while simulation is paused', () => {
 
 test('render holds the repaint while instanceColor aliases a detached view', () => {
   const log = [];
-  const ctx = renderCtx(detachedView(), log);
+  const ctx = renderCtx(detachedView(6), log);
   Daydream.prototype.render.call(ctx, null);
 
   // renderer.render() would throw on the attribute size check.
@@ -1171,7 +1172,7 @@ function runningCtx(ctx, log) {
 
 test('render reconciles once after an advanced simulation frame', () => {
   const log = [];
-  const ctx = runningCtx(renderCtx(new Uint16Array(4), log), log);
+  const ctx = runningCtx(renderCtx(new Uint16Array(3), log), log);
   ctx.stepSimulation = (adapter) => {
     adapter.drawFrame();
     return true;
@@ -1192,7 +1193,7 @@ test('render reconciles once after an advanced simulation frame', () => {
 
 test('render tells the panel a paused frame did not step the simulation', () => {
   const log = [];
-  const ctx = renderCtx(new Uint16Array(4), log);
+  const ctx = renderCtx(new Uint16Array(3), log);
   ctx.paused = true;
   ctx.needsRender = true;
   const stepped = [];
@@ -1209,7 +1210,7 @@ test('render tells the panel a paused frame did not step the simulation', () => 
 
 test('render captures one frame per advanced tick, after painting it', () => {
   const log = [];
-  const ctx = runningCtx(renderCtx(new Uint16Array(4), log), log);
+  const ctx = runningCtx(renderCtx(new Uint16Array(3), log), log);
   Daydream.prototype.render.call(ctx, null);
 
   assert.equal(ctx.recorder.frames, 1);
@@ -1221,7 +1222,7 @@ test('render captures one frame per advanced tick, after painting it', () => {
 
 test('a tick whose repaint a heap growth held captures on the next repaint', () => {
   const log = [];
-  const ctx = runningCtx(renderCtx(detachedView(), log), log);
+  const ctx = runningCtx(renderCtx(detachedView(6), log), log);
   Daydream.prototype.render.call(ctx, null);
 
   assert.ok(!log.includes('renderMainView'), 'rendered from a detached array');
@@ -1230,7 +1231,7 @@ test('a tick whose repaint a heap growth held captures on the next repaint', () 
   assert.equal(ctx.heldCaptures, 1);
 
   // The next drawFrame re-points the alias, so the deferred frame lands with it.
-  ctx.dotMesh.instanceColor.array = new Uint16Array(4);
+  ctx.dotMesh.instanceColor.array = new Uint16Array(3);
   ctx.timeAccumulator = 1;
   Daydream.prototype.render.call(ctx, null);
 
@@ -1252,7 +1253,7 @@ test('a tick whose repaint a heap growth held captures on the next repaint', () 
 
 test('render single-steps a paused sim through the real step', () => {
   const log = [];
-  const colors = new Uint16Array([7, 7, 7, 7]);
+  const colors = new Uint16Array([7, 7, 7]);
   const ctx = renderCtx(colors, log);
   ctx.pixels = colors;
   ctx.updateStats = () => log.push('updateStats');
@@ -1265,7 +1266,7 @@ test('render single-steps a paused sim through the real step', () => {
 
   assert.equal(adapter.frames, 1, 'the queued step drew no frame');
   assert.equal(ctx.stepFrames, 0);
-  assert.deepEqual([...colors], [0, 0, 0, 0]);
+  assert.deepEqual([...colors], [0, 0, 0]);
   assert.ok(log.includes('renderMainView'));
 
   // The queue is empty and the clock releases nothing, so the paused sim now
@@ -1279,7 +1280,7 @@ test('render single-steps a paused sim through the real step', () => {
 
 test('a held repaint that advanced no tick captures nothing', () => {
   const log = [];
-  const ctx = renderCtx(detachedView(), log);
+  const ctx = renderCtx(detachedView(6), log);
   ctx.recorder = fakeRecorder(log);
   Daydream.prototype.render.call(ctx, null);
 
@@ -1288,7 +1289,7 @@ test('a held repaint that advanced no tick captures nothing', () => {
 });
 
 test('an idle recorder does not accrue a held capture', () => {
-  const ctx = runningCtx(renderCtx(detachedView(), []));
+  const ctx = runningCtx(renderCtx(detachedView(6), []));
   ctx.recorder.isRecording = false;
 
   Daydream.prototype.render.call(ctx, null);
@@ -1299,7 +1300,7 @@ test('an idle recorder does not accrue a held capture', () => {
 
 test('a repaint drops held captures from an idle or replaced recording session', () => {
   for (const restart of [false, true]) {
-    const ctx = renderCtx(new Uint16Array(4), []);
+    const ctx = renderCtx(new Uint16Array(3), []);
     ctx.recorder = fakeRecorder();
     ctx.heldCaptures = 3;
     ctx.heldCaptureSession = ctx.recorder.captureSession;
@@ -1315,12 +1316,12 @@ test('a repaint drops held captures from an idle or replaced recording session',
 
 test('a paused detached view heals without advancing the simulation', () => {
   const log = [];
-  const ctx = renderCtx(detachedView(), log);
+  const ctx = renderCtx(detachedView(6), log);
   ctx.paused = true;
   const adapter = {
     drawFrame: () => assert.fail('paused simulation advanced'),
     refreshPixelView: () => {
-      ctx.dotMesh.instanceColor.array = new Uint16Array(4);
+      ctx.dotMesh.instanceColor.array = new Uint16Array(3);
     },
   };
   Daydream.prototype.render.call(ctx, adapter);
@@ -1331,7 +1332,7 @@ test('a paused detached view heals without advancing the simulation', () => {
 
 test('a held tick honours captureReady before capturing', () => {
   const log = [];
-  const ctx = runningCtx(renderCtx(detachedView(), log), log);
+  const ctx = runningCtx(renderCtx(detachedView(6), log), log);
   Daydream.prototype.render.call(ctx, { captureReady: () => false });
 
   assert.equal(ctx.recorder.frames, 0, 'captured the cleared pre-composite buffer');
@@ -1339,7 +1340,7 @@ test('a held tick honours captureReady before capturing', () => {
 });
 
 test('running display frames between simulation ticks do not poll the panel', () => {
-  const ctx = renderCtx(new Uint16Array(4), []);
+  const ctx = renderCtx(new Uint16Array(3), []);
   ctx.paused = false;
   ctx.needsRender = false;
   ctx.advanceFrameClock = () => false;
@@ -1371,7 +1372,7 @@ test('a POV sweep-only repaint leaves the panel alone until invalidation', () =>
 
 test('render shows axes and labels before the inset view', () => {
   const log = [];
-  const ctx = renderCtx(new Uint16Array(4), log);
+  const ctx = renderCtx(new Uint16Array(3), log);
   ctx.labelAxes = true;
   ctx.labelPool.activeCount = 1;
   Daydream.prototype.render.call(ctx, null);
@@ -1465,7 +1466,7 @@ test('renderMainView paints the region setCanvasSize laid out, not the corner', 
 
 test('render drives the real main pass inside the scissor test', () => {
   const log = [];
-  const ctx = Object.assign(renderCtx(new Uint16Array(4), log), mainCtx(log));
+  const ctx = Object.assign(renderCtx(new Uint16Array(3), log), mainCtx(log));
   ctx.renderer.setScissorTest = (on) => log.push(`scissorTest:${on}`);
   ctx.renderMainView = Daydream.prototype.renderMainView;
   Daydream.prototype.render.call(ctx, null);
@@ -2604,8 +2605,8 @@ test('every hand-built context stands in only for state the driver has', () => {
     sizeCtx: sizeCtx(1200, 800),
     setupCtx: setupCtx(fakeMesh([]), []),
     disposeCtx: disposeCtx(fakeMesh([]), []),
-    stepCtx: stepCtx(new Uint16Array(4)),
-    renderCtx: renderCtx(new Uint16Array(4), []),
+    stepCtx: stepCtx(new Uint16Array(3)),
+    renderCtx: renderCtx(new Uint16Array(3), []),
     pipCtx: pipCtx([]),
     contextLossCtx: contextLossCtx(),
     orbitCtx: orbitCtx({ focusVisible: false }),

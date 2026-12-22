@@ -16,7 +16,7 @@ import { PROTOCOL_VERSION } from '../../src/segments/worker_protocol.js';
 export const driver = {
   W: 0, H: 0, pixels: null,
   paused: false,
-  dotMesh: { instanceColor: fakeColorAttribute(null) },
+  dotMesh: { get count() { return driver.W * driver.H; }, instanceColor: fakeColorAttribute(null) },
   invalidations: 0,
   invalidate() { this.invalidations++; },
 };

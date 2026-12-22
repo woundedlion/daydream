@@ -208,7 +208,7 @@ export function fakeColorAttribute(array) {
 
 /** @returns {Object} Driver double carrying both display aliases. */
 export function fakeAliasDriver() {
-  return {pixels: null, dotMesh: {instanceColor: fakeColorAttribute(null)}};
+  return {pixels: null, dotMesh: {count: 1, instanceColor: fakeColorAttribute(null)}};
 }
 
 /**

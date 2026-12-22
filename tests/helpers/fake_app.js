@@ -79,7 +79,7 @@ export function fakeDriver() {
       this.H = h;
       this.povSweep = null;
       this.resolution = [w, h, dotSize];
-      this.dotMesh = { instanceColor: fakeColorAttribute(null) };
+      this.dotMesh = { count: w * h, instanceColor: fakeColorAttribute(null) };
     },
     render: Daydream.prototype.render,
     dispose() { this.disposed = true; this.recorder = null; },

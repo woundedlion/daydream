@@ -15,7 +15,7 @@ function makeAdapter({ ownsDisplay = false, active = false,
                        beforeFrame = false } = {}) {
   const calls = [];
   const errors = [];
-  const view = new Uint16Array(4);
+  const view = new Uint16Array(3);
   const driver = fakeAliasDriver();
   const host = {
     engine: {
@@ -118,14 +118,14 @@ test('a diverged alias is healed in place and reported once', () => {
   // A refresh that leaves the view live re-points nothing, so a foreign buffer
   // assigned between frames survives into the next one.
   a.host.refresh = () => a.calls.push('host.refresh');
-  a.driver.pixels = new Uint16Array(4);
+  a.driver.pixels = new Uint16Array(3);
 
   a.adapter.drawFrame();
   assert.equal(a.driver.pixels, a.view, 'the frame healed the alias');
   assert.equal(a.errors.length, 1);
   assert.match(a.errors[0], /alias diverged/);
 
-  a.driver.dotMesh.instanceColor.array = new Uint16Array(4);
+  a.driver.dotMesh.instanceColor.array = new Uint16Array(3);
   a.adapter.drawFrame();
   assert.equal(a.driver.dotMesh.instanceColor.array, a.view);
   assert.equal(a.errors.length, 1, 'the report is once per page, not per frame');

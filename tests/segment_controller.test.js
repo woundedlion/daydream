@@ -1006,7 +1006,7 @@ function pooledRenderRig(t, fields) {
   const H = 2;
   const pixels = new Uint16Array(W * H * 3);
   const renderer = Object.assign(fakeDriver(), {
-    W, H, pixels, dotMesh: { instanceColor: fakeColorAttribute(pixels) }, ...fields,
+    W, H, pixels, dotMesh: { count: W * H, instanceColor: fakeColorAttribute(pixels) }, ...fields,
   });
   const controller = readyController(2, { driver: renderer });
   t.after(() => controller.destroy());

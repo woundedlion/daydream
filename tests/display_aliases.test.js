@@ -10,7 +10,7 @@ import {
 
 test('re-pointing aliases the view everywhere and flags the upload', () => {
   const driver = fakeAliasDriver();
-  const view = new Uint16Array(4);
+  const view = new Uint16Array(3);
 
   repointDisplayAliases(driver, view);
 
@@ -22,15 +22,15 @@ test('re-pointing aliases the view everywhere and flags the upload', () => {
 
 test('aliases agree only when both reference the same view', () => {
   const driver = fakeAliasDriver();
-  const view = new Uint16Array(4);
+  const view = new Uint16Array(3);
   repointDisplayAliases(driver, view);
   assert.equal(displayAliasesDiverged(driver, view), false);
 
-  driver.pixels = new Uint16Array(4);
+  driver.pixels = new Uint16Array(3);
   assert.equal(displayAliasesDiverged(driver, view), true);
 
   repointDisplayAliases(driver, view);
-  driver.dotMesh.instanceColor.array = new Uint16Array(4);
+  driver.dotMesh.instanceColor.array = new Uint16Array(3);
   assert.equal(displayAliasesDiverged(driver, view), true);
 });
 
@@ -47,20 +47,15 @@ test('display aliases reject a mesh-size mismatch without changing either alias'
   assert.equal(driver.pixels, next);
 });
 
-test('a detached alias without a mesh count accepts a replacement view', () => {
-  const original = new Uint16Array(6);
-  const driver = { pixels: original, dotMesh: { instanceColor: { array: original } } };
-  assert.throws(() => repointDisplayAliases(driver, new Uint16Array(9)), RangeError);
-  structuredClone(original.buffer, { transfer: [original.buffer] });
-  const next = new Uint16Array(9);
-  repointDisplayAliases(driver, next);
-  assert.equal(driver.pixels, next);
-  assert.equal(driver.dotMesh.instanceColor.array, next);
+test('a mesh with no instances rejects a nonempty view', () => {
+  const driver = fakeAliasDriver();
+  driver.dotMesh.count = 0;
+  assert.throws(() => repointDisplayAliases(driver, new Uint16Array(3)), RangeError);
 });
 
 test('the alias guard heals every divergence, logs once, and re-arms on reset', () => {
   const driver = fakeAliasDriver();
-  const view = new Uint16Array(4);
+  const view = new Uint16Array(3);
   const errors = [];
   const guard = createDriverAliasGuard(driver, 'site', (message) => errors.push(message));
   repointDisplayAliases(driver, view);
@@ -68,19 +63,19 @@ test('the alias guard heals every divergence, logs once, and re-arms on reset', 
   assert.equal(guard.heal(view), false);
   assert.deepEqual(errors, []);
 
-  driver.pixels = new Uint16Array(4);
+  driver.pixels = new Uint16Array(3);
   assert.equal(guard.heal(view), true);
   assert.equal(driver.pixels, view);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /^site: display-buffer alias diverged /);
 
-  driver.dotMesh.instanceColor.array = new Uint16Array(4);
+  driver.dotMesh.instanceColor.array = new Uint16Array(3);
   assert.equal(guard.heal(view), true);
   assert.equal(driver.dotMesh.instanceColor.array, view);
   assert.equal(errors.length, 1, 'a second divergence heals silently');
 
   guard.reset();
-  driver.pixels = new Uint16Array(4);
+  driver.pixels = new Uint16Array(3);
   guard.heal(view);
   assert.equal(errors.length, 2, 'reset re-arms the report');
 });
