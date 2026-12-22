@@ -348,6 +348,9 @@ test('generateRegistryCpp carries a base chain snub twist', () => {
   const baseRecipe = { seed: 'icosahedron', ops: [chainStep('snub', 0.5, 0.25)] };
   assert.match(generateRegistryCpp(item, baseRecipe),
     /\{Op::SNUB, 0\.5f, 0\.25f\}/);
+  baseRecipe.ops[0].twist = -0;
+  assert.match(generateRegistryCpp(item, baseRecipe),
+    /\{Op::SNUB, 0\.5f, -0\.0f\}/);
 });
 
 test('generateRegistryCpp refuses a base chain whose relax is bake-backed', () => {

@@ -22,7 +22,7 @@ export const COLUMN_LIMIT = 80;
  */
 export function float32Decimal(value) {
   const target = Math.fround(value);
-  if (!Number.isFinite(target)) return value;
+  if (!Number.isFinite(target) || Object.is(value, -0)) return value;
   for (let digits = 1; digits <= 9; digits++) {
     const decimal = Number(target.toPrecision(digits));
     if (Math.fround(decimal) === target) return decimal;

@@ -189,24 +189,6 @@ export function opStepCpp(o) {
 }
 
 /**
- * A C++ float literal for an authored param that round-trips to the identical
- * float, naming the param on failure.
- * @param {string} where - Param name used in the error message.
- * @param {number} value - The float32 value the engine reported.
- * @returns {string} A C++ float literal.
- * @throws {Error} When the value has no plain-decimal float literal.
- */
-function exactFloatLiteral(where, value) {
-  try {
-    return formatFloatCpp(value);
-  } catch (e) {
-    const detail = e instanceof Error ? e.message : String(e);
-    throw new Error(`generateRegistryCpp: ${where} ${detail.replace(/^formatFloatCpp: /, '')}`,
-      { cause: e });
-  }
-}
-
-/**
  * One solids.h OpStep initializer for a step of a base solid's authored chain,
  * in the engine-native units MeshOps.getRecipe() reports: radians for hankin,
  * raw t, relax iteration count.
@@ -216,39 +198,22 @@ function exactFloatLiteral(where, value) {
  *   bake-backed relax, or a param has no exact float literal.
  */
 function recipeStepCpp(step) {
-  const opName = step.op;
-  if (!KNOWN_OPS.has(opName)) {
-    throw new Error(`generateRegistryCpp: base chain has unknown op "${opName}"`);
-  }
-  if (opName === 'hankin') {
+  if (step.op === 'hankin') {
     if (!(step.param > 0)) {
       throw new Error(`generateRegistryCpp: base chain hankin angle must be positive, got ${step.param}`);
     }
     const deg = exactHankinDegrees(step.param);
     const angle = deg !== null
       ? `${formatFloatCpp(deg)} * IslamicStarPatterns::D2R`
-      : exactFloatLiteral('base chain hankin angle', step.param);
+      : formatFloatCpp(step.param);
     return `{Op::HANKIN, ${angle}}`;
   }
-  if (opName === 'snub') {
-    return `{Op::SNUB, ${exactFloatLiteral('base chain snub t', step.param)}, `
-      + `${exactFloatLiteral('base chain snub twist', step.twist)}}`;
+  if (step.op === 'relax' && !(step.param > 0)) {
+    throw new Error('generateRegistryCpp: the base solid\'s chain has a '
+      + 'bake-backed relax step, whose RelaxBakes symbol does not cross the '
+      + 'WASM boundary — author this Recipe by hand');
   }
-  if (opName === 'relax') {
-    // A bake-backed RELAX step reports param 0; its bake symbol does not cross
-    // the WASM boundary.
-    if (!(step.param > 0)) {
-      throw new Error('generateRegistryCpp: the base solid\'s chain has a '
-        + 'bake-backed relax step, whose RelaxBakes symbol does not cross the '
-        + 'WASM boundary — author this Recipe by hand');
-    }
-    return `{Op::RELAX, ${exactFloatLiteral('base chain relax iterations', step.param)}}`;
-  }
-  if (OP_DEFS[opName].params.t) {
-    return `{Op::${opName.toUpperCase()}, `
-      + `${exactFloatLiteral(`base chain ${opName} t`, step.param)}}`;
-  }
-  return `{Op::${opName.toUpperCase()}}`;
+  return opStepCpp(opsFromRecipe([step])[0]);
 }
 
 const INDENT = 4;
