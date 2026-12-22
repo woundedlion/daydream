@@ -618,6 +618,7 @@ test('Reset clears saved settings and closes the comparison pane', (t) => {
   assert.ok(backingStore.has(BRANCHING_STORAGE_KEY));
   expectSync(() => byId.resetDefaultsBtn.dispatch('click'));
   assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);
+  assert.equal(byId.seedStatus.textContent, `Seed ${BRANCHING_DEFAULTS.seed}`);
   assert.equal(sim.params.compareNoise, 'off');
   assert.equal(byId.splitDivider.hidden, true);
   assert.equal(backingStore.has(BRANCHING_STORAGE_KEY), false);

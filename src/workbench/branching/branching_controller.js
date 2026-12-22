@@ -595,7 +595,7 @@ export function createBranchingController(sim, deps) {
     sim.params = sanitizeBranchingParams(BRANCHING_DEFAULTS, {});
     activePresetId = BRANCHING_PRESETS[0].id;
     regrowSynchronized();
-    syncAllControls();
+    syncAllControls(true);
     syncScene();
     updateStats(true);
   });
@@ -671,7 +671,7 @@ export function createBranchingController(sim, deps) {
     }
   };
 
-  const syncAllControls = () => {
+  const syncAllControls = (announceSeed = false) => {
     const p = sim.params;
     for (const key of /** @type {BranchSliderKey[]} */ (Object.keys(SLIDER_SPECS))) {
       const handle = sliderHandles[key];
@@ -693,7 +693,7 @@ export function createBranchingController(sim, deps) {
       btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     }
     if (presetSelect) presetSelect.value = activePresetId;
-    syncSeedControls(false);
+    syncSeedControls(announceSeed);
     syncPlayPauseButton();
     syncControlAvailability();
     syncViewportChrome();
