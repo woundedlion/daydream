@@ -253,7 +253,23 @@ test('coupled replay stops when no refused write can advance', () => {
   assert.deepEqual(refused, [{ name: 'A', result: 1 }, { name: 'B', result: 1 }]);
 });
 
-test('replay reports non-admission errors without retrying them', () => {
+test('replay reports the last refusal of each pending write', () => {
+  const results = { APPLIED: 0, INADMISSIBLE: 1, READONLY: 2 };
+  let changed = false;
+  const rejected = replayParameterWrites([
+    { name: 'A', value: 1 }, { name: 'B', value: 2 }, { name: 'C', value: 3 },
+  ], (name) => {
+    if (name === 'A') return results.READONLY;
+    if (name === 'B') return changed ? results.INADMISSIBLE : results.READONLY;
+    changed = true;
+    return results.APPLIED;
+  }, results);
+  assert.deepEqual(rejected, [
+    { name: 'A', result: results.READONLY }, { name: 'B', result: results.INADMISSIBLE },
+  ]);
+});
+
+test('replay reports out-of-range errors without retrying them', () => {
   const results = { APPLIED: 0, INADMISSIBLE: 1, OUT_OF_RANGE: 2 };
   const calls = [];
   const rejected = replayParameterWrites([{ name: 'A', value: 1 }, { name: 'B', value: 2 }],

@@ -1064,6 +1064,27 @@ test('rebuild retries a coupled write after its prerequisite without reporting d
   } finally { capture.restore(); }
 });
 
+test('rebuild restores a knob unlocked by a later source selector without a warning', async () => {
+  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  const applied = {};
+  engineInstance.setParameter = (name, value) => {
+    if (name === 'Frequency' && !applied.Source) return ParamSetResult.READONLY;
+    applied[name] = value;
+    return ParamSetResult.APPLIED;
+  };
+  const capture = installConsoleCapture('error');
+  try {
+    await dispatch({ type: 'setEffect', name: 'Waves', params: [
+      { name: 'Frequency', value: 7 }, { name: 'Source', value: 1 },
+    ] });
+    assert.deepEqual(applied, { Frequency: 7, Source: 1 });
+    assert.deepEqual(capture.messages, []);
+    posted.length = 0;
+    await dispatch({ type: 'render' });
+    assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined);
+  } finally { capture.restore(); }
+});
+
 test('a successful pending replay clears a refused accepted-value warning', async () => {
   await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   engineInstance.setParameter = (name, value) => value === 1

@@ -203,7 +203,7 @@ export function optionValue(definition, label) {
  * Replay coupled parameter writes until admission stops making progress.
  * @param {{name: string, value: number}[]} writes - Requested writes.
  * @param {(name: string, value: number) => unknown} setParameter - Engine writer.
- * @param {{APPLIED: unknown, INADMISSIBLE: unknown}} results - Engine outcomes.
+ * @param {{APPLIED: unknown, INADMISSIBLE: unknown, READONLY?: unknown}} results - Engine outcomes.
  * @returns {{name: string, result: unknown}[]} Writes that never applied.
  */
 export function replayParameterWrites(writes, setParameter, results) {
@@ -211,13 +211,17 @@ export function replayParameterWrites(writes, setParameter, results) {
   const rejected = [];
   while (pending.length) {
     const refused = [];
+    let applied = false;
     for (const write of pending) {
       const result = setParameter(write.name, write.value);
-      if (result === results.INADMISSIBLE) refused.push(write);
-      else if (result !== results.APPLIED) rejected.push({ name: write.name, result });
+      if (result === results.APPLIED) applied = true;
+      else if (result === results.INADMISSIBLE ||
+               (results.READONLY !== undefined && result === results.READONLY)) {
+        refused.push({ ...write, result });
+      } else rejected.push({ name: write.name, result });
     }
-    if (refused.length === pending.length) {
-      rejected.push(...refused.map(({ name }) => ({ name, result: results.INADMISSIBLE })));
+    if (!applied) {
+      rejected.push(...refused.map(({ name, result }) => ({ name, result })));
       break;
     }
     pending = refused;
