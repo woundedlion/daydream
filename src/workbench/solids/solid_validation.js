@@ -27,6 +27,15 @@ import {
  */
 
 /**
+ * @param {unknown} error - Caught value.
+ * @returns {string} The message or the string form of the thrown value.
+ */
+export function errorText(error) {
+  if (error && typeof error === 'object' && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
+/**
  * Why the engine's morph path would decline a chain step, which makes the entry
  * generate whole instead of op by op, per the engine contract's MORPH_SWEEP.
  * @param {ChainOp} o - The op as the chain holds it.
@@ -402,12 +411,12 @@ export function createChainValidator(createModule) {
       // What the replay was building, named in whatever failure it hits.
       let what = `Base solid "${base}"`;
       // Reads the recorded reason before freeing the mesh and the arenas.
-      const rejected = (/** @type {any} */ e = null) => {
+      const rejected = (/** @type {unknown} */ e = null) => {
         const failure = meshOpFailure(Mod, what);
         // A reason of OK means the bridge recorded no rejection and the throw
         // came from JS (an unbound op name, an Embind marshalling error).
         const message = failure.reason === 'OK' && e
-          ? `${what} failed: ${e.message || e}`
+          ? `${what} failed: ${errorText(e)}`
           : failure.message;
         releaseMesh(Mod, replay.mesh);
         return { ok: false, message };

@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import { savedChainShapeError, savedSolidExportError } from './solid_validation.js';
+import { errorText, savedChainShapeError, savedSolidExportError } from './solid_validation.js';
 import { formatSolidName } from './solid_codegen.js';
 
 /** Maximum number of thumbnail-bearing solids retained by the page. */
@@ -201,7 +201,7 @@ export function mergeSavedSolids(text, savedSolids) {
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    return { added: 0, message: `import rejected: ${error instanceof Error ? error.message : String(error)}`, persist: true };
+    return { added: 0, message: `import rejected: ${errorText(error)}`, persist: true };
   }
   if (!Array.isArray(parsed)) {
     return { added: 0, message: 'import rejected: the file holds no list of saved solids', persist: true };

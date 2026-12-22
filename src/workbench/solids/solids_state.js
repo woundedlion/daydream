@@ -2,7 +2,7 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
-import {createCommitQueue, createChainValidator, createOpGate} from './solid_validation.js';
+import {createCommitQueue, createChainValidator, createOpGate, errorText} from './solid_validation.js';
 import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js';
 
 /** @typedef {{op: string, params: Record<string, number>}} SolidsOp */
@@ -159,7 +159,7 @@ export function initializeSolidsState(page, showGateMsg, refreshOpGating, depend
   const opGate = page.engine.opGate = createOpGate(validator);
   const commit = createCommitQueue(error => {
     console.error(error);
-    showGateMsg(`Operation failed: ${error instanceof Error ? error.message : error}`);
+    showGateMsg(`Operation failed: ${errorText(error)}`);
   });
   return {
     checkChain(base, ops) {

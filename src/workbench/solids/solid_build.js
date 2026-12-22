@@ -12,7 +12,7 @@
  * getLastResult(), which the next call overwrites.
  */
 
-import { meshOpFailure, replayMeshOps, requireMeshResult } from './solid_validation.js';
+import { errorText, meshOpFailure, replayMeshOps, requireMeshResult } from './solid_validation.js';
 import { chainOpName } from './solid_op_params.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */
@@ -79,11 +79,6 @@ export function readbackMesh(wasmMesh, ctx) {
   }
 
   return { vertices, faces };
-}
-
-/** @param {unknown} error @returns {string} */
-function errorText(error) {
-  return error instanceof Error && error.message ? error.message : String(error);
 }
 
 /** @param {MeshWrapper} wasmMesh @param {MeshBuildContext} ctx @returns {SolidMeshData?} */

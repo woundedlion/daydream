@@ -116,6 +116,17 @@ test('createCommitQueue survives a rejected commit', async () => {
 });
 
 
+test('a queued operation reports the error name when its message is empty', async t => {
+  t.mock.method(console, 'error', () => {});
+  const page = createSolidsPage(undefined);
+  page.engine.wasmModule = fakeModule().Mod;
+  const messages = [];
+  const actions = initializeSolidsState(page, message => messages.push(message), assert.fail,
+    { document: { getElementById: () => null } });
+  await actions.queueCommit(async () => { throw new Error(''); });
+  assert.deepEqual(messages, ['Operation failed: Error']);
+});
+
 test('solids validator resolves the module factory after async initialization', async () => {
   const page = createSolidsPage(undefined);
   initializeSolidsState(page, assert.fail, assert.fail, { document: { getElementById: () => null } });
