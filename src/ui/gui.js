@@ -31,9 +31,8 @@ class DeepLinkGUI {
   /**
    * @param {ConstructorParameters<typeof LilGUI>[0]|LilGUI} options - Either lil-gui constructor options or an
    *   existing lil-gui instance to wrap (detected by its domElement/addFolder members).
-   * @param {string|null} [rootNamespace] - Prefix segment for every deep-link key in
-   *   this root's subtree (e.g. 'fx', 'view'), keeping independent GUI roots out
-   *   of one flat key namespace. Omitted for an unnamespaced root.
+   * @param {string|KeyPath|null} [rootNamespace] - Root prefix (e.g. 'fx', 'view')
+   *   or an assigned folder path. Omitted for an unnamespaced root.
    * @param {DeepLinkGUI|null} [parent] - Enclosing GUI when this is a sub-folder; a
    *   child shares its root's URL writer instead of owning one.
    * @param {Window|null} [win] - The window this subtree reads deep links from and
@@ -45,9 +44,9 @@ class DeepLinkGUI {
     } else {
       this.gui = new LilGUI(options);
     }
-    this.rootNamespace = rootNamespace;
     this.parent = parent;
-    this.keyPath = new KeyPath(rootNamespace, parent?.keyPath ?? null);
+    this.keyPath = rootNamespace instanceof KeyPath
+      ? rootNamespace : new KeyPath(rootNamespace, parent?.keyPath ?? null);
     /** @type {Set<string>} */
     this.urlKeys = new Set();
     /** @type {DeepLinkGUI[]} */
@@ -272,11 +271,7 @@ class DeepLinkGUI {
    * @returns {DeepLinkGUI} The wrapped child folder.
    */
   addFolder(name) {
-    const folder = this.gui.addFolder(name);
-    const wrapped = new DeepLinkGUI(folder, null, this);
-    wrapped.keyPath = this.keyPath.folder(name);
-    this.children.push(wrapped);
-    return wrapped;
+    return this.#addFolder(name, false);
   }
 
   /**
@@ -285,9 +280,17 @@ class DeepLinkGUI {
    * @returns {DeepLinkGUI} The wrapped child folder.
    */
   addDisplayFolder(name) {
+    return this.#addFolder(name, true);
+  }
+
+  /**
+   * @param {string} name - Folder title.
+   * @param {boolean} display - Whether to omit the title from deep-link keys.
+   * @returns {DeepLinkGUI} The wrapped child folder.
+   */
+  #addFolder(name, display) {
     const folder = this.gui.addFolder(name);
-    const wrapped = new DeepLinkGUI(folder, null, this);
-    wrapped.keyPath = this.keyPath.folder(name, true);
+    const wrapped = new DeepLinkGUI(folder, this.keyPath.folder(name, display), this);
     this.children.push(wrapped);
     return wrapped;
   }
