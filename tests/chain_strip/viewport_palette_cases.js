@@ -195,6 +195,24 @@ for (const [backward, forward] of [
   });
 }
 
+test('chip shortcuts leave Ctrl and Meta combinations to the browser', async () => {
+  const h = await makeStrip();
+  const chip = chipByLabel(h, 'lens');
+  const initial = labels(h);
+  chip.focus();
+  for (const modifier of ['ctrlKey', 'metaKey']) {
+    for (const key of ['Backspace', 'Delete', 'Insert', 'ArrowRight', 'Enter', ' ', 'b']) {
+      const event = chip.dispatch('keydown', {key, [modifier]: true});
+      assert.equal(event.defaultPrevented, false, `${modifier}+${key}`);
+      assert.deepEqual(labels(h), initial);
+      assert.equal(paletteOf(h), null);
+      assert.equal(h.doc.activeElement, chip);
+      assert.equal(h.store.selectedLabel(), null);
+      assert.deepEqual(h.store.bypassedLabels(), []);
+    }
+  }
+});
+
 test('Alt+Arrow reorders only within the same carrier band', async () => {
   const h = await makeStrip();
   const untouched = ['camera', 'lens', 'project', 'warp2', 'sample', 'colorize', 'modulation'];

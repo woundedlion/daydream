@@ -70,8 +70,7 @@ export function createChipElements({
    * @returns {void}
    */
   const chipKeydown = (event, index, entry, crossing, chip) => {
-    const inside = event.target !== chip;
-    if (inside) return;
+    if (event.target !== chip || event.ctrlKey || event.metaKey) return;
     const key = event.key;
     if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(key)) {
       event.preventDefault();
@@ -90,8 +89,7 @@ export function createChipElements({
       select(entry.label);
       return;
     }
-    if ((key === 'b' || key === 'B')
-      && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if ((key === 'b' || key === 'B') && !event.altKey) {
       event.preventDefault();
       if (!crossing) toggleStage(entry.label);
       return;
