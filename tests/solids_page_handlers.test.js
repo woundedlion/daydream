@@ -1,14 +1,8 @@
-import {movedOps} from '../src/workbench/solids/solid_op_order.js';
-import { buildSavedCard } from '../src/workbench/solids/solid_saved_cards.js';
-import { loadSavedSolids, mergeSavedSolids, persistSavedSolids, SAVED_SOLIDS_KEY } from '../src/workbench/solids/solid_saved_store.js';
+import { loadSavedSolids, SAVED_SOLIDS_KEY } from '../src/workbench/solids/solid_saved_store.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChainValidator, MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
-import { authoredParamRange, opTopologyKey, OP_DEFS, seedOpParams, snapToStep } from '../src/workbench/solids/solid_op_params.js';
-import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
-import { registryDisplayName } from '../src/workbench/solids/solid_registry_codegen.js';
-import { meshCounts } from '../src/workbench/solids/solid_render.js';
-import { createPointerDrag } from '../src/shared/pointer_drag.js';
+import { OP_DEFS } from '../src/workbench/solids/solid_op_params.js';
 import { fakeElement } from './helpers/fake_dom.js';
 import { fakeModule } from './helpers/fake_meshops.js';
 
@@ -136,8 +130,7 @@ test('queued topology edits validate the live result of earlier commits', async 
   const checked = [];
   const messages = [];
   const updateOpParam = ops({
-    state, opsRevision: 1, parameterEdits: new Map(), OP_DEFS,
-    opTopologyKey, authoredParamRange, snapToStep, structuredClone,
+    state, opsRevision: 1,
     document: {getElementById: () => ({children: []})},
     scheduleUpdate: {cancel() {}}, queueCommit: task => queued.push(task),
     checkChain: async (base, candidate) => {
@@ -193,16 +186,16 @@ for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpPar
     let notice = 'rejected: old operation';
     let updates = 0;
     const row = {querySelector: () => null, querySelectorAll: () => []};
-    const context = {state, opsRevision: 1, MAX_RECIPE_STEPS,
+    const context = {state, opsRevision: 1,
       currentMeshIsCurrent: false, currentMesh: null, seedOpParams: () => ({}),
       queueCommit: task => { queued = task; }, checkChain: async () => ({ok: true}),
-      setOps: next => { state.ops = next; }, movedOps,
+      setOps: next => { state.ops = next; },
       showGateMsg: message => { notice = message; }, renderOps() {},
       update: () => { assert.equal(notice, ''); updates += 1; },
       document: {getElementById: () => ({children: [row, row]}), querySelector: () => null},
-      window: {confirm: () => true}, parameterEdits: new Map(), OP_DEFS: {}, structuredClone,
+      window: {confirm: () => true}, OP_DEFS: {},
       syncSweepWarning() {},
-      opTopologyKey, scheduleUpdate: {cancel() {}},
+      scheduleUpdate: {cancel() {}},
     };
     const call = ops(context)[action];
     if (action === 'addOp') call('kis');
@@ -223,7 +216,7 @@ for (const action of ['removeOp', 'reorderOp', 'restoreSolid']) {
     let queued;
     let notice;
     const context = {
-      state, opsRevision: 1, movedOps, window: {confirm: () => true},
+      state, opsRevision: 1, window: {confirm: () => true},
       queueCommit: task => { queued = task; },
       checkChain: async () => ({ok: false, message: 'refused'}),
       showGateMsg: message => { notice = message; },
@@ -441,7 +434,6 @@ test('recipe copy refuses a star-pattern base before generating or copying code'
   const button = {};
   const copyCode = saved({
     savedSolids: [{base: 'dodecahedron_hk62_ambo_hk62', ops: [{op: 'dual', params: {}}]}],
-    savedChainShapeError,
     registrySolidNames: new Set(['dodecahedron_hk62_ambo_hk62']),
     islamicStarPatterns: ['dodecahedron_hk62_ambo_hk62'], CATALAN_BASES: new Set(),
     generateRecipeCpp() { generated++; return 'invalid generator'; },
@@ -534,7 +526,7 @@ for (const [from, to, direction] of [[0, 1, 'down'], [2, 1, 'up'], [1, 2, 'up'],
       return row;
     });
     const reorder = ops({
-      state, opsRevision: 1, movedOps, queueCommit: fn => { queued = fn; },
+      state, opsRevision: 1, queueCommit: fn => { queued = fn; },
       checkChain: async () => ({ok: true}), setOps: ops => { state.ops = ops; },
       renderOps() {}, update() {}, showGateMsg() {},
       document: {getElementById: () => ({children: rows()})},
@@ -611,7 +603,7 @@ test('persistence failure is reported and clears after a later successful write'
   const status = { textContent: '' };
   let failing = true;
   const persist = saved({ savedSolids: [], savedStorage: { rejected: [], notice: '' }, SAVED_SOLIDS_KEY: 'saved',
-    persistSavedStore: persistSavedSolids, savedStorageStatus: status,
+    savedStorageStatus: status,
     savedStore: {storage: { setItem() { if (failing) throw new Error('quota'); } }} }).persistSavedSolids;
   persist();
   assert.match(status.textContent, /Changes apply to this session only/);
@@ -624,7 +616,7 @@ test('a refused locked write moves the saved store to session storage in place',
   const status = { textContent: '' };
   const savedStore = {storage: { setItem() { throw new Error('quota'); } }, locks: { request() {} }, notice: ''};
   const context = { savedSolids: [], savedStorage: { rejected: [], notice: '' },
-    persistSavedStore: persistSavedSolids, savedStorageStatus: status, savedStore };
+    savedStorageStatus: status, savedStore };
   const persist = saved(context).persistSavedSolids;
   persist();
   assert.equal(context.savedStore, savedStore);
@@ -640,7 +632,7 @@ test('canvas tap ignores cancelled gestures, drags and pinches, and detaches on 
   const canvas = fakeElement('canvas');
   let teardown;
   let toggles = 0;
-  scene({ createPointerDrag, state: { autoRotate: false },
+  scene({ state: { autoRotate: false },
     setAutoRotate: () => toggles++, onPageTeardown: (fn) => { teardown = fn; } }).wireCanvasTap(canvas);
   const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 };
   canvas.dispatch('pointerdown', pointer);
@@ -727,7 +719,7 @@ test('an unavailable validator preserves the chain and accepts an explicit retry
     if (spawns++ === 0) throw new Error('no wasm');
     return Mod;
   });
-  const actions = ops({state, MAX_RECIPE_STEPS, seedOpParams,
+  const actions = ops({state,
     queueCommit: (fn) => { queued = fn; }, checkChain: validator.checkChain,
     setOps: (next) => { state.ops = next; }, renderOps() {},
     showGateMsg: (message) => messages.push(message), update: () => { updates++; },
@@ -752,9 +744,8 @@ test('a refused topology tick repaints the restored chain', async () => {
   const painted = [];
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.4 } }] };
   const context = {
-    state, opsRevision: 1, OP_DEFS: {}, structuredClone, parameterEdits: new Map(),
+    state, opsRevision: 1, OP_DEFS: {},
     document: { getElementById: () => ({ children: [] }) },
-    opTopologyKey,
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
     checkChain: async () => ({ ok: false, message: 'too large' }),
     showGateMsg() {}, renderOps() {}, update: () => painted.push(state.ops[0].params.t),
@@ -769,8 +760,7 @@ test('a refused topology tick repaints the restored chain', async () => {
 test('typed operation parameters snap and clamp before scheduling the render', () => {
   const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}]};
   let schedules = 0;
-  const context = {state, currentMesh: {}, currentMeshIsCurrent: true, opsRevision: 1, OP_DEFS,
-    authoredParamRange, snapToStep, parameterEdits: new Map(),
+  const context = {state, currentMesh: {}, currentMeshIsCurrent: true, opsRevision: 1,
     document: {getElementById: () => ({children: []})},
     opTopologyKey: () => 'same', scheduleUpdate: () => { schedules += 1; },
   };
@@ -795,9 +785,8 @@ test('an accepted topology tick keeps the focused input and publishes after vali
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.4 } }] };
   const painted = [];
   const context = {
-    state, opsRevision: 1, OP_DEFS: {}, structuredClone, parameterEdits: new Map(),
+    state, opsRevision: 1, OP_DEFS: {},
     document: { getElementById: () => ({ children: [] }) },
-    opTopologyKey,
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
     checkChain: async (base, ops) => {
       assert.equal(ops[0].params.t, 0.5);
@@ -840,9 +829,8 @@ test('a topology commit cannot overwrite an edit returning to the same value', a
   let resolveCheck;
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.49 } }] };
   const context = {
-    state, opsRevision: 1, OP_DEFS: {}, structuredClone, parameterEdits: new Map(),
+    state, opsRevision: 1, OP_DEFS: {},
     document: { getElementById: () => ({ children: [] }) },
-    opTopologyKey,
     scheduleUpdate: Object.assign(() => {}, { cancel() {} }),
     queueCommit: (fn) => { queued = fn; },
     checkChain: () => new Promise((resolve) => { resolveCheck = resolve; }),
@@ -916,7 +904,6 @@ test('saved code export refuses off-grid parameters before generating code', asy
   const failures = [];
   const copyCode = saved({
     savedSolids: [{ base: 'cube', ops: [{ op: 'truncate', params: { t: 0.334 } }] }],
-    savedChainShapeError,
     showCopyFailure: (button, message) => failures.push(message),
     registrySolidNames: new Set(['cube']),
     generateRecipeCpp: () => assert.fail('generated before the shape gate'),
@@ -930,7 +917,7 @@ test('saved code export refuses off-grid parameters before generating code', asy
 
 test('a row drag retains its grab offset across scrolling and clears on cancellation', () => {
   let drag;
-  const context = { wasmModule: {}, DRAG_SLOP_PX: 4,
+  const context = { wasmModule: {},
     createPointerDrag: (options) => { drag = options; },
     dropSlotGen: 0, dropSlotChecks: new Map(),
     getDragTargetIndex: () => 2, checkDropSlot: async () => {},
@@ -971,7 +958,7 @@ test('a row drag retains its grab offset across scrolling and clears on cancella
 test('dropping a row snaps back then uses the shared reorder action', () => {
   let drag;
   const calls = [];
-  const context = {wasmModule: {}, DRAG_SLOP_PX: 4,
+  const context = {wasmModule: {},
     createPointerDrag: options => { drag = options; }, dropSlotGen: 0, dropSlotChecks: new Map(),
     getDragTargetIndex: () => 2, checkDropSlot: async () => {}, reorderPreviewShift: () => 0,
     dropTargetIndex: () => 1, renderOps: () => calls.push('render'),
@@ -988,11 +975,11 @@ test('dropping a row snaps back then uses the shared reorder action', () => {
 
 test('a row drag cannot rebuild controls after the engine stands down', () => {
   let drag;
-  const context = { wasmModule: {}, DRAG_SLOP_PX: 4,
+  const context = { wasmModule: {},
     createPointerDrag: (options) => { drag = options; },
     dropSlotGen: 0, dropSlotChecks: new Map(),
     getDragTargetIndex: () => 0, checkDropSlot: async () => ({ok: true}),
-    reorderPreviewShift: () => 0, console,
+    reorderPreviewShift: () => 0,
     renderOps: () => assert.fail('rebuilt controls without an engine') };
   const grip = fakeElement('div');
   const row = fakeElement('div');
@@ -1016,7 +1003,7 @@ test('saved-solid imports name invalid entries and the first refusal reason', ()
   for (const [entries, reason] of [[ [null, {}], /not a saved-solid object/ ],
     [ [{base: 'cube', ops: [{op: 'truncate', params: {t: 50}}]}], /out-of-range/ ]]) {
     const messages = [];
-    saved({ savedSolids: [], mergeSavedSolids, renderSavedList() {},
+    saved({ savedSolids: [], renderSavedList() {},
       showGateMsg: (message) => messages.push(message),
     }).importSavedSolids(JSON.stringify(entries));
     assert.match(messages[0], /invalid entr(y|ies)/);
@@ -1030,7 +1017,7 @@ test('saved-solid imports reject bare seeds while accepting an exportable recipe
   const savedSolids = [];
   const messages = [];
   const persistence = [];
-  const importSavedSolids = saved({ savedSolids, mergeSavedSolids,
+  const importSavedSolids = saved({ savedSolids,
     persistSavedSolids() {}, renderSavedList() {},
     showGateMsg: (message, options) => { messages.push(message); persistence.push(options.persist); },
   }).importSavedSolids;
@@ -1052,8 +1039,8 @@ test('queued hankin seeds its angle from the preceding committed mesh', async ()
   const square = { vertices: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 },
     { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], faces: [[0, 1, 2, 3]] };
   const context = {
-    state, MAX_RECIPE_STEPS, currentMeshIsCurrent: true, currentMesh: square,
-    seedOpParams, queueCommit: (fn) => queued.push(fn),
+    state, currentMeshIsCurrent: true, currentMesh: square,
+    queueCommit: (fn) => queued.push(fn),
     checkChain: async () => ({ ok: true }),
     setOps: (ops) => { state.ops = ops; }, renderOps() {},
     update: () => { context.currentMesh = triangle; },
@@ -1073,7 +1060,7 @@ test('two adds queued at one below the op cap commit only the first', async () =
   const messages = [];
   let validations = 0;
   const addOp = ops({
-    state, MAX_RECIPE_STEPS, currentMeshIsCurrent: false, currentMesh: null,
+    state, currentMeshIsCurrent: false, currentMesh: null,
     seedOpParams: () => ({}), queueCommit: (fn) => queued.push(fn),
     checkChain: async () => { validations++; return { ok: true }; },
     setOps: (ops) => { state.ops = ops; }, renderOps() {}, update() {},
@@ -1095,7 +1082,7 @@ test('saving refuses a chain that restore would refuse', () => {
   const ops = Array.from({ length: MAX_RECIPE_STEPS + 1 }, () => ({ op: 'dual', params: {} }));
   saved({
     currentMesh: { vertices: [], faces: [] }, currentMeshIsCurrent: true,
-    state: { base: 'cube', ops }, savedSolids, savedChainShapeError,
+    state: { base: 'cube', ops }, savedSolids,
     captureSavedSolidThumbnail: () => assert.fail('captured an unrestorable card'),
     showGateMsg: (message) => messages.push(message),
   }).saveSolid();
@@ -1238,11 +1225,11 @@ function saveSolidRig() {
     state: { base: 'truncatedIcosahedron', ops: [{ op: 'hankin', params: { angle: 58 } },
       { op: 'chamfer', params: { t: 0.63 } }] },
     currentMesh: { vertices: [], faces: [] }, currentMeshIsCurrent: true, wasmModule: {},
-    savedSolids: [], savedChainShapeError, generateFuncAndRecipe, registryDisplayName, buildSavedCard,
+    savedSolids: [],
     restoreSolid() {}, deleteSolid() {}, copyCode() {},
     registrySolidNames: new Set(['truncatedIcosahedron_hk58_chamfer63']),
     captureSavedSolidThumbnail: () => ({ dataURL: '' }), captureSavedThumbnail() {},
-    meshCounts, structuredClone, formatSolidName: String,
+    formatSolidName: String,
     showGateMsg: (message) => messages.push(message), persistSavedSolids() {},
     document: { getElementById: () => list, createElement: fakeElement },
   };
@@ -1339,8 +1326,8 @@ test('off-band operation sliders retain their rendered range across edits', () =
   const row = {dataset: {key: 't'}, contains: () => false,
     querySelector: selector => selector.includes('range') ? slider : input};
   const item = {querySelectorAll: () => [row]};
-  const edit = ops({state, opsRevision: 1, OP_DEFS, authoredParamRange, snapToStep,
-    parameterEdits: new Map(), formatParamValue: String, syncSweepWarning() {},
+  const edit = ops({state, opsRevision: 1,
+    formatParamValue: String, syncSweepWarning() {},
     document: {getElementById: () => ({children: [item]})},
     opTopologyKey: () => 'same', scheduleUpdate() {},
   }).updateOpParam;
@@ -1415,8 +1402,7 @@ test('invalid input restores the authored warning and resumes a canceled mesh up
   const warnings = [];
   const queued = [];
   const controller = ops({
-    state, opsRevision: 1, currentMeshIsCurrent: false, OP_DEFS,
-    opTopologyKey, authoredParamRange, snapToStep, structuredClone,
+    state, opsRevision: 1, currentMeshIsCurrent: false,
     document: {getElementById: () => ({children: [{querySelectorAll: () => []}]})},
     scheduleUpdate, queueCommit: task => queued.push(task),
     checkChain: () => assert.fail('a superseded edit cannot validate'),
@@ -1480,7 +1466,7 @@ test('an asynchronously blocked slot clears the reorder preview without pointer 
   let drag;
   let finishProbe;
   const pending = new Promise((resolve) => { finishProbe = resolve; });
-  const context = {wasmModule: {}, DRAG_SLOP_PX: 4, dropSlotGen: 0, dropSlotChecks: new Map(),
+  const context = {wasmModule: {}, dropSlotGen: 0, dropSlotChecks: new Map(),
     createPointerDrag: (options) => { drag = options; },
     getDragTargetIndex: () => 2, reorderPreviewShift: () => -1,
     checkDropSlot: async (index, target) => {

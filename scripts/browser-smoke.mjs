@@ -317,24 +317,25 @@ async function smokePage(browser, origin, page) {
         const mimeType = selectMimeType('auto');
         if (!mimeType) throw new Error('No supported recording codec');
         const recorder = new MediaRecorder(stream, { mimeType });
-        const chunks = [];
+        let hasData = false;
         const stopped = new Promise((resolve, reject) => {
-          recorder.ondataavailable = (event) => chunks.push(event.data);
+          recorder.ondataavailable = (event) => { hasData ||= event.data.size > 0; };
           recorder.onerror = reject;
           recorder.onstop = resolve;
         });
         try {
-          recorder.start();
-          for (const color of ['red', 'green', 'blue', 'red', 'green', 'blue']) {
-            context.fillStyle = color;
+          const deadline = performance.now() + 15_000;
+          recorder.start(200);
+          for (let frame = 0; !hasData && performance.now() < deadline; frame++) {
+            context.fillStyle = frame % 2 ? 'red' : 'blue';
             context.fillRect(0, 0, 32, 32);
             track.requestFrame();
-            await new Promise(requestAnimationFrame);
-            await new Promise((resolve) => setTimeout(resolve, 200));
+            await Promise.race([stopped, new Promise((resolve) => setTimeout(resolve, 200))]);
+            if (recorder.state === 'inactive') break;
           }
-          recorder.stop();
+          if (recorder.state !== 'inactive') recorder.stop();
           await stopped;
-          if (new Blob(chunks).size === 0) throw new Error('Canvas recording produced no data');
+          if (!hasData) throw new Error('Canvas recording produced no data');
         } finally {
           for (const captured of stream.getTracks()) captured.stop();
           canvas.remove();

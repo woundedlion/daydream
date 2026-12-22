@@ -791,10 +791,11 @@ const forcedColorRules = (sheet) => new Map(rules(read('tools', sheet))
 
 test('the profiler chart and legend retain their dark surface in forced colors', () => {
   const forcedColors = forcedColorRules('profiler.css');
+  const panel = fill(read('tools', 'profiler.css'), 'section');
   for (const selector of ['canvas', '.legend']) {
     const body = forcedColors.get(selector) ?? '';
     assert.match(body, /forced-color-adjust:\s*none;/, selector);
-    assert.match(body, /background:\s*#19262e\b/, selector);
+    assert.equal(body.match(/background:\s*([^;]+)/)?.[1].trim(), panel, selector);
   }
 });
 

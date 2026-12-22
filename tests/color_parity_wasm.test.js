@@ -425,6 +425,27 @@ const PALETTE_V4_PROPERTIES = {
   }])),
 };
 
+test('local gamut headroom limits both chroma and its diagnostic fraction', () => {
+  const recipe = probeRecipe(({ chroma }) => {
+    Object.assign(chroma, {
+      basis: PaletteV4.chromaBasis.LOCAL_GAMUT, curve: PaletteV4.curve.CONSTANT,
+      center: 1, range: 0, headroom: 0.8,
+    });
+  });
+  const { headroom } = recipe.chroma;
+  const ops = new M.PaletteOps();
+  try {
+    const { status, C, q, Cmax } = inspectColumns(ops, recipe);
+    assert.equal(status.code, M.PaletteCompileCode.OK);
+    for (const [j, c] of C.entries()) {
+      assert.ok(near(c, headroom * Cmax[j], 1e-3), `chroma at entry ${j}`);
+      assert.ok(near(q[j], headroom, 1e-3), `fraction at entry ${j}`);
+    }
+  } finally {
+    ops.delete();
+  }
+});
+
 const PROBE_SETUP = {
   direction: (recipe) => { recipe.domain = PaletteV4.domain.LOOP; },
   chromaBasis: (recipe) => {

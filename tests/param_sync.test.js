@@ -228,8 +228,8 @@ test('an engine reporting no generation is never stale', () => {
 });
 
 test('an engine enum value is logged by its constant name', () => {
-  const RESULTS = { OK: 0, READONLY: 1, OUT_OF_RANGE: 2 };
-  assert.equal(enumConstantName(RESULTS, 1), 'READONLY');
+  const RESULTS = { APPLIED: 0, UNKNOWN_PARAM: 2, READONLY: 3 };
+  assert.equal(enumConstantName(RESULTS, RESULTS.READONLY), 'READONLY');
   assert.equal(enumConstantName(RESULTS, 9), 'value 9',
     'a value the mirrored table lacks still names something in the log line');
   assert.equal(enumConstantName(RESULTS, { value: 9 }), 'value 9');
@@ -267,16 +267,16 @@ test('replay reports the last refusal of each pending write', () => {
   ]);
 });
 
-test('replay reports out-of-range errors without retrying them', () => {
-  const results = { APPLIED: 0, INADMISSIBLE: 1, OUT_OF_RANGE: 2 };
+test('replay reports a terminal refusal without retrying it', () => {
+  const results = { APPLIED: 0, UNKNOWN_PARAM: 2, INADMISSIBLE: 5 };
   const calls = [];
   const rejected = replayParameterWrites([{ name: 'A', value: 1 }, { name: 'B', value: 2 }],
     (name) => {
       calls.push(name);
-      return name === 'A' ? results.OUT_OF_RANGE : results.APPLIED;
+      return name === 'A' ? results.UNKNOWN_PARAM : results.APPLIED;
     }, results);
   assert.deepEqual(calls, ['A', 'B']);
-  assert.deepEqual(rejected, [{ name: 'A', result: results.OUT_OF_RANGE }]);
+  assert.deepEqual(rejected, [{ name: 'A', result: results.UNKNOWN_PARAM }]);
 });
 
 test('selector state follows a request before the rendered value advances', () => {

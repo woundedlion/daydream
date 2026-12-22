@@ -131,10 +131,16 @@ test('modulation layers independently follow amount, source and admissible range
 
 test('single noise requires simplex and zero contrast on its layer', () => {
   const h = build('Elemental');
-  assert.ok(engine.selectPreset(1));
+  for (const [name, value] of [
+    ['modulation-enabled', 'enabled'], ['modulation-amount', 0.5], ['modulation-source', 'noise'],
+    ['pattern-noise-variant', 'octave-contour'], ['pattern-noise-basis', 'simplex'], ['pattern-contrast', 1],
+  ]) {
+    const control = h.gui().ctrl('modulate.' + name);
+    const setting = typeof value === 'string' ? control.args[0][value] : value;
+    assert.equal(engine.setParameter(control.property, setting), module.ParamSetResult.APPLIED, name);
+  }
   h.state.params = engine.getParameterDefinitions();
   h.state.engineValues = engine.getParamValues();
-  h.state.presetIndex = 1;
   h.state.generation++;
   h.panel.sync();
   const choices = () => ({...h.gui().ctrl('modulate.pattern-noise-variant').args[0]});

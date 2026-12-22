@@ -834,7 +834,7 @@ function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFE
   const candidate = chainCall(real, 'getSnapshot');
   if (recipeOnly) delete candidate.runtime;
   edit(candidate);
-  const results = [real, fake].map((target) => {
+  for (const target of [real, fake]) {
     const before = chainCall(target, 'getSnapshot');
     const result = chainCall(target, 'restoreSnapshot', structuredClone(candidate));
     assert.equal(result.value, M.ChainSnapshotRestoreResult[expected].value);
@@ -844,9 +844,7 @@ function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFE
       assert.deepEqual(after.modulation, candidate.modulation);
       assert.equal(chainCall(target, 'restoreSnapshot', after).value, M.ChainSnapshotRestoreResult.APPLIED.value);
     } else assert.deepEqual(after.runtime, candidate.runtime);
-    return result.value;
-  });
-  assert.equal(results[0], results[1]);
+  }
 }
 
 const rippleChain = [DEFAULT_CHAIN[0], {instance: 'ripple', operator: 'sphere.displace.ripple.v2'},

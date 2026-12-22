@@ -232,13 +232,14 @@ test('switching fragment coordinate to a periodic read snaps fractional mapping 
 
 test('unrelated slider edits preserve fractional periodic repeats and undo together', async () => {
   const document = promotedDocument('knotwork.shader.json');
+  const { presets, choreography } = document.preset_bank;
+  const preset = presets.find((item) => item.preset_id === choreography.generated_order[0]);
+  preset.values['coordinate.read'] = 'progress';
+  preset.values['colorize.mapping-frequency'] = 2.5;
   const harness = await editorWorkbench({source: JSON.stringify(document)});
-  const preset = harness.elements.get('shader-preset-select');
-  preset.value = 'dodeca-baroque';
-  preset.dispatch('change');
   const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'progress');
-  assert.equal(Number.isInteger(before['colorize.mapping-frequency']), false);
+  assert.equal(before['colorize.mapping-frequency'], 2.5);
 
   const edit = stageEditor(harness, 'sample');
   edit('sample.line-thickness', 0.09375);

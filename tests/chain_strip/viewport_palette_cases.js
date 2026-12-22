@@ -245,7 +245,7 @@ test('Delete opens a socket replacement palette containing only valid stages', a
     'a same-pair operator is enabled');
   assert.equal(entries.find((entry) => entry.dataset.operator === 'sample.grid.v4'),
     undefined);
-  assert.equal(h.doc.activeElement.dataset.operator, 'project.stereographic.v2',
+  assert.equal(h.doc.activeElement, entries.find((entry) => entry.getAttribute('aria-disabled') !== 'true'),
     'focus moves to the palette\'s first enabled entry');
 
   h.doc.activeElement.dispatch('keydown', { key: 'Escape' });
