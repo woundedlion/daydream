@@ -7,7 +7,7 @@ import {createPresetRail} from './chain_preset_rail.js';
 import {createPresetTransport, primesSource} from './chain_preset_transport.js';
 import {getChainSnapshot, restoreChainSnapshot} from '../../engine/workbench_bindings.js';
 import {labelOf} from './chain_presentation.js';
-import {writeChainParameters} from './chain_apply.js';
+import {departureForSample, writeChainParameters} from './chain_apply.js';
 import {enumConstantName} from '../../effects/param_sync.js';
 
 /** @typedef {import('./chain_preset_rail.js').PromotionIssue} PromotionIssue */
@@ -86,18 +86,12 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
         const begin = forward ? heldFrame + 1 : seek ? Math.min(frame, first) : frame;
         for (let index = begin; index <= frame; ++index) {
           const step = index === frame ? sample : sampleAt(index);
-          const {sourceMorph, modulationMorphs, paletteMorph, from, to, segue, adopted, duration, evaluation,
-            opacity, height_scale, freeze_outgoing} = step;
+          const {sourceMorph, modulationMorphs, paletteMorph, segue, adopted, freeze_outgoing} = step;
           if (index > 0 && index < frame && freeze_outgoing && segue !== 'LERP' && segue !== 'CIRCLE' && !adopted) continue;
           const entries = Object.entries(step.values).filter(([id]) => !bypassed.has(labelOf(id)));
           const written = writeChainParameters(engine, module, params, entries, {
             transition: true,
-            departure: {from, to, segue, adopted, duration, evaluation, opacity, height_scale, freeze_outgoing,
-              hold: seek && index === frame,
-              ...(step.easing === undefined ? {} : {easing: step.easing}),
-              ...(step.noise === undefined ? {} : {noise: step.noise}),
-              ...(step.viscosity === undefined ? {} : {viscosity: step.viscosity}),
-              ...(step.antialias === undefined ? {} : {antialias: step.antialias})},
+            departure: departureForSample(step, seek && index === frame),
             ...(sourceMorph && !bypassed.has(sourceMorph.instance) ? {sourceMorph} : {}),
             modulationMorphs: modulationMorphs?.filter((layer) => !bypassed.has(layer.instance)) ?? [],
             ...(paletteMorph && !bypassed.has(paletteMorph.instance) ? {paletteMorph} : {}),

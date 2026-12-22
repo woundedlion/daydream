@@ -5,7 +5,7 @@ import {callWorkbenchBinding} from '../src/engine/workbench_bindings.js';
 import {readFileSync} from 'node:fs';
 import {bakedTopologyFields, compileShaderDocument, documentModulationBinding, evaluateTransition, fixedDerivedBinding} from '../generated/shader/shader_workbench.mjs';
 import {documentFromChainSnapshot, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
-import {applyChainDocument, writeChainParameters} from '../src/workbench/shader/chain_apply.js';
+import {applyChainDocument, departureForSample, writeChainParameters} from '../src/workbench/shader/chain_apply.js';
 import {applyFixedShaderDocument} from '../src/workbench/shader/shader_documents.js';
 import {currentChainSnapshot} from './helpers/chain_snapshot.js';
 import {changePlanarSource} from '../src/workbench/shader/chain_planar_source.js';
@@ -46,6 +46,16 @@ test('every catalog document preset applies to its compiled engine', () => {
     patternsCatalog.product_group.children.map(({effect_id}) => effect_id).sort());
   assert.ok(applied > 0);
 });
+
+function writePreview(definitions, step, hold) {
+  const {values, sourceMorph, modulationMorphs, paletteMorph} = step;
+  const departure = departureForSample(step, hold);
+  const written = writeChainParameters(engine, module, definitions, Object.entries(values), {
+    transition: true, departure, sourceMorph, modulationMorphs, paletteMorph,
+  });
+  assert.deepEqual(written, {refusal: null, code: null}, step.segue + ' frame ' + step.evaluation);
+  return departure;
+}
 
 test('GridWarp installs its authored presets and its chain preview morphs an edited planar source', () => {
   const source = readFileSync(new URL('../generated/shader/patterns/grid_warp.shader.json', import.meta.url), 'utf8');
@@ -94,14 +104,31 @@ test('GridWarp installs its authored presets and its chain preview morphs an edi
   const definitions = engine.getParameterDefinitions();
   const wander = definitions.findIndex(({name}) => name === wanderId);
   assert.ok(wander >= 0);
-  for (const [index, {values, sourceMorph}] of frames.entries()) {
-    const written = writeChainParameters(engine, module, definitions, Object.entries(values), {transition: true, sourceMorph});
-    assert.deepEqual(written, {refusal: null, code: null}, 'interpreter admission at frame ' + (index + 1));
+  for (const step of frames) {
+    writePreview(definitions, step, false);
     engine.drawFrame();
     assert.equal(engine.getAnimationsPaused(), false, 'interpreter playback keeps clocks running');
-    assert.equal(engine.getParamValues()[wander], Math.fround(values[wanderId]));
+    assert.equal(engine.getParamValues()[wander], Math.fround(step.values[wanderId]));
   }
   assert.ok(engine.getPixels().some((channel) => channel !== 0));
+});
+
+test('a CRUMBLE preview admits the authored noise control', () => {
+  const source = readFileSync(new URL('../generated/shader/patterns/river_stones.shader.json', import.meta.url), 'utf8');
+  const compiled = compileShaderDocument(source, {catalog});
+  assert.equal(compiled.status, 'VALID');
+  const {descriptor, preset_bank: bank} = compiled.document;
+  const edge = {...bank.edges[0], segue: 'CRUMBLE', noise: 0.25, duration: 8};
+  engine.setResolution(96, 20);
+  assert.equal(engine.setEffect('shader-chain'), module.EffectSetResult.INSTALLED);
+  assert.equal(applyChainDocument({engine, module, compiled, presetId: edge.from,
+    syncEffectGui: () => {}, invalidate: () => {}}), null);
+  const definitions = engine.getParameterDefinitions();
+  for (const frame of [0, 1]) {
+    const step = evaluateTransition(descriptor, {...bank, edges: [edge]}, edge.from, edge.to, frame, catalog);
+    assert.equal(writePreview(definitions, step, false).noise, edge.noise);
+    engine.drawFrame();
+  }
 });
 
 test('a same-kind tessellation scrub renders the authored endpoint fields', () => {
@@ -121,7 +148,8 @@ test('a same-kind tessellation scrub renders the authored endpoint fields', () =
       path_policy: descriptor.path_policies.find(({kind}) => kind === 'PARALLEL').id,
     }],
   };
-  const {values, sourceMorph} = evaluateTransition(descriptor, bank, from.preset_id, to.preset_id, 4, catalog);
+  const sampleAt = (frame) => evaluateTransition(descriptor, bank, from.preset_id, to.preset_id, frame, catalog);
+  const {sourceMorph} = sampleAt(4);
   assert.equal(sourceMorph.from['sample.cell-scale'], from.values['sample.cell-scale']);
   assert.equal(sourceMorph.to['sample.cell-scale'], to.values['sample.cell-scale']);
   assert.equal(sourceMorph.to['sample.cell-softness'], to.values['sample.cell-softness']);
@@ -131,26 +159,34 @@ test('a same-kind tessellation scrub renders the authored endpoint fields', () =
   assert.equal(applyChainDocument({engine, module, compiled, presetId: from.preset_id,
     syncEffectGui: () => {}, invalidate: () => {}}), null);
   const origin = capture();
-  const draw = (parameters, options) => {
-    assert.equal(restore(origin), module.ChainSnapshotRestoreResult.APPLIED);
-    const result = writeChainParameters(engine, module, engine.getParameterDefinitions(),
-      Object.entries(parameters), options);
-    assert.deepEqual(result, {refusal: null, code: null});
+  const definitions = engine.getParameterDefinitions();
+  const draw = () => {
     engine.drawFrame();
     return Uint16Array.from(engine.getPixels());
   };
-  const drawMorph = (evaluation) => draw(values, {
-    transition: true, sourceMorph: {...sourceMorph, evaluation}, seek: true,
-  });
-  const interpolatedControls = draw(values, {transition: true});
-  const sampledFields = drawMorph(sourceMorph.evaluation);
+  const drawPreset = (preset) => {
+    assert.equal(restore(origin), module.ChainSnapshotRestoreResult.APPLIED);
+    const result = writeChainParameters(engine, module, definitions, Object.entries(preset.values));
+    assert.deepEqual(result, {refusal: null, code: null});
+    return draw();
+  };
+  const scrub = (frame, morph = true) => {
+    assert.equal(restore(origin), module.ChainSnapshotRestoreResult.APPLIED);
+    for (let index = Math.min(frame, 1); index <= frame; ++index) {
+      const step = sampleAt(index);
+      writePreview(definitions, morph ? step : {...step, sourceMorph: undefined}, index === frame);
+    }
+    return draw();
+  };
+  const interpolatedControls = scrub(4, false);
+  const sampledFields = scrub(4);
   assert.ok(sampledFields.some((channel) => channel !== 0));
   assert.notDeepEqual(sampledFields, interpolatedControls);
 
-  const start = draw(from.values);
-  const end = draw(to.values);
-  const morphStart = drawMorph(0);
-  const morphEnd = drawMorph(sourceMorph.duration);
+  const start = drawPreset(from);
+  const end = drawPreset(to);
+  const morphStart = scrub(0);
+  const morphEnd = scrub(sourceMorph.duration);
   const pixelDelta = (frame, reference) =>
     frame.reduce((total, channel, index) => total + Math.abs(channel - reference[index]), 0);
   assert.ok(pixelDelta(morphStart, start) < pixelDelta(morphStart, end),
@@ -404,7 +440,7 @@ test('real modulation snapshots import every authored preset field', () => {
   }
 });
 
-test('curve bands drifting with the palette survive a document clone, seek and restore', () => {
+test('curve bands drifting with the palette survive a document clone, parameter edit and restore', () => {
   const document = scratchChainDocument(catalog, [
     {label: 'sample', operator: 'sample.spherical-knotwork.v1'},
     {label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1'},
@@ -431,10 +467,9 @@ test('curve bands drifting with the palette survive a document clone, seek and r
   const values = clone.preset_bank.presets[0].values;
   assert.equal(values['coordinate.repeats'], 3);
   assert.equal(values['coordinate.spacing'], 'equal-length');
-  const seek = () => {
+  const edit = () => {
     const result = writeChainParameters(engine, module, engine.getParameterDefinitions(),
-      [['colorize.phase-oscillation-speed', 0], ['coordinate.read', 'segment'], ['coordinate.repeats', 2]],
-      {transition: true, seek: true});
+      [['colorize.phase-oscillation-speed', 0], ['coordinate.read', 'segment'], ['coordinate.repeats', 2]]);
     assert.deepEqual(result, {refusal: null, code: null});
     engine.drawFrame();
     assert.equal(clock(capture()), clock(saved));
@@ -442,8 +477,8 @@ test('curve bands drifting with the palette survive a document clone, seek and r
     engine.drawFrame();
     return Uint16Array.from(engine.getPixels());
   };
-  const expected = seek();
+  const expected = edit();
   assert.ok(expected.some((value) => value !== 0));
   assert.equal(restore(saved), module.ChainSnapshotRestoreResult.APPLIED);
-  assert.deepEqual(seek(), expected);
+  assert.deepEqual(edit(), expected);
 });

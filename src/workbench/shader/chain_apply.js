@@ -16,6 +16,21 @@ import { labelOf } from './chain_presentation.js';
 /** @typedef {Pick<TransitionSample, 'segue'|'from'|'to'|'freeze_outgoing'|'adopted'|'duration'|'evaluation'|'opacity'|'height_scale'|'easing'|'noise'|'viscosity'|'antialias'> & {hold: boolean}} Departure */
 
 /**
+ * @param {TransitionSample} sample - Evaluated preset edge.
+ * @param {boolean} hold - Keep the final evaluation still while scrubbing.
+ * @returns {Departure} Preview controls for the shader chain.
+ */
+export function departureForSample(sample, hold) {
+  const {from, to, segue, adopted, duration, evaluation, opacity, height_scale, freeze_outgoing,
+    easing, noise, viscosity, antialias} = sample;
+  return {from, to, segue, adopted, duration, evaluation, opacity, height_scale, freeze_outgoing, hold,
+    ...(easing === undefined ? {} : {easing}),
+    ...(noise === undefined ? {} : {noise}),
+    ...(viscosity === undefined ? {} : {viscosity}),
+    ...(antialias === undefined ? {} : {antialias})};
+}
+
+/**
  * @param {ParameterDefinition[]} definitions
  * @param {string} name
  * @param {*} value
