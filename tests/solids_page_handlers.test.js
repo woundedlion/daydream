@@ -662,10 +662,13 @@ test('clearing saved solids requires confirmation and preserves cancelled cards'
   const savedSolids = [{ title: 'one' }, { title: 'two' }];
   let confirmed = false;
   const calls = [];
+  const messages = [];
   const clear = saved({ savedSolids,
+    showGateMsg: (message) => messages.push(message),
     window: { confirm: (message) => { calls.push(message); return confirmed; } },
     persistSavedSolids: () => calls.push('persist'), renderSavedList: () => calls.push('render') }).clearSavedSolids;
   clear();
+  assert.deepEqual(messages, []);
   assert.equal(savedSolids.length, 2);
   assert.equal(calls.length, 1);
   assert.match(calls[0], /\b2 saved solids\b/);
@@ -675,6 +678,7 @@ test('clearing saved solids requires confirmation and preserves cancelled cards'
   assert.match(calls[1], /\b1 saved solid\b(?!s)/);
   assert.equal(savedSolids.length, 0);
   assert.deepEqual(calls.slice(-2), ['persist', 'render']);
+  assert.deepEqual(messages, ['']);
   clear();
   assert.equal(calls.length, 4);
 });

@@ -430,6 +430,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       page.doc.savedSolids.length = 0;
       actions.persistSavedSolids();
       actions.renderSavedList();
+      actions.showGateMsg('');
     }, true);
   }
   return { wireSavedSolidControls, reloadSavedSolids, persistSavedSolids, exportSavedSolids, importSavedSolids, captureSavedThumbnail, saveSolid, savedFuncName, renderSavedList, deleteSolid, copyCode, showCopyFailure, restoreSolid, applyRestore, clearSavedSolids };
