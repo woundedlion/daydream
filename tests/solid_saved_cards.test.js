@@ -34,6 +34,7 @@ test('saved cards wire each named action', () => {
   const {item, calls, card} = savedCardRig();
   const restore = card.querySelector('.saved-restore');
   assert.equal(restore.disabled, false);
+  assert.ok(restore.textContent.startsWith(`Restore ${item.title}`));
   restore.dispatch('click');
   assert.equal(calls[0][0], 'restore');
   assert.ok(calls[0][1] === item);

@@ -49,6 +49,9 @@ export function buildSavedCard(item, index, {
   restoreButton.type = 'button';
   restoreButton.className = 'saved-restore';
   restoreButton.disabled = !canRestore;
+  const verb = doc.createElement('span');
+  verb.className = 'visually-hidden';
+  verb.textContent = 'Restore ';
   const image = doc.createElement('img');
   if (typeof item.thumb === 'string' && item.thumb.startsWith('data:image/')) image.src = item.thumb;
   image.alt = '';
@@ -64,7 +67,7 @@ export function buildSavedCard(item, index, {
   const details = doc.createElement('span');
   details.className = 'details block uppercase';
   details.textContent = String(item.desc ?? '');
-  restoreButton.append(image, summary, details);
+  restoreButton.append(verb, image, summary, details);
 
   const actions = doc.createElement('div');
   actions.className = 'saved-actions';
