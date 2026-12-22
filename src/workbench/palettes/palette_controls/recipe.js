@@ -514,9 +514,8 @@ export function paletteControlsFromRecipe(recipe) {
 }
 
 /**
- * Which control groups can still change the palette a recipe describes: a
- * palette with no chroma has no hue to steer, a monochromatic harmony has no
- * direction or color path, and a custom curve authors its own endpoints.
+ * Which control groups can change the palette. A monochromatic harmony has
+ * no hue direction, but the color path can shape a trimmed loop's closing segment.
  * @param {DeepReadonly<PaletteRecipe>} recipe - A V4 palette recipe.
  * @returns {{
  *   baseHue: boolean, hueKeys: boolean, hueMode: boolean, harmony: boolean,
@@ -549,7 +548,7 @@ export function paletteRecipeAvailability(recipe) {
     easing: (hasColor && !monochromatic) || customLightness || customChroma ||
       recipe.domain === PaletteV4.domain.VIGNETTE ||
       recipe.domain === PaletteV4.domain.FALLOFF || recipe.domain === PaletteV4.domain.LOOP,
-    colorPath: hasColor && !monochromatic,
+    colorPath: hasColor && (!monochromatic || recipe.domain === PaletteV4.domain.LOOP),
     hueDirection: hasColor && !monochromatic &&
       (!customHue || recipe.domain === PaletteV4.domain.LOOP),
     chromaHeadroom: hasColor && recipe.chroma.basis !== PaletteV4.chromaBasis.ABSOLUTE,

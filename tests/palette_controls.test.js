@@ -395,7 +395,7 @@ test('sweep hue mode exposes sweep controls', () => {
   assert.equal(paletteRecipeAvailability(recipe).hueSweep, true);
 });
 
-test('monochromatic harmony hides hue path controls', () => {
+test('straight monochromatic harmony hides hue path controls', () => {
   const recipe = defaultPaletteRecipe();
   recipe.hue.mode = PaletteV4.hueMode.HARMONY;
   recipe.hue.harmony = PaletteV4.harmony.MONOCHROMATIC;
@@ -403,6 +403,17 @@ test('monochromatic harmony hides hue path controls', () => {
   assert.equal(paletteRecipeAvailability(recipe).hueDirection, false);
   assert.equal(paletteRecipeAvailability(recipe).hueSpread, false);
   assert.equal(paletteRecipeAvailability(recipe).hueSweep, false);
+});
+
+test('monochrome loops keep the color path available across window edits', () => {
+  const recipe = PALETTE_RECIPE_PRESETS.tonalMonochrome();
+  recipe.domain = PaletteV4.domain.LOOP;
+  assert.equal(paletteRecipeAvailability(recipe).colorPath, true);
+  recipe.input = { offset: 0.3, span: 0.4 };
+  assert.equal(paletteRecipeAvailability(recipe).colorPath, true);
+  assert.equal(paletteRecipeAvailability(recipe).hueDirection, false);
+  recipe.chroma.center = recipe.chroma.range = 0;
+  assert.equal(paletteRecipeAvailability(recipe).colorPath, false);
 });
 
 test('split complementary harmony exposes hue spread', () => {
