@@ -51,7 +51,7 @@ function writePreview(definitions, step, hold) {
   const {values, sourceMorph, modulationMorphs, paletteMorph} = step;
   const departure = departureForSample(step, hold);
   const written = writeChainParameters(engine, module, definitions, Object.entries(values), {
-    transition: true, departure, sourceMorph, modulationMorphs, paletteMorph,
+    departure, sourceMorph, modulationMorphs, paletteMorph,
   });
   assert.deepEqual(written, {refusal: null, code: null}, step.segue + ' frame ' + step.evaluation);
   return departure;

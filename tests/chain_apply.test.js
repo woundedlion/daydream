@@ -40,110 +40,45 @@ test('parameter writes refuse sparse numeric gaps', () => {
 
 const MODULE = { ParamSetResult };
 
-test('plain transition writes preserve enum blend endpoints, weights, and scalar values', () => {
+const departure = {
+  from: 'noon', to: 'dusk', segue: 'LERP', adopted: false, duration: 8, evaluation: 2,
+  opacity: 1, height_scale: 1, freeze_outgoing: false, hold: true,
+};
+
+test('a departure preserves sparse enum blends and scalars without morphs', () => {
   const calls = [];
   const engine = {getShaderChainBindings: () => ({
-    setShaderChainTransitionParameters(writes) {
-      calls.push(writes);
-      return ParamSetResult.APPLIED;
-    },
+    setShaderChainDepartureParameters(...args) { calls.push(args); return ParamSetResult.APPLIED; },
     delete() {},
   })};
   const render = (to) => writeChainParameters(engine, MODULE, sparseDefinitions,
-    [['mode', {from: 'One', to, mix: 0.25}], ['speed', 0.5]], {transition: true});
+    [['mode', {from: 'One', to, mix: 0.25}], ['speed', 0.5]], {departure});
 
+  assert.match(render('Missing').refusal, /"mode" has no option "Missing"/);
+  assert.equal(calls.length, 0);
   assert.deepEqual(render('Six'), {refusal: null, code: null});
-  assert.deepEqual(calls, [[
+  const writes = [
     {name: 'mode', value: {from: 1, to: 6, mix: 0.25}},
     {name: 'speed', value: 0.5},
-  ]]);
-  assert.match(render('Missing').refusal, /"mode" has no option "Missing"/);
-  assert.equal(calls.length, 1);
-});
-
-test('only admitted seeks clear the previous frame after a transition or segue write', () => {
-  for (const envelope of [undefined, {opacity: 0.25, heightScale: 1}, {opacity: 1, heightScale: 0.5}]) {
-    const calls = [];
-    let result = ParamSetResult.APPLIED;
-    const method = envelope ? 'setShaderChainSegueParameters' : 'setShaderChainTransitionParameters';
-    const engine = {getShaderChainBindings: () => ({
-      [method]() { calls.push('write'); return result; },
-      clearShaderChainHistory() { calls.push('clear'); },
-      delete() {},
-    })};
-    const frame = (seek) => writeChainParameters(engine, MODULE, sparseDefinitions,
-      [['speed', 0.5]], {transition: true, envelope, seek});
-    assert.equal(frame(true).code, null);
-    assert.deepEqual(calls, ['write', 'clear']);
-    assert.equal(frame(false).code, null);
-    result = ParamSetResult.NO_EFFECT;
-    assert.equal(frame(true).code, result);
-    assert.deepEqual(calls, ['write', 'clear', 'write', 'write']);
-  }
-});
-
-test('source morph writes encode both authored endpoint maps in the atomic preview batch', () => {
-  let batch;
-  const engine = {getShaderChainBindings: () => ({
-    setShaderChainSourceMorphParameters(writes, morph) {
-      batch = {writes, morph};
-      return ParamSetResult.APPLIED;
-    },
-    delete() {},
-  })};
-  const sourceMorph = {instance: 'sample', evaluation: 2, duration: 8, easing: 'LINEAR',
-    from: {'sample.mode': 'Six', 'sample.scale': 1},
-    to: {'sample.mode': 'Six', 'sample.scale': 8}};
-  const definitions = [{name: 'sample.mode', options: ['One', 'Six'], optionValues: [1, 6]},
-    {name: 'sample.scale'}, {name: 'camera.wander'}];
-  const entries = [['sample.scale', 2], ['camera.wander', 0.5]];
-  assert.deepEqual(writeChainParameters(engine, MODULE, definitions, entries, {transition: true, sourceMorph, seek: true}),
-    {refusal: null, code: null});
-  assert.deepEqual(batch, {
-    writes: [{name: 'sample.scale', value: 2}, {name: 'camera.wander', value: 0.5}],
-    morph: {...sourceMorph, from: {'sample.mode': 6, 'sample.scale': 1},
-      to: {'sample.mode': 6, 'sample.scale': 8}, snap: true},
-  });
-  batch = undefined;
-  const invalid = {...sourceMorph, to: {'sample.mode': 'Missing'}};
-  assert.match(writeChainParameters(engine, MODULE, definitions, entries, {transition: true, sourceMorph: invalid}).refusal,
-    /has no option "Missing"/);
-  assert.equal(batch, undefined);
-});
-
-test('a preview frame admits all modulation endpoints in one write', () => {
-  const definitions = [
-    {name: 'hue.source', options: ['Noise', 'Displacement'], optionValues: [0, 6]},
-    {name: 'hue.amount'}, {name: 'lift.amount'}, {name: 'sample.scale'},
   ];
-  const hue = {instance: 'hue', mix: 0.25, from: {'hue.source': 'Noise', 'hue.amount': 0.25},
-    to: {'hue.source': 'Displacement', 'hue.amount': 2}};
-  const lift = {instance: 'lift', mix: 0.75, from: {'lift.amount': 0.5}, to: {'lift.amount': 1}};
-  const source = {instance: 'sample', evaluation: 2, duration: 8, easing: 'LINEAR',
-    from: {'sample.scale': 1}, to: {'sample.scale': 2}};
-  const calls = [];
-  const engine = {getShaderChainBindings: () => ({
-    setShaderChainMorphParameters(...args) { calls.push(args); return ParamSetResult.APPLIED; },
-    delete() {},
-  })};
-  const write = (layers, sourceMorph) => writeChainParameters(engine, MODULE, definitions, [['sample.scale', 1.25]],
-    {transition: true, sourceMorph, modulationMorphs: layers, seek: true});
-  assert.deepEqual(write([hue, lift], source), {refusal: null, code: null});
-  assert.deepEqual(calls[0], [[{name: 'sample.scale', value: 1.25}], {...source, snap: true}, [
-    {...hue, from: {'hue.source': 0, 'hue.amount': 0.25}, to: {'hue.source': 6, 'hue.amount': 2}, snap: true},
-    {...lift, snap: true},
-  ]]);
-  assert.deepEqual(write([hue]), {refusal: null, code: null});
-  assert.equal(calls[1][1], null);
-  assert.match(write([hue, {...lift, to: {'missing.amount': 1}}], source).refusal, /missing.amount/);
-  assert.equal(calls.length, 2);
+  assert.deepEqual(calls, [[writes, departure, null, [], null]]);
 });
 
-test('a palette morph encodes both authored recipes with the source and modulation batch', () => {
+test('a departure encodes source, modulation and palette endpoints in one write', () => {
   const definitions = [
+    {name: 'sample.mode', options: ['One', 'Six'], optionValues: [1, 6]},
+    {name: 'sample.scale'},
+    {name: 'hue.source', options: ['Noise', 'Displacement'], optionValues: [0, 6]},
+    {name: 'hue.amount'}, {name: 'lift.amount'},
     {name: 'colorize.palette-type', options: ['Procedural', 'Gradient'], optionValues: [2, 3]},
     {name: 'colorize.palette-name'},
   ];
+  const source = {instance: 'sample', evaluation: 2, duration: 8, easing: 'LINEAR',
+    from: {'sample.mode': 'One', 'sample.scale': 1},
+    to: {'sample.mode': 'Six', 'sample.scale': 2}};
+  const hue = {instance: 'hue', mix: 0.25, from: {'hue.source': 'Noise', 'hue.amount': 0.25},
+    to: {'hue.source': 'Displacement', 'hue.amount': 2}};
+  const lift = {instance: 'lift', mix: 0.75, from: {'lift.amount': 0.5}, to: {'lift.amount': 1}};
   const palette = {
     instance: 'colorize', mix: 0.75,
     from: {'colorize.palette-type': 'Gradient', 'colorize.palette-name': 23},
@@ -151,23 +86,34 @@ test('a palette morph encodes both authored recipes with the source and modulati
   };
   const calls = [];
   const engine = {getShaderChainBindings: () => ({
-    setShaderChainPaletteMorphParameters(...args) {
-      calls.push(args);
-      return ParamSetResult.APPLIED;
-    },
+    setShaderChainDepartureParameters(...args) { calls.push(args); return ParamSetResult.APPLIED; },
     delete() {},
   })};
-  const render = (paletteMorph) => writeChainParameters(engine, MODULE, definitions, [],
-    {transition: true, paletteMorph, seek: true});
-  assert.deepEqual(render(palette), {refusal: null, code: null});
-  assert.deepEqual(calls, [[[], null, [], {
-    ...palette,
-    from: {'colorize.palette-type': 3, 'colorize.palette-name': 23},
-    to: {'colorize.palette-type': 2, 'colorize.palette-name': 17},
-    snap: true,
-  }]]);
-  assert.match(render({...palette, to: {'colorize.palette-type': 'Unknown'}}).refusal, /has no option/);
-  assert.equal(calls.length, 1);
+  const render = (overrides = {}) => writeChainParameters(engine, MODULE, definitions, [['sample.scale', 1.25]],
+    {departure, sourceMorph: source, modulationMorphs: [hue, lift], paletteMorph: palette, ...overrides});
+
+  assert.match(render({sourceMorph: {...source, to: {'sample.mode': 'Missing'}}}).refusal, /has no option "Missing"/);
+  assert.match(render({modulationMorphs: [hue, {...lift, to: {'missing.amount': 1}}]}).refusal, /missing.amount/);
+  assert.match(render({paletteMorph: {...palette, from: {'colorize.palette-type': 'Unknown'}}}).refusal, /has no option/);
+  assert.equal(calls.length, 0);
+
+  assert.deepEqual(render(), {refusal: null, code: null});
+  assert.deepEqual(calls, [[
+    [{name: 'sample.scale', value: 1.25}], departure,
+    {...source, from: {'sample.mode': 1, 'sample.scale': 1}, to: {'sample.mode': 6, 'sample.scale': 2}},
+    [{...hue, from: {'hue.source': 0, 'hue.amount': 0.25}, to: {'hue.source': 6, 'hue.amount': 2}}, lift],
+    {...palette, from: {'colorize.palette-type': 3, 'colorize.palette-name': 23},
+      to: {'colorize.palette-type': 2, 'colorize.palette-name': 17}},
+  ]]);
+});
+
+test('a missing departure binding refuses the preview without falling back to a plain write', () => {
+  const engine = {getShaderChainBindings: () => ({
+    setShaderChainParameters() { assert.fail('unexpected plain write'); },
+    delete() {},
+  })};
+  assert.deepEqual(writeChainParameters(engine, MODULE, sparseDefinitions, [['speed', 1]], {departure}),
+    {refusal: null, code: ParamSetResult.NO_EFFECT});
 });
 
 const CHAIN = [
