@@ -562,6 +562,12 @@ export class VideoRecorder {
     if (!this.offscreen || !this.offCtx ||
         this.canvas.width <= 0 || this.canvas.height <= 0) return;
     const offW = this.offscreen.width, offH = this.offscreen.height;
+    const padW = offW - this.canvas.width, padH = offH - this.canvas.height;
+    this.offCtx.clearRect(0, 0, offW, offH);
+    if (padW >= 0 && padW <= 1 && padH >= 0 && padH <= 1) {
+      this.offCtx.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height);
+      return;
+    }
     const srcAspect = this.canvas.width / this.canvas.height;
     const offAspect = offW / offH;
     let destW, destH;
@@ -574,7 +580,6 @@ export class VideoRecorder {
     }
     const destX = Math.round((offW - destW) / 2);
     const destY = Math.round((offH - destH) / 2);
-    this.offCtx.clearRect(0, 0, offW, offH);
     this.offCtx.drawImage(this.canvas, destX, destY, destW, destH);
   }
 
