@@ -547,7 +547,7 @@ export function createBranchingController(sim, deps) {
   });
 
   /**
-   * @param {number|undefined} candidateSeed
+   * @param {number} candidateSeed
    * @param {boolean} announce
    */
   const applySeed = (candidateSeed, announce) => {
@@ -564,11 +564,7 @@ export function createBranchingController(sim, deps) {
   };
 
   listen(reseedBtn, 'click', () => {
-    const cryptoObj = win?.crypto;
-    const randomSeed = typeof cryptoObj?.getRandomValues === 'function'
-      ? cryptoObj.getRandomValues(new Uint32Array(1))[0]
-      : undefined;
-    applySeed(randomSeed, true);
+    applySeed(win.crypto.getRandomValues(new Uint32Array(1))[0], true);
   });
 
   if (seedInput) {

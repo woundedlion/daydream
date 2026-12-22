@@ -502,13 +502,11 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
   assert.equal(sim.params.seed, 0);
   const bigSeed = 3054198960;
   assert.equal(sim.reseed(bigSeed), bigSeed);
-  const autoSeed = sim.reseed();
-  assert.ok(autoSeed >= 0 && autoSeed <= MAX_SEED);
 
   const code = branchingCodeString(sim.params);
   assert.match(code, /^Animation::BranchingParams\{/);
   assert.match(code, /\.fork_depth = /);
-  assert.match(code, new RegExp(`\\.seed = ${autoSeed}u,`));
+  assert.match(code, new RegExp(`\\.seed = ${bigSeed}u,`));
   assert.match(code, new RegExp(`\\.stroke = Animation::BranchStroke::${sim.params.stroke.toUpperCase()},`));
 
   sim.setParams({ seed: 777 });

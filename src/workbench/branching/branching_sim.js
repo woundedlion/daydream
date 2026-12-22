@@ -7,7 +7,6 @@ import { EngineHost } from '../../engine/engine_host.js';
 import { enumConstantName } from '../../effects/param_sync.js';
 import { PHANTASM_DISPLAY } from '../../renderer/frame_constants.js';
 import { drawPresentedFrame } from '../../renderer/presentation_clock.js';
-import { createRng } from './branching_noise.js';
 import {
   BRANCHING_DEFAULTS,
   BRANCHING_PRESETS,
@@ -88,12 +87,10 @@ export class BranchingSimulator {
     return true;
   }
 
-  /** @param {number} [newSeed] */
+  /** @param {number} newSeed */
   reseed(newSeed) {
     if (!this.live) return this.params.seed;
-    this.params.seed = typeof newSeed === 'number' && Number.isFinite(newSeed)
-      ? clampBranchingSeed(newSeed)
-      : Math.floor(createRng(this.params.seed)() * 0x100000000);
+    this.params.seed = clampBranchingSeed(newSeed);
     this.regrow();
     return this.params.seed;
   }

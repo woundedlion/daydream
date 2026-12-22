@@ -2,8 +2,7 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  *
- * Noise field labels, availability, and deterministic integer seeding
- * utilities for tools/branching.html (field evaluation runs in C++ WASM).
+ * Noise field labels and availability for tools/branching.html.
  */
 
 /**
@@ -28,32 +27,4 @@ export const NOISE_LABELS = {
  */
 export function usesAnyNoise(kind) {
   return kind !== 'none';
-}
-
-/**
- * Mixes two 32-bit integers into an avalanche-hashed unsigned 32-bit seed.
- * @param {number} seed - Base seed.
- * @param {number} salt - Stream salt.
- * @returns {number} Unsigned 32-bit mixed seed.
- */
-function mixSeed(seed, salt) {
-  let h = (seed ^ Math.imul(salt | 0, 0x9e3779b9)) | 0;
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
-/**
- * Builds a stateful Mulberry32 PRNG returning floats in [0, 1).
- * @param {number} seed - Initial integer seed.
- * @returns {() => number} Generator function.
- */
-export function createRng(seed) {
-  let a = mixSeed(seed, 0x6d2b79f5);
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
