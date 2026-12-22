@@ -444,6 +444,10 @@ test('deployment pair recovery uses retained resolve outputs and engine packages
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'deployment-pair.json'), 'utf8')), pair);
   assert.match(workflowText('engine-bundle.yml'),
     /name: verified-engine-bundle\s+path: engine-bundle\/\s+retention-days: 30\b/);
+  const publish = jobBlock(deploy, 'deploy');
+  assert.match(publish, /PAGES_ARTIFACT: github-pages-\$\{\{ github\.run_attempt \}\}/);
+  assert.match(publish, /actions\/upload-pages-artifact@.*\s+with:\s+name: \$\{\{ env\.PAGES_ARTIFACT \}\}/);
+  assert.match(publish, /actions\/deploy-pages@.*\s+with:\s+artifact_name: \$\{\{ env\.PAGES_ARTIFACT \}\}/);
 });
 
 test('the final deployment head check retries failures and stops on success', (t) => {

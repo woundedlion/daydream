@@ -112,6 +112,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
       # Engine assets the browser instantiates, verified staged and served.
       ENGINE_ASSETS: generated/holosphere_wasm.wasm generated/holosphere_wasm.js generated/segment_geometry.js generated/engine_contract.mjs generated/shader/shader_workbench.mjs generated/shader/sha256.mjs generated/shader/composed_effect_roster.mjs
     steps:
@@ -161,6 +162,7 @@ jobs:
           exit $status
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: _site
       - name: Require current master heads
         id: current
@@ -175,6 +177,8 @@ jobs:
       - id: deployment
         if: steps.current.outputs.current == 'true'
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
       - name: Verify published engine MIME types
         if: steps.current.outputs.current == 'true'
         env:
