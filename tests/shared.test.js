@@ -182,10 +182,24 @@ test('initScene gives the canvas a focused keyboard route to OrbitControls', () 
   const s = mountScene();
 
   assert.equal(s.canvas.tabIndex, 0);
-  assert.deepEqual(s.canvas.listeners.map((l) => l.type), ['keydown']);
+  assert.deepEqual(s.canvas.listeners.map((l) => l.type), ['keydown', 'keydown']);
 
   s.dispose();
   assert.deepEqual(s.canvas.listeners, []);
+});
+
+test('keyboard zoom respects the camera limits and leaves browser chords alone', () => {
+  const s = mountScene({cameraPosition: [0, 0, 3], minDistance: 2.9, maxDistance: 3.1});
+  const distance = () => s.camera.position.length();
+  for (const event of [{key: '+', ctrlKey: true}, {key: '-', metaKey: true}, {key: '=', altKey: true}, {key: 'a'}]) {
+    assert.equal(s.canvas.dispatch('keydown', event).defaultPrevented, false);
+    assert.equal(distance(), 3);
+  }
+  for (const [key, limit] of [['+', 2.9], ['-', 3.1], ['=', 2.9], ['_', 3.1]]) {
+    assert.equal(s.canvas.dispatch('keydown', {key}).defaultPrevented, true);
+    assert.equal(distance(), limit);
+  }
+  s.dispose();
 });
 
 test('initScene returns the light rig it added when lights are requested', () => {

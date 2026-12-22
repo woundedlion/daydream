@@ -249,9 +249,30 @@ test('the scene adds and removes the objects a re-render swaps, on both', () => 
 });
 
 test('OrbitControls carries the methods initScene drives it through', () => {
-  for (const method of ['listenToKeyEvents', 'update', 'dispose']) {
+  for (const method of ['listenToKeyEvents', 'dollyIn', 'dollyOut', 'update', 'dispose']) {
     assert.equal(typeof OrbitControls.prototype[method], 'function', `three ${method}`);
     assert.equal(typeof fake.OrbitControls.prototype[method], 'function', `fake_three ${method}`);
+  }
+});
+
+test('OrbitControls applies dolly scale and distance limits on both cameras', () => {
+  for (const {OrbitControls: Controls, PerspectiveCamera} of [
+    {OrbitControls, PerspectiveCamera: THREE.PerspectiveCamera}, fake,
+  ]) {
+    const camera = new PerspectiveCamera(45, 1, 0.1, 1000);
+    camera.position.set(0, 0, 4);
+    const controls = new Controls(camera, controlsCanvas());
+    controls.minDistance = 1.5;
+    controls.maxDistance = 5;
+    controls.dollyIn(0.5);
+    assert.equal(camera.position.length(), 2);
+    controls.dollyIn(0.5);
+    assert.equal(camera.position.length(), 1.5);
+    controls.dollyOut(0.5);
+    assert.equal(camera.position.length(), 3);
+    controls.dollyOut(0.5);
+    assert.equal(camera.position.length(), 5);
+    controls.dispose();
   }
 });
 

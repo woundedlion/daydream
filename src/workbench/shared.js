@@ -115,6 +115,16 @@ export function initScene(containerId, canvasId, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   canvas.tabIndex = 0;
   controls.listenToKeyEvents(canvas);
+  const zoomScale = 1 / 1.1;
+  /** @param {KeyboardEvent} event */
+  const onZoomKey = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === '+' || event.key === '=') controls.dollyIn(zoomScale);
+    else if (event.key === '-' || event.key === '_') controls.dollyOut(zoomScale);
+    else return;
+    event.preventDefault();
+  };
+  canvas.addEventListener('keydown', onZoomKey);
   controls.minDistance = minDistance;
   controls.maxDistance = maxDistance;
   controls.enableDamping = true;
@@ -189,6 +199,7 @@ export function initScene(containerId, canvasId, opts = {}) {
     cancelAnimationFrame(rafId);
     window.removeEventListener('resize', resize);
     resizeObserver?.disconnect();
+    canvas.removeEventListener('keydown', onZoomKey);
     controls.dispose();
     renderer.dispose();
     // dispose() leaves the WebGL context live; browsers cap live contexts.

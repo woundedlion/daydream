@@ -234,6 +234,8 @@ export class OrbitControls {
   constructor(camera, domElement) {
     this.object = camera;
     this.domElement = domElement;
+    this.minDistance = 0;
+    this.maxDistance = Infinity;
     this.updateDeltas = [];
   }
   /** @param {Object} domElement */
@@ -241,6 +243,14 @@ export class OrbitControls {
     domElement.addEventListener('keydown', this.#onKeyDown);
     this.#keyTarget = domElement;
   }
+  /** @param {number} scale */
+  dollyIn(scale) {
+    const position = this.object.position;
+    const distance = Math.max(this.minDistance, Math.min(this.maxDistance, position.length() * scale));
+    position.normalize().multiplyScalar(distance);
+  }
+  /** @param {number} scale */
+  dollyOut(scale) { this.dollyIn(1 / scale); }
   /** @param {number} [delta] - Elapsed seconds. */
   update(delta) { this.updateDeltas.push(delta); }
   dispose() {

@@ -89,7 +89,7 @@ export function meshCanvasLabel(title, ops, meshData, edgeCount) {
   const {vertices, edges, faces} = meshCounts(meshData, edgeCount);
   return `Real-time 3D preview of ${chain}: ${vertices} vertices, `
     + `${edges} edges, ${faces} faces. `
-    + 'Use arrow keys to pan and Shift plus arrow keys to orbit.';
+    + 'Use arrow keys to pan, Shift plus arrow keys to orbit, and plus or minus to zoom.';
 }
 
 /**
