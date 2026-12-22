@@ -4,6 +4,9 @@
  */
 
 import {createPointerDrag} from '../../shared/pointer_drag.js';
+import {createDragScroll} from './chain_viewport.js';
+
+const DRAG_SCROLL_PX_PER_SECOND = 540;
 
 /**
  * @param {Document} doc
@@ -17,7 +20,7 @@ export function presetDrag(doc, track, move) {
 
   /** @param {HTMLButtonElement} button @param {string} id @param {number} index */
   function attach(button, id, index) {
-    let x = 0, y = 0, dx = 0, dy = 0, frame = 0;
+    let x = 0, y = 0, dx = 0, dy = 0;
     let moved = false;
     /** @type {HTMLElement|null} */
     let ghost = null;
@@ -42,18 +45,16 @@ export function presetDrag(doc, track, move) {
       return target;
     }
 
-    function scroll() {
-      frame = 0;
-      if (!ghost || !win) return;
+    const scroll = createDragScroll(DRAG_SCROLL_PX_PER_SECOND, (distance) => {
+      if (!ghost) return false;
       const box = track.getBoundingClientRect();
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false;
       const top = track.scrollTop;
-      track.scrollTop += y < box.top + 20 ? -9 : y > box.bottom - 20 ? 9 : 0;
-      if (top !== track.scrollTop) {
-        place();
-        frame = win.requestAnimationFrame(scroll);
-      }
-    }
+      track.scrollTop += y < box.top + 20 ? -distance : y > box.bottom - 20 ? distance : 0;
+      if (top === track.scrollTop) return false;
+      place();
+      return true;
+    });
 
     /** @param {KeyboardEvent} event */
     function escape(event) {
@@ -66,8 +67,7 @@ export function presetDrag(doc, track, move) {
       tile?.classList.remove('preset-moving');
       ghost?.remove();
       ghost = null;
-      win?.cancelAnimationFrame(frame);
-      frame = 0;
+      scroll.cancel();
       doc.removeEventListener('keydown', escape, true);
       win?.removeEventListener('blur', drag.stop);
       cancel = undefined;
@@ -106,7 +106,7 @@ export function presetDrag(doc, track, move) {
         ghost.style.left = (x - dx) + 'px';
         ghost.style.top = (y - dy) + 'px';
         place();
-        if (!frame && win) frame = win.requestAnimationFrame(scroll);
+        scroll();
       },
       onEnd(event) {
         let target = -1;

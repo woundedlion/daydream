@@ -3,9 +3,47 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {createFrameScheduler} from '../../shared/page_lifecycle.js';
+
+const MAX_DRAG_FRAME_MS = 50;
 const MIN_SCROLL_STEP = 160;
 const WHEEL_LINE_PX = 16;
 const SCROLL_STEP_RATIO = 0.75;
+
+/**
+ * @param {number} speed Scroll speed in pixels per second.
+ * @param {(distance: number) => boolean} scroll Move the viewport and report whether it scrolled.
+ * @returns {(() => void) & {cancel: () => void}} Frame scheduler for a drag.
+ */
+export function createDragScroll(speed, scroll) {
+  /** @type {number|null} */
+  let previous = null;
+  let remainder = 0;
+  const frame = createFrameScheduler(() => {
+    const now = performance.now();
+    const elapsed = Math.min(now - (previous ?? now), MAX_DRAG_FRAME_MS);
+    const pixels = elapsed * speed / 1000 + remainder;
+    const distance = Math.floor(pixels);
+    if (distance && !scroll(distance)) {
+      previous = null;
+      remainder = 0;
+      return;
+    }
+    previous = now;
+    remainder = pixels - distance;
+    frame();
+  });
+  const schedule = () => {
+    previous ??= performance.now();
+    frame();
+  };
+  schedule.cancel = () => {
+    frame.cancel();
+    previous = null;
+    remainder = 0;
+  };
+  return schedule;
+}
 
 /** @param {import('./chain_row_controls.js').ElementFactory} el */
 export function createChainViewport(el) {

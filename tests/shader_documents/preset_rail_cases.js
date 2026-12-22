@@ -96,6 +96,30 @@ test('a dwell commit preserves the pressed preset until its click', async () => 
   assert.equal(selected(rail).dataset.preset, first.dataset.preset);
 });
 
+test('preset drag scrolls by elapsed time and stops on cancellation', async (t) => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const track = rail.querySelector('.shader-preset-track');
+  Object.assign(track, {offsetWidth: 420, offsetHeight: 60});
+  const origin = selected(rail).children[0];
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const pointer = {pointerId: 2, isPrimary: true, button: 0, clientX: 215, clientY: 10};
+  origin.dispatch('pointerdown', pointer);
+  origin.dispatch('pointermove', {...pointer, clientY: 59});
+  assert.equal(track.scrollTop, 0);
+  for (let i = 0; i < 5; i++) {
+    now += 10;
+    harness.animationFrames.flush();
+  }
+  assert.equal(track.scrollTop, 27);
+  origin.dispatch('pointercancel', pointer);
+  now += 50;
+  harness.animationFrames.flush();
+  assert.equal(track.scrollTop, 27);
+});
+
 test('the preset rail copies the active preset and edits it independently', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

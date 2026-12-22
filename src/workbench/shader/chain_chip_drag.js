@@ -3,11 +3,12 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {createFrameScheduler} from '../../shared/page_lifecycle.js';
+import {createDragScroll} from './chain_viewport.js';
 import {createPointerDrag} from '../../shared/pointer_drag.js';
 
 const DRAG_SLOP_PX = 5;
 const DRAG_SCROLL_EDGE_PX = 24;
+const DRAG_SCROLL_PX_PER_SECOND = 1440;
 
 /**
  * @param {object} deps
@@ -73,7 +74,9 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
       marker.classList.add(before ? 'chain-chip--drop-before' : 'chain-chip--drop-after');
       return gap;
     };
-    const scrollViewport = (/** @type {PointerEvent} */ event) => {
+    const scrollFrame = createDragScroll(DRAG_SCROLL_PX_PER_SECOND, (distance) => {
+      const event = lastPointer;
+      if (!event) return false;
       const viewport = /** @type {HTMLElement} */ (container.querySelector('.chain-strip-viewport'));
       const bounds = viewport.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right) return false;
@@ -82,13 +85,10 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
       const before = viewport.scrollTop;
       viewport.scrollTop = Math.max(0, Math.min(
         viewport.scrollHeight - viewport.clientHeight,
-        before + direction * DRAG_SCROLL_EDGE_PX));
-      return viewport.scrollTop !== before;
-    };
-    const scrollFrame = createFrameScheduler(() => {
-      if (lastPointer === null || !scrollViewport(lastPointer)) return;
-      dropGap(lastPointer);
-      scrollFrame();
+        before + direction * distance));
+      if (viewport.scrollTop === before) return false;
+      dropGap(event);
+      return true;
     });
     const drag = createPointerDrag({
       element: header,
@@ -120,7 +120,7 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
         /** @type {HTMLElement} */ (preview).style.left = `${event.clientX - offsetX}px`;
         /** @type {HTMLElement} */ (preview).style.top = `${event.clientY - offsetY}px`;
         lastPointer = event;
-        if (scrollViewport(event)) scrollFrame();
+        scrollFrame();
         dropGap(event);
       },
       onEnd(event) {

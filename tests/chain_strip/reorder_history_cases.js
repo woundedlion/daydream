@@ -336,7 +336,9 @@ test('a cancelled header drag does not consume the next parameter checkbox click
   assert.deepEqual(h.applied, []);
 });
 
-test('a drag scrolls the pipeline near its edges and honors the final release position', async () => {
+test('a drag scrolls the pipeline near its edges and honors the final release position', async (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
   const h = await makeStrip();
   dragGeometry(h);
   const viewport = h.container.querySelector('.chain-strip-viewport');
@@ -345,23 +347,27 @@ test('a drag scrolls the pipeline near its edges and honors the final release po
   const header = chipByLabel(h, 'camera').querySelector('.chain-chip-header');
   header.dispatch('pointerdown', dragPointer(25));
   header.dispatch('pointermove', dragPointer(199));
-  const step = viewport.scrollTop - 100;
-  assert.ok(step > 0);
-  runFrame();
-  assert.equal(viewport.scrollTop, 100 + 2 * step);
-  runFrame();
-  assert.equal(viewport.scrollTop, 100 + 3 * step);
-  header.dispatch('pointermove', dragPointer(1));
-  assert.equal(viewport.scrollTop, 100 + 2 * step);
-  runFrame();
-  assert.equal(viewport.scrollTop, 100 + step);
-  runFrame();
   assert.equal(viewport.scrollTop, 100);
+  for (let i = 0; i < 2; i++) {
+    now += 25;
+    runFrame();
+  }
+  assert.equal(viewport.scrollTop, 172);
+  for (let i = 0; i < 5; i++) {
+    now += 10;
+    header.dispatch('pointermove', dragPointer(1));
+    runFrame();
+  }
+  assert.equal(viewport.scrollTop, 100);
+  now += 1000;
+  runFrame();
+  assert.equal(viewport.scrollTop, 28);
   header.dispatch('pointermove', dragPointer(100));
-  assert.equal(viewport.scrollTop, 100);
+  assert.equal(viewport.scrollTop, 28);
   header.dispatch('pointerup', dragPointer(100, {clientX: 300}));
+  now += 25;
   runFrame();
-  assert.equal(viewport.scrollTop, 100);
+  assert.equal(viewport.scrollTop, 28);
   assert.deepEqual(h.applied, []);
 });
 
