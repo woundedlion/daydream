@@ -518,7 +518,13 @@ export function paletteControlsFromRecipe(recipe) {
  * palette with no chroma has no hue to steer, a monochromatic harmony has no
  * direction or color path, and a custom curve authors its own endpoints.
  * @param {DeepReadonly<PaletteRecipe>} recipe - A V4 palette recipe.
- * @returns {Object<string, boolean>} One enabled flag per control group.
+ * @returns {{
+ *   baseHue: boolean, hueKeys: boolean, hueMode: boolean, harmony: boolean,
+ *   hueSpread: boolean, hueSweep: boolean, hueTorsion: boolean,
+ *   colorPath: boolean, hueDirection: boolean, chromaHeadroom: boolean,
+ *   falloffStart: boolean, chromaEndpoints: boolean, chromaMaximum: boolean,
+ *   lightnessEndpoints: boolean, lightnessMaximum: boolean,
+ * }} One enabled flag per control group.
  */
 export function paletteRecipeAvailability(recipe) {
   const variedChroma = recipe.chroma.curve !== PaletteV4.curve.CONSTANT;

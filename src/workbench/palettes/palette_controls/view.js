@@ -203,7 +203,7 @@ export function waveGraphLabel({ start, end }) {
 
 /**
  * The generative tab's control element ids, by the reading each one carries.
- * @type {Object<string, string>}
+ * @satisfies {Record<string, string>}
  */
 export const PALETTE_CONTROL_IDS = Object.freeze({
   offset: 'gen_offset',
