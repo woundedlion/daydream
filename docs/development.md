@@ -17,9 +17,13 @@ Holosphere owns that file and mirrors it into this checkout.
 - `src/types/` declares browser APIs missing from the standard type library.
 
 `index.html` and `tools/*.html` are the public entry points. Their URLs remain
-stable independently of the source-module layout. `styles/` holds the simulator stylesheet (also loaded by the shader and branching pages),
-the self-hosted font faces shared by tool pages, and the Tailwind input.
-Page-specific tool stylesheets sit beside their HTML pages.
+stable independently of the source-module layout. Page-specific tool stylesheets
+sit beside their HTML pages. The Profiler module (`tools/profiler.js`) and bundled
+sweep (`tools/profiler.json`) also sit beside the Profiler page.
+
+`styles/` holds the simulator stylesheet (also loaded by the shader and branching
+pages), the shared WASM build badge stylesheet (`wasm-build.css`), the self-hosted
+font faces shared by tool pages, and the Tailwind input.
 
 Holosphere installs engine assets into `generated/`. Embind emits method and enum
 declarations; authored object schemas and loader extensions live in the engine
