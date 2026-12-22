@@ -529,16 +529,12 @@ test('a refused startup releases the engine and recorder through teardown', asyn
   assert.equal(app.docListeners.some(({type}) => type === 'visibilitychange'), false);
 });
 
-test('the segment-count control marks the count no hardware produces', () => {
+test('the segment-count control marks simulator-only counts offered at boot', () => {
   const roomy = segmentCountControl(startApp({ nav: { hardwareConcurrency: 8 } }));
-  assert.match(roomy.label, /^Segments \(6\b/,
-    'the slider offers 6 segments, which the power-of-two firmware layout never '
-    + 'runs; without the marker the per-segment overlay names boards that cannot exist');
+  assert.equal(roomy.label, 'Segments (2, 6 = sim only)');
 
   const tight = segmentCountControl(startApp({ nav: { deviceMemory: 2 } }));
-  assert.match(tight.label, /^Segments \(max 2\b/,
-    'a device held below the marked count reports the cap it is held to instead');
-  assert.notEqual(tight.label, roomy.label, 'the marker follows the cap');
+  assert.equal(tight.label, 'Segments (max 2, sim only)');
 });
 
 test('the segment-count slider carries the device cap as its own maximum', () => {

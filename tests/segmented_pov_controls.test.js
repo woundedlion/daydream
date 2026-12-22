@@ -153,7 +153,7 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   changed();
   assert.ok(count.displayUpdates > painted);
   assert.equal(count.args[1], MOBILE_CAP);
-  assert.equal(count.label, `Segments (2 = sim only, max ${MOBILE_CAP} here)`);
+  assert.equal(count.label, `Segments (max ${MOBILE_CAP}, 2 = sim only)`);
   assert.equal(count.object.segments, MOBILE_CAP);
   segments.active = true;
   await spawn.respawn();
