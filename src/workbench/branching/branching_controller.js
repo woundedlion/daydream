@@ -449,7 +449,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('gain', !anyNoise || p.octaves === 1, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
-    setSliderDisabled('roughness', !hasMidpoint);
+    setSliderDisabled('roughness', p.subdivisions < 2);
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
     for (const key of BRANCH_SLIDERS) setSliderDisabled(key, noBranching);
     setSliderDisabled('angleJitter', noBranching && p.rootLayout !== 'single');

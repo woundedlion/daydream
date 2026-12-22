@@ -293,10 +293,11 @@ test('No Noise disables noise controls until a comparison pane requires them', (
   }
 });
 
-test('single-octave noise needs no gain and only scales later midpoint levels', (t) => {
+test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
   const { byId } = branchingFixture(t);
   const gain = byId.gain_container.querySelector('input');
   const lacunarity = byId.lacunarity_container.querySelector('input');
+  const roughness = byId.roughness_container.querySelector('input');
   const octaves = byId.octaves_container.querySelector('input');
   const subdivisions = byId.subdivisions_container.querySelector('input');
   octaves.value = '1';
@@ -307,12 +308,14 @@ test('single-octave noise needs no gain and only scales later midpoint levels', 
     subdivisions.value = String(levels);
     subdivisions.dispatch('input');
     assert.equal(lacunarity.disabled, levels < 2);
+    assert.equal(roughness.disabled, levels < 2);
     assert.notEqual(byId.lacunarity_container.querySelector('.slider-label').textContent, '—');
   }
   octaves.value = '2';
   octaves.dispatch('input');
   assert.equal(gain.disabled, false);
   assert.equal(lacunarity.disabled, false);
+  assert.equal(roughness.disabled, true);
 });
 
 test('changing primary noise regrows both panes', (t) => {
