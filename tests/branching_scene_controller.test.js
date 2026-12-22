@@ -193,7 +193,7 @@ test('branching stats surface an engine-refused params write until one applies',
     win: /** @type {any} */ (win),
     storage: null,
   });
-  assert.doesNotMatch(byId.branchStats.textContent, /rejected/);
+  assert.match(byId.branchStats.textContent, /^1 tip · /);
 
   const clean = sim.params;
   sim.params = /** @type {any} */ ({ ...clean, uncloneable() {} });

@@ -750,7 +750,7 @@ export function describeBranchingMode(p) {
         : 'Advances smooth flow-steered tendrils step-by-step';
     }
     if ((!fixedEdges || p.growthMode === 'relay') && p.forkDepth > 0 && p.midpointForkChance > 0) {
-      motifSummary += ` with up to ${p.forkDepth} tiers of lateral side-shoots`;
+      motifSummary += ` with up to ${p.forkDepth} ${p.forkDepth === 1 ? 'tier' : 'tiers'} of lateral side-shoots`;
     }
   } else {
     const ruleNotes = {
@@ -762,7 +762,7 @@ export function describeBranchingMode(p) {
     };
     motifSummary = ruleNotes[p.midpointMode];
     if (p.forkDepth > 0 && p.midpointForkChance > 0) {
-      motifSummary += ` and up to ${p.forkDepth} orders of joint side-bolts`;
+      motifSummary += ` and up to ${p.forkDepth} ${p.forkDepth === 1 ? 'order' : 'orders'} of joint side-bolts`;
     }
   }
 

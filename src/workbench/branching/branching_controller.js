@@ -665,7 +665,7 @@ export function createBranchingController(sim, deps) {
     const s = sim.getStats();
     if (!s) return;
     const refusalPrefix = refusal ? `params rejected (${refusal}) · ` : '';
-    const modeLabel = `${refusalPrefix}${s.activeTips} tips`;
+    const modeLabel = `${refusalPrefix}${s.activeTips} ${s.activeTips === 1 ? 'tip' : 'tips'}`;
     const splitSuffix = isComparing ? ' · 2× split' : '';
     const text = `${modeLabel} · ${s.liveNodes.toLocaleString('en-US')} nodes · depth ${s.maxGeneration + 1} · ${s.simTimeSec.toFixed(1)}s${splitSuffix}`;
     if (text !== lastStatsText) {

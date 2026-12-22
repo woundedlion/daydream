@@ -473,8 +473,12 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
     compareNoise: 'off',
   });
   assert.match(noteTendril, /tendrils/);
-  assert.match(noteTendril, /side-shoots/);
+  assert.match(noteTendril, /2 tiers of lateral side-shoots/);
   assert.match(noteTendril, /grafting/);
+
+  const singleFork = { ...BRANCHING_DEFAULTS, forkDepth: 1, midpointForkChance: 0.5 };
+  assert.match(describeBranchingMode({ ...singleFork, subdivisions: 0 }), /1 tier of lateral side-shoots/);
+  assert.match(describeBranchingMode({ ...singleFork, subdivisions: 2 }), /1 order of joint side-bolts/);
 
   const fixedEdges = {
     ...BRANCHING_DEFAULTS,
