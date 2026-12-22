@@ -53,7 +53,6 @@ export function tablistKeyTarget(key, current, count) {
 /**
  * @typedef {object} PaletteViewport
  * @property {{start: number, end: number}} value - The visible phase window.
- * @property {boolean} zoomed - Whether the window is narrower than the whole palette.
  * @property {(position: number) => number} map - Takes a 0..1 strip position to its palette phase.
  * @property {(firstPosition: number, secondPosition: number) => {start: number, end: number}} zoom
  *   Narrows the window to the span between two strip positions, in either drag
@@ -82,10 +81,6 @@ export function createPaletteViewport() {
   return {
     get value() {
       return { start, end };
-    },
-
-    get zoomed() {
-      return isZoomed(start, end);
     },
 
     map,
@@ -262,7 +257,7 @@ const AXIS_READOUT_DIGITS = 3;
  * @param {string|number} axis.maximum - The maximum slider's value.
  * @param {string} axis.label - The axis' full name, for accessible names.
  * @param {string} axis.shortLabel - Its name as the visible label shows it.
- * @returns {{constant:boolean, minimumLabel:string, maximumLabel:string,
+ * @returns {{minimumLabel:string, maximumLabel:string,
  *   minimumName:string, maximumName:string, minimumMin:string, minimumMax:string,
  *   maximumMin:string, maximumMax:string, minimumText:string, maximumText:string}} The bounds, labels, accessible names
  *   and readouts to apply to the pair.
@@ -270,7 +265,6 @@ const AXIS_READOUT_DIGITS = 3;
 export function axisControlState({ curve, minimum, maximum, label, shortLabel }) {
   const constant = curve === 'CONSTANT';
   return {
-    constant,
     minimumLabel: constant ? shortLabel : 'Minimum',
     maximumLabel: 'Maximum',
     minimumName: constant ? label : `Minimum ${label}`,

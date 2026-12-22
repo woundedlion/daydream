@@ -55,12 +55,11 @@ test('tablist keys other than the navigation contract are left alone', () => {
 test('the palette viewport maps strip positions onto its visible phase window', () => {
   const viewport = createPaletteViewport();
   assert.equal(viewport.map(0.25), 0.25);
-  assert.equal(viewport.zoomed, false);
+  assert.deepEqual(viewport.value, { start: 0, end: 1 });
 
   viewport.zoom(0.2, 0.6);
   assert.deepEqual(viewport.value, { start: 0.2, end: 0.6 });
   assert.equal(viewport.map(0.25), 0.3);
-  assert.equal(viewport.zoomed, true);
 });
 
 test('successive palette viewport zooms compose in either drag direction', () => {
@@ -76,7 +75,6 @@ test('reset restores the full palette viewport', () => {
   viewport.zoom(0.2, 0.6);
   viewport.reset();
   assert.deepEqual(viewport.value, { start: 0, end: 1 });
-  assert.equal(viewport.zoomed, false);
 });
 
 test('axis endpoints round-trip through center and range', () => {
@@ -977,7 +975,6 @@ test('a constant axis is edited as one value spanning the whole range', () => {
     label: 'Relative Chroma', shortLabel: 'Chroma',
   });
 
-  assert.equal(state.constant, true);
   assert.equal(state.minimumLabel, 'Chroma');
   assert.equal(state.minimumName, 'Relative Chroma',
     'a single value is named for the axis, not for an end of it');
@@ -993,7 +990,6 @@ test('a varying axis pins each endpoint against the other so they cannot cross',
     label: 'Lightness', shortLabel: 'Lightness',
   });
 
-  assert.equal(state.constant, false);
   assert.equal(state.minimumName, 'Minimum Lightness');
   assert.equal(state.minimumLabel, 'Minimum');
   assert.deepEqual(
@@ -1051,7 +1047,7 @@ test('repeated procedural zoom preserves the last window above the minimum span'
     assert.ok(after.end - after.start >= 0.01);
     if ((before.end - before.start) * 0.5 < 0.01) assert.deepEqual(after, before);
   }
-  assert.equal(viewport.zoomed, true);
+  assert.equal(paletteStripView(viewport.value).zoomed, true);
 });
 
 test('a zero-width palette zoom leaves the viewport unchanged', () => {
