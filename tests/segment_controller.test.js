@@ -494,6 +494,22 @@ test('fakeEngine mocks only methods the real engine surface pins', () => {
     'engine_contract_wasm.test.js never checks these against the real module');
 });
 
+test('pool creation sends the settled preset values to every worker', () => {
+  const c = makeController();
+  const speed = { name: 'Speed', value: 0.5 };
+  const engine = fakeEngine([speed], 2, 1);
+  engine.settlePresetBlend = () => { speed.value = 1; };
+  c.getWasmEngine = () => engine;
+  c.create(2);
+  assert.equal(c.workers.length, 2);
+  for (const worker of c.workers) {
+    const init = worker.posted.find((msg) => msg.type === 'init');
+    assert.equal(init.presetIndex, 1);
+    assert.deepEqual(init.params, [{ name: 'Speed', value: 1 }]);
+  }
+  c.destroy();
+});
+
 test('snapshotParams() carries accepted and requested state independently', () => {
   const c = makeController();
   c.getWasmEngine = () => fakeEngine([
@@ -551,8 +567,8 @@ test('snapshot-capable effects rebuild from their exhaustive state', () => {
   });
   const c = makeController({ effect: 'SnapshotEffect' });
   c.getWasmEngine = () => ({
+    ...fakeEngine([], 0, 0, true),
     getShaderChainBindings: () => ({getSnapshot: () => snapshot, delete: () => {}}),
-    getAnimationsPaused: () => true,
     getParameterDefinitions: () => {
       throw new Error('dynamic definitions are not persistence');
     },

@@ -161,6 +161,7 @@ export function fakeWasmModule({
       getAnimationsPaused() { return this.paused; }
       getPresetCount() { return 0; }
       getPresetIndex() { return this.effectInstalled ? this.presetIndex ?? 0 : -1; }
+      settlePresetBlend() {}
       selectPreset(index) {
         if (index < 0 || index >= this.getPresetCount()) return false;
         this.presetIndex = index;

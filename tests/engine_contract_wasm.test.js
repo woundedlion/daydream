@@ -786,6 +786,41 @@ test('getAnimationsPaused reports the pause both of its writers engage', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
 });
 
+for (const [method, apply] of [
+  ['settlePresetBlend', () => engine.settlePresetBlend()],
+  ['setDisplayCaps', () => assert.equal(engine.setDisplayCaps(2, 3), true)],
+]) {
+  for (const paused of [false, true]) {
+    test(`${method} ${paused ? 'preserves a paused' : 'settles a running'} preset blend`, () => {
+      assert.ok(resolutionOk(engine.setResolution(W, H)));
+      assert.equal(engine.setEffect('MobiusGrid'), M.EffectSetResult.INSTALLED);
+      const values = () => engine.getParameterDefinitions().filter(d => d.preset)
+        .map(({ name, requestedValue, acceptedValue }) => ({ name, requestedValue, acceptedValue }));
+      try {
+        assert.equal(engine.selectPreset(1), true);
+        const target = values();
+        assert.equal(engine.selectPreset(0), true);
+        engine.setAnimationsPaused(false);
+        const source = values();
+        for (let frame = 0; frame < 1200 && engine.getPresetIndex() === 0; frame++) engine.drawFrame();
+        assert.equal(engine.getPresetIndex(), 1);
+        for (let frame = 0; frame < 20; frame++) engine.drawFrame();
+        const blend = values();
+        assert.notDeepEqual(blend, source);
+        assert.notDeepEqual(blend, target);
+        engine.setAnimationsPaused(paused);
+        apply();
+        assert.equal(engine.getPresetIndex(), 1);
+        assert.equal(engine.getAnimationsPaused(), paused);
+        assert.deepEqual(values(), paused ? blend : target);
+      } finally {
+        engine.setDisplayCaps(0, 0);
+        engine.setAnimationsPaused(false);
+      }
+    });
+  }
+}
+
 // Preset method return types, rejections and pause side effects.
 test('the preset methods answer the way the segmented path assumes', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);

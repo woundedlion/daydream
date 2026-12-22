@@ -285,13 +285,15 @@ export function deliverFrame(controller, segId, overrides = {}) {
  * @param {number} [presetIndex=0] - Reported current preset index.
  * @param {boolean} [animationsPaused=false] - Reported animation-pause state.
  * @returns {{getParameterDefinitions: () => Array, getPresetCount: () => number,
- *   getPresetIndex: () => number, getAnimationsPaused: () => boolean}} Fake engine.
+ *   getPresetIndex: () => number, settlePresetBlend: () => void,
+ *   getAnimationsPaused: () => boolean}} Fake engine.
  */
 export function fakeEngine(defs, presetCount = 0, presetIndex = 0, animationsPaused = false) {
   return {
     getParameterDefinitions: () => defs,
     getPresetCount: () => presetCount,
     getPresetIndex: () => presetIndex,
+    settlePresetBlend() {},
     getAnimationsPaused: () => animationsPaused,
   };
 }

@@ -852,13 +852,14 @@ export class SegmentController {
   }
 
   /**
-   * Capture the active effect's versioned snapshot when available, otherwise
-   * use the parameter-list protocol.
+   * Settle a running preset blend before capturing the active effect's state.
+   * Fall back to the parameter list when the effect has no versioned snapshot.
    * @returns {{params?: import('./worker_protocol.js').SegParam[],
    *   chainSnapshot?: import('./worker_protocol.js').ChainSnapshot}}
    */
   snapshotEffectState() {
     const engine = this.getWasmEngine();
+    engine?.settlePresetBlend();
     const snapshot = getChainSnapshot(engine);
     if (snapshot) return { chainSnapshot: snapshot };
     return { params: this.snapshotParams() };
