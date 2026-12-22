@@ -785,8 +785,16 @@ export async function probeStripHistory(tab) {
 const PARITY_EFFECT = 'alien-core';
 const PARITY_TITLE = 'Alien Core';
 
+/** @param {import('puppeteer-core').Page} tab */
+async function switchToInterpreter(tab) {
+  const toggle = await tab.waitForSelector('#shader-parity-toggle:enabled[aria-pressed="true"]');
+  await toggle.click();
+  await tab.waitForFunction(() => document.getElementById('shader-document-status')
+    ?.textContent.endsWith('interpreter'));
+}
+
 /**
- * Loads a promoted document and swaps the preview onto its compiled build. The
+ * Switches a promoted document to the interpreter and back to its compiled build. The
  * swap re-applies writable authored values through the effect's registered
  * controls, skipping baked constants and derived bindings. An unmatched
  * remaining id refuses the preset and the status reports the error.
@@ -812,6 +820,7 @@ export async function probeParity(tab) {
   check(loaded.armed && loaded.status === 'ok',
     `the parity toggle arms on the loaded ${PARITY_EFFECT} document`);
 
+  await switchToInterpreter(tab);
   await (await tab.waitForSelector('#shader-parity-toggle')).click();
   await tab.waitForFunction(() => document.getElementById('shader-document-status')
     ?.textContent.endsWith('compiled build'));
@@ -963,12 +972,18 @@ export async function probeStartupPersistence(tab, releaseCatalog = () => {}, he
   return failures;
 }
 
-/** @param {import('puppeteer-core').Page} tab @returns {Promise<string[]>} */
-export async function probeColorCard(tab) {
-  const { failures, check } = checks();
+/** @param {import('puppeteer-core').Page} tab */
+async function openGridSpaceInterpreter(tab) {
   await tab.select('#shader-document-select', 'grid-space');
   await tab.waitForFunction(() => document.getElementById('shader-document-status')
     ?.textContent.startsWith('Grid Space'));
+  await switchToInterpreter(tab);
+}
+
+/** @param {import('puppeteer-core').Page} tab @returns {Promise<string[]>} */
+export async function probeColorCard(tab) {
+  const { failures, check } = checks();
+  await openGridSpaceInterpreter(tab);
   const color = '.chain-chip[data-label="modulation"]';
   await tab.$eval(`${color} .chain-chip-pin`, (node) => node.click());
   const row = (field) => `${color} [data-parameter="modulation.${field}"]`;
@@ -1016,9 +1031,7 @@ export async function probeColorCard(tab) {
 /** @param {import('puppeteer-core').Page} tab @returns {Promise<string[]>} */
 export async function probeNoiseScaleDrag(tab) {
   const { failures, check } = checks();
-  await tab.select('#shader-document-select', 'grid-space');
-  await tab.waitForFunction(() => document.getElementById('shader-document-status')
-    ?.textContent.startsWith('Grid Space'));
+  await openGridSpaceInterpreter(tab);
   await tab.$eval('.chain-chip[data-label="modulation"] .chain-chip-pin', (node) => node.click());
   const selector = '[data-parameter="modulation.pattern-scale"] input[type="range"]';
   await tab.$eval(selector, (node) => node.scrollIntoView({ block: 'center' }));

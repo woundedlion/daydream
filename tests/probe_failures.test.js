@@ -585,7 +585,7 @@ test('the parity probe reports a compiled preset refusal after a successful docu
   assert.equal(sources.length, 2);
   assert.ok(sources.every((source) => typeof source === 'string' && source.length > 0));
   assert.notEqual(sources[0], sources[1]);
-  assert.deepEqual(selectors, ['#shader-parity-toggle']);
+  assert.deepEqual(selectors, ['#shader-parity-toggle:enabled[aria-pressed="true"]', '#shader-parity-toggle']);
   assert.deepEqual(failures, ['the compiled build takes every authored value (unknown parameter)']);
 });
 
