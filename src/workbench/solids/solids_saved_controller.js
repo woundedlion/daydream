@@ -234,7 +234,6 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       actions.showGateMsg('The saved list is full. Export it, then delete a card to make room.');
       return;
     }
-    actions.showGateMsg('');
     const funcName = actions.savedFuncName(item);
     if (funcName && page.registry.registrySolidNames.has(env.registryDisplayName(item, funcName))) {
       actions.showGateMsg(`saved: "${funcName}" is already in the engine registry — `
@@ -242,6 +241,8 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     } else if (funcName && page.doc.savedSolids.some(s => actions.savedFuncName(s) === funcName)) {
       actions.showGateMsg(`saved: "${funcName}" collides with another saved solid — `
         + `vary an op parameter to keep the exported C++ names unique`);
+    } else {
+      actions.showGateMsg('saved to the collection', { persist: false });
     }
 
     page.doc.savedSolids.push(item);
@@ -361,7 +362,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       const copied = await env.copyWithFeedback(
         code, { element: btn, copiedClasses: ['text-green-400'],
           failedText: 'Failed', failedClasses: ['text-red-400'] });
-      if (copied) actions.showGateMsg('');
+      if (copied) actions.showGateMsg('copied C++ to the clipboard', { persist: false });
       else actions.showGateMsg('copy failed: the browser refused clipboard access');
     } catch (e) {
       const failure = /** @type {Error|null} */ (validationError);

@@ -383,7 +383,7 @@ test('registry copy hands pending validation to the clipboard during the click',
     validateRegistryFaces: () => validation,
     copyWithFeedback: async text => { pending = text; copied.push(await text); return true; },
     showCopyFailure: () => assert.fail('unexpected failure'),
-    showGateMsg: message => { notice = message; },
+    showGateMsg: (message, options) => { notice = { message, ...options }; },
   }).copyCode;
   const copying = copyCode(0, 'registry', {});
   assert.ok(pending && typeof pending.then === 'function');
@@ -391,7 +391,7 @@ test('registry copy hands pending validation to the clipboard during the click',
   finish();
   await copying;
   assert.deepEqual(copied, ['registry code']);
-  assert.equal(notice, '');
+  assert.deepEqual(notice, { message: 'copied C++ to the clipboard', persist: false });
 });
 
 test('registry validation failures retain export diagnostics without copying', async () => {
@@ -1248,8 +1248,8 @@ test('saving flags engine registry name clashes', () => {
   const {context, messages, list} = saveSolidRig();
   saved(context).saveSolid();
   assert.equal(context.savedSolids.length, 1);
-  assert.equal(messages[0], '');
-  assert.match(messages.at(-1), /already in the engine registry/);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /already in the engine registry/);
   assert.ok(list.children[0].classList.contains('name-clash'));
   assert.match(list.children[0].title, /engine registry already defines/);
   const marker = list.children[0].children[0];
@@ -1283,15 +1283,14 @@ test('saving persists the recipe when the thumbnail context is unavailable', () 
   assert.equal(entries[0].thumb, '');
 });
 
-test('saving clears an earlier saved-list refusal', () => {
-  const {context, messages} = saveSolidRig();
-  context.savedSolids.length = 0;
+test('saving replaces an earlier saved-list refusal with a temporary confirmation', () => {
+  const {context} = saveSolidRig();
   context.registrySolidNames.clear();
-  messages.length = 0;
-  context.showGateMsg('rejected: the saved list is full');
+  let notice = 'rejected: the saved list is full';
+  context.showGateMsg = (message, options) => { notice = { message, ...options }; };
   saved(context).saveSolid();
   assert.equal(context.savedSolids.length, 1);
-  assert.deepEqual(messages, ['rejected: the saved list is full', '']);
+  assert.deepEqual(notice, { message: 'saved to the collection', persist: false });
 });
 
 test('replacing the op list invalidates row revisions and pending parameter edits', () => {
