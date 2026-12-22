@@ -95,8 +95,6 @@ class GrowthProbe {
     Object.assign(this.params, patch);
     this.session.setParams(this.params);
   }
-  get noiseTime() { return this.session.noisePhase() * Math.PI * 64; }
-  set noiseTime(value) { this.session.setNoisePhase(value / (Math.PI * 64)); }
   get tipCount() { return this.session.packTips(MAX_TIP_CAP); }
   get maxGenerationReached() { return this.session.stats().maxGeneration; }
   get segStart() { return this.session.segStartView(); }
@@ -105,7 +103,7 @@ class GrowthProbe {
   get segMeta() { return this.session.segMetaView(); }
 }
 
-test('noiseTime and per-segment stored fade timing stay synced with WASM', (t) => {
+test('WASM retains the noise phase and per-segment fade timing', (t) => {
   const sim = new GrowthProbe({
     growthMode: 'continuous',
     rootLayout: 'single',
@@ -116,8 +114,8 @@ test('noiseTime and per-segment stored fade timing stay synced with WASM', (t) =
   t.after(() => sim.dispose());
 
   sim.step(0.1);
-  sim.noiseTime = 12.5;
-  assert.ok(Math.abs(sim.noiseTime - 12.5) < 1e-4);
+  sim.session.setNoisePhase(0.25);
+  assert.equal(sim.session.noisePhase(), 0.25);
 
   assert.ok(sim.segmentTotal > 0);
   let gen0Idx = -1;

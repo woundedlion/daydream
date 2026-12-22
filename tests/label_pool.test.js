@@ -42,10 +42,11 @@ test('LabelPool reuses pooled objects after reset without allocating', () => {
   pool.reset();
   assert.equal(pool.activeCount, 0);
 
-  pool.acquire(UNIT_X, 'x');
+  pool.acquire(new THREE.Vector3(0, 1, 0), 'x');
   assert.equal(pool.pool.length, 2, 'no new object allocated on reuse');
   assert.equal(pool.pool[0], first, 'the same pooled object is handed back');
   assert.equal(pool.pool[1], second);
+  assert.deepEqual(first.position, new THREE.Vector3(0, RADIUS, 0));
   assert.equal(first.element.textContent, 'x', 'reused label content is refreshed');
   assert.equal(first.visible, true, 'reused label is shown again');
 });
@@ -61,7 +62,6 @@ test('LabelPool.acquire scales placement to the sphere and shows the label', () 
   assert.equal(obj.position.x, RADIUS, 'placement is scaled to the sphere radius');
   assert.equal(obj.position.y, 0);
   assert.equal(obj.position.z, 0);
-  assert.ok(Math.abs(obj.position.x - obj.position.length()) < 1e-9);
 });
 
 test('LabelPool.cleanup drops labels unused this frame and keeps active ones', () => {

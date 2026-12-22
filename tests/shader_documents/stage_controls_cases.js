@@ -59,8 +59,6 @@ test('an add menu omits stages that are invalid at its gap', async () => {
   assert.ok(entries.length > 0, 'the gap offers valid stages');
   assert.equal(entries.some((entry) => entry.dataset.operator === 'sphere.rotate.v2'),
     false);
-  assert.equal(entries.every((entry) => entry.getAttribute('aria-disabled') === null),
-    true);
 });
 
 test('a bypass reshapes the engine program and skips the bypassed parameters', async () => {

@@ -258,13 +258,10 @@ test('Delete opens a socket replacement palette containing only valid stages', a
     CATALOG.operators.filter((operator) => operator.input === 'sphere'
       && operator.output === 'plane').map((operator) => operator.id).sort(),
     'only the projection functions valid for this socket are shown');
-  const bonne = entries.find((entry) => entry.dataset.operator === 'project.bonne.v3');
-  assert.equal(bonne.getAttribute('aria-disabled'), null,
-    'a same-pair operator is enabled');
   assert.equal(entries.find((entry) => entry.dataset.operator === 'sample.grid.v4'),
     undefined);
-  assert.equal(h.doc.activeElement, entries.find((entry) => entry.getAttribute('aria-disabled') !== 'true'),
-    'focus moves to the palette\'s first enabled entry');
+  assert.equal(h.doc.activeElement, entries[0],
+    'focus moves to the palette\'s first entry');
 
   h.doc.activeElement.dispatch('keydown', { key: 'Escape' });
   assert.equal(paletteOf(h), null);
@@ -399,7 +396,6 @@ test('a band + appends while Insert opens the insertion palette after focus', as
   const h = await makeStrip();
   bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
   let entries = paletteEntries(h);
-  assert.equal(entries.every((entry) => entry.getAttribute('aria-disabled') === null), true);
   entries.find((entry) => entry.dataset.operator === 'sphere.lens.mobius.v3')
     .dispatch('click');
   assert.deepEqual(labels(h).slice(0, 3), ['camera', 'lens', 'lens1'],

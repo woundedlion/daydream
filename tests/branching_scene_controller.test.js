@@ -587,6 +587,16 @@ test('keyboard shortcuts respect focus and key repeat', (t) => {
   assert.equal(controller.isPaused(), true);
   const range = byId.growthSpeed_container.querySelector('input');
   assert.equal(range.type, 'range');
+  const beforeRight = sim.getStats().simTimeSec;
+  const right = winHost.dispatch('keydown', { key: 'ArrowRight', target: byId.threeCanvas });
+  assert.equal(right.defaultPrevented, true);
+  const afterRight = sim.getStats().simTimeSec;
+  assert.ok(afterRight > beforeRight);
+  for (const options of [{ target: byId.threeCanvas, shiftKey: true }, { target: range }]) {
+    const event = winHost.dispatch('keydown', { key: 'ArrowRight', ...options });
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(sim.getStats().simTimeSec, afterRight);
+  }
   winHost.dispatch('keydown', { key: ' ', target: range });
   assert.equal(controller.isPaused(), false);
 });

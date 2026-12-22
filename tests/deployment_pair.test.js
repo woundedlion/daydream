@@ -126,6 +126,28 @@ function commandFixture(t) {
   return {env, api};
 }
 
+for (const conclusion of ['cancelled', 'failure']) {
+  test(`scheduled resolve reads back the settled ${conclusion} status before deciding to retry`, async (t) => {
+    const {env, api} = commandFixture(t);
+    let status = { state: 'pending', log_url: `https://github.com/${repo}/actions/runs/42` };
+    let readBack = false;
+    await run('resolve', {...env, GITHUB_EVENT_NAME: 'schedule'}, async (path, body) => {
+      if (path.includes('/actions/runs/')) return { conclusion };
+      if (path.includes('/statuses')) {
+        if (body) {
+          status = body;
+          return status;
+        }
+        readBack = status.state !== 'pending';
+        return [status];
+      }
+      return api(path);
+    });
+    assert.equal(readBack, true);
+    assert.match(readFileSync(env.GITHUB_OUTPUT, 'utf8'), conclusion === 'cancelled' ? /deploy=true/ : /deploy=false/);
+  });
+}
+
 test('resolve skips deployed pairs, honors force and rejects stale source heads', async (t) => {
   const {env, api} = commandFixture(t);
   await run('resolve', env, api);

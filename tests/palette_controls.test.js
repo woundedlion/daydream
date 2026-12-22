@@ -606,7 +606,7 @@ test('the generative tab opens on the default recipe', () => {
       values.set(id, (options.find((option) => /\bselected\b/.test(option[2])) ?? options[0])[1]);
     }
   }
-  const expected = controlsFor(defaultPaletteRecipe()).values;
+  const expected = controlsFor(defaultPaletteRecipe());
   assert.deepEqual([...values.keys()].sort(), Object.keys(expected).sort());
   for (const [id, value] of values) {
     if (Number.isNaN(Number(value))) assert.equal(value, expected[id], id);
@@ -738,39 +738,34 @@ function assertRecipeClose(actual, expected, path = 'recipe') {
 }
 
 /**
- * The control values a recipe loads as, as strings, the way the page's elements
- * hold them.
+ * Read a recipe as string-valued page controls.
  * @param {Object} recipe - The recipe to load.
- * @returns {{values: Object<string, string>, customHueOffsets: number[]}} The
- *   control map, keyed by element id, and the key offsets the wheel holds.
+ * @returns {Object<string, string>} Control values by element id.
  */
 function controlsFor(recipe) {
   const controls = paletteControlsFromRecipe(recipe);
   const id = PALETTE_CONTROL_IDS;
   return {
-    customHueOffsets: controls.customHueOffsets,
-    values: {
-      [id.offset]: String(controls.window.offset),
-      [id.span]: String(controls.window.span),
-      [id.easing]: controls.easing,
-      [id.spreadDegrees]: String(controls.spreadTurns * 360),
-      [id.sweepTurns]: String(controls.sweepTurns),
-      [id.headroom]: String(controls.headroom),
-      [id.hueTorsion]: String(controls.hueTorsion),
-      [id.falloffStart]: String(controls.falloffStart),
-      [id.domain]: controls.domain,
-      [id.colorPath]: controls.colorPath,
-      [id.hueMode]: controls.hueMode,
-      [id.harmony]: controls.harmony,
-      [id.direction]: controls.direction,
-      [id.baseHueDegrees]: String(controls.baseTurns * 360),
-      [id.lightnessCurve]: controls.lightnessCurve,
-      [id.chromaCurve]: controls.chromaCurve,
-      [id.lightnessMinimum]: String(controls.lightness.minimum),
-      [id.lightnessMaximum]: String(controls.lightness.maximum),
-      [id.chromaMinimum]: String(controls.chroma.minimum),
-      [id.chromaMaximum]: String(controls.chroma.maximum),
-    },
+    [id.offset]: String(controls.window.offset),
+    [id.span]: String(controls.window.span),
+    [id.easing]: controls.easing,
+    [id.spreadDegrees]: String(controls.spreadTurns * 360),
+    [id.sweepTurns]: String(controls.sweepTurns),
+    [id.headroom]: String(controls.headroom),
+    [id.hueTorsion]: String(controls.hueTorsion),
+    [id.falloffStart]: String(controls.falloffStart),
+    [id.domain]: controls.domain,
+    [id.colorPath]: controls.colorPath,
+    [id.hueMode]: controls.hueMode,
+    [id.harmony]: controls.harmony,
+    [id.direction]: controls.direction,
+    [id.baseHueDegrees]: String(controls.baseTurns * 360),
+    [id.lightnessCurve]: controls.lightnessCurve,
+    [id.chromaCurve]: controls.chromaCurve,
+    [id.lightnessMinimum]: String(controls.lightness.minimum),
+    [id.lightnessMaximum]: String(controls.lightness.maximum),
+    [id.chromaMinimum]: String(controls.chroma.minimum),
+    [id.chromaMaximum]: String(controls.chroma.maximum),
   };
 }
 

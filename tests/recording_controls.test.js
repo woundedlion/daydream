@@ -257,22 +257,36 @@ test('Save dialog notices wait for the encoder before announcing recording', () 
   assert.match(rig.notices.at(-1), /^Recording started\./);
 });
 
-test('recording start preserves the picker fallback and memory limit', () => {
+function startWithPicker(t) {
   const picker = Object.getOwnPropertyDescriptor(globalThis, 'showSaveFilePicker');
   Object.defineProperty(globalThis, 'showSaveFilePicker', { configurable: true, value: () => {} });
-  try {
-    const rig = recordingRig();
-    const recorder = rig.attach(fakeRecorder(null, true));
-    rig.button.object.record();
-    recorder.onSaveFallback(new Error('Saving to Downloads instead.'));
-    recorder.starting = false;
-    recorder.onStarted();
-    assert.match(rig.notices.at(-1), /^Recording started.*Saving to Downloads instead/);
-    assert.match(rig.notices.at(-1), /up to [\d.]+ MB/);
-  } finally {
+  t.after(() => {
     if (picker) Object.defineProperty(globalThis, 'showSaveFilePicker', picker);
     else Reflect.deleteProperty(globalThis, 'showSaveFilePicker');
-  }
+  });
+  const rig = recordingRig();
+  const recorder = rig.attach(fakeRecorder(null, true));
+  rig.button.object.record();
+  return { recorder, notices: rig.notices };
+}
+
+test('recording start preserves the picker fallback and memory limit', (t) => {
+  const { recorder, notices } = startWithPicker(t);
+  recorder.onSaveFallback(new Error('Saving to Downloads instead.'));
+  recorder.starting = false;
+  recorder.onStarted();
+  assert.match(notices.at(-1), /^Recording started.*Saving to Downloads instead/);
+  assert.match(notices.at(-1), /up to [\d.]+ MB/);
+});
+
+test('a previous file fallback leaves the new recording start notice alone', (t) => {
+  const { recorder, notices } = startWithPicker(t);
+  recorder.onSaveFallback(new Error('Saving to Downloads instead.'), 'first.mp4');
+  assert.match(notices.at(-1), /Previous recording \(first\.mp4\): Saving to Downloads instead/);
+  recorder.starting = false;
+  recorder.onStarted();
+  assert.match(notices.at(-1), /^Recording started\./);
+  assert.doesNotMatch(notices.at(-1), /Downloads|MB/);
 });
 
 test('file-open fallback after recording starts announces the memory limit', () => {

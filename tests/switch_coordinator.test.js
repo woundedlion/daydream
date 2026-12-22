@@ -153,6 +153,8 @@ test('a rejected effect switch restores state, URL, and control values', () => {
   assert.equal(app.activeEffect.state.Speed, 0.9);
   assert.deepEqual(app.notices,
     ['Effect change was rejected. The previous value was restored.']);
+  // A rejection carries no thrown value.
+  assert.deepEqual(app.errors, []);
   assert.deepEqual(app.fatals, []);
 });
 
@@ -209,18 +211,6 @@ test('a rejected effect switch re-applies with preserveParams and stays muted', 
   assert.deepEqual(calls[1], {
     fn: 'applyEffect', effect: 'Alpha', preserveParams: true, presetIndex: 2, restoring: true });
   assert.equal(app.switches.isRestoring(), false);
-});
-
-test('a rejected switch alone is shown but not fatal', () => {
-  const app = makeApp({ rejectEffects: new Set(['Beta']) });
-
-  app.appState.set('effect', 'Beta');
-
-  assert.deepEqual(app.notices,
-    ['Effect change was rejected. The previous value was restored.']);
-  // A rejection carries no thrown value, so there is nothing to log either.
-  assert.deepEqual(app.errors, []);
-  assert.deepEqual(app.fatals, []);
 });
 
 test('a thrown effect apply is logged and rolled back', () => {
