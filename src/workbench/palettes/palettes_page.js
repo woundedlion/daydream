@@ -39,7 +39,7 @@ let activeTab = 'procedural';
 function switchTab(tabName, updateUrl = true) {
   activeTab = tabName;
   byId('export_code_kind', HTMLElement).textContent = tabName === 'procedural'
-    ? 'Row for HS_PROCEDURAL_PALETTE_LIST in palettes.h' : 'Recipe builder body';
+    ? 'Row for HS_PROCEDURAL_PALETTE_LIST in palettes.h' : 'PaletteRecipe and GenerativePalette';
   /** @type {HTMLElement} */ (document.querySelector('.palette-shell')).dataset.activeTab = tabName;
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.tab-btn')).forEach(btn => {
     const selected = btn.dataset.tab === tabName;
