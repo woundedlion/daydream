@@ -448,8 +448,8 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('noiseDrift', !p.animateNoise || !anyNoise || p.noiseSpeed === 0, !anyNoise);
     setSliderDisabled('noiseScale', !anyNoise, !anyNoise);
     setSliderDisabled('octaves', !anyNoise, !anyNoise);
-    setSliderDisabled('lacunarity', !anyNoise, !anyNoise);
-    setSliderDisabled('gain', !anyNoise, !anyNoise);
+    setSliderDisabled('lacunarity', !anyNoise || (p.octaves === 1 && p.subdivisions < 2), !anyNoise);
+    setSliderDisabled('gain', !anyNoise || p.octaves === 1, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', !hasMidpoint);
@@ -457,7 +457,8 @@ export function createBranchingController(sim, deps) {
     for (const key of BRANCH_SLIDERS) setSliderDisabled(key, noBranching);
     setSliderDisabled('angleJitter', noBranching && p.rootLayout !== 'single');
     setSliderDisabled('forkDepth', inertForks);
-    setSliderDisabled('intervalJitter', inertForks);
+    const fixedMidpoints = p.midpointMode === 'koch' || p.midpointMode === 'flowsnake';
+    setSliderDisabled('intervalJitter', inertForks || (noSideForks && fixedMidpoints));
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');

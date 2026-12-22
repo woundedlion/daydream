@@ -290,6 +290,28 @@ test('No Noise disables noise controls until a comparison pane requires them', (
   }
 });
 
+test('single-octave noise needs no gain and only scales later midpoint levels', (t) => {
+  const { byId } = branchingFixture(t);
+  const gain = byId.gain_container.querySelector('input');
+  const lacunarity = byId.lacunarity_container.querySelector('input');
+  const octaves = byId.octaves_container.querySelector('input');
+  const subdivisions = byId.subdivisions_container.querySelector('input');
+  octaves.value = '1';
+  octaves.dispatch('input');
+  assert.equal(gain.disabled, true);
+  assert.notEqual(byId.gain_container.querySelector('.slider-label').textContent, '—');
+  for (const levels of [2, 1, 0]) {
+    subdivisions.value = String(levels);
+    subdivisions.dispatch('input');
+    assert.equal(lacunarity.disabled, levels < 2);
+    assert.notEqual(byId.lacunarity_container.querySelector('.slider-label').textContent, '—');
+  }
+  octaves.value = '2';
+  octaves.dispatch('input');
+  assert.equal(gain.disabled, false);
+  assert.equal(lacunarity.disabled, false);
+});
+
 test('changing primary noise regrows both panes', (t) => {
   const { byId, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   const beforeNoise = [sim.generation, compareSim.generation];
@@ -472,6 +494,31 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
     assert.equal(byId.steeringModeSelect.disabled, false);
     set(slider(key), restored);
     assert.equal(slider('childCount').disabled, false);
+  }
+});
+
+test('Koch and Flowsnake fixed edges use span jitter only for side forks or relay growth', (t) => {
+  const { byId } = branchingFixture(t);
+  const jitter = byId.intervalJitter_container.querySelector('input');
+  const depth = byId.forkDepth_container.querySelector('input');
+  const select = (input, value) => {
+    input.value = value;
+    input.dispatch('change');
+  };
+  select(byId.rootLayoutSelect, 'loop');
+  for (const mode of ['koch', 'flowsnake']) {
+    select(byId.midpointModeSelect, mode);
+    select(byId.growthModeSelect, 'burst');
+    depth.value = '0';
+    depth.dispatch('input');
+    assert.equal(jitter.disabled, true, mode);
+    depth.value = '1';
+    depth.dispatch('input');
+    assert.equal(jitter.disabled, false, mode);
+    depth.value = '0';
+    depth.dispatch('input');
+    select(byId.growthModeSelect, 'relay');
+    assert.equal(jitter.disabled, false, mode);
   }
 });
 
