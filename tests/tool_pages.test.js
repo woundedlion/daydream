@@ -499,7 +499,7 @@ const WASM_BUILD_SURFACES = {
 // from the page and source classes: its rules stay in the cascade but out of the sweep.
 const CONTRAST_SURFACES = {
   'profiler.css': {
-    body: 'body', 'small,p,th,footer,.legend': 'th',
+    body: 'body', 'main small,p,th,footer,.legend': 'th',
     '.now': 'section', '.then': 'section', '.warn': 'section',
     'main input,main select': 'main input,main select', button: 'tr[aria-selected=true]', summary: 'section',
   },
