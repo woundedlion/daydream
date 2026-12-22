@@ -681,19 +681,6 @@ test('setEffect drops the outgoing effect param values so the rebuilt GUI is not
     'stale values are cleared until segment 0 reports the new effect first frame');
 });
 
-/**
- * Delivers one old-effect generation filled with 111 to both segments of a 4x2 grid.
- * @param {SegmentController} c - Controller with a render in flight.
- * @returns {Promise<void>} Resolves once the render settles.
- */
-async function deliverOldEffectFrames(c) {
-  deliverFrame(c, 0, { x0: 0, x1: 2, y0: 0, y1: 2,
-                       pixels: new Uint16Array(2 * 2 * 3).fill(111) });
-  deliverFrame(c, 1, { x0: 2, x1: 4, y0: 0, y1: 2,
-                       pixels: new Uint16Array(2 * 2 * 3).fill(111) });
-  await flush();
-}
-
 test('setEffect fences out an old-effect frame still in flight', async () => {
   setDisplayGrid(4, 2);
   const c = readyController(2);
@@ -701,7 +688,7 @@ test('setEffect fences out an old-effect frame still in flight', async () => {
   c.tick();
 
   c.setEffect('NewEffect');
-  await deliverOldEffectFrames(c);
+  await deliverGeneration(c, gridHalves(111));
   c.tick();
 
   assert.equal(c.frameComposited, false, 'the fenced generation composited nothing');
@@ -713,7 +700,7 @@ test('setEffect holds a published outgoing generation without capturing it', asy
   const c = readyController(2);
   c.showBoundaries = false;
   c.tick();
-  await deliverOldEffectFrames(c);
+  await deliverGeneration(c, gridHalves(111));
   assert.equal(c.frameState.pendingFrame, true, 'the old generation is held for the compositor');
 
   c.setEffect('NewEffect');
@@ -1031,15 +1018,6 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
     recorder: { isRecording: true, captureFrame() { captured.push(displayed); } },
   });
   const repaint = () => Daydream.prototype.render.call(renderer, adapter);
-  const complete = async (value) => {
-    for (let s = 0; s < 2; s++) {
-      deliverFrame(controller, s, {
-        x0: s * 2, x1: s * 2 + 2, y0: 0, y1: 2,
-        pixels: new Uint16Array(12).fill(value),
-      });
-    }
-    await flush();
-  };
 
   renderer.stepFrames = 2;
   for (const value of [100, 200]) {
@@ -1047,7 +1025,7 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
     const previous = captured.slice();
     if (delayed) repaint();
     assert.equal(renderer.stepFrames, 1 - previous.length);
-    await complete(value);
+    await deliverGeneration(controller, gridHalves(value));
     assert.deepEqual(captured, previous, 'completion has not painted the canvas');
     repaint();
     assert.equal(renderer.stepFrames, 1 - previous.length);
@@ -1068,7 +1046,7 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
   renderer.recorder.isRecording = false;
   renderer.stepFrames = 1;
   repaint();
-  await complete(300);
+  await deliverGeneration(controller, gridHalves(300));
   repaint();
   renderer.recorder.isRecording = true;
   renderer.invalidate();

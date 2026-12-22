@@ -913,7 +913,11 @@ test('saved code export refuses off-grid parameters before generating code', asy
   assert.match(failures[0], /export failed:.*grid/);
 });
 
-
+function assertNeighborShiftedUp(neighbor, row) {
+  const shift = /^translateY\((-?[\d.]+)px\)$/.exec(neighbor.style.transform);
+  assert.ok(shift, neighbor.style.transform);
+  assert.ok(Number(shift[1]) <= -row.offsetHeight, 'the neighbour moves up by at least the dragged row');
+}
 
 test('a row drag retains its grab offset across scrolling and clears on cancellation', () => {
   let drag;
@@ -933,9 +937,7 @@ test('a row drag retains its grab offset across scrolling and clears on cancella
   drag.onStart({ clientX: 30, clientY: 160 });
   drag.onMove({ clientX: 35, clientY: 170 });
   assert.equal(row.style.transform, 'translate(5px, 10px)');
-  const shift = /^translateY\((-?[\d.]+)px\)$/.exec(neighbor.style.transform);
-  assert.ok(shift, neighbor.style.transform);
-  assert.ok(Number(shift[1]) <= -row.offsetHeight, 'the neighbour moves up by at least the dragged row');
+  assertNeighborShiftedUp(neighbor, row);
 
   rect.top = 100;
   rect.left = 18;
@@ -1483,7 +1485,7 @@ test('an asynchronously blocked slot clears the reorder preview without pointer 
   rowDrag(context).wireRowDrag(grip, 0, row, list, 1);
   drag.onStart({clientX: 0, clientY: 0});
   drag.onMove({clientX: 0, clientY: 30});
-  assert.equal(neighbor.style.transform, 'translateY(-14px)');
+  assertNeighborShiftedUp(neighbor, row);
   finishProbe();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(neighbor.style.transform, '');

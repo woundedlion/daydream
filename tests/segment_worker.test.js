@@ -369,6 +369,18 @@ test('init instantiates a controller-supplied module through the glue hook', asy
   assert.equal(handed.module, compiled, 'built from the shared compilation');
 });
 
+test('only segment zero keeps default engine logging and all segments keep error logging', async () => {
+  const init = { type: 'init', totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' };
+  await dispatch({ ...init, segId: 0 });
+  assert.equal(moduleOptions.print, undefined);
+  assert.equal(moduleOptions.printErr, undefined);
+
+  installSegmentWorker();
+  await dispatch({ ...init, segId: 1 });
+  assert.equal(typeof moduleOptions.print, 'function');
+  assert.equal(moduleOptions.printErr, undefined);
+});
+
 test('init without a supplied module leaves the glue its own load path', async () => {
   await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   assert.equal(moduleOptions.instantiateWasm, undefined,
@@ -596,16 +608,33 @@ test('render marshals arena metrics into a plain object', async () => {
   });
 });
 
-test('render still posts a frame when getArenaMetrics throws', async (t) => {
+test('recoverable arena metrics failures keep rendering and warn once per configuration', async (t) => {
   await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   engineInstance.metricsThrows = true;
   posted.length = 0;
-  t.mock.method(console, 'warn', () => {});
+  const warn = t.mock.method(console, 'warn', () => {});
   await dispatch({ type: 'render' });
 
   const frame = posted.find((p) => p.msg.type === 'frame');
   assert.ok(frame, 'frame still posted');
   assert.equal(frame.msg.arenaMetrics, null);
+  assert.equal(warn.mock.callCount(), 1);
+  await dispatch({ type: 'render' });
+  assert.equal(posted.filter((p) => p.msg.type === 'frame').length, 2);
+  assert.equal(warn.mock.callCount(), 1);
+
+  await dispatch({ type: 'setEffect', name: 'NewEffect' });
+  await dispatch({ type: 'render' });
+  assert.equal(warn.mock.callCount(), 2);
+
+  await dispatch({ type: 'setDisplayCaps', topCap: 1, bottomCap: 0 });
+  await dispatch({ type: 'render' });
+  assert.equal(warn.mock.callCount(), 3);
+
+  engineInstance.resolutionAlreadyActive = true;
+  await dispatch({ type: 'setResolution', w: 8, h: 4 });
+  await dispatch({ type: 'render' });
+  assert.equal(warn.mock.callCount(), 4);
 });
 
 test('render faults when getArenaMetrics traps the module', async () => {

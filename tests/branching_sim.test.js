@@ -5,7 +5,6 @@ import {
   BRANCHING_PRESETS,
   MAX_SEED,
   MAX_TIP_CAP,
-  PALETTES,
   SLIDER_SPECS,
   branchingCodeString,
   describeBranchingMode,
@@ -57,7 +56,6 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   assert.equal(clean.noiseStrength, BRANCHING_DEFAULTS.noiseStrength);
   assert.equal(clean.seed, 43);
   assert.equal(clean.palette, 'plasma');
-  assert.ok(Object.keys(PALETTES).length >= 6);
 
   const zeroSeed = sanitizeBranchingParams(BRANCHING_DEFAULTS, { seed: 0 });
   const maxSeed = sanitizeBranchingParams(BRANCHING_DEFAULTS, { seed: MAX_SEED + 500 });

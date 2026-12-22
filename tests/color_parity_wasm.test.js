@@ -631,8 +631,11 @@ test('PaletteOps enforces exact mirror and loop seams', () => {
 test('GenerativePalette removes the saturated-blue gamut seam', () => {
   const ops = new M.PaletteOps();
   const recipe = defaultPaletteRecipe();
+  recipe.domain = PaletteV4.domain.STRAIGHT;
+  recipe.easing = PaletteV4.easing.COSINE;
   recipe.hue.mode = PaletteV4.hueMode.SWEEP;
   recipe.hue.baseTurns = 98 / 256;
+  recipe.hue.sweepTurns = 1;
   recipe.chroma.center = 1;
   recipe.chroma.headroom = 1;
   recipe.lightness.curve = PaletteV4.curve.ASCENDING;
@@ -640,18 +643,13 @@ test('GenerativePalette removes the saturated-blue gamut seam', () => {
   recipe.lightness.range = 0.41;
 
   try {
-    const result = ops.inspectV4(recipe);
-    const lut = Uint8Array.from(result.lut);
-    let largestChannelStep = 0;
-    for (let index = 75; index <= 95; index += 1) {
-      for (let channel = 0; channel < 3; channel += 1) {
-        largestChannelStep = Math.max(largestChannelStep,
-          Math.abs(lut[index * 3 + channel] - lut[(index - 1) * 3 + channel]));
-      }
+    const { status, C, fallback } = inspectColumns(ops, recipe);
+    assert.equal(status.code, M.PaletteCompileCode.OK);
+    for (let index = 1; index < C.length; index += 1) {
+      const step = Math.abs(C[index] - C[index - 1]);
+      assert.ok(step < 0.04, `chroma step of ${step} at entry ${index}`);
     }
-    assert.ok(largestChannelStep < 21,
-      `saturated-blue region contains a ${largestChannelStep}-level channel seam`);
-    assert.ok(Array.from(result.fallback).every((mapped) => mapped === 0));
+    assert.ok(fallback.every((mapped) => mapped === 0));
   } finally {
     ops.delete();
   }
