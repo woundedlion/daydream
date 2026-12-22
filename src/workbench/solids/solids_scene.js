@@ -144,6 +144,7 @@ export function createSolidsScene(page, actions, dependencies = {}) {
       element: canvasEl,
       onStart: (event) => { x = event.clientX; y = event.clientY; moved = false; },
       onMove: (event) => { moved ||= Math.hypot(event.clientX - x, event.clientY - y) >= 5; },
+      onHover: () => { moved = true; },
       onEnd: (event) => {
         if (!moved && event && Math.hypot(event.clientX - x, event.clientY - y) < 5)
           actions.setAutoRotate(!page.view.autoRotate);

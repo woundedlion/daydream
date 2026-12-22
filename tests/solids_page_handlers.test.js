@@ -636,7 +636,7 @@ test('a refused locked write moves the saved store to session storage in place',
   assert.equal(savedStore.storage.getItem(SAVED_SOLIDS_KEY), JSON.stringify(context.savedSolids));
 });
 
-test('canvas tap cancels interrupted gestures and detaches on teardown', () => {
+test('canvas tap ignores cancelled gestures, drags and pinches, and detaches on teardown', () => {
   const canvas = fakeElement('canvas');
   let teardown;
   let toggles = 0;
@@ -649,6 +649,13 @@ test('canvas tap cancels interrupted gestures and detaches on teardown', () => {
   assert.equal(toggles, 0);
   canvas.dispatch('pointerdown', pointer);
   canvas.dispatch('pointermove', { ...pointer, clientX: 30 });
+  canvas.dispatch('pointerup', pointer);
+  assert.equal(toggles, 0);
+  const second = { ...pointer, pointerId: 2, isPrimary: false, clientX: 30 };
+  canvas.dispatch('pointerdown', pointer);
+  canvas.dispatch('pointerdown', second);
+  canvas.dispatch('pointermove', { ...second, clientX: 50 });
+  canvas.dispatch('pointerup', second);
   canvas.dispatch('pointerup', pointer);
   assert.equal(toggles, 0);
   canvas.dispatch('pointerdown', pointer);
