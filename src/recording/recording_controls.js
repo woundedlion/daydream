@@ -149,9 +149,9 @@ export function createRecordingControls({
       finishing = true;
       showRecording(false);
       recordCtrl.disable();
-      recordCtrl.name('Finishing…');
+      recordCtrl.name('Finishing\u2026');
       recordCtrl.$button?.setAttribute('aria-label', 'Finishing recording');
-      showNotice('Finishing recording…');
+      showNotice('Finishing recording\u2026');
       return;
     }
     if (isRecording && recorder.starting) {

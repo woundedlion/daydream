@@ -193,7 +193,8 @@ test('the record toggle stays disabled until the cold encoder stops', (t) => {
   rig.button.object.record();
   rec.captureFrame();
   rig.button.object.record();
-  assert.match(rig.notices.at(-1), /Finishing recording/);
+  assert.equal(rig.notices.at(-1), 'Finishing recording\u2026');
+  assert.equal(rig.button.label, 'Finishing\u2026');
   assert.equal(rig.button.enabled, false);
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
   rec.mediaRecorder.ondataavailable({ data: { size: 10 } });
