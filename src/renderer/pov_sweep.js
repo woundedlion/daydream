@@ -124,7 +124,8 @@ export class PovSweep {
       * Math.max(PovSweep.MIN_RESPONSE_SCALE, Math.min(PovSweep.MAX_RESPONSE_SCALE, responseScale));
     if (this.responsePixels && this.responseFraction === end && this.responseTau === tau)
       return this.responsePixels;
-    const pixels = this.weightedPixels((pulseStart, pulseEnd) => Math.max(0,
+    const needed = Math.ceil(PovSweep.RESPONSE_TAIL_TAU * tau / this.frameMs) + 1;
+    const pixels = this.weightedPixels(needed, (pulseStart, pulseEnd) => Math.max(0,
       sustainedSurvival((end - pulseEnd) * this.frameMs / tau)
       - sustainedSurvival((end - pulseStart) * this.frameMs / tau)));
     this.responseFraction = end;
@@ -133,17 +134,19 @@ export class PovSweep {
   }
 
   /**
+   * @param {number} needed Number of recent half-turns within the response window.
    * @param {(start: number, end: number) => number} pulseWeight Response integral for dwell endpoints measured in half-turns.
    * @returns {Uint16Array} Duty-compensated response, clipped to the display range.
    */
-  weightedPixels(pulseWeight) {
+  weightedPixels(needed, pulseWeight) {
     this.responseFraction = NaN;
     this.responsePixels ??= new Uint16Array(this.width * this.height * 3);
     const sources = this.emissions.map((frame) => frame.pixels);
     const half = this.width / 2;
     const count = this.emissions.length;
+    const first = Math.max(0, count - needed);
     for (let column = 0; column < half; column++) {
-      for (let frame = 0; frame < count; frame++) {
+      for (let frame = first; frame < count; frame++) {
         const epoch = frame - count + 1;
         const pulseStart = epoch + column / half;
         const pulseEnd = epoch + (column + 1) / half;
@@ -155,7 +158,7 @@ export class PovSweep {
         for (let x = column; x < this.width; x += half) {
           const index = (y * this.width + x) * 3;
           let red = 0, green = 0, blue = 0;
-          for (let frame = 0; frame < count; frame++) {
+          for (let frame = first; frame < count; frame++) {
             const pixels = sources[frame];
             const weight = this.responseWeights[frame];
             red += pixels[index] * weight;
