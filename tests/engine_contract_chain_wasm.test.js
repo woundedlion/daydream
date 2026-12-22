@@ -851,6 +851,18 @@ function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFE
 
 const rippleChain = [DEFAULT_CHAIN[0], {instance: 'ripple', operator: 'sphere.displace.ripple.v2'},
   ...DEFAULT_CHAIN.slice(1)];
+
+test('snapshot restore accepts the catalog maximum for ripple thickness', () => snapshotDifferential((snapshot) => {
+  const catalog = JSON.parse(M.ShaderChainBindings.getShaderChainCatalog());
+  const ripple = catalog.operators.find(({id}) => id === 'sphere.displace.ripple.v2');
+  snapshot.parameters.find(({name}) => name === 'ripple.thickness').value =
+    ripple.params.find(({id}) => id === 'thickness').max;
+}, 'APPLIED', {chain: rippleChain}));
+
+test('snapshot restore checks chroma after rounding to float', () => snapshotDifferential((snapshot) => {
+  snapshot.paletteBank.chroma = 1 + Number.EPSILON;
+}, 'APPLIED'));
+
 for (const [phase, age, expected] of [
   [1 - Number.EPSILON, -49, 'APPLIED'],
   [0, 1000, 'APPLIED'],

@@ -130,13 +130,15 @@ function buildFakeBranchingDom() {
   return { byId, doc, win, winHost };
 }
 
-test('branching steering and lacunarity follow the active noise and midpoint modes', () => {
+test('branching steering and lacunarity follow the active noise and midpoint modes', (t) => {
   const { byId, doc, win } = buildFakeBranchingDom();
   const sim = new BranchingSimulator(primary, {
     growthMode: 'burst', rootCount: 1, subdivisions: 2,
     noiseType: 'none', compareNoise: 'none', steeringMode: 'modulated',
   });
+  t.after(() => sim.dispose());
   const compareSim = new BranchingSimulator(secondary, { noiseType: 'none' });
+  t.after(() => compareSim.dispose());
   const controller = createBranchingController(sim, {
     compareSim,
     stepFrame() {},
@@ -146,6 +148,7 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
     win: /** @type {any} */ (win),
     storage: null,
   });
+  t.after(() => controller.dispose());
   const steering = byId.steeringModeSelect;
   const compare = byId.compareNoiseSelect;
   const lacunarity = byId.lacunarity_container.querySelector('input');
@@ -179,12 +182,12 @@ test('branching steering and lacunarity follow the active noise and midpoint mod
   compare.value = 'simplex';
   compare.dispatch('change');
   assert.equal(lacunarity.disabled, false);
-  controller.dispose();
 });
 
-test('branching stats surface an engine-refused params write until one applies', () => {
+test('branching stats surface an engine-refused params write until one applies', (t) => {
   const { byId, doc, win } = buildFakeBranchingDom();
   const sim = new BranchingSimulator(primary, { growthMode: 'burst', rootCount: 1, compareNoise: 'off' });
+  t.after(() => sim.dispose());
   const controller = createBranchingController(sim, {
     stepFrame() {},
     syncScene() {},
@@ -193,6 +196,7 @@ test('branching stats surface an engine-refused params write until one applies',
     win: /** @type {any} */ (win),
     storage: null,
   });
+  t.after(() => controller.dispose());
   assert.match(byId.branchStats.textContent, /^1 tip · /);
 
   const clean = sim.params;
@@ -207,7 +211,6 @@ test('branching stats surface an engine-refused params write until one applies',
   sim.params = clean;
   byId.regrowBtn.dispatch('click');
   assert.doesNotMatch(byId.branchStats.textContent, /rejected/);
-  controller.dispose();
 });
 
 /** @param {import('node:test').TestContext} t */
@@ -585,6 +588,16 @@ test('keyboard shortcuts respect focus and key repeat', (t) => {
   assert.equal(controller.isPaused(), false);
 });
 
+test('modified R shortcuts leave the forest and browser action alone', (t) => {
+  const { doc, winHost, sim } = branchingFixture(t);
+  const generation = sim.generation;
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+    const event = winHost.dispatch('keydown', { key: 'r', target: doc.body, [modifier]: true });
+    assert.equal(event.defaultPrevented, false, modifier);
+    assert.equal(sim.generation, generation, modifier);
+  }
+});
+
 test('R regrows both panes from a slider or button', (t) => {
   const { byId, controller, winHost, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   const range = byId.growthSpeed_container.querySelector('input');
@@ -616,12 +629,14 @@ test('camera reset reaches the scene', (t) => {
   assert.equal(cameraResets(), 1);
 });
 
-test('Plot locks width and taper while keeping glow available', () => {
+test('Plot locks width and taper while keeping glow available', (t) => {
   const { byId, doc, win } = buildFakeBranchingDom();
   const sim = new BranchingSimulator(primary);
+  t.after(() => sim.dispose());
   const controller = createBranchingController(sim, {
     syncScene() {}, resetCamera() {}, stepFrame() {}, doc, win, storage: null,
   });
+  t.after(() => controller.dispose());
   const width = byId.lineWidth_container.querySelector('input');
   const taper = byId.widthTaper_container.querySelector('input');
   assert.equal(width.disabled, true);
@@ -632,7 +647,6 @@ test('Plot locks width and taper while keeping glow available', () => {
   assert.equal(width.disabled, false);
   assert.equal(taper.disabled, false);
   assert.equal(sim.params.stroke, 'scan');
-  controller.dispose();
 });
 
 test('saved preset selection requires matching parameters except for seed and comparison', () => {
@@ -656,7 +670,7 @@ test('saved palette arrays fall back to the default in the branching export', ()
   assert.ok(branchingCodeString(saved.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
 });
 
-test('storage helpers and sparse/throwing environments degrade safely without throwing', () => {
+test('storage helpers and sparse/throwing environments degrade safely without throwing', (t) => {
   assert.equal(resolveBranchingStorage(null), null);
   assert.equal(resolveBranchingStorage({
     get localStorage() { throw new Error('SecurityError'); },
@@ -691,7 +705,9 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   saveBranchingState(throwingStore, BRANCHING_DEFAULTS, 'storm');
 
   const sim = new BranchingSimulator(primary, { compareNoise: 'curl' });
+  t.after(() => sim.dispose());
   const compareSim = new BranchingSimulator(secondary, { noiseType: 'curl' });
+  t.after(() => compareSim.dispose());
   const { byId: throwById, doc: throwDoc, win: throwWin } = buildFakeBranchingDom();
   throwDoc.activeElement = throwById.seedInput;
   const throwingController = createBranchingController(sim, {
@@ -704,6 +720,7 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     storage: throwingStore,
     reducedMotion: true,
   });
+  t.after(() => throwingController.dispose());
   throwById.reseedBtn.dispatch('click');
   assert.equal(throwById.seedInput.value, '246813579');
   assert.equal(sim.params.seed, 246813579);
@@ -723,7 +740,9 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     addEventListener: emptyWinHost.addEventListener.bind(emptyWinHost),
     removeEventListener: emptyWinHost.removeEventListener.bind(emptyWinHost),
   });
-  const minimal = createBranchingController(new BranchingSimulator(primary), {
+  const minimalSim = new BranchingSimulator(primary);
+  t.after(() => minimalSim.dispose());
+  const minimal = createBranchingController(minimalSim, {
     stepFrame() {},
     syncScene() {},
     resetCamera() {},
@@ -732,8 +751,8 @@ test('storage helpers and sparse/throwing environments degrade safely without th
     storage: throwingStore,
     reducedMotion: true,
   });
+  t.after(() => minimal.dispose());
   assert.equal(minimal.isPaused(), true);
-  minimal.dispose();
 });
 
 test('branching views render in sync and stop both panes after an engine trap', async (t) => {

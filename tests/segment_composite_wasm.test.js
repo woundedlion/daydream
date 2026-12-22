@@ -7,6 +7,7 @@ import createHolosphereModule from '../generated/holosphere_wasm.js';
 import {
   computeSegmentRange, extractSegment, compositeSegment,
 } from '../src/segments/segment_layout.js';
+import { drawPresentedFrame } from '../src/renderer/presentation_clock.js';
 import { SEGMENT_COUNT_MAX } from '../src/segments/segment_policy.js';
 
 // Small canvas: every instance is a whole WASM module with its own arena.
@@ -59,7 +60,10 @@ async function renderWith(effect, rect, frames, width = W, height = H, { tempora
   assert.equal(enumName(M.EffectSetResult, engine.setEffect(effect)), 'INSTALLED',
     `${effect} must be a registered effect`);
   const clip = engine.setClip(rect.x0, rect.x1, rect.y0, rect.y1);
-  for (let f = 0; f < frames; f++) engine.drawFrame();
+  const frameUs = 25_000;
+  for (let f = 0; f < frames; f++) {
+    drawPresentedFrame(engine, {t0: f * frameUs, t1: (f + 1) * frameUs});
+  }
   return {
     clip: enumName(M.ClipSetResult, clip),
     pixels: Uint16Array.from(engine.getPixels()),
@@ -195,6 +199,18 @@ test('four clipped segment renders stitch into the unclipped frame', async () =>
   }
   assert.notEqual(firstDifference(shuffled, reference.pixels), -1,
     'segments rotated between rectangles still matched the full frame');
+});
+
+test('four clipped FourStrokeStars segments stitch across a beat boundary', async () => {
+  const effect = 'FourStrokeStars';
+  const full = await renderWith(effect, FULL, FRAMES);
+  assertImage(full.pixels, W, H, effect);
+  const flat = await renderWith(effect, FULL, FRAMES, W, H, {temporal: false});
+  assert.notEqual(firstDifference(full.pixels, flat.pixels), -1, 'the sweep must sample both beats');
+  const { canvas, clips, rects, readbacks } = await compositeSegments(effect, 4, FRAMES);
+  assert.deepEqual(clips, Array(4).fill('APPLIED'));
+  assertBandsNarrowed(readbacks, rects, full.pixels, W);
+  assertSameFrame(canvas, full.pixels);
 });
 
 test('the stitch holds at device-backed and simulator-only segment counts', async () => {

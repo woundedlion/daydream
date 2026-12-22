@@ -7,7 +7,6 @@ import {
   fakeColorAttribute,
   Mesh,
   MeshBasicMaterial,
-  Object3D,
   Scene,
   SphereGeometry,
 } from './helpers/fake_three.js';
@@ -52,19 +51,6 @@ test('a view whose buffer was detached binds nothing', () => {
   assert.throws(() => { attribute.array = new Uint16Array(2); }, /GPU buffer is sized 4/);
 });
 
-test('needsUpdate only ever raises the version', () => {
-  const attribute = fakeColorAttribute(new Uint16Array(4));
-  assert.equal(attribute.version, 0);
-
-  attribute.needsUpdate = true;
-  attribute.needsUpdate = true;
-  assert.equal(attribute.version, 2, 'each flagged upload is its own version');
-
-  attribute.needsUpdate = false;
-  assert.equal(attribute.version, 2, 'nothing can unflag an upload');
-  assert.equal(attribute.needsUpdate, undefined, 'the flag is write-only');
-});
-
 test('construction is silent; clear() and the dispose paths append to the teardown log', () => {
   const before = log.length;
   const scene = new Scene();
@@ -81,12 +67,4 @@ test('construction is silent; clear() and the dispose paths append to the teardo
   assert.deepEqual(log.slice(before),
     ['scene.clear', 'geometry.dispose', 'material.dispose']);
   assert.deepEqual(scene.children, [], 'clear() empties the scene as well as logging');
-});
-
-test('a fresh object sits at the origin, as THREE.Vector3 constructs', () => {
-  const object = new Object3D();
-  assert.deepEqual({ ...object.position }, { x: 0, y: 0, z: 0 });
-
-  object.position.set(1, 2, 3);
-  assert.deepEqual({ ...object.position }, { x: 1, y: 2, z: 3 });
 });

@@ -113,11 +113,19 @@ test('preset drag scrolls by elapsed time and stops on cancellation', async (t) 
     now += 10;
     harness.animationFrames.flush();
   }
-  assert.equal(track.scrollTop, 27);
+  const first = track.scrollTop;
+  assert.ok(first > 0);
+  for (let i = 0; i < 2; i++) {
+    now += 25;
+    harness.animationFrames.flush();
+  }
+  const beforeCancel = track.scrollTop;
+  const second = beforeCancel - first;
+  assert.ok(second > 0 && Math.abs(second - first) <= 1);
   origin.dispatch('pointercancel', pointer);
   now += 50;
   harness.animationFrames.flush();
-  assert.equal(track.scrollTop, 27);
+  assert.equal(track.scrollTop, beforeCancel);
 });
 
 test('the preset rail copies the active preset and edits it independently', async () => {

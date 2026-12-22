@@ -296,7 +296,7 @@ export class FakeChainEngine {
       }
       return [{ instance, kind, state }];
     });
-    this.paletteBank = { chroma: 0.15, hues: Array(3).fill(PALETTE_HUE_STEP), cycles: Array.from({ length: 3 },
+    this.paletteBank = { chroma: Math.fround(0.15), hues: Array(3).fill(PALETTE_HUE_STEP), cycles: Array.from({ length: 3 },
       () => ({ frame: 0, subFrame: 0, nextSequence: 2, fadeActive: false, displayDirty: true })) };
     this.modulation = entries.filter(({operator}) => operator === 'color.modulate.v1')
       .map(({instance}) => ({instance, recipe: modulationRecipe()}));
@@ -400,7 +400,8 @@ export class FakeChainEngine {
               || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean')))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (snapshot.chain.length === 0) return ChainSnapshotRestoreResult.INVALID_LENGTH;
-        if (palette !== undefined && (palette.chroma < 0 || palette.chroma > 1
+        const chroma = Math.fround(palette?.chroma);
+        if (palette !== undefined && (chroma < 0 || chroma > 1
             || palette.cycles.some((cycle, index) => cycle.nextSequence < 2
               || cycle.nextSequence > PALETTE_MAX_SNAPSHOT_SEQUENCE
               || cycle.frame >= (cycle.fadeActive ? PALETTE_FADE_FRAMES : 1)
@@ -425,11 +426,12 @@ export class FakeChainEngine {
         const names = new Set();
         for (const write of snapshot.parameters) {
           const definition = candidate.definitions.find((d) => d.name === write?.name);
-          if (!definition || names.has(write.name) || !Number.isFinite(write.value)
+          const value = Math.fround(write.value);
+          if (!definition || names.has(write.name) || !Number.isFinite(value)
               || candidate.modulation.some((entry) => write.name.startsWith(`${entry.instance}.`)
                 && MODULATION_PATHS[write.name.split('.')[1]])
-              || write.value < definition.min || write.value > definition.max
-              || (definition.options && !Number.isInteger(write.value)))
+              || value < definition.min || value > definition.max
+              || (definition.options && !Number.isInteger(value)))
             return ChainSnapshotRestoreResult.INVALID_VALUE;
           names.add(write.name);
         }
@@ -470,6 +472,7 @@ export class FakeChainEngine {
         if (snapshot.runtime !== undefined) this.runtime = structuredClone(snapshot.runtime);
         if (palette !== undefined) {
           this.paletteBank = structuredClone(palette);
+          this.paletteBank.chroma = chroma;
           for (const cycle of this.paletteBank.cycles) cycle.subFrame = subFrame(cycle);
         }
         return ChainSnapshotRestoreResult.APPLIED;

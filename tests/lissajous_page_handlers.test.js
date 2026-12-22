@@ -47,6 +47,15 @@ for (const [key, direction] of [['ArrowLeft', -1], ['ArrowDown', -1], ['ArrowRig
   });
 }
 
+test('locked frequencies leave modified arrows to the browser', () => {
+  const onKeyDown = handler('onKeyDown', {state: {isRationalLocked: true, C1: 1.25}, id: 'C1', scale: 100,
+    snapFrequencies: () => assert.fail('unexpected snap'),
+  });
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+    onKeyDown({key: 'ArrowLeft', [modifier]: true, preventDefault: () => assert.fail(modifier)});
+  }
+});
+
 for (const [locked, key] of [[false, 'ArrowRight'], [true, 'Enter']]) {
   test(`frequency key ${key} is unhandled when locked=${locked}`, () => {
     handler('onKeyDown', {state: {isRationalLocked: locked},

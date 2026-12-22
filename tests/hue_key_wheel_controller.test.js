@@ -364,6 +364,17 @@ test('the hue dropdown resamples an authored harmony into CUSTOM from the first 
   assert.equal(draws.at(-1).activeKey, null);
 });
 
+test('the base hue slider leaves modified arrows to the browser', () => {
+  const { wheel, model } = setup();
+  const before = model.snapshot();
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+    wheel.onBaseHueKeyDown(/** @type {any} */ ({
+      key: 'ArrowLeft', [modifier]: true, preventDefault: () => assert.fail(modifier),
+    }));
+    assert.deepEqual(model.snapshot(), before, modifier);
+  }
+});
+
 test('base hue arrow keys step in useful degrees without changing the recipe mode', () => {
   const { wheel, model, counts } = setup();
   model.setBaseHue(359.25 / 360);

@@ -490,7 +490,6 @@ function makeApp({
       setStrobeColumns: (strobe) => log.push(`driver.setStrobeColumns ${strobe}`),
       updateResolution: (w, h, dot) =>
         log.push(`driver.updateResolution ${w}x${h}@${dot}`),
-      invalidate: () => log.push('driver.invalidate'),
       stepOnce: () => log.push('driver.stepOnce'),
       resetPovOnNextFrame: () => log.push('driver.resetPovOnNextFrame'),
       resetPresentationTime: () => { epochResets++; },

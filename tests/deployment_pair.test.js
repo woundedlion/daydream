@@ -47,7 +47,7 @@ test('reconciliation uses the newest successful pair, paging past incomplete rec
   assert.ok(!paths.some((path) => path.includes('/102/')));
 });
 
-test('successful deployment records both exact commits only after status success', async () => {
+test('recordPair creates a deployment for both exact commits, then marks it successful', async () => {
   const calls = [];
   await recordPair(async (...args) => { calls.push(args); return { id: 42 }; }, repo, pair, 'https://example/run/1');
   assert.equal(calls[0][1].ref, pair.daydream);
