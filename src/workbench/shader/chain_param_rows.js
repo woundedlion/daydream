@@ -39,7 +39,7 @@ function paintEnumPreview(output, preview) {
 
 /**
  * Owns inline parameter rows and their pending edits across strip renders.
- * @param {{el: import('./chain_row_controls.js').ElementFactory, container: HTMLElement,
+ * @param {{doc: Document, el: import('./chain_row_controls.js').ElementFactory, container: HTMLElement,
  *   store: import('./chain_document_store.js').ChainStore,
  *   catalog: import('./chain_presentation.js').OperatorCatalog,
  *   opOf: (entry: ChainEntry) => import('./chain_document_store.js').CatalogOperator,
@@ -53,7 +53,7 @@ function paintEnumPreview(output, preview) {
  *   render: () => void}} deps
  */
 export function createChainParamRows({
-  el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, activePresetId, parameterRanges,
+  doc, el, container, store, catalog, opOf, chipByLabel, chipLabel, parameterLive, activePresetId, parameterRanges,
   onEditParameter, onCommitParameter, beforeEditParameter, render,
 }) {
   /** @type {ParameterDeclaration[]} */
@@ -533,7 +533,8 @@ export function createChainParamRows({
       if (control.type === 'checkbox') /** @type {HTMLInputElement} */ (control).checked = value === 'on';
       else if (control.type !== 'range') control.value = String(value);
       const readout = /** @type {HTMLInputElement|null} */ (row.querySelector('.chain-param-value'));
-      if (readout) readout.value = formatNumericValue(value);
+      if (readout && (!previewPlaying || doc.activeElement !== readout))
+        readout.value = formatNumericValue(value);
     }
     syncParameterRows(true, updates);
   }

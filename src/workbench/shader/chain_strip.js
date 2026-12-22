@@ -180,7 +180,7 @@ export function createChainStrip({
   const pointer = createPointerDeferral(doc);
   const renderAfterEdit = () => pointer.run(() => render());
   const parameterRows = createChainParamRows({
-    el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
+    doc, el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
     onEditParameter, beforeEditParameter, render: renderAfterEdit,
     onCommitParameter: () => onCommitParameter(renderAfterEdit),
   });

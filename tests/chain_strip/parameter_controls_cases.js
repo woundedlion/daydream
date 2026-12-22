@@ -259,6 +259,23 @@ test('a row control stays editable and never announces read-only while a preview
   assert.deepEqual(h.edits, [['sample.pattern-freq', 5.5]]);
 });
 
+test('a playing transition preserves a focused numeric draft until commit', async () => {
+  const h = await makeStrip({beforeEditParameter: () => h.strip.showTransitionValues({}, null, false)});
+  const id = 'sample.pattern-freq';
+  const row = rowFor(h, 'sample', id);
+  const readout = row.querySelector('.chain-param-value');
+  h.strip.showTransitionValues({[id]: 4}, null, true);
+  assert.equal(readout.value, '4');
+  readout.focus();
+  readout.value = '5.5';
+  h.strip.showTransitionValues({[id]: 6}, null, true);
+  assert.equal(readout.value, '5.5');
+  assert.equal(controlIn(row).value, '6');
+  readout.dispatch('change');
+  assert.deepEqual(h.edits, [[id, 5.5]]);
+  assert.equal(readout.value, '5.5');
+});
+
 test('live ranges bound sliders and typed values and expand without replacing controls', async () => {
   let maximum = 6;
   const h = await makeStrip({
