@@ -439,9 +439,6 @@ export function createBranchingController(sim, deps) {
       ? 'Plot draws a one-pixel line. Glow adjusts brightness. Choose Scan for width and taper.'
       : 'Width is the half-width in pixels. Glow brightens the core and expands the halo.';
     setSliderDisabled('spawnRate', !isContinuous);
-    setSliderDisabled('growthSpeed', false);
-    setSliderDisabled('maxActiveTips', false);
-    setSliderDisabled('fadeDuration', false);
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise || inertForks, !anyNoise);
