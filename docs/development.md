@@ -337,11 +337,10 @@ filter the already processed visualization.
 
 ### Validation and calibration
 
-Numerical checks cover independent pulse quadrature, causal onset, frequency
-response, full-cycle mean brightness below clipping, both arms, sweep endpoints,
-history truncation, repaint independence, and preservation of source samples.
-GridSpace checks exercise the installed engine's actual emitted colors, rather
-than only synthetic patterns. Smooth response at a moving front is distinct
+Numerical checks use synthetic frames to cover independent pulse quadrature,
+causal onset, frequency response, full-cycle mean brightness below clipping,
+both arms, sweep endpoints, history truncation, repaint independence, and
+preservation of source samples. Smooth response at a moving front is distinct
 from either a flat spatial image or proof of perceptual invisibility.
 
 Device validation still requires measured pulse timing and duty, light output,

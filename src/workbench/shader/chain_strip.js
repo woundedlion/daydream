@@ -28,7 +28,7 @@ import {createStripHistory} from './chain_strip_history.js';
  */
 
 /** @typedef {import('./chain_presentation.js').OperatorCatalog} OperatorCatalog */
-/** @typedef {{name: string, min: number, max: number}} ParameterRange */
+/** @typedef {import('./chain_param_rows.js').ParameterRange} ParameterRange */
 /** @typedef {import('./chain_document_store.js').ChainStore} ChainStore */
 /** @typedef {import('./chain_strip_context.js').RenderOptions} RenderOptions */
 /**

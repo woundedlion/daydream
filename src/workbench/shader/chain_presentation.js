@@ -9,7 +9,6 @@ import { float32Decimal } from '../../shared/cpp_format.js';
 /** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
 /** @typedef {{carriers: string[], operators: CatalogOperator[]}} OperatorCatalog */
 /** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
-/** @typedef {import('./chain_document_store.js').LegalityEntry} LegalityEntry */
 /** @typedef {import('./chain_document_store.js').SequenceEntry} SequenceEntry */
 /**
  * One offer of the replacement palette or a socket's selector: the span it
