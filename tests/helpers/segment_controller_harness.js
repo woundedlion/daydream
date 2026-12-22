@@ -120,7 +120,7 @@ export function installSegmentControllerHarness() {
 
   globalThis.Worker = FakeWorker;
 
-  // getElementById -> null makes updateStats() early-return, keeping tick() tests DOM-free.
+  // Without a stats element, SegmentStatsView.update() returns before building the DOM.
   installDocument({ getElementById: () => null });
 }
 

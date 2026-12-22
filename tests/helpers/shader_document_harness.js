@@ -407,8 +407,7 @@ async function editorWorkbench({
   prepare(engine);
   const compiledEngine = compiledBuildEngine(source ?? CHAIN_STUDY);
   let animationsPaused = paused;
-  // writeDeepLink builds its link state synchronously, reading the pause seam
-  // once, so the count tells a write a timer started from one still pending.
+  // The link writer's flush() reads the pause state once per write, synchronously.
   let pausedReads = 0;
   const animationWrites = [];
   for (const [target, method] of [[engine, 'setParameter'],
@@ -508,10 +507,9 @@ async function editorWorkbench({
 }
 
 /**
- * Activates one operator's entry in the plane band's + palette: an entry the
- * gap accepts commits the insertion, one it refuses announces its reason.
+ * Inserts an operator from the plane band's + palette.
  * @param {Object} harness - An editorWorkbench() result.
- * @param {string} operatorId - The catalog operator to activate.
+ * @param {string} operatorId - A catalog operator legal at the gap.
  * @returns {void}
  */
 function clickPlaneBandEntry(harness, operatorId) {

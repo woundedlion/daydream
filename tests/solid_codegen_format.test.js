@@ -37,7 +37,7 @@ test('generated solid recipes pass clang-format', {skip: engineSkip}, (t) => {
       {op: 'truncate', params: {t: 0.33}}, {op: 'chamfer', params: {t: 0.5}},
       {op: 'expand', params: {t: 0.5}}, {op: 'hankin', params: {angle: 54}},
     ]}, 'Archimedean'),
-    // Bare declarator, both parameters indented below it (the widest name).
+    // Bare declarator, both parameters indented below it (a name past the column limit).
     generateRecipeCpp({base: 'truncatedIcosidodecahedron', ops: [
       {op: 'truncate', params: {t: 0.33}}, {op: 'chamfer', params: {t: 0.5}},
       {op: 'expand', params: {t: 0.5}}, {op: 'hankin', params: {angle: 54}},

@@ -84,7 +84,6 @@ round to the nearest frame. Drag the preset number or grip to reorder, or
 focus the number and use Alt+Left or Alt+Right. The outgoing
 transition follows its preset unless the new pair already has a saved
 transition. For promotion, a timed transition must be shorter than the hold.
-Circle is available only in the editable Shader Workbench.
 
 The promotion report uses the matched effect's palette support. When a
 descriptor has no exact match, the report checks catalog effects with the
@@ -101,6 +100,7 @@ presets halfway through the duration and reverse the effect on the incoming
 preset. **Crumble** and **Melt** drain the outgoing image toward the south
 pole, with **Noise** for Crumble and **Viscosity** for Melt. **Circle** reveals
 the incoming preset through a growing circle while both presets render.
+**Antialias width** sets the width of the circle's soft rim in pixels.
 Easing shapes every timed transition. **Freeze outgoing** suspends the
 outgoing preset's clocks and is on by default for Crumble and Melt.
 

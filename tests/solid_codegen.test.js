@@ -184,8 +184,7 @@ test('generateRecipeCpp keeps every breakable line within the column limit', () 
     [SIMPLE_SEEDS,
       [{ op: 'snub', params: { t: 0.5, twist: 0.28 } }, { op: 'relax', params: { iter: 100 } },
         { op: 'bevel', params: { t: 0.25 } }]],
-    // Every parameterized op on the longest seed name: the widest funcName the
-    // tool can emit, and the only line allowed to overflow.
+    // This chain's function name alone exceeds the column limit.
     [['truncatedIcosidodecahedron'],
       [{ op: 'truncate', params: { t: 0.33 } }, { op: 'chamfer', params: { t: 0.5 } },
         { op: 'expand', params: { t: 0.5 } }, { op: 'hankin', params: { angle: 54 } },
@@ -208,8 +207,6 @@ test('generateRecipeCpp keeps every breakable line within the column limit', () 
       }
     }
   }
-  // The widest chain overflows on the funcName alone, so the exemption is
-  // exercised.
   assert.ok(overflowed > 0, 'no funcName reaches the limit, so nothing tested it');
 });
 
