@@ -190,7 +190,11 @@ test('Enter and Space copy the middle of the strip', async () => {
 
 test('unhandled strip keys retain their default behaviour', () => {
   const f = setup();
-  for (const event of [{key:'Enter', shiftKey:true}, {key:'Escape'}, {key:'ArrowRight'}])
+  for (const event of [
+    {key:'Enter', shiftKey:true}, {key:'Escape'}, {key:'ArrowRight'},
+    {key:'Enter', ctrlKey:true}, {key:'ArrowRight', shiftKey:true, altKey:true},
+    {key:' ', metaKey:true},
+  ])
     assert.equal(f.canvas.dispatch('keydown', event).defaultPrevented, false);
   f.controller.dispose();
 });

@@ -154,6 +154,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
 
   /** @param {KeyboardEvent} event */
   function handleStripKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if ((event.key === 'Enter' || event.key === ' ') && !event.shiftKey) {
       copyPaletteColor(0.5).catch(reportCopyFailure);
     } else if (event.key === 'ArrowLeft' && event.shiftKey) {
