@@ -37,7 +37,7 @@ function jobBlock(source, name) {
 function stepScript(workflowName, stepName) {
   const step = workflowText(workflowName).split(`      - name: ${stepName}\n`)[1];
   assert.ok(step, `step "${stepName}" not found in ${workflowName}`);
-  const body = step.split('      - name:')[0].split('        run: |\n')[1];
+  const body = step.split(/^ {6}- /m)[0].split('        run: |\n')[1];
   assert.ok(body, `step "${stepName}" has no shell script`);
   return body.replace(/^ {10}/gm, '');
 }
@@ -444,6 +444,29 @@ test('deployment pair recovery uses retained resolve outputs and engine packages
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'deployment-pair.json'), 'utf8')), pair);
   assert.match(workflowText('engine-bundle.yml'),
     /name: verified-engine-bundle\s+path: engine-bundle\/\s+retention-days: 30\b/);
+});
+
+test('the final deployment head check retries failures and stops on success', (t) => {
+  const shell = findBash();
+  if (!shell) { t.skip('Bash is unavailable'); return; }
+  const body = stepScript('deploy.yml', 'Require current master heads');
+  const stubs = `calls=0
+node() {
+  [ "$*" = "scripts/deployment-pair.mjs check" ] || exit 2
+  calls=$((calls + 1))
+  echo check
+  [ "$calls" -eq "$SUCCESS_ON" ]
+}
+sleep() { echo "sleep $*"; }
+`;
+  for (const successOn of [1, 3, 4, 5]) {
+    const result = spawnSync(shell, ['-e', '-s'], {
+      encoding: 'utf8', input: stubs + body,
+      env: { ...process.env, SUCCESS_ON: String(successOn) },
+    });
+    assert.equal(result.status, successOn > 4 ? 1 : 0, result.stderr);
+    assert.equal(result.stdout.trim(), Array(Math.min(successOn, 4)).fill('check').join('\nsleep 5\n'));
+  }
 });
 
 test('deployment MIME and presence checks cover every published engine module', () => {

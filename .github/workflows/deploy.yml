@@ -166,7 +166,12 @@ jobs:
         id: current
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/deployment-pair.mjs check
+        run: |
+          for attempt in 1 2 3 4; do
+            if node scripts/deployment-pair.mjs check; then exit 0; fi
+            if [ "$attempt" -lt 4 ]; then sleep 5; fi
+          done
+          exit 1
       - id: deployment
         if: steps.current.outputs.current == 'true'
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
