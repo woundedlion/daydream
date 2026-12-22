@@ -205,8 +205,6 @@ test('each export blocker names its own cause', () => {
 });
 
 test('a value-stream fault outranks copy availability', () => {
-  // The stream is read first, so a null stream without a copy operation reports
-  // the stream — one flash, one warning, whichever came first.
   assert.match(paramExportBlocker(null, 1, false), /^Export: no parameter values/);
   assert.match(paramExportBlocker([0.5, 0.5], 1, false), /^Export: param\/value/);
 });

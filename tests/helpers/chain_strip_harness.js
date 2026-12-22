@@ -22,16 +22,16 @@ restoreDocumentAfterEach();
 
 /**
  * A strip over a fresh store on a fresh fixture copy, plus its spies.
- * @param {{presetId?: string|null, bypassAvailable?: () => boolean,
- *   writeThrough?: boolean, parameterLive?: (parameterId: string) => boolean,
- *   acceptParameter?: () => boolean, beforeEditParameter?: () => void,
- *   parameterRanges?: () => Object[], source?: Object,
- *   catalog?: Object}} [seams] - The preset the inline controls read,
- *   omitted the strip falls back to the first in the generated order; whether a bypass
- *   reaches what is rendering; and whether inline edits reach the store as the
- *   page writes them; whether a parameter is live in the active build; whether
- *   the page accepts an inline edit; the pre-edit callback; the current
- *   parameter ranges; the document the store opens on; and its catalog.
+ * @param {Object} [seams] - Strip harness options.
+ * @param {string|null} [seams.presetId] - Preset for inline controls. Null selects the first in generated order.
+ * @param {() => boolean} [seams.bypassAvailable] - Whether bypass affects the rendered preview.
+ * @param {boolean} [seams.writeThrough] - Write accepted inline edits to the store.
+ * @param {(parameterId: string) => boolean} [seams.parameterLive] - Whether the active build uses the parameter.
+ * @param {() => boolean} [seams.acceptParameter] - Whether the page accepts an inline edit.
+ * @param {() => void} [seams.beforeEditParameter] - Runs before processing an inline edit.
+ * @param {() => Object[]} [seams.parameterRanges] - Current preview parameter limits.
+ * @param {Object} [seams.source] - Initial store document.
+ * @param {Object} [seams.catalog] - Operator catalog for the document.
  * @returns {Promise<Object>} The harness.
  */
 async function makeStrip({
