@@ -185,6 +185,24 @@ for (const state of ['inactive', 'paused']) {
   });
 }
 
+test('the record toggle stays disabled until the cold encoder stops', (t) => {
+  t.after(installRecorderEnv());
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rec.download = () => {};
+  rig.button.object.record();
+  rec.captureFrame();
+  rig.button.object.record();
+  assert.match(rig.notices.at(-1), /Finishing recording/);
+  assert.equal(rig.button.enabled, false);
+  assert.equal(rig.canvasEl.classList.contains('recording'), false);
+  rec.mediaRecorder.ondataavailable({ data: { size: 10 } });
+  rec.mediaRecorder.onstop();
+  assert.equal(rig.notices.at(-1), 'Recording stopped.');
+  assert.equal(rig.button.enabled, true);
+  assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
+});
+
 test('stopping a session clears its recording presentation', async () => {
   const {rig} = await fallbackRecordingRig();
   const invalidationsBeforeStop = rig.driver.invalidations;
@@ -221,7 +239,7 @@ for (const failure of ['error', 'empty']) test(`synchronous stop ${failure} noti
     return false;
   };
   rig.button.object.record();
-  assert.match(rig.notices.at(-1), failure === 'error' ? /encoder died/ : /no frames were captured/);
+  assert.match(rig.notices.at(-1), failure === 'error' ? /encoder died/ : /the encoder produced no data/);
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
 });
 
@@ -310,7 +328,7 @@ test('empty recording notices explain the missing file and preserve prior errors
   rig.button.object.record();
   rig.button.object.record();
   recorder.onEmptySession();
-  assert.equal(rig.notices.at(-1), 'Recording stopped: no frames were captured, so nothing was saved.');
+  assert.equal(rig.notices.at(-1), 'Recording stopped: the encoder produced no data, so nothing was saved.');
   rig.button.object.record();
   recorder.onError(new Error('encoder died'));
   const error = rig.notices.at(-1);

@@ -24,6 +24,54 @@ test('a stopped session downloads its own chunks and clears instance state', (t)
   assert.equal(stream.track.stopped, true);
 });
 
+test('stop waits for the first nonempty chunk and saves it before the final flush', (t) => {
+  t.after(installRecorderEnv());
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const rec = new VideoRecorder(recordableCanvas());
+  const downloads = [];
+  rec.download = (_, chunks) => downloads.push(chunks);
+  FakeMediaRecorder.stopData = { size: 7 };
+  rec.start();
+  const recorder = rec.mediaRecorder;
+  rec.captureFrame();
+  rec.stop();
+  recorder.ondataavailable({ data: { size: 0 } });
+  rec.start();
+  assert.equal(rec.mediaRecorder, recorder);
+  assert.equal(recorder.state, 'recording');
+  assert.equal(rec.isRecording, false);
+  t.mock.timers.tick(7_000);
+  recorder.ondataavailable({ data: { size: 10 } });
+  assert.equal(recorder.state, 'inactive');
+  recorder.onstop();
+  assert.deepEqual(downloads, [[{ size: 10 }, { size: 7 }]]);
+  rec.start();
+  t.mock.timers.tick(3_000);
+  assert.equal(rec.isRecording, true);
+  rec.dispose();
+});
+
+test('an empty encoder stops after ten seconds even with repeated stop requests', (t) => {
+  t.after(installRecorderEnv());
+  t.after(installConsoleCapture('warn').restore);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const rec = new VideoRecorder(recordableCanvas());
+  let empty = 0;
+  rec.onEmptySession = () => { empty++; };
+  rec.start();
+  const recorder = rec.mediaRecorder;
+  rec.captureFrame();
+  rec.stop();
+  t.mock.timers.tick(9_999);
+  rec.stop();
+  assert.equal(recorder.state, 'recording');
+  t.mock.timers.tick(1);
+  assert.equal(recorder.state, 'inactive');
+  recorder.onstop();
+  assert.equal(empty, 1);
+  assert.equal(rec.finishing, false);
+});
+
 test('a buffered session that captured nothing is reported', (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('warn');

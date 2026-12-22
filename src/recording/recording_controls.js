@@ -73,6 +73,7 @@ export function createRecordingControls({
   let recordingShown = false;
   let startPending = false;
   let stopRequested = false;
+  let finishing = false;
 
   let startNotice = '';
   let saveFallbackNotice = '';
@@ -130,6 +131,7 @@ export function createRecordingControls({
       console.warn('Recording is unavailable until the rendering engine finishes loading.');
       return;
     }
+    if (finishing) return;
     const wasRecording = recordingShown;
     stopRequested = wasRecording;
     if (!wasRecording) {
@@ -143,6 +145,15 @@ export function createRecordingControls({
     // there was no session to stop, and the same owner tag would overwrite it.
     if (!wasRecording && !isRecording) return;
     if (!isRecording && (sessionError || sessionEmpty)) { showRecording(false); return; }
+    if (recorder.finishing) {
+      finishing = true;
+      showRecording(false);
+      recordCtrl.disable();
+      recordCtrl.name('Finishing…');
+      recordCtrl.$button?.setAttribute('aria-label', 'Finishing recording');
+      showNotice('Finishing recording…');
+      return;
+    }
     if (isRecording && recorder.starting) {
       startNotice = 'Choose a file to start recording.';
       showNotice(startNotice);
@@ -179,13 +190,17 @@ export function createRecordingControls({
           + ` browser; recording as ${label}.${filenameNote}`);
       };
       recorder.onStopped = () => {
-        if (getRecorder() !== recorder || !recordingShown) return;
-        if (!sessionError && !sessionEmpty && !stopRequested) showNotice('Recording stopped.');
+        if (getRecorder() !== recorder || (!recordingShown && !finishing)) return;
+        if (!sessionError && !sessionEmpty && (!stopRequested || finishing)) showNotice('Recording stopped.');
+        if (finishing) {
+          finishing = false;
+          recordCtrl.enable();
+        }
         showRecording(false);
       };
       recorder.onEmptySession = () => {
         sessionEmpty = true;
-        if (!sessionError) showNotice('Recording stopped: no frames were captured, so nothing was saved.');
+        if (!sessionError) showNotice('Recording stopped: the encoder produced no data, so nothing was saved.');
       };
       // Recording faults can end a session without a stop request.
       recorder.onError = (err) => {

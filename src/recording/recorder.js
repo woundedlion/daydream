@@ -21,6 +21,7 @@ import { downloadBlob } from "../shared/download_file.js";
 
 // Chunk-delivery interval for MediaRecorder.start(); bounds encoder buffering.
 const RECORDER_TIMESLICE_MS = 1000;
+const FIRST_CHUNK_WAIT_MS = 10_000;
 
 // Encoder bitrate a session falls back to when the host leaves bitrateMbps unset
 // or non-positive.
@@ -130,7 +131,7 @@ export class VideoRecorder {
     this.doc = doc;
     this.visibilityChanged = () => {
       const recorder = this.mediaRecorder;
-      if (!recorder) return;
+      if (!recorder || this.finishing) return;
       if (this.doc.hidden && recorder.state === 'recording') {
         this.freezeElapsed();
         recorder.pause();
@@ -154,6 +155,10 @@ export class VideoRecorder {
     this.now = now;
     this.recordingStartedAtMs = null;
     this.starting = false;
+    this.capturedFrame = false;
+    this.receivedData = false;
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    this.stopTimer = null;
     this.elapsedBaseSeconds = 0;
     this.elapsedSeconds = 0;
     // bitrateMbps, format, and targetHeight are latched at start().
@@ -203,7 +208,12 @@ export class VideoRecorder {
    * @returns {boolean} True while starting, recording, or paused.
    */
   get isRecording() {
-    return this.starting || (this.mediaRecorder !== null && this.mediaRecorder.state !== 'inactive');
+    return this.starting || (!this.finishing && this.mediaRecorder !== null && this.mediaRecorder.state !== 'inactive');
+  }
+
+  /** Whether a stopped capture is waiting for the encoder to finish. */
+  get finishing() {
+    return this.stopTimer !== null;
   }
 
   /** Identity of the current capture session. */
@@ -272,7 +282,7 @@ export class VideoRecorder {
    * @returns {void}
    */
   start(effectName = 'effect') {
-    if (this.isRecording) return;
+    if (this.isRecording || this.finishing) return;
 
     if (!VideoRecorder.isSupported()) {
       this.reportFailure('captureStream or MediaRecorder is not supported in this browser.');
@@ -398,13 +408,15 @@ export class VideoRecorder {
       }
     };
 
+    this.capturedFrame = false;
+    this.receivedData = false;
     this.mediaRecorder = recorder;
     this.lastRecorder = recorder;
     this.stream = stream;
     this.track = track;
 
     recorder.onstart = () => {
-      if (notifyFallback && !ended && this.mediaRecorder === recorder && recorder.state !== 'inactive')
+      if (notifyFallback && !ended && !this.finishing && this.mediaRecorder === recorder && recorder.state !== 'inactive')
         this.onFormatFallback?.(this.extension(recorder));
     };
     recorder.onstop = endSession;
@@ -434,7 +446,12 @@ export class VideoRecorder {
     }
 
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) sink.write(e.data);
+      if (!e.data.size) return;
+      if (this.mediaRecorder === recorder) this.receivedData = true;
+      sink.write(e.data);
+      if (this.mediaRecorder === recorder && this.finishing && recorder.state !== 'inactive') {
+        recorder.stop();
+      }
     };
 
     const begin = () => {
@@ -470,18 +487,27 @@ export class VideoRecorder {
    * Stops the active session; download and cleanup happen in the onstop handler.
    * A session still waiting on the Save dialog is cancelled synchronously;
    * nothing is saved.
+   * @param {boolean} [waitForData] - Allow a cold encoder to deliver its first chunk.
    * @returns {void}
    */
-  stop() {
+  stop(waitForData = true) {
     if (this.starting) {
       this.starting = false;
       this.cleanup();
       return;
     }
-    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.freezeElapsed();
-      this.mediaRecorder.stop();
+    const recorder = this.mediaRecorder;
+    if (!recorder || recorder.state === 'inactive') return;
+    this.freezeElapsed();
+    if (waitForData && this.capturedFrame && !this.receivedData) {
+      if (this.finishing) return;
+      this.stopTimer = setTimeout(() => {
+        if (this.mediaRecorder === recorder && recorder.state !== 'inactive') recorder.stop();
+      }, FIRST_CHUNK_WAIT_MS);
+      if (recorder.state === 'paused') recorder.resume();
+      return;
     }
+    recorder.stop();
   }
 
   /** @param {MediaRecorder} recorder @returns {boolean} Whether the session owned the recorder. */
@@ -506,7 +532,7 @@ export class VideoRecorder {
    */
   abort(message) {
     if (!this.isRecording) return;
-    this.stop();
+    this.stop(false);
     this.reportFailure(message);
   }
 
@@ -519,8 +545,9 @@ export class VideoRecorder {
    * @returns {void}
    */
   captureFrame() {
-    if (this.mediaRecorder?.state !== 'recording' || !this.track) return;
+    if (this.finishing || this.mediaRecorder?.state !== 'recording' || !this.track) return;
     this.blitToOffscreen();
+    this.capturedFrame = true;
     // Without requestFrame(), the timed stream samples on its own.
     if (typeof this.track.requestFrame === 'function') this.track.requestFrame();
   }
@@ -836,7 +863,7 @@ export class VideoRecorder {
             return;
           }
           if (this.lastRecorder !== session.recorder) return;
-          const message = 'no frames were captured. The selected file may be empty.';
+          const message = 'the encoder produced no data. The selected file may be empty.';
           console.warn(`VideoRecorder: ${message}`);
           const filename = session.handle.name ?? session.filename;
           notifyHost(() => this.onSaveError?.(new Error(message), filename));
@@ -921,6 +948,8 @@ export class VideoRecorder {
    * @returns {void}
    */
   cleanup() {
+    if (this.stopTimer !== null) clearTimeout(this.stopTimer);
+    this.stopTimer = null;
     this.freezeElapsed();
     this.starting = false;
     this.mediaRecorder = null;
@@ -941,7 +970,7 @@ export class VideoRecorder {
   dispose() {
     this.doc?.removeEventListener?.('visibilitychange', this.visibilityChanged);
     this.lastRecorder = null;
-    this.stop();
+    this.stop(false);
     this.cleanup();
   }
 }

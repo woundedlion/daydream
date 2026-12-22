@@ -39,13 +39,6 @@ test('captureFrame leaves elapsed time clock-driven without requestFrame', (t) =
   assert.equal(rec.elapsedSeconds, 2);
 });
 
-/**
- * stop() flips the recorder inactive but the async onstop that releases the
- * track has not run yet, so a render task already in flight can still reach
- * captureFrame. It must do nothing: no blit into the offscreen, no frame
- * requested on the still-live track, and no elapsed-time advance past the point
- * the encoder stopped accepting frames.
- */
 test('captureFrame is inert between stop and the async onstop', (t) => {
   t.after(installRecorderEnv());
   const rec = startRecorder(recordableCanvas());
@@ -60,6 +53,7 @@ test('captureFrame is inert between stop and the async onstop', (t) => {
   assert.equal(requested, 1);
 
   rec.stop();
+  t.after(() => rec.dispose());
   const elapsedAtStop = rec.elapsedSeconds;
   assert.equal(rec.isRecording, false);
   assert.ok(rec.track, 'onstop has not released the track yet');
