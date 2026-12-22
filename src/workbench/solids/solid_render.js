@@ -158,29 +158,24 @@ export function createMeshRenderer({ THREE, scene, materials, labelsContainer, d
       geoN = geodesicSegments(maxArc, triCount);
     }
 
-    const pushVert = (/** @type {Point} */ v) => {
-      vertices.push(v.x, v.y, v.z);
+    const pushVert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      vertices.push(x, y, z);
       if (faceClasses) {
         faceColors.push(classColor.r, classColor.g, classColor.b);
       }
     };
 
-    // Append one fan triangle's geoN² spherical sub-triangles, matching
-    // pushVert's per-vertex color emission.
     const emitSphericalTri = (/** @type {Point} */ a, /** @type {Point} */ b, /** @type {Point} */ c) => {
       const xyz = geodesicTriangleVertices(a, b, c, geoN);
       for (let i = 0; i < xyz.length; i += 3) {
-        vertices.push(xyz[i], xyz[i + 1], xyz[i + 2]);
-        if (faceClasses) {
-          faceColors.push(classColor.r, classColor.g, classColor.b);
-        }
+        pushVert(xyz[i], xyz[i + 1], xyz[i + 2]);
       }
     };
 
     const emitFlatTri = (/** @type {Point} */ a, /** @type {Point} */ b, /** @type {Point} */ c) => {
-      pushVert(a);
-      pushVert(b);
-      pushVert(c);
+      pushVert(a.x, a.y, a.z);
+      pushVert(b.x, b.y, b.z);
+      pushVert(c.x, c.y, c.z);
     };
     const emitTri = view.showGeodesics ? emitSphericalTri : emitFlatTri;
 

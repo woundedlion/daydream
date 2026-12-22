@@ -29,6 +29,12 @@ import { unsweepableReason } from './solid_validation.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** @type {Partial<Record<string, {name: string, short: string}>>} */
+const PARAM_UNITS = {
+  angle: { name: 'degrees', short: 'deg' },
+  twist: { name: 'radians', short: 'rad' },
+};
+
 // Six-dot drag grip.
 const DRAG_HANDLE_PATH =
   'M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 '
@@ -99,8 +105,8 @@ function buildParamRow(doc, key, def, value, controlId, opName, index) {
   const row = doc.createElement('div');
   row.className = 'op-param flex items-center text-[0.6rem] space-x-1';
   row.dataset.key = key;
-  const unitText = key === 'angle' ? 'degrees' : key === 'twist' ? 'radians' : '';
-  const accessibleName = `${opName} at position ${index + 1} ${key}${unitText ? ` (${unitText})` : ''}`;
+  const units = PARAM_UNITS[key];
+  const accessibleName = `${opName} at position ${index + 1} ${key}${units ? ` (${units.name})` : ''}`;
 
   const name = doc.createElement('label');
   name.className = 'w-12 text-slate-400 capitalize truncate';
@@ -129,7 +135,7 @@ function buildParamRow(doc, key, def, value, controlId, opName, index) {
   const unit = doc.createElement('span');
   unit.className = 'text-[0.5rem] text-slate-400 ml-0.5';
   unit.setAttribute('aria-hidden', 'true');
-  unit.textContent = key === 'angle' ? 'deg' : key === 'twist' ? 'rad' : '';
+  unit.textContent = units?.short ?? '';
 
   row.append(name, range, number, unit);
   return { row, range, number };

@@ -194,8 +194,7 @@ export function hasDisplacementProvider(program, values) {
  */
 export function modulationParameterHidden(field, value) {
   const group = MODULATION_PARAMETER_GROUPS.find((group) => group.fields.includes(field));
-  const modulation = group?.source !== undefined || group?.name === 'Modulation';
-  if (modulation && field !== 'modulation-enabled' && value('modulation-enabled') === 'disabled')
+  if (group !== undefined && field !== 'modulation-enabled' && value('modulation-enabled') === 'disabled')
     return true;
   if (group?.source !== undefined && group.source !== value('modulation-source')) return true;
   if (field === 'modulation-evaluation' && value('modulation-source') === 'displacement') return true;

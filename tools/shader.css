@@ -4,7 +4,6 @@
  */
 
 :root {
-  color-scheme: dark;
   --page-bg: #06070a;
   --sidebar-bg: #13171e;
   --panel-bg: #24272e;
@@ -269,6 +268,12 @@
   height: 4px;
 }
 
+#layout-container input[type="range"]::-moz-range-track {
+  background: #334354;
+  border-radius: 4px;
+  height: 4px;
+}
+
 #layout-container input[type="range"]::-webkit-slider-thumb {
   background: var(--accent);
   border: 2px solid var(--sidebar-bg);
@@ -278,11 +283,25 @@
   margin-top: -4px;
 }
 
+#layout-container input[type="range"]::-moz-range-thumb {
+  background: var(--accent);
+  border: 2px solid var(--sidebar-bg);
+  box-shadow: 0 0 0 1px var(--accent);
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+}
+
 #layout-container input[type="range"]:disabled {
   cursor: default;
 }
 
 #layout-container input[type="range"]:disabled::-webkit-slider-thumb {
+  background: var(--panel-border);
+  box-shadow: none;
+}
+
+#layout-container input[type="range"]:disabled::-moz-range-thumb {
   background: var(--panel-border);
   box-shadow: none;
 }

@@ -8,7 +8,7 @@ import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js
 /** @typedef {{op: string, params: Record<string, number>}} SolidsOp */
 /** @typedef {import('../../../generated/holosphere_wasm.js').MainModule} WasmModule */
 /**
- * @typedef {object} SolidsActions
+ * @typedef {object} SolidsPageActions
  * @property {(next: SolidsOp[]) => void} setOps
  * @property {(fn: () => unknown) => Promise<void>} queueCommit
  * @property {ReturnType<typeof createChainValidator>['checkChain']} checkChain
@@ -43,25 +43,6 @@ import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js
  * @property {(event: PointerEvent, list: HTMLElement) => number} getDragTargetIndex
  * @property {(gesture: import('./solids_row_drag.js').RowGesture, event: PointerEvent) => void} moveRowDragPreview
  * @property {(grip: HTMLElement, index: number, row: HTMLElement, list: HTMLElement, revision: number) => void} wireRowDrag
- * @property {(text: string, options?: {persist?: boolean}) => void} showGateMsg
- * @property {(button: HTMLElement, reason: string|null) => void} setOpBlocked
- * @property {(reason: string) => void} openOpGate
- * @property {() => Promise<void>} refreshOpGating
- * @property {() => void} wireSavedSolidControls
- * @property {(event: StorageEvent) => void} reloadSavedSolids
- * @property {() => void} persistSavedSolids
- * @property {() => void} exportSavedSolids
- * @property {(text: string) => void|Promise<void>} importSavedSolids
- * @property {() => string} captureSavedThumbnail
- * @property {() => void|Promise<void>} saveSolid
- * @property {(item: import('./solids_saved_controller.js').SavedSolid) => string|null} savedFuncName
- * @property {() => void} renderSavedList
- * @property {(index: number) => void|Promise<void>} deleteSolid
- * @property {(index: number, lang: string, button: HTMLButtonElement) => Promise<void>} copyCode
- * @property {(button: HTMLButtonElement, message: string) => void} showCopyFailure
- * @property {(item: import('./solids_saved_controller.js').SavedSolid) => void} restoreSolid
- * @property {(item: import('./solids_saved_controller.js').SavedSolid) => void} applyRestore
- * @property {() => void|Promise<void>} clearSavedSolids
  * @property {(event: KeyboardEvent) => void} handleBaseSolidKeyDown
  * @property {() => ReturnType<ReturnType<typeof import('./solids_base_picker.js').createSolidsBasePicker>['createThumbnailScene']>} createThumbnailScene
  * @property {(signal: AbortSignal) => Promise<void>} generateThumbnails
@@ -70,6 +51,8 @@ import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js
  * @property {() => void} highlightBaseSolid
  * @property {() => void} renderBaseSolid
  */
+/** @typedef {SolidsPageActions & import('./solids_op_gate_view.js').SolidsOpGateView &
+ * import('./solids_saved_controller.js').SolidsSavedController} SolidsActions */
 /** @typedef {ReturnType<typeof initialPage>} SolidsPage */
 
 /** View toggle IDs and their state keys. */
