@@ -125,6 +125,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
           if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
           if (check.ok) {
             page.doc.ops[index].params[key] = val;
+            if (item?.isConnected === false) actions.renderOps();
             actions.showGateMsg('');
             actions.update();
             return;

@@ -814,6 +814,27 @@ test('an accepted topology tick keeps the focused input and publishes after vali
   assert.deepEqual(painted, [0.4, 0.5]);
 });
 
+test('a topology edit accepted after the row was rebuilt updates the replacement', async () => {
+  const list = fakeElement('div', {connected: true});
+  const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.49}}]};
+  const {promise, resolve} = Promise.withResolvers();
+  let queued;
+  const controller = ops({
+    state, opsRevision: 1, document: {getElementById: () => list},
+    buildOpRow: op => Object.assign(fakeElement('input'), {value: String(op.params.t)}),
+    scheduleUpdate: {cancel() {}}, queueCommit: task => { queued = task; },
+    checkChain: () => promise, showGateMsg() {}, update() {},
+  });
+  controller.renderOps();
+  controller.updateOpParam(0, 't', '0.5', 1);
+  const pending = queued();
+  controller.renderOps();
+  assert.equal(list.children[0].value, '0.49');
+  resolve({ok: true});
+  await pending;
+  assert.equal(list.children[0].value, '0.5');
+});
+
 test('a topology commit cannot overwrite an edit returning to the same value', async () => {
   let queued;
   let resolveCheck;
