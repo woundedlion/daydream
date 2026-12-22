@@ -343,6 +343,17 @@ test('band insertion closes after pointer focusout and retains keyboard toggles'
   }
 });
 
+test('an abandoned band press leaves the next keyboard activation usable', async () => {
+  const h = await makeStrip();
+  const add = h.container.querySelector('.chain-band-add');
+  add.dispatch('click');
+  add.dispatch('pointerdown');
+  h.doc.dispatch('pointerdown', {target: h.doc.body});
+  assert.equal(add.getAttribute('aria-expanded'), 'false');
+  add.dispatch('click', {detail: 0});
+  assert.equal(add.getAttribute('aria-expanded'), 'true');
+});
+
 test('loaded twist and glitch stages expose omitted controls and persist slider edits', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'twist', operator: 'sphere.lens.twist.v2' },

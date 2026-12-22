@@ -408,8 +408,8 @@ export function createChipElements({
     /** @type {boolean|null} */
     let openOnPointerDown = null;
     add.addEventListener('pointerdown', () => { openOnPointerDown = paletteController.anchor() === add; });
-    add.addEventListener('click', () => {
-      const wasOpen = openOnPointerDown ?? (paletteController.anchor() === add);
+    add.addEventListener('click', (event) => {
+      const wasOpen = (event.detail === 0 ? null : openOnPointerDown) ?? (paletteController.anchor() === add);
       openOnPointerDown = null;
       if (wasOpen) closePalette();
       else openPalette({ kind: 'insert', index: gap, anchor: add });
