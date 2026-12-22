@@ -6,8 +6,8 @@
 (() => {
   window.addEventListener('error', (event) => {
     if (document.readyState === 'complete') return;
-    if (!(event.error instanceof SyntaxError)
-        && !(event.target instanceof HTMLScriptElement && event.target.type === 'module')) return;
+    const syntaxError = event.error instanceof SyntaxError;
+    if (!syntaxError && !(event.target instanceof HTMLScriptElement && event.target.type === 'module')) return;
     let overlay = document.getElementById('loading-overlay');
     if (overlay?.dataset.moduleLoadFailure === 'true' || overlay?.classList.contains('error')) return;
     if (!overlay) {
@@ -23,5 +23,9 @@
     overlay.setAttribute('role', 'alert');
     overlay.textContent = 'Unable to load the application. Hard-reload the page '
       + '(Ctrl+Shift+R / Cmd+Shift+R) to fetch the current version.';
+    if (!syntaxError
+        && document.querySelector('script[type="importmap"]')?.textContent?.includes('https://cdn.jsdelivr.net/')) {
+      overlay.textContent += ' Check that this device can reach cdn.jsdelivr.net to load three.js and lil-gui.';
+    }
   }, true);
 })();

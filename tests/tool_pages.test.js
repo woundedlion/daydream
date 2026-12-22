@@ -1193,7 +1193,9 @@ test('the shared module load guard reports resource and syntax failures', async 
   let current = fakeElement('div');
   const listeners = [];
   globalThis.HTMLScriptElement = Script;
+  let importMap = {textContent: '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three"}}'};
   globalThis.document = {
+    querySelector: (selector) => selector === 'script[type="importmap"]' ? importMap : null,
     getElementById: () => current, createElement: fakeElement,
     body: {appendChild: (element) => { current = element; }},
   };
@@ -1210,6 +1212,7 @@ test('the shared module load guard reports resource and syntax failures', async 
   assert.equal(current.dataset.moduleLoadFailure, 'true');
   assert.equal(current.getAttribute('role'), 'alert');
   assert.match(current.textContent, /Unable to load the application.*Hard-reload/);
+  assert.match(current.textContent, /cdn\.jsdelivr\.net/);
   current.textContent = 'existing failure';
   fail({error: new SyntaxError('bad module')});
   assert.equal(current.textContent, 'existing failure');
@@ -1221,6 +1224,13 @@ test('the shared module load guard reports resource and syntax failures', async 
   current = fakeElement('div');
   fail({error: new SyntaxError('bad module')});
   assert.equal(current.getAttribute('role'), 'alert');
+  assert.match(current.textContent, /Unable to load the application.*Hard-reload/);
+  assert.doesNotMatch(current.textContent, /cdn\.jsdelivr\.net/);
+  current = fakeElement('div');
+  importMap = {textContent: '{"imports":{"three":"./three.js"}}'};
+  fail({target: new Script('module')});
+  assert.doesNotMatch(current.textContent, /cdn\.jsdelivr\.net/);
+  importMap = null;
   current = null;
   assert.doesNotThrow(() => fail({target: new Script('module')}));
   assert.equal(current.id, 'loading-overlay');
@@ -1232,6 +1242,7 @@ test('the shared module load guard reports resource and syntax failures', async 
   assert.ok(stacked.length > 0);
   assert.ok(zIndex >= Math.max(...stacked), 'the failure banner overlays every page layer');
   assert.match(current.textContent, /Unable to load the application/);
+  assert.doesNotMatch(current.textContent, /cdn\.jsdelivr\.net/);
   current = null;
   document.readyState = 'complete';
   fail({error: new SyntaxError('failure after boot')});
