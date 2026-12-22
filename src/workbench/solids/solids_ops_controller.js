@@ -9,7 +9,7 @@ import { buildOpRow, formatParamValue, syncSweepWarning } from './solid_op_rows.
 
 /** Supplies operation and browser services. */
 function defaultDependencies() {
-  return { movedOps, document: globalThis.document, buildOpRow, OP_DEFS, syncSweepWarning, opTopologyKey, snapToStep, authoredParamRange, formatParamValue, structuredClone: globalThis.structuredClone.bind(globalThis), MAX_RECIPE_STEPS, seedOpParams, window: globalThis.window };
+  return { movedOps, document: globalThis.document, buildOpRow, syncSweepWarning, opTopologyKey, snapToStep, authoredParamRange, formatParamValue, structuredClone: globalThis.structuredClone.bind(globalThis), seedOpParams, window: globalThis.window };
 }
 
 /** @param {import('./solids_state.js').SolidsPage} page
@@ -57,7 +57,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
     const revision = page.doc.opsRevision;
     page.doc.ops.forEach((o, i) => {
       const el = env.buildOpRow(o, i, {
-        opDef: env.OP_DEFS[o.op],
+        opDef: OP_DEFS[o.op],
         count: page.doc.ops.length,
         on: {
           wireDrag: (grip, row) => actions.wireRowDrag(grip, i, row, list, revision),
@@ -75,7 +75,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
   /** @param {number} index @param {string} key @param {string} value @param {number} revision @returns {void} */
   function updateOpParam(index, key, value, revision) {
     if (revision !== page.doc.opsRevision || !page.doc.ops[index]) return;
-    const def = env.OP_DEFS[page.doc.ops[index].op]?.params?.[key];
+    const def = OP_DEFS[page.doc.ops[index].op]?.params?.[key];
     const item = (/** @type {HTMLElement} */ (env.document.getElementById('opsList'))).children[index];
     const row = item && [.../** @type {NodeListOf<HTMLElement>} */ (item.querySelectorAll('.op-param'))].find(r => r.dataset.key === key);
     const slider = (/** @type {HTMLInputElement|null|undefined} */ (row?.querySelector('input[type="range"]')));
@@ -177,13 +177,13 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
 
   /** @param {string} opName @returns {void} */
   function addOp(opName) {
-    if (page.doc.ops.length >= env.MAX_RECIPE_STEPS) {
-      actions.showGateMsg(`rejected: a chain carries at most ${env.MAX_RECIPE_STEPS} ops`);
+    if (page.doc.ops.length >= MAX_RECIPE_STEPS) {
+      actions.showGateMsg(`rejected: a chain carries at most ${MAX_RECIPE_STEPS} ops`);
       return;
     }
     actions.queueCommit(async () => {
-      if (page.doc.ops.length >= env.MAX_RECIPE_STEPS) {
-        actions.showGateMsg(`rejected: a chain carries at most ${env.MAX_RECIPE_STEPS} ops`);
+      if (page.doc.ops.length >= MAX_RECIPE_STEPS) {
+        actions.showGateMsg(`rejected: a chain carries at most ${MAX_RECIPE_STEPS} ops`);
         return;
       }
       const newOp = { op: opName, params: env.seedOpParams(opName, page.mesh.currentMeshIsCurrent ? page.mesh.currentMesh : null) };

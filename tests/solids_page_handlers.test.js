@@ -193,7 +193,7 @@ for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpPar
       showGateMsg: message => { notice = message; }, renderOps() {},
       update: () => { assert.equal(notice, ''); updates += 1; },
       document: {getElementById: () => ({children: [row, row]}), querySelector: () => null},
-      window: {confirm: () => true}, OP_DEFS: {},
+      window: {confirm: () => true},
       syncSweepWarning() {},
       scheduleUpdate: {cancel() {}},
     };
@@ -744,7 +744,7 @@ test('a refused topology tick repaints the restored chain', async () => {
   const painted = [];
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.4 } }] };
   const context = {
-    state, opsRevision: 1, OP_DEFS: {},
+    state, opsRevision: 1,
     document: { getElementById: () => ({ children: [] }) },
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
     checkChain: async () => ({ ok: false, message: 'too large' }),
@@ -785,7 +785,7 @@ test('an accepted topology tick keeps the focused input and publishes after vali
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.4 } }] };
   const painted = [];
   const context = {
-    state, opsRevision: 1, OP_DEFS: {},
+    state, opsRevision: 1,
     document: { getElementById: () => ({ children: [] }) },
     scheduleUpdate: { cancel() {} }, queueCommit: (fn) => { queued = fn; },
     checkChain: async (base, ops) => {
@@ -829,7 +829,7 @@ test('a topology commit cannot overwrite an edit returning to the same value', a
   let resolveCheck;
   const state = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.49 } }] };
   const context = {
-    state, opsRevision: 1, OP_DEFS: {},
+    state, opsRevision: 1,
     document: { getElementById: () => ({ children: [] }) },
     scheduleUpdate: Object.assign(() => {}, { cancel() {} }),
     queueCommit: (fn) => { queued = fn; },
