@@ -108,6 +108,16 @@
   line-height: 1.2;
 }
 
+@media only screen and (900px < width <= 1550px) {
+  .layout-container > .nav-tabs {
+    flex-wrap: wrap;
+  }
+
+  .tool-links {
+    flex-basis: 100%;
+  }
+}
+
 .nav-label {
   color: var(--bright-text);
   font-family: var(--nav-font);
