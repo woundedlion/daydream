@@ -14,6 +14,7 @@ import {refusal} from './chain_document_history.js';
 
 export const DEFAULT_PRESET_DWELL = 600;
 export const DEFAULT_TRANSITION_DURATION = 480;
+const DEFAULT_POLAR_TRANSITION_DURATION = 42;
 
 /** @param {string[]} order @returns {{from: string, to: string}[]} */
 export function neighbouringPresets(order) {
@@ -149,7 +150,7 @@ export function createPresetBankEdits({document, commit}) {
         delete edge.antialias;
         if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
         if (polarSegue(settings.segue) && !polarSegue(edge.segue)) {
-          edge.duration = 42;
+          edge.duration = DEFAULT_POLAR_TRANSITION_DURATION;
           edge.easing = 'LINEAR';
         }
       }

@@ -13,7 +13,6 @@ import { stageControlLabel } from "../effects/shader_stages.js";
 import { float32Decimal } from '../shared/cpp_format.js';
 import { describeBy } from '../shared/aria_description.js';
 import { focusWidget, forceNumberDisplay } from './lil_gui_adapter.js';
-export { stageGrouping } from "../effects/shader_stages.js";
 
 /** Engine toggles omit the range fields.
  * @typedef {{name: string, group?: {name: string, title: string, order: number}, value: number|boolean, min?: number, max?: number, animated?: boolean, readonly?: boolean, warning?: string, options?: string[], optionValues?: number[], step?: number, acceptedValue?: number|boolean, requestedValue?: number|boolean, preset?: boolean, exportOptions?: string[]}} ParameterDefinition */

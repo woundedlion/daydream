@@ -7,8 +7,9 @@ import {paramControlKind, selectorControlValue, acceptedParamValue, engineParamV
   enumChoices, replayParameterWrites} from '../effects/param_sync.js';
 import {shaderControls, controlVisible, controlChoices, knotworkFaceLabel, knotworkMotif,
   modulationValueLimits} from '../effects/shader_controls.js';
+import {stageGrouping} from '../effects/shader_stages.js';
 import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyParam,
-  stageGrouping, updateParamRange} from './effect_param_controls.js';
+  updateParamRange} from './effect_param_controls.js';
 
 /** @typedef {import('./effect_gui.js').EffectRecord} EffectRecord */
 /** @typedef {import('./effect_gui.js').PauseToggle} PauseToggle */
