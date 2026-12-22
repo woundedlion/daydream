@@ -241,8 +241,10 @@ export class EffectSidebar {
       this.scrolledBtn = newBtn;
       const button = newBtn.getBoundingClientRect();
       const list = this.listEl.getBoundingClientRect();
-      if (button.left < list.left) this.listEl.scrollLeft += button.left - list.left;
-      else if (button.right > list.right) this.listEl.scrollLeft += button.right - list.right;
+      const left = list.left + this.arrowLeft.offsetWidth;
+      const right = list.right - this.arrowRight.offsetWidth;
+      if (button.left < left) this.listEl.scrollLeft += button.left - left;
+      else if (button.right > right) this.listEl.scrollLeft += button.right - right;
       const pane = this.container.getBoundingClientRect();
       if (button.top < pane.top) this.container.scrollTop += button.top - pane.top;
       else if (button.bottom > pane.bottom) this.container.scrollTop += button.bottom - pane.bottom;

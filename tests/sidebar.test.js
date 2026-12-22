@@ -578,6 +578,17 @@ test('active effect scrolls the list horizontally and the container vertically',
   assert.equal(sidebar.listEl.scrollTop, 0);
   assert.equal(container.scrollTop, 30);
   assert.equal(b.scrollIntoViewCalls, 0);
+
+  sidebar.arrowLeft.offsetWidth = 24;
+  sidebar.arrowRight.offsetWidth = 24;
+  const a = sidebar.buttons.get('A');
+  a.offsetLeft = 10;
+  a.offsetWidth = 20;
+  sidebar.setActive('A');
+  assert.equal(sidebar.listEl.scrollLeft, 56);
+  b.offsetLeft = 80;
+  sidebar.setActive('B');
+  assert.equal(sidebar.listEl.scrollLeft, 80);
 });
 
 test('canonical buttons retain display-keyed size and preset metadata', () => {

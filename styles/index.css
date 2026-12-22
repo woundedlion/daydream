@@ -716,6 +716,7 @@
   }
 
   .effect-sidebar {
+    --scroll-arrow-width: 24px;
     position: relative;
     width: 100%;
     max-width: none;
@@ -742,6 +743,7 @@
     width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
+    scroll-padding-inline: var(--scroll-arrow-width);
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* Firefox */
     /* The vertical padding keeps the focus ring out of the overflow clip. */
@@ -770,7 +772,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 24px;
+    width: var(--scroll-arrow-width);
     display: flex;
     align-items: center;
     justify-content: center;
