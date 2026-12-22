@@ -346,6 +346,7 @@ test('recipe availability exposes only controls that can affect the result', () 
     hueSpread: true,
     hueSweep: false,
     hueTorsion: true,
+    easing: true,
     colorPath: true,
     hueDirection: true,
     chromaHeadroom: true,
@@ -364,6 +365,26 @@ test('zero chroma disables hue controls', () => {
   assert.equal(paletteRecipeAvailability(recipe).hueKeys, false);
   assert.equal(paletteRecipeAvailability(recipe).baseHue, false);
   assert.equal(paletteRecipeAvailability(recipe).hueMode, false);
+  assert.equal(paletteRecipeAvailability(recipe).easing, false);
+});
+
+test('monochrome easing is available for fades and loop closure', () => {
+  const recipe = PALETTE_RECIPE_PRESETS.tonalMonochrome();
+  for (const [name, enabled] of Object.entries({
+    STRAIGHT: false, MIRROR: false, VIGNETTE: true, FALLOFF: true, LOOP: true,
+  })) {
+    recipe.domain = PaletteV4.domain[name];
+    assert.equal(paletteRecipeAvailability(recipe).easing, enabled, name);
+  }
+});
+
+test('custom axes enable easing without a hue transition', () => {
+  for (const axis of ['lightness', 'chroma']) {
+    const recipe = PALETTE_RECIPE_PRESETS.tonalMonochrome();
+    recipe[axis].curve = PaletteV4.curve.CUSTOM;
+    recipe[axis].custom[1] = 0.8;
+    assert.equal(paletteRecipeAvailability(recipe).easing, true, axis);
+  }
 });
 
 test('sweep hue mode exposes sweep controls', () => {

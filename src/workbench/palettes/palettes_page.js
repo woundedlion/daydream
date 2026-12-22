@@ -245,6 +245,7 @@ function renderRecipeAvailability() {
     ['gen_spread_field', PALETTE_CONTROL_IDS.spreadDegrees, availability.hueSpread],
     ['gen_sweep_field', PALETTE_CONTROL_IDS.sweepTurns, availability.hueSweep],
     ['gen_torsion_field', PALETTE_CONTROL_IDS.hueTorsion, availability.hueTorsion],
+    ['gen_easing_field', PALETTE_CONTROL_IDS.easing, availability.easing],
     ['gen_path_field', PALETTE_CONTROL_IDS.colorPath, availability.colorPath],
     ['gen_direction_field', PALETTE_CONTROL_IDS.direction, availability.hueDirection],
     ['gen_falloff_field', PALETTE_CONTROL_IDS.falloffStart, availability.falloffStart],

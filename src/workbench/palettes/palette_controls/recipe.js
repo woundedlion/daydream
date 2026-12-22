@@ -520,7 +520,7 @@ export function paletteControlsFromRecipe(recipe) {
  * @param {DeepReadonly<PaletteRecipe>} recipe - A V4 palette recipe.
  * @returns {{
  *   baseHue: boolean, hueKeys: boolean, hueMode: boolean, harmony: boolean,
- *   hueSpread: boolean, hueSweep: boolean, hueTorsion: boolean,
+ *   hueSpread: boolean, hueSweep: boolean, hueTorsion: boolean, easing: boolean,
  *   colorPath: boolean, hueDirection: boolean, chromaHeadroom: boolean,
  *   falloffStart: boolean, chromaEndpoints: boolean, chromaMaximum: boolean,
  *   lightnessEndpoints: boolean, lightnessMaximum: boolean,
@@ -546,6 +546,9 @@ export function paletteRecipeAvailability(recipe) {
       SPREAD_HARMONIES.has(recipe.hue.harmony),
     hueSweep: hasColor && recipe.hue.mode === PaletteV4.hueMode.SWEEP,
     hueTorsion: hasColor,
+    easing: (hasColor && !monochromatic) || customLightness || customChroma ||
+      recipe.domain === PaletteV4.domain.VIGNETTE ||
+      recipe.domain === PaletteV4.domain.FALLOFF || recipe.domain === PaletteV4.domain.LOOP,
     colorPath: hasColor && !monochromatic,
     hueDirection: hasColor && !monochromatic &&
       (!customHue || recipe.domain === PaletteV4.domain.LOOP),
