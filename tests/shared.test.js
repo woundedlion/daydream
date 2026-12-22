@@ -3,6 +3,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
+import { capPixelRatio } from '../src/shared/layout.js';
 import {
   log, Mesh, PerspectiveCamera, Scene, WebGLRenderer, OrbitControls,
 } from './helpers/fake_three.js';
@@ -25,7 +26,7 @@ register('./helpers/three_loader_hooks.js', import.meta.url, {
 });
 
 const shared = await import('../src/workbench/shared.js');
-const { capPixelRatio, getCssColor, initScene } = shared;
+const { getCssColor, initScene } = shared;
 
 restoreGlobalsAfterEach('document', 'window', 'getComputedStyle',
   'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver');

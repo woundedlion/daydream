@@ -21,7 +21,6 @@ import { capPixelRatio } from '../shared/layout.js';
 export { copyWithFeedback, wireCopyBlock } from '../shared/clipboard.js';
 export { formatKB } from '../shared/kb_format.js';
 export { showFatalError, bootstrapTool } from '../shared/banner.js';
-export { capPixelRatio };
 
 /**
  * Read a design token off the document root as a numeric color.
