@@ -81,6 +81,21 @@ test('source-only site paths discover installed patterns without manifest entrie
   assert.ok(paths.includes('generated/shader/patterns/added.shader.json'));
 });
 
+test('staging verifies the entire profiler asset beyond the default subprocess buffer', (t) => {
+  const f = fixture(t);
+  const path = 'tools/profiler.json';
+  const data = JSON.stringify({ trace: '0'.repeat(1024 * 1024) });
+  writeFileAt(f.root, path, data);
+  writeFileAt(f.root, 'site_manifest.txt', path + '\n');
+  f.git('add', '--', 'site_manifest.txt', path);
+  f.git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'large profiler asset');
+  const pair = { ...f.pair, daydream: f.git('rev-parse', 'HEAD') };
+  stageSite(f.root, f.bundle, f.site, pair);
+  assert.equal(readFileSync(join(f.site, path), 'utf8'), data);
+  writeFileAt(f.root, path, data.slice(0, -3) + '1"}');
+  assert.throws(() => stageSite(f.root, f.bundle, f.site, pair), /Site source differs/);
+});
+
 test('staging refuses modified frontend or manifest bytes', (t) => {
   const f = fixture(t);
   writeFileAt(f.root, 'src/app/daydream.js', 'tampered');

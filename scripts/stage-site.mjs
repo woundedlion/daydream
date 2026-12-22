@@ -51,8 +51,12 @@ export function stageSite(root, bundle, destination, pair) {
   destination = resolve(destination);
   const committed = (/** @type {string} */ path) => {
     try {
-      return execFileSync('git', ['-C', root, 'show', `HEAD:${path}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+      return execFileSync('git', ['-C', root, 'show', `${head}:${path}`], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 64 * 1024 * 1024,
+      });
     } catch (cause) {
+      if (cause instanceof Error && 'code' in cause) throw cause;
       throw new Error(`Site entry is not committed: ${path}`, { cause });
     }
   };
