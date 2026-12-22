@@ -1143,12 +1143,33 @@ for (const chainSnapshotEnabled of [false, true]) test(`preset selection ${chain
   const h = makeHarness({ params: [SPEED, TELEMETRY], presetCount: 3, chainSnapshotEnabled,
     chainSnapshot: chainSnapshot() });
   h.panel.build();
-  h.gui().storedWrites.length = 0;
+  const gui = h.gui();
+  gui.writeStoredValue('Speed', 0.7);
+  gui.writeStoredValue('__accepted.Speed', 0.7);
   assert.equal(h.panel.movePreset(1), true);
-  const cleared = h.gui().storedWrites.filter(([, value]) => value === null).map(([name]) => name);
-  assert.deepEqual(cleared, chainSnapshotEnabled ? [] : ['Speed']);
-  assert.equal(h.gui().stored.__preset, chainSnapshotEnabled ? undefined : 1);
+  assert.equal(gui.stored.Speed, chainSnapshotEnabled ? 0.7 : undefined);
+  assert.equal(gui.stored['__accepted.Speed'], chainSnapshotEnabled ? 0.7 : SPEED.value);
+  assert.equal(gui.stored.__preset, chainSnapshotEnabled ? undefined : 1);
 });
+
+for (const manual of [false, true]) {
+  test(`${manual ? 'manual' : 'automatic'} preset change clears newly read-only controls from the link`, () => {
+    const h = makeHarness({ params: [SPEED], presetCount: 3 });
+    h.panel.build();
+    assert.equal(h.panel.movePreset(1), true);
+    const { stored } = h.gui();
+    h.gui().writeStoredValue('Speed', SPEED.value);
+    assert.equal(stored['__accepted.Speed'], SPEED.value);
+    h.state.params = [{ ...SPEED, readonly: true }];
+    h.state.generation++;
+    if (manual) assert.equal(h.panel.movePreset(1), true);
+    else h.state.presetIndex = 2;
+    h.panel.sync();
+    assert.equal(stored.__preset, manual ? 2 : undefined);
+    assert.equal(stored.Speed, undefined);
+    assert.equal(stored['__accepted.Speed'], undefined);
+  });
+}
 
 for (const [control, value] of [['Speed', 0.7], ['pause', true]]) {
   test(`changing ${control} after automatic advancement restores the live preset`, () => {

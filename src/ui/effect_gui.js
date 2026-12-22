@@ -338,7 +338,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
       if (stored !== undefined && stored !== getPresetIndex()) {
         fx.gui.writeStoredValue(PRESET_STORAGE_KEY, null);
         const replaced = (params ?? getParameterDefinitions())
-          .filter((parameter) => !parameter.readonly && parameter.preset !== false)
+          .filter((parameter) => parameter.preset !== false)
           .map((parameter) => parameter.name);
         persistence.clear(fx.gui, replaced);
       }
@@ -434,9 +434,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     fx.advisoriesDirty = true;
     if (!usesChainSnapshot()) {
       fx.gui.writeStoredValue(PRESET_STORAGE_KEY, index);
-      for (const parameter of getParameterDefinitions()) {
-        if (!parameter.readonly) fx.gui.writeStoredValue(parameter.name, null);
-      }
+      persistence.clear(fx.gui, getParameterDefinitions().map((parameter) => parameter.name));
     }
     persistence.persist(fx.gui);
     fx.actions.showPreset(count, index);
