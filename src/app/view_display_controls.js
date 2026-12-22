@@ -123,10 +123,10 @@ export function createViewDisplayControls({
     if (!displayCaps.valid()) rejectDisplayCaps();
     applyOrDefer(applyDisplayCaps);
   };
-  capControls.push(gui.add(displayCaps.state, 'topCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1).name('Top cap (%)')
-    .onChange(editDisplayCaps));
-  capControls.push(gui.add(displayCaps.state, 'bottomCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1).name('Bottom cap (%)')
-    .onChange(editDisplayCaps));
+  capControls.push(gui.add(displayCaps.state, 'topCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1)
+    .name('Top cap (%, next frame)').onChange(editDisplayCaps));
+  capControls.push(gui.add(displayCaps.state, 'bottomCap', 0, MAX_DISPLAY_CAP_PERCENT, 0.1)
+    .name('Bottom cap (%, next frame)').onChange(editDisplayCaps));
 
   return {
     replay() {
