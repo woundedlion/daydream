@@ -475,6 +475,39 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
   }
 });
 
+test('open layouts disable branch controls when neither tips nor sides can fork', (t) => {
+  const { byId } = branchingFixture(t);
+  const slider = (key) => byId[key + '_container'].querySelector('input');
+  const set = (key, value) => {
+    slider(key).value = value;
+    slider(key).dispatch('input');
+  };
+  set('maxDepth', '1');
+  for (const layout of ['single', 'bipolar']) {
+    byId.rootLayoutSelect.value = layout;
+    byId.rootLayoutSelect.dispatch('change');
+    for (const mode of ['continuous', 'burst', 'relay']) {
+      byId.growthModeSelect.value = mode;
+      byId.growthModeSelect.dispatch('change');
+      for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
+        set(key, '0');
+        for (const fork of ['childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance',
+          'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale']) {
+          assert.equal(slider(fork).disabled, mode !== 'relay', fork);
+        }
+        assert.equal(slider('angleJitter').disabled, mode !== 'relay' && layout !== 'single');
+        assert.equal(slider('spiral').disabled, false);
+        assert.equal(slider('tropism').disabled, false);
+        set('maxDepth', '2');
+        assert.equal(slider('childCount').disabled, false);
+        set('maxDepth', '1');
+        set(key, restored);
+        assert.equal(slider('childCount').disabled, false);
+      }
+    }
+  }
+});
+
 test('stepping while paused advances both panes', (t) => {
   const { byId, controller, sim, compareSim } = branchingFixture(t, { split: true });
   assert.equal(controller.isPaused(), false);
