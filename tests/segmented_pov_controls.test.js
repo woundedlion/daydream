@@ -147,13 +147,13 @@ test('segmented slider follows the device memory ceiling', (t) => {
 test('segmented slider and pool follow viewport layout changes', async (t) => {
   const {count, query, segments, spawn, created, changed} = layoutControlRig(t);
   assert.equal(count.args[1], DESKTOP_CAP);
-  assert.equal(count.label, 'Segments (6 = sim only)');
+  assert.equal(count.label, 'Segments (2, 6 = sim only)');
   query.matches = true;
   let painted = count.displayUpdates;
   changed();
   assert.ok(count.displayUpdates > painted);
   assert.equal(count.args[1], MOBILE_CAP);
-  assert.equal(count.label, `Segments (max ${MOBILE_CAP} here)`);
+  assert.equal(count.label, `Segments (2 = sim only, max ${MOBILE_CAP} here)`);
   assert.equal(count.object.segments, MOBILE_CAP);
   segments.active = true;
   await spawn.respawn();
@@ -163,7 +163,7 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   changed();
   assert.ok(count.displayUpdates > painted);
   assert.equal(count.args[1], DESKTOP_CAP);
-  assert.equal(count.label, 'Segments (6 = sim only)');
+  assert.equal(count.label, 'Segments (2, 6 = sim only)');
   spawn.dispose();
 });
 

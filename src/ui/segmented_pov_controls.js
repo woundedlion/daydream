@@ -61,7 +61,7 @@ export function createSegmentedPovControls({
   const segmentMax = () => maxSegmentCount(nav, isMobile());
   /** @param {number} max */
   const segmentLabel = (max) => max >= 6
-    ? 'Segments (6 = sim only)' : `Segments (max ${max} here)`;
+    ? 'Segments (2, 6 = sim only)' : `Segments (2 = sim only, max ${max} here)`;
   const segMax = segmentMax();
   const segState = {
     segmented: segments.active,
