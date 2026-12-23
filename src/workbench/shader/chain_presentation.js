@@ -47,6 +47,7 @@ export const BAKED_AXIAL_FREQUENCY_MAX = 2;
 export const UNIT_MODULATION_AMOUNT_MIN = 0;
 export const UNIT_MODULATION_AMOUNT_MAX = 1;
 export const POTENTIAL_OPERATOR = 'sphere.displace.potential.v1';
+export const SPIRAL_OPERATOR = 'sample.spiral.v3';
 
 /** @type {ParameterGroup[]} */
 export const KNOTWORK_PARAMETER_GROUPS = [

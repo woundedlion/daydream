@@ -7,7 +7,7 @@ import {FIXED_TESSELLATION_OPERATOR, FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPER
   fragmentReadCoupling, supportsPromotedTilingSolid} from '../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../shared/labels.js';
 import {COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, KNOTWORK_PARAMETER_GROUPS,
-  MODULATION_PARAMETER_GROUPS, POTENTIAL_PARAMETER_GROUPS, PALETTE_OPERATOR, POTENTIAL_OPERATOR,
+  MODULATION_PARAMETER_GROUPS, POTENTIAL_PARAMETER_GROUPS, PALETTE_OPERATOR, POTENTIAL_OPERATOR, SPIRAL_OPERATOR,
   colorParameterHidden, fieldOf, labelOf, knotworkFaceLabel, knotworkMotif,
   modulationBandClamps, modulationParameterHidden, modulationValueLimits} from '../workbench/shader/chain_presentation.js';
 import {stageControlLabel} from './shader_stages.js';
@@ -90,7 +90,7 @@ export function shaderControls(params, catalog) {
       order = COORDINATE.indexOf(field);
     } else if (stage === 'Projection Frame') operator = 'project.cubed-sphere.v1';
     else if (stage === 'Function' && field === 'edge-width') operator = FIXED_TESSELLATION_OPERATOR;
-    else if (stage === 'Function' && field.startsWith('center-')) operator = 'sample.spiral.v3';
+    else if (stage === 'Function' && field.startsWith('center-')) operator = SPIRAL_OPERATOR;
     else if (prefix && ['Camera', 'Lens', 'Surface Noise'].includes(stage))
       label = stageControlLabel(stage, local);
     const gate = operators.get(operator)?.find(entry => entry.id === field)?.gated_by;

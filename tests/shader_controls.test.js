@@ -112,6 +112,15 @@ test('coordinate and face choices follow source edits and worker selectors', () 
   assert.ok(shown(h.gui().ctrl('Palette Name B')));
 });
 
+test('spiral center rows follow the coordinate system', () => {
+  const h = build(EFFECT_IDENTITIES.find(({id}) => id === 'kaleidoscope-hex-oil').display_name);
+  const centers = () => ['Center Azimuth', 'Center Polar Angle'].map(name => shown(h.gui().ctrl(name)));
+  choose(h, 'coordinate-system', 'plane');
+  assert.deepEqual(centers(), [false, false]);
+  choose(h, 'coordinate-system', 'equirectangular');
+  assert.deepEqual(centers(), [true, true]);
+});
+
 test('modulation layers independently follow amount, source and admissible ranges', () => {
   const h = build('Involution');
   const amount = h.gui().ctrl('modulate.modulation-amount');

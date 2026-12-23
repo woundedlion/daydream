@@ -7,13 +7,14 @@ import {declarationFromCatalogField, FIXED_TESSELLATION_OPERATOR, isCatalogField
   PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
 import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
+import {SPIRAL_OPERATOR} from './chain_presentation.js';
 
 export {PLANAR_SOURCE, sourceFamily};
 const LEGACY_PLANAR_SOURCES = Object.freeze({
   grid: 'sample.grid.v4',
   'twin-wave': 'sample.twin-wave.v3',
   bands: 'sample.bands.v1',
-  spiral: 'sample.spiral.v3',
+  spiral: SPIRAL_OPERATOR,
   tessellation: FIXED_TESSELLATION_OPERATOR,
   'projected-noise': 'sample.projected-noise.v2',
 });

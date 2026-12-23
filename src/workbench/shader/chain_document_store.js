@@ -11,7 +11,7 @@ import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_p
 import {createPresetBankEdits, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {createChainDocumentEdits, refusal} from './chain_document_edits.js';
 import { supportedSnapshotSchema } from './shader_deeplink.js';
-import { MODULATION_OPERATOR, PALETTE_OPERATOR } from './chain_presentation.js';
+import { MODULATION_OPERATOR, PALETTE_OPERATOR, SPIRAL_OPERATOR } from './chain_presentation.js';
 
 /** @typedef {Awaited<ReturnType<typeof createChainDocumentStore>>} ChainStore */
 
@@ -42,7 +42,7 @@ export const UNDO_DEPTH = 100;
 export const DEFAULT_SCRATCH_CHAIN = Object.freeze([
   { label: 'rotate', operator: 'sphere.rotate.v2' },
   { label: 'project', operator: 'project.equirectangular.v2' },
-  { label: 'sample', operator: 'sample.spiral.v3' },
+  { label: 'sample', operator: SPIRAL_OPERATOR },
   { label: 'colorize', operator: PALETTE_OPERATOR },
 ]);
 
@@ -75,7 +75,7 @@ export function scratchChainDocument(catalog, chain = DEFAULT_SCRATCH_CHAIN) {
     for (const field of operator.params) {
       const parameter = parameterFromField(entry.label, field, entry.operator);
       if (chain === DEFAULT_SCRATCH_CHAIN && field.id === 'coordinate-system'
-        && entry.operator === 'sample.spiral.v3') {
+        && entry.operator === SPIRAL_OPERATOR) {
         parameter.default = 'equirectangular';
       }
       parameters.push(parameter);
