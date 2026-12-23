@@ -115,7 +115,7 @@ test('generateFuncAndRecipe emits snub t and twist', () => {
   assert.equal(recipe, 'SolidBuilder(icosahedron(a, b), a, b).snub(0.33f, 0.28f).build()');
 });
 
-/** Verifies an op declaring params rejects an empty params object on both paths. */
+/** Verifies generateFuncAndRecipe rejects an op declaring params when its params object is empty. */
 test('a parameterized op with empty params is rejected, not defaulted', () => {
   assert.throws(() => generateFuncAndRecipe({ base: 'cube', ops: [{ op: 'snub', params: {} }] }),
     /snub param "t" must be a finite number/);

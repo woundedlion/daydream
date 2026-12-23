@@ -209,7 +209,7 @@ export function paletteStripView({ start, end }) {
 /**
  * @param {number} start - First visible palette phase.
  * @param {number} end - Last visible palette phase.
- * @returns {boolean} Whether the full palette is outside the window.
+ * @returns {boolean} Whether the window shows less than the full palette.
  */
 function isZoomed(start, end) {
   return start !== 0 || end !== 1;

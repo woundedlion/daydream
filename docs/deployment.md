@@ -54,8 +54,11 @@ stores the same two commits after the Pages and MIME checks pass.
 
 Site staging keeps committed daydream files byte-for-byte and adds only engine
 assets verified against the selected package. Removed engine patterns and
-screenshots are omitted, and newly added verified assets are served without a
-consumer commit. Modified frontend files and provenance mismatches fail staging.
+screenshots are omitted. New pattern documents, and new screenshots that
+`README.md` references, are served without a daydream commit. Any other new engine
+asset needs an entry in the install paths (`scripts/install-engine-bundle.mjs`)
+and in `site_manifest.txt`. Modified frontend files and provenance mismatches fail
+staging.
 
 Manual deployments accept `force` to republish an unchanged successful pair.
 The pre-push hook checks each pushed ref tip in a temporary checkout; unrelated

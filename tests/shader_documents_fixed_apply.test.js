@@ -11,7 +11,7 @@ import {
   PROMOTED, affinePeriodDocument, applyFixed,
 } from './helpers/shader_document_harness.js';
 
-// This engine registers no control for `sample.weight-mode`, so the fixed path skips it.
+// `sample.weight-mode` is a baked topology field with no registered control, so the fixed path skips it.
 test('a fixed-pipeline preset is staged on the engine preset it names', () => {
   const engine = fixedEngine(() => true);
 
