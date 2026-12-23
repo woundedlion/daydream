@@ -125,6 +125,15 @@ async function fallbackRecordingRig() {
   return {rig, recorder, starts, invalidationsBeforeStart};
 }
 
+for (const paused of [false, true]) test(`recording discloses idle capture when paused is ${paused}`, () => {
+  const rig = recordingRig();
+  rig.driver.paused = paused;
+  rig.attach(fakeRecorder());
+  rig.button.object.record();
+  assert.match(rig.notices.at(-1), /^Recording started\./);
+  assert.equal(rig.notices.at(-1).includes('Playback is paused'), paused);
+});
+
 test('recording start announces the settled container and overlay omissions', async () => {
   const {rig, starts, invalidationsBeforeStart} = await fallbackRecordingRig();
   assert.equal(starts, 1);

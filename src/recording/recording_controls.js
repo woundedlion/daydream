@@ -30,8 +30,8 @@ function recorderReason(err) {
  * @param {Document} deps.doc - Document the duration overlay mounts into.
  * @param {{addFolder: (title: string) => *}} deps.gui - The global GUI root the
  *   folder is added under.
- * @param {Pick<import('../renderer/driver.js').Daydream, 'labelAxes'|'povFidelity'|'recorder'|'invalidate'>} deps.driver -
- *   Axis-label and POV-fidelity state, recorder handle and preview invalidation.
+ * @param {Pick<import('../renderer/driver.js').Daydream, 'labelAxes'|'povFidelity'|'paused'|'recorder'|'invalidate'>} deps.driver -
+ *   Axis-label, POV-fidelity and playback state, recorder handle and preview invalidation.
  * @param {() => import("./recorder.js").VideoRecorder|null} deps.getRecorder - Reads the live recorder, null until
  *   the module load resolves.
  * @param {() => string} deps.getEffect - Names the effect a session records.
@@ -117,11 +117,14 @@ export function createRecordingControls({
     const sweepWarning = driver.povFidelity
       ? ' POV fidelity recordings capture simulation ticks; the sweep animation samples only the beginning of each sweep.'
       : '';
+    const pausedWarning = driver.paused
+      ? ' Playback is paused; frames are captured only while the effect advances.'
+      : '';
     const memoryNotice = saveFallbackNotice || typeof globalThis.showSaveFilePicker !== 'function'
       ? memoryLimitNotice() : '';
     const fallbackNotice = saveFallbackNotice ? ` ${saveFallbackNotice}` : '';
     startNotice = 'Recording started.'
-      + `${axisWarning}${sweepWarning}${fallbackNotice}${memoryNotice}`;
+      + `${axisWarning}${sweepWarning}${pausedWarning}${fallbackNotice}${memoryNotice}`;
     showNotice(startNotice);
   };
 
