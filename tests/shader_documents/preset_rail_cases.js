@@ -41,6 +41,29 @@ test('Escape restores the dwell and its width before dropping focus', async () =
   assert.equal(state.document.preset_bank.choreography.dwell[tile.dataset.preset], Number(value) * 16);
 });
 
+test('Escape cancels a segue edit and both Escape and Enter drop focus', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const segue = byLabel(selected(rail), 'select', 'Segue');
+  segue.value = 'CRUMBLE';
+  segue.dispatch('change');
+  const before = await linkState(harness);
+  const field = byLabel(selected(rail), 'input', 'Noise');
+  const {value} = field;
+  field.focus();
+  field.value = '0.37';
+  field.dispatch('keydown', {key: 'Escape'});
+  assert.equal(field.value, value);
+  assert.equal(globalThis.document.activeElement, globalThis.document.body);
+  numericInput(field, Number(field.value));
+  assert.deepEqual((await linkState(harness)).document.preset_bank.edges, before.document.preset_bank.edges);
+
+  field.focus();
+  field.dispatch('keydown', {key: 'Enter'});
+  assert.equal(globalThis.document.activeElement, globalThis.document.body);
+});
+
 test('Enter drops focus from a dwell field', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

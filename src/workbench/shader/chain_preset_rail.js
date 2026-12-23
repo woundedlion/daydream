@@ -43,6 +43,15 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return control;
   }
 
+  /** @param {HTMLInputElement} input @param {() => void} restore */
+  function finishOnKey(input, restore) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') restore();
+      else if (event.key !== 'Enter') return;
+      input.blur();
+    });
+  }
+
   /**
    * @param {number} frames
    * @param {string} name
@@ -78,14 +87,9 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
       fit();
       if (valid && next !== frames) change(next);
     });
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        input.value = String(frames / scale);
-        fit();
-        input.blur();
-      } else if (event.key === 'Enter') {
-        input.blur();
-      }
+    finishOnKey(input, () => {
+      input.value = String(frames / scale);
+      fit();
     });
     keepTabOrder(input, String(frames / scale));
     label.append(input, unit);
@@ -145,9 +149,11 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.value = String(control);
     input.addEventListener('change', () => {
       const value = input.valueAsNumber;
+      if (value === control) return;
       if (value >= 0 && value <= max) save({[key]: value});
       else input.value = String(control);
     });
+    finishOnKey(input, () => { input.value = String(control); });
     keepTabOrder(input, String(control));
     label.appendChild(input);
     return label;
