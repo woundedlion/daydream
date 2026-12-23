@@ -309,7 +309,7 @@ test('lissajous export preserves a snapped domain near a two-pi multiple', () =>
  */
 test('closingDomain mirrors the engine snap and lands back on the start point', () => {
   assert.equal(closingDomain(1, 2 * TWO_PI), Math.fround(2 * TWO_PI));
-  // 1.06 · 5.909 / 2π rounds to one cycle (the Comets table's first row).
+  // 1.06 · 5.909 / 2π rounds to one cycle.
   assert.equal(closingDomain(1.06, 5.909), Math.fround(Math.fround(TWO_PI) / Math.fround(1.06)));
   // Under half a cycle floors to 1 rather than freezing the traversal at 0.
   assert.equal(closingDomain(1, 1), Math.fround(TWO_PI));

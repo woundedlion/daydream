@@ -20,8 +20,7 @@ const SWITCH_NOTICE = 'switch';
 /** @param {import('./app_context.js').PanelContext} deps */
 export function createAppEffects({doc, win, host, loaded, segments, display, appState, urlSync,
   availableEffects, shaderWorkbench, createGui, applyNotice, shell, engineControls}) {
-  // The shader-document controller publishes the chain editor's selected-instance
-  // filter through this slot.
+  // Mutable slot for the panel's parameter filter; null shows every parameter.
   /** @type {{current: {external: true}|null}} */
   const paramFilterRef = { current: null };
 

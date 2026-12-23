@@ -97,8 +97,7 @@ input[type=range]:disabled::-moz-range-thumb {
   cursor: default;
 }
 
-/* Slider readout on .param-group's --slate-700; this indigo keeps 4.5:1 AA
- * contrast at 14px. */
+/* Slider readout. */
 .slider-label {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.875rem;

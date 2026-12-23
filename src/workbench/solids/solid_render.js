@@ -66,7 +66,7 @@ export function meshCounts(meshData, edgeCount = uniqueEdges(meshData.faces, mes
 }
 
 /**
- * The stats line under the viewport: vertex, edge, face and index counts.
+ * The preview's stats line: vertex, edge, face and index counts.
  * @param {SolidMeshData} meshData - The rendered mesh.
  * @param {number} edgeCount - Unique undirected edges, as counted by the render.
  * @returns {string} The formatted line.

@@ -946,7 +946,7 @@ test('savedChainShapeError rejects every unrestorable stored shape', () => {
 
 /**
  * Verifies a stored chain longer than the tool's add-op path can build is
- * refused before it is replayed, on both the restore and the import path.
+ * refused before it is replayed on the restore path.
  */
 test('savedChainShapeError refuses a chain past the op cap', () => {
   const kis = () => ({ op: 'kis', params: {} });

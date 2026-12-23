@@ -8,8 +8,7 @@
 /**
  * Bind the Pole LOD control to an engine that does not exist yet.
  *
- * DeepLinkGUI replays URL-hydrated controls during app startup, before the
- * engine loads. replay() applies the stored value after the engine loads.
+ * apply() before the engine exists only stores the value; replay() pushes it.
  *
  * @param {Object} deps - Injected app collaborators.
  * @param {() => ?{setPoleLod: (v: number) => void}} deps.getEngine - Reads the

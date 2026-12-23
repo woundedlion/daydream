@@ -581,8 +581,7 @@ input.g-thumb::-moz-range-thumb {
   text-overflow: ellipsis;
 }
 
-/* Tab Styles. Both label colours are the ramp step that clears the 4.5:1
- * WCAG AA floor at 16px against the fill declared beside them. */
+/* Tab styles. */
 .tab-btn {
   padding: 0.5rem 1.5rem;
   background-color: var(--slate-700);

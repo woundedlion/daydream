@@ -17,7 +17,6 @@ export function setupContextLossHandling(driver) {
   overlay.setAttribute("role", "alert");
   overlay.tabIndex = -1;
   overlay.style.display = "none";
-  // Shares classes with bootstrap's load-failure overlay.
   const title = driver.doc.createElement("span");
   title.className = "load-error-title";
   title.textContent = "GPU context lost";
