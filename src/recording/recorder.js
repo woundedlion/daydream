@@ -101,7 +101,6 @@ export function selectMimeType(
  * @property {number} bitrateMbps
  * @property {string} filename
  * @property {string} ext
- * @property {(message: string, cause: unknown) => void} saveFailure
  * @property {FileSystemFileHandle|null} handle
  * @property {FileSystemWritableFileStream|null} writable
  * @property {boolean} failed
@@ -757,15 +756,10 @@ export class VideoRecorder {
     // The picker needs the user gesture.
     const ext = this.extension(recorder);
     const filename = this.timestampedName(effectName, ext);
-    /** @param {string} message @param {unknown} cause */
-    const saveFailure = (message, cause) => {
-      console.warn(`VideoRecorder: ${message}`, cause);
-      notifyHost(() => this.onSaveError?.(new Error(message, { cause }), filename));
-    };
 
     /** @type {StreamingSession} */
     const session = {
-      recorder, effectName, chunks, bitrateMbps, filename, ext, saveFailure,
+      recorder, effectName, chunks, bitrateMbps, filename, ext,
       handle: null, writable: null, failed: false, backlogBytes: 0, overflowed: false,
       maxBacklogBytes: (bitrateMbps * 1_000_000 / 8) * WRITE_BACKLOG_SECONDS,
       hold: this.boundedBuffer(recorder, chunks, 'the streaming save was unavailable'),
@@ -857,11 +851,11 @@ export class VideoRecorder {
           this.finishBuffered(session.recorder, session.effectName, session.chunks, reportEmpty);
           return;
         }
-        this.reportPendingOverflow(session.recorder, session.handle.name ?? session.filename);
+        const filename = session.handle.name ?? session.filename;
+        this.reportPendingOverflow(session.recorder, filename);
         if (!session.writable) {
           if (!reportEmpty) {
             if (this.lastRecorder === session.recorder && !this.mediaRecorder) {
-              const filename = session.handle.name ?? session.filename;
               const error = new Error('the encoder failed to start. The selected file may be empty.');
               notifyHost(() => this.onSaveError?.(error, filename));
             }
@@ -870,7 +864,6 @@ export class VideoRecorder {
           if (this.lastRecorder !== session.recorder) return;
           const message = 'the encoder produced no data. The selected file may be empty.';
           console.warn(`VideoRecorder: ${message}`);
-          const filename = session.handle.name ?? session.filename;
           notifyHost(() => this.onSaveError?.(new Error(message), filename));
           return;
         }
@@ -882,7 +875,6 @@ export class VideoRecorder {
             message = 'the recording could not be saved; the chosen file was not updated.';
           }
           console.error(`VideoRecorder: ${message}`);
-          const filename = session.handle?.name ?? session.filename;
           notifyHost(() => this.onSaveError?.(new Error(message), filename));
           return;
         }
@@ -891,14 +883,15 @@ export class VideoRecorder {
           await session.writable.close();
         } catch (err) {
           console.error('VideoRecorder: finalizing the streamed file failed; it may be truncated or incomplete.', err);
-          const filename = session.handle?.name ?? session.filename;
           notifyHost(() => this.onSaveError?.(new Error(
             'finalizing the file failed; it may be truncated or incomplete.',
             { cause: err }), filename));
         }
       })
-      .catch((err) => {
-        session.saveFailure('streaming save failed; any buffered video will be saved to Downloads.', err);
+      .catch((cause) => {
+        const message = 'streaming save failed; any buffered video will be saved to Downloads.';
+        console.warn(`VideoRecorder: ${message}`, cause);
+        notifyHost(() => this.onSaveError?.(new Error(message, { cause }), session.filename));
         if (session.chunks.length) this.finishBuffered(session.recorder, session.effectName, session.chunks);
       });
   }

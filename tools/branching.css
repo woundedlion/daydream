@@ -37,13 +37,6 @@
   display: block;
 }
 
-.branch-pane .labelLayer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: white;
-}
-
 #branchView .lil-gui {
   width: 100%;
   --background-color: var(--slate-800);

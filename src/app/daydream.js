@@ -27,7 +27,6 @@ import {startAppFrameLoop} from './app_frame_loop.js';
 import {createSimulatorTeardown} from './app_teardown.js';
 
 /** @typedef {import('../../generated/holosphere_wasm.js').HolosphereModule} HolosphereModule */
-/** @typedef {import('../../generated/holosphere_wasm.js').HolosphereEngine} HolosphereEngine */
 
 const EXPECTED_SEGMENT_CONTROLLER_API_VERSION = 4;
 
