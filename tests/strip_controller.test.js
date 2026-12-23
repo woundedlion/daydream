@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createStripController} from '../src/workbench/palettes/strip_controller.js';
-import {createPaletteViewport, paletteStripView} from '../src/workbench/palettes/palette_controls.js';
+import {createPaletteViewport, paletteStripView, PaletteV4} from '../src/workbench/palettes/palette_controls.js';
 import {PaletteRecipeModel} from '../src/workbench/palettes/palette_recipe_model.js';
 import {linearRgbToHex} from '../src/shared/color.js';
 import {fakeElement} from './helpers/fake_dom.js';
@@ -117,6 +117,66 @@ test('pointer selection zooms either tab and cancellation clears the selection',
   f.controller.dispose();
 });
 
+
+test('generative drags cover the selected control-key positions across domain folds', () => {
+  const f = setup();
+  f.setTab('generative');
+  for (const [domain, position] of [
+    [PaletteV4.domain.STRAIGHT, t => t],
+    [PaletteV4.domain.MIRROR, t => 1 - Math.abs(2 * t - 1)],
+    [PaletteV4.domain.VIGNETTE, t => Math.max(0, Math.min(1, (t - 0.1) / 0.8))],
+    [PaletteV4.domain.FALLOFF, t => Math.min(1, t / (2 / 3))],
+  ]) {
+    f.model.loadRecipe({...f.model.snapshot(), domain});
+    for (const [left, right] of [[0, 8], [5, 30], [30, 60], [50, 75], [70, 95], [92, 100]]) {
+      f.model.setWindow(0.2, 0.6);
+      f.drag.onStart({clientX:right, clientY:10});
+      f.drag.onEnd({clientX:left, clientY:10});
+      const {offset, span} = f.model.window;
+      const samples = Array.from({length:right - left + 1}, (_, i) => 0.2 + 0.6 * position((left + i) / 100));
+      const low = Math.min(...samples), high = Math.max(...samples);
+      if (low === high) {
+        assert.deepEqual(f.model.window, {offset:0.2, span:0.6});
+      } else {
+        assert.ok(Math.abs(offset - low) < 1e-7);
+        assert.ok(Math.abs(offset + span - high) < 1e-7);
+      }
+    }
+  }
+  f.controller.dispose();
+});
+
+test('generative keyboard zoom includes the mirror peak', () => {
+  const f = setup();
+  f.setTab('generative');
+  f.model.loadRecipe({...f.model.snapshot(), domain: PaletteV4.domain.MIRROR});
+  f.canvas.dispatch('keydown', {key:'ArrowRight', shiftKey:true});
+  assert.equal(f.model.window.offset, 0.8);
+  assert.ok(Math.abs(f.model.window.span - 0.2) < 1e-7);
+  f.controller.dispose();
+});
+
+test('LOOP zoom scales with key count and ignores the closing segment', () => {
+  const f = setup();
+  f.setTab('generative');
+  const recipe = f.model.snapshot();
+  recipe.domain = PaletteV4.domain.LOOP;
+  recipe.hue.mode = PaletteV4.hueMode.SWEEP;
+  f.model.loadRecipe(recipe);
+  f.drag.onStart({clientX:60, clientY:10});
+  f.drag.onEnd({clientX:90, clientY:10});
+  assert.deepEqual(f.model.window, {offset:0, span:1});
+  f.drag.onStart({clientX:25, clientY:10});
+  f.drag.onEnd({clientX:65, clientY:10});
+  assert.deepEqual(f.model.window, {offset:0.5, span:0.5});
+  recipe.hue.mode = PaletteV4.hueMode.HARMONY;
+  recipe.hue.harmony = PaletteV4.harmony.SQUARE;
+  f.model.loadRecipe(recipe);
+  f.drag.onStart({clientX:25, clientY:10});
+  f.drag.onEnd({clientX:50, clientY:10});
+  assert.deepEqual(f.model.window, {offset:1/3, span:1/3});
+  f.controller.dispose();
+});
 
 test('strip clicks copy at pointer coordinates', async () => {
   const f = setup();

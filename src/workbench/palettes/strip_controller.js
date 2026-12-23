@@ -9,6 +9,8 @@ import {copyToClipboard as copyToClipboardDefault} from '../../shared/clipboard.
 import {createStripCopyFeedback} from './strip_copy_feedback.js';
 import {createPointerDrag, innerRect} from '../../shared/pointer_drag.js';
 import {paletteStripView, stripDragIntent, zoomRecipeWindow} from './palette_controls.js';
+import {controlKeyCount} from './palette_controls/recipe.js';
+import {recipeStripInterval} from './palette_controls/view.js';
 
 /**
  * Binds strip selection, viewport zoom and color-copy feedback.
@@ -53,7 +55,9 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
 
   /** @param {number} start @param {number} end */
   function zoomWindow(start, end) {
-    const {offset, span} = zoomRecipeWindow(model.window, start, end);
+    const recipe = model.recipe();
+    const interval = recipeStripInterval(start, end, recipe.domain, controlKeyCount(recipe));
+    const {offset, span} = zoomRecipeWindow(model.window, interval.start, interval.end);
     setRecipeWindow(offset, span);
   }
   /**

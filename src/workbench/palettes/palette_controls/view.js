@@ -4,6 +4,7 @@
  */
 
 import { clampUnit } from './math.js';
+import { PaletteV4 } from './model.js';
 
 
 const PALETTE_TABS = new Set(['procedural', 'generative']);
@@ -123,10 +124,39 @@ export function clampRecipeWindow(offset, span) {
 }
 
 /**
- * Narrows a recipe's phase window to the span between two strip positions, in
+ * Maps an ordered strip selection to the control-key interval in select_segment.
+ * LOOP's closing segment has no further keys. Complementary LOOP hue follows a separate bell.
+ * @param {number} start - First strip position in [0, 1].
+ * @param {number} end - Last strip position in [0, 1].
+ * @param {number} domain - PaletteV4.domain ordinal.
+ * @param {number} keys - Control key count.
+ * @returns {{start:number, end:number}} Positions within the current input window.
+ */
+export function recipeStripInterval(start, end, domain, keys) {
+  switch (domain) {
+    case PaletteV4.domain.MIRROR: {
+      const a = 2 * Math.min(start, 1 - start);
+      const b = 2 * Math.min(end, 1 - end);
+      return { start: Math.min(a, b), end: start <= 0.5 && end >= 0.5 ? 1 : Math.max(a, b) };
+    }
+    case PaletteV4.domain.VIGNETTE:
+      return { start: clampUnit((start - 0.1) * 1.25), end: clampUnit((end - 0.1) * 1.25) };
+    case PaletteV4.domain.FALLOFF:
+      return { start: clampUnit(start * 1.5), end: clampUnit(end * 1.5) };
+    case PaletteV4.domain.LOOP: {
+      const mainEnd = (keys - 1) / keys;
+      return { start: clampUnit(start / mainEnd), end: clampUnit(end / mainEnd) };
+    }
+    default:
+      return { start, end };
+  }
+}
+
+/**
+ * Narrows a recipe's phase window to the span between two input positions, in
  * either drag direction; a span below 0.01 leaves the window alone.
  * @param {{offset: number, span: number}} window - The window now shown.
- * @param {number} firstPosition - One end of the drag, as a 0..1 strip position.
+ * @param {number} firstPosition - One end of the selection within the window, in [0, 1].
  * @param {number} secondPosition - The other end.
  * @returns {{offset: number, span: number}} The window to show next.
  */
