@@ -420,6 +420,32 @@ test('a schema rebuild moves focus nowhere when the panel never held it', () => 
   assert.equal(h.gui().ctrl('Projection').$select.focusCalls, 0);
 });
 
+test('a repeated selector refusal restores the requested option on blur while paused', () => {
+  const mode = {name: 'Mode', value: 0, requestedValue: 1, options: ['Off', 'On'], animated: true};
+  const h = makeHarness({
+    params: [mode], engineValues: [0],
+    onEngineParam(name, value, state) {
+      state.params = [{ ...mode, warning: 'Mode is required.' }];
+      return false;
+    },
+  });
+  h.panel.build();
+  h.gui().ctrl('Mode').setValue(0);
+  h.panel.sync(false);
+  const selector = h.gui().ctrl('Mode');
+  assert.equal(selector.getValue(), 1);
+
+  h.state.focused = selector.$select;
+  selector.setValue(0);
+  const reads = h.paramDefinitionReads();
+  h.panel.sync(false);
+  assert.equal(h.paramDefinitionReads(), reads + 1);
+  assert.equal(selector.getValue(), 0);
+  h.state.focused = null;
+  h.panel.sync(false);
+  assert.equal(selector.getValue(), 1);
+});
+
 test('a refused edit republishes the warning it raised, and its withdrawal', () => {
   const projection = {
     name: 'Projection', value: 0, requestedValue: 0,

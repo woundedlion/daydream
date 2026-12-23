@@ -94,10 +94,8 @@ export function createParamValueSync({
     if (!display.hasParams) return;
     // One focus read for the whole pass: at most one element has focus.
     const focused = focusedElement() ?? null;
-    // The definitions marshal allocates; run it only when an engine-driven
-    // selector can have moved.
     if (!segmentsOwnDisplay() && display.hasEnumControls
-        && ((advanced && (display.hasAnimatedEnums || presetAdvanced)) || selectorsPending)) {
+        && (params || selectorsPending || (advanced && (display.hasAnimatedEnums || presetAdvanced)))) {
       adoptRequestedEnums(display, focused, params);
     }
 
