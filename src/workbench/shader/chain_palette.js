@@ -19,6 +19,7 @@ const PALETTE_GAP = 4;
  *   pinnedLabels: Set<string>}} deps
  * @returns {{open: (options: {kind: 'insert'|'replace', index: number, anchor: HTMLElement}) => void,
  * close: () => void, pointerDown: (event: *) => void, anchor: () => HTMLElement|null,
+ * commitChoice: (choice: SpanChoice, kind: 'insert'|'replace') => void,
  * forget: () => void}} Operator palette gestures and anchor state.
  */
 export function createChainPalette({doc, el, store, presentation, commit, report, announce, pinnedLabels}) {
@@ -77,6 +78,28 @@ export function createChainPalette({doc, el, store, presentation, commit, report
   };
 
   /**
+   * Commits one offered choice, pinning and focusing its last stage. An insertion
+   * also selects that stage. A refused edit is reported and leaves the palette open.
+   * @param {SpanChoice} choice - The offer being taken.
+   * @param {'insert'|'replace'} kind - What the choice does to the chain.
+   * @returns {void}
+   */
+  const commitChoice = (choice, kind) => {
+    const result = store.replaceSpan(choice.start, choice.deleteCount,
+      choiceEntries(choice));
+    if (!result.ok) {
+      report(result);
+      return;
+    }
+    palette = null;
+    const after = store.chain();
+    const focusLabel = after[choice.start + choice.operators.length - 1]?.label ?? null;
+    if (kind === 'insert') store.setSelectedLabel(focusLabel);
+    if (focusLabel !== null) pinnedLabels.add(focusLabel);
+    commit(focusLabel);
+  };
+
+  /**
    * Opens the palette with only the operators valid at this position.
    * @param {Object} options - What the palette replaces.
    * @param {'insert'|'replace'} options.kind - Insertion at a gap or replacement
@@ -113,19 +136,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
      */
     const activate = (entry) => {
       const choice = choices.get(entry.dataset.operator);
-      if (choice === undefined) return;
-      const result = store.replaceSpan(choice.start, choice.deleteCount,
-        choiceEntries(choice));
-      if (!result.ok) {
-        report(result);
-        return;
-      }
-      palette = null;
-      const after = store.chain();
-      const focusLabel = after[choice.start + choice.operators.length - 1]?.label ?? null;
-      if (kind === 'insert') store.setSelectedLabel(focusLabel);
-      if (focusLabel !== null) pinnedLabels.add(focusLabel);
-      commit(focusLabel);
+      if (choice !== undefined) commitChoice(choice, kind);
     };
 
     /** @type {Array<*>} */
@@ -209,6 +220,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
     close: closePalette,
     pointerDown,
     anchor: () => palette?.anchor ?? null,
+    commitChoice,
     forget() { palette = null; },
   };
 }

@@ -60,7 +60,7 @@ export function createChipElements({
   const {store, view, bypassAvailable, parameterLive, activePresetId} = context;
   const {pinnedLabels} = view;
   const {opOf, appendGap, choiceEntries, choiceKey, socketChoices, sharesBand} = presentation;
-  const {open: openPalette, close: closePalette} = paletteController;
+  const {open: openPalette, close: closePalette, commitChoice} = paletteController;
   /**
    * @param {KeyboardEvent} event - A chip's keydown.
    * @param {number} index - The chip's chain index.
@@ -391,14 +391,8 @@ export function createChipElements({
     add.setAttribute('aria-label', `Add a ${title} stage`);
     add.textContent = '+';
     if (choices.length === 1) {
-      add.addEventListener('click', () => {
-        const result = store.replaceSpan(gap, 0, [{operator: choices[0].operator.id}]);
-        if (!result.ok) { report(result); return; }
-        const label = store.chain()[gap].label;
-        store.setSelectedLabel(label);
-        pinnedLabels.add(label);
-        commit(label);
-      });
+      add.addEventListener('click', () => commitChoice(
+        {start: gap, deleteCount: 0, operators: [choices[0].operator]}, 'insert'));
       return add;
     }
     add.setAttribute('aria-haspopup', 'listbox');
