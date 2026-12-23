@@ -113,11 +113,40 @@ test('window resize closes the operator palette', async () => {
   assert.equal(paletteOf(h), null);
 });
 
-test('destroying the strip removes its window resize listener', async () => {
+test('window scroll moves the open operator palette with its anchor', async () => {
   const h = await makeStrip();
-  assert.equal(h.doc.defaultView.listenerCount('resize'), 1);
+  h.doc.defaultView.dispatch('scroll');
+  assert.equal(paletteOf(h), null);
+
+  measureNewElements(h, 208);
+  h.doc.documentElement.clientHeight = 800;
+  measureNewHeights(h, 192);
+  const add = bandFor(h, 'sphere').querySelector('.chain-band-add');
+  Object.assign(add, { offsetLeft: 40, offsetTop: 300, offsetHeight: 20 });
+  add.dispatch('click');
+  const palette = paletteOf(h);
+  const { left, maxHeight } = palette.style;
+  const top = Number.parseFloat(palette.style.top);
+  const focused = h.doc.activeElement;
+
+  add.offsetTop -= 120;
+  h.doc.defaultView.dispatch('scroll');
+  assert.equal(paletteOf(h), palette);
+  assert.equal(Number.parseFloat(palette.style.top), top - 120);
+  assert.equal(palette.style.left, left);
+  assert.equal(palette.style.maxHeight, maxHeight);
+  assert.equal(h.doc.activeElement, focused);
+});
+
+test('destroying the strip removes its window listeners', async () => {
+  const h = await makeStrip();
+  for (const type of ['resize', 'scroll']) {
+    assert.equal(h.doc.defaultView.listenerCount(type), 1, type);
+  }
   h.strip.destroy();
-  assert.equal(h.doc.defaultView.listenerCount('resize'), 0);
+  for (const type of ['resize', 'scroll']) {
+    assert.equal(h.doc.defaultView.listenerCount(type), 0, type);
+  }
 });
 
 test('the viewport offset survives the rebuild a committed edit forces', async () => {

@@ -18,7 +18,7 @@ const PALETTE_GAP = 4;
  *   report: (result: *) => boolean, announce: (message: string) => void,
  *   pinnedLabels: Set<string>}} deps
  * @returns {{open: (options: {kind: 'insert'|'replace', index: number, anchor: HTMLElement}) => void,
- * close: () => void, pointerDown: (event: *) => void, anchor: () => HTMLElement|null,
+ * close: () => void, reposition: () => void, pointerDown: (event: *) => void, anchor: () => HTMLElement|null,
  * commitChoice: (choice: SpanChoice, kind: 'insert'|'replace') => void,
  * forget: () => void}} Operator palette gestures and anchor state.
  */
@@ -55,6 +55,11 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       top = Math.min(top, viewportHeight - Math.min(bounds.height, maxHeight) - PALETTE_MARGIN);
     }
     element.style.top = `${Math.max(PALETTE_MARGIN, top)}px`;
+  };
+
+  /** Moves an open palette back under its anchor. */
+  const reposition = () => {
+    if (palette !== null) placePalette(palette.element, palette.anchor);
   };
 
   /** Removes an open palette without committing anything. */
@@ -223,6 +228,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
   return {
     open: openPalette,
     close: closePalette,
+    reposition,
     pointerDown,
     anchor: () => palette?.anchor ?? null,
     commitChoice,

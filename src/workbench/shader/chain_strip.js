@@ -159,7 +159,7 @@ export function createChainStrip({
   const paletteController = createChainPalette({
     doc, el, store, presentation, commit, report, announce, pinnedLabels,
   });
-  const {close: closePalette, pointerDown} = paletteController;
+  const {close: closePalette, reposition: repositionPalette, pointerDown} = paletteController;
 
   /**
    * Moves keyboard focus to the chip at a chain index, updating the roving
@@ -335,6 +335,7 @@ export function createChainStrip({
   doc.addEventListener('pointerdown', pointerDown, true);
   const win = doc.defaultView;
   win?.addEventListener('resize', closePalette);
+  win?.addEventListener('scroll', repositionPalette, { passive: true });
 
   return {
     render,
@@ -371,6 +372,7 @@ export function createChainStrip({
       container.removeEventListener('keydown', history.keydown);
       doc.removeEventListener('pointerdown', pointerDown, true);
       win?.removeEventListener('resize', closePalette);
+      win?.removeEventListener('scroll', repositionPalette);
       for (const drag of drags) drag.remove();
       drags.length = 0;
       container.replaceChildren();
