@@ -39,6 +39,32 @@ test('background visibility pauses recording time and remains stoppable', (t) =>
     'dispose removes the document listener it installed');
 });
 
+test('tab switches leave the encoder running and elapsed time frozen while finishing', (t) => {
+  t.after(installRecorderEnv());
+  const doc = visibilityDocument(false);
+  let now = 1000;
+  const rec = startRecorder(recordableCanvas(), { now: () => now, doc });
+  const media = rec.mediaRecorder;
+  rec.captureFrame();
+  now = 2000;
+  rec.stop();
+  assert.equal(rec.finishing, true);
+  assert.equal(media.state, 'recording');
+  assert.equal(rec.elapsedSeconds, 1);
+
+  for (const hidden of [true, false]) {
+    doc.hidden = hidden;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    now += 2000;
+    assert.equal(media.state, 'recording');
+    assert.equal(rec.elapsedSeconds, 1);
+  }
+
+  media.ondataavailable({ data: { size: 10 } });
+  assert.equal(media.state, 'inactive');
+  media.onstop();
+});
+
 test('a recording started on a hidden page begins paused', (t) => {
   t.after(installRecorderEnv());
   const doc = visibilityDocument(true);

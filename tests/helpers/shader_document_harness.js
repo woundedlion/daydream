@@ -214,14 +214,13 @@ function workbenchMounts() {
  * engine catalog, and the given documents by file name.
  * @param {Object<string, string>} files - Document source by file name.
  * @param {string} [patternCatalog] - The pattern catalog.
- * @param {string} [engineCatalog] - The engine catalog.
  * @returns {(url: string) => Promise<string>} The router.
  */
-function patternFetch(files, patternCatalog = PATTERN_CATALOG, engineCatalog = ENGINE_CATALOG) {
+function patternFetch(files, patternCatalog = PATTERN_CATALOG) {
   return async (url) => {
     const name = String(url).split('/').pop();
     if (name === 'catalog.json') return patternCatalog;
-    if (name === 'engine_catalog.json') return engineCatalog;
+    if (name === 'engine_catalog.json') return ENGINE_CATALOG;
     const source = files[name];
     if (source === undefined) throw new Error(`404 ${name}`);
     return source;
@@ -383,7 +382,7 @@ function compiledBuildEngine(source = CHAIN_STUDY) {
  * @param {{source?: string|null, patternCatalog?: string, hash?: string, search?: string, initialEffect?: string|null,
  *   paused?: boolean, pausedFromEngine?: boolean, selectEffect?: () => boolean, withPresetRail?: boolean,
  *   onOriginalLinkReleased?: () => void, prepare?: (engine: FakeChainEngine) => void,
- *   sourceFiles?: Record<string, string>, engineCatalog?: string, copyText?: (text: string) => Promise<boolean>,
+ *   sourceFiles?: Record<string, string>, copyText?: (text: string) => Promise<boolean>,
  *   importCompiler?: () => Promise<typeof import("../../generated/shader/shader_workbench.mjs")>}} [seams] - source null
  *   leaves the scratch document loaded; pausedFromEngine reads the pause seam off the chain engine; prepare
  *   alters the engine before the controller starts. copyText replaces the recording clipboard.
@@ -391,7 +390,6 @@ function compiledBuildEngine(source = CHAIN_STUDY) {
  */
 async function editorWorkbench({
   source = CHAIN_STUDY, sourceFiles = {}, patternCatalog = EMPTY_PATTERN_CATALOG, hash = '', search = '?effect=ShaderChain', initialEffect = null, paused = false,
-  engineCatalog = ENGINE_CATALOG,
   selectEffect = () => true,
   onOriginalLinkReleased = () => {},
   pausedFromEngine = false,
@@ -401,9 +399,6 @@ async function editorWorkbench({
   importCompiler = () => import('../../generated/shader/shader_workbench.mjs'),
 } = {}) {
   const engine = new FakeChainEngine();
-  engine.catalog = JSON.parse(engineCatalog);
-  const module = engineCatalog === ENGINE_CATALOG ? MODULE
-    : {...MODULE, ShaderChainBindings: {getShaderChainCatalog: () => engineCatalog}};
   prepare(engine);
   const compiledEngine = compiledBuildEngine(source ?? CHAIN_STUDY);
   let animationsPaused = paused;
@@ -465,7 +460,7 @@ async function editorWorkbench({
     doc,
     onOriginalLinkReleased,
     getEngine: () => current,
-    getModule: () => module,
+    getModule: () => MODULE,
     selectEffect: (effect) => {
       selections.push(effect);
       if (!selectEffect(effect)) return false;
@@ -487,7 +482,7 @@ async function editorWorkbench({
     setParamFilter: (filter) => filters.push(filter),
     fetchText: patternFetch(
       { 'chain_study.shader.json': CHAIN_STUDY,
-        ...sourceFiles }, patternCatalog, engineCatalog),
+        ...sourceFiles }, patternCatalog),
     importCompiler,
     copyText: copyText ?? (async (source) => { copied.push(source); return true; }),
     download: (filename, source) => downloads.push([filename, source]),
@@ -639,7 +634,7 @@ const affineLatticeStudy = () => {
     { label: 'colorize', operator: 'colorize.generated-palette.v4' },
   ]);
   document.preset_bank.presets[0].values['sample.cell-scale'] = 4;
-  return { source: JSON.stringify(document), engineCatalog: JSON.stringify(catalog) };
+  return JSON.stringify(document);
 };
 
 function applyFixed(engine, compiled, id, ids = [id], catalog) {

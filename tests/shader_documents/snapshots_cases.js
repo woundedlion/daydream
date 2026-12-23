@@ -68,7 +68,6 @@ for (const route of ['link', 'query']) {
     Object.assign(document.preset_bank.presets[0].values,
       {'lens.twist-angle': angle, 'lens.twist-distribution': distribution});
     const engine = new FakeChainEngine();
-    engine.catalog = catalog;
     engine.setEffect('shader-chain');
     const compiled = compileShaderDocument(document, {catalog});
     assert.equal(compiled.status, 'VALID');
@@ -84,8 +83,7 @@ for (const route of ['link', 'query']) {
     const hash = route === 'link' ? `#shader=v2.${payload}` : '';
     const search = route === 'query' ? `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`
       : '?effect=ShaderChain';
-    const harness = await editorWorkbench({source: null, hash, search,
-      engineCatalog: JSON.stringify(catalog), pausedFromEngine: true});
+    const harness = await editorWorkbench({source: null, hash, search, pausedFromEngine: true});
     assert.equal(harness.controller.preservesOriginalLink(), false,
       harness.elements.get('shader-document-status').textContent);
     const restored = callWorkbenchBinding(harness.engine, 'getSnapshot', []);
@@ -106,7 +104,6 @@ test('Tiling snapshots restore the former Tile Value selection as Faces', async 
   const preset = document.preset_bank.presets[0];
   preset.values['sample.output'] = 'faces';
   const engine = new FakeChainEngine();
-  engine.catalog = catalog;
   engine.setEffect('shader-chain');
   const compiled = compileShaderDocument(document, {catalog});
   assert.equal(compiled.status, 'VALID');
@@ -123,7 +120,7 @@ test('Tiling snapshots restore the former Tile Value selection as Faces', async 
     bypassed: [], paused: false, chainSnapshot: snapshot});
   const search = `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`;
   for (const route of [{hash}, {search}]) {
-    const harness = await editorWorkbench({source: null, ...route, engineCatalog: ENGINE_CATALOG});
+    const harness = await editorWorkbench({source: null, ...route});
     assert.equal(harness.controller.preservesOriginalLink(), false,
       harness.elements.get('shader-document-status').textContent);
     assert.equal((await exportedValues(harness))['sample.output'], 'faces');
@@ -278,7 +275,7 @@ test('compiled lattice edits keep the authored fallback period and reapply', asy
 });
 
 test('an affine fallback period stays editable beside a lattice source', async () => {
-  const harness = await editorWorkbench(affineLatticeStudy());
+  const harness = await editorWorkbench({ source: affineLatticeStudy() });
   assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
   const batches = recordParameterBatches(harness.engine);
   stageEditor(harness, 'sample')('sample.cell-scale', 2.7);

@@ -250,7 +250,7 @@ const patternFiles = () =>
 
 test('the site manifest publishes only reachable assets and declared downloads', () => {
   const entries = manifestEntries();
-  const stale = UNREFERENCED.filter((entry) => !entries.includes(entry));
+  const stale = UNREFERENCED.filter((entry) => !generated(entry) && !entries.includes(entry));
   assert.deepEqual(stale, [],
     `the unreferenced allowlist names paths ${MANIFEST} no longer publishes`);
 

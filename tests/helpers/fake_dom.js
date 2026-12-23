@@ -406,14 +406,9 @@ export function fakeElement(tag = 'div', options = {}) {
       return this.childNodes.filter((node) => node && typeof node === 'object');
     },
     get firstChild() { return this.childNodes[0] ?? null; },
-    get lastChild() { return this.childNodes.at(-1) ?? null; },
     get nextSibling() {
       const siblings = this.parentNode?.childNodes;
       return siblings?.[siblings.indexOf(this) + 1] ?? null;
-    },
-    get previousSibling() {
-      const siblings = this.parentNode?.childNodes;
-      return siblings?.[siblings.indexOf(this) - 1] ?? null;
     },
     get parentElement() { return this.parentNode?.tagName ? this.parentNode : null; },
     get firstElementChild() {

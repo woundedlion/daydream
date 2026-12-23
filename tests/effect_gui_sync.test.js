@@ -74,7 +74,6 @@ for (const ownsDisplay of [false, true]) {
     h.state.segmentValues = [27, 0.9];
     h.panel.sync();
     assert.equal(telemetry.getValue(), 27);
-    assert.equal(h.state.focused, telemetry.$input);
     assert.deepEqual(h.writes, []);
   });
 

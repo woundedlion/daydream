@@ -588,22 +588,13 @@ test('engine resolutions without a named preset are omitted and reported', async
   const app = await bootedApp({
     loadModule: () => Promise.resolve(fakeWasmModule({ resolutions: [[96, 20], [7, 13]] })),
   });
-  assert.deepEqual(resolutionControl(app).args[0], ['Holosphere (96x20)']);
-  assert.deepEqual(app.driver.resolution, HOLOSPHERE);
-  assert.ok(app.consoleMessages.some((message) => message.includes('7x13')));
-});
-
-test('the resolution dropdown offers only what the engine reports', async () => {
-  const app = await bootedApp({
-    loadModule: () => Promise.resolve(fakeWasmModule({ resolutions: [[96, 20]] })),
-  });
-
   assert.deepEqual(resolutionControl(app).args[0], ['Holosphere (96x20)'],
     'an unsupported row the user can still pick applies nothing and reports a '
     + 'rejection instead');
   assert.deepEqual(app.driver.resolution, HOLOSPHERE,
     'a hydrated resolution the engine cannot build must be corrected before '
     + 'first paint, not left advertised by the GUI and the URL');
+  assert.ok(app.consoleMessages.some((message) => message.includes('7x13')));
 });
 
 test('an updated resolution dropdown still drives a switch', async () => {
