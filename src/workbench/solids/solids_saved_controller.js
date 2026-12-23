@@ -9,7 +9,8 @@ import { CATALAN_BASES } from './solid_op_params.js';
 import { formatSolidName, generateFuncAndRecipe, generateRecipeCpp } from './solid_codegen.js';
 import {
   SAVED_SOLIDS_KEY, SAVED_SOLIDS_MAX, captureSavedSolidThumbnail, queueSavedSolidRestore,
-  loadSavedSolids, persistSavedSolids as persistSavedStore, mergeSavedSolids, sessionSavedSolidsStore,
+  loadSavedSolids, persistSavedSolids as persistSavedStore, mergeSavedSolids, savedStorageStatusText,
+  sessionSavedSolidsStore,
 } from './solid_saved_store.js';
 import { registryDisplayName, generateRegistryCpp, validateRegistryFaces } from './solid_registry_codegen.js';
 import { meshCounts } from './solid_render.js';
@@ -88,7 +89,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     page.doc.savedStorage.notice = loaded.notice;
     page.doc.savedStorage.backupNotice = loaded.backupNotice;
     if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
-      [page.doc.savedStore.notice, loaded.notice, loaded.backupNotice].filter(Boolean).join(' ');
+      savedStorageStatusText(page.doc.savedStore, loaded);
   }
 
   /** @param {() => void} mutate @param {boolean} [requireSameList] */

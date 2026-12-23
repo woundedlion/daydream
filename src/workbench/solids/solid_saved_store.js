@@ -114,6 +114,16 @@ export function loadSavedSolids(storage) {
 }
 
 /**
+ * Status line for a load of the saved list.
+ * @param {{notice: string}} store - Resolved saved-card storage.
+ * @param {{notice: string, backupNotice: string}} loaded - Result of `loadSavedSolids`.
+ * @returns {string} The store, load and backup notices that apply, or empty.
+ */
+export function savedStorageStatusText(store, loaded) {
+  return [store.notice, loaded.notice, loaded.backupNotice].filter(Boolean).join(' ');
+}
+
+/**
  * Saves cards, retaining rejected entries until they can be backed up.
  * @param {Pick<Storage, "getItem"|"setItem">} storage - Destination and backup store.
  * @param {any[]} savedSolids - Cards to persist.

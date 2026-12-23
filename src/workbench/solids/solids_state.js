@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 import {createCommitQueue, createChainValidator, createOpGate, errorText} from './solid_validation.js';
-import {loadSavedSolids, resolveSavedSolidsStorage} from './solid_saved_store.js';
+import {loadSavedSolids, resolveSavedSolidsStorage, savedStorageStatusText} from './solid_saved_store.js';
 
 /** @typedef {{op: string, params: Record<string, number>}} SolidsOp */
 /** @typedef {import('../../../generated/holosphere_wasm.js').MainModule} WasmModule */
@@ -134,7 +134,7 @@ export function initializeSolidsState(page, showGateMsg, refreshOpGating, depend
   page.doc.savedSolids = page.doc.savedStorage.entries;
   page.doc.savedStorageStatus = env.document.getElementById('savedStorageStatus');
   if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
-    [page.doc.savedStore.notice, page.doc.savedStorage.notice, page.doc.savedStorage.backupNotice].filter(Boolean).join(' ');
+    savedStorageStatusText(page.doc.savedStore, page.doc.savedStorage);
   const validator = page.engine.validator = createChainValidator(() => {
     if (!page.engine.createHolosphereModule) throw new Error('Solids engine is not initialized');
     return page.engine.createHolosphereModule();
