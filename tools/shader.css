@@ -1485,12 +1485,21 @@ select.chain-param-control {
 }
 
 @media (pointer: coarse), (width <= 900px) {
+  #layout-container input[type="range"] {
+    height: 1.5rem;
+    background: transparent;
+  }
+
   .shader-preset-rail .preset-icon {
     min-width: 1.5rem;
     min-height: 1.5rem;
   }
 
-  .chain-scroll-button {
+  .chain-scroll-button,
+  .chain-band-add,
+  .preset-units button,
+  .shader-preset-edge > select,
+  .preset-time input[type="number"] {
     min-height: 1.5rem;
   }
 
