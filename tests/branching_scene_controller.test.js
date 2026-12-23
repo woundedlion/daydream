@@ -442,9 +442,9 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
   const { byId, sim } = branchingFixture(t, { split: true });
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
-  const splitShape = ['childCount', 'lateralChance', 'angleJitter', 'terminationChance'];
+  const splitShape = ['childCount', 'lateralChance', 'angleJitter', 'terminationChance', 'intervalJitter'];
   const forkControls = [
-    'maxDepth', 'forkDepth', 'midpointForkChance', 'branchAngle', 'branchAsymmetry', 'intervalJitter',
+    'maxDepth', 'forkDepth', 'midpointForkChance', 'branchAngle', 'branchAsymmetry',
     'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
   ];
   for (const layout of ['loop', 'cage']) {
@@ -525,10 +525,10 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
   for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
     set(slider(key), '0');
     for (const fork of ['childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance', 'angleJitter',
-      'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'tropism']) {
+      'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale', 'maxDepth', 'spiral', 'tropism']) {
       assert.equal(slider(fork).disabled, true, fork);
     }
-    for (const active of [key, 'intervalJitter', 'maxDepth', 'smoothing', 'noiseStrength']) {
+    for (const active of [key, 'intervalJitter', 'smoothing', 'noiseStrength']) {
       assert.equal(slider(active).disabled, false, active);
     }
     assert.equal(byId.steeringModeSelect.disabled, false);
@@ -537,7 +537,7 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
   }
 });
 
-test('Koch and Flowsnake fixed edges use span jitter only for side forks or relay growth', (t) => {
+test('Koch and Flowsnake fixed edges use span jitter only for side forks', (t) => {
   const { byId } = branchingFixture(t);
   const jitter = byId.intervalJitter_container.querySelector('input');
   const depth = byId.forkDepth_container.querySelector('input');
@@ -558,7 +558,40 @@ test('Koch and Flowsnake fixed edges use span jitter only for side forks or rela
     depth.value = '0';
     depth.dispatch('input');
     select(byId.growthModeSelect, 'relay');
+    assert.equal(jitter.disabled, true, mode);
+    depth.value = '1';
+    depth.dispatch('input');
     assert.equal(jitter.disabled, false, mode);
+  }
+});
+
+test('fixed-edge relays without forks disable the sliders that only shape forks', (t) => {
+  const { byId } = branchingFixture(t);
+  const slider = (key) => byId[key + '_container'].querySelector('input');
+  const select = (input, value) => {
+    input.value = value;
+    input.dispatch('change');
+  };
+  const set = (key, value) => {
+    slider(key).value = value;
+    slider(key).dispatch('input');
+  };
+  const forkOnly = ['childCount', 'lateralChance', 'terminationChance', 'angleJitter', 'depthFadeScale'];
+  select(byId.growthModeSelect, 'relay');
+  for (const layout of ['loop', 'cage']) {
+    select(byId.rootLayoutSelect, layout);
+    for (const levels of ['0', '2']) {
+      set('subdivisions', levels);
+      for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
+        set(key, '0');
+        assert.deepEqual(forkOnly.filter((fork) => !slider(fork).disabled), [], `${layout} ${levels} ${key}`);
+        for (const active of ['maxDepth', 'lengthDecay', 'speedDecay', 'branchAngle', 'branchAsymmetry']) {
+          assert.equal(slider(active).disabled, false, active);
+        }
+        set(key, restored);
+        assert.equal(slider('depthFadeScale').disabled, false);
+      }
+    }
   }
 });
 

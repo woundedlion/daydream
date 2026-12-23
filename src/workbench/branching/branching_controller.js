@@ -70,7 +70,7 @@ const SLIDER_TOOLTIPS = {
 /** @type {BranchSliderKey[]} */
 const SPLIT_SHAPE_SLIDERS = ['childCount', 'lateralChance', 'terminationChance'];
 /** @type {BranchSliderKey[]} */
-const CHILD_SCALE_SLIDERS = ['lengthDecay', 'speedDecay', 'depthFadeScale'];
+const CHILD_SCALE_SLIDERS = ['lengthDecay', 'speedDecay'];
 
 /** @type {Array<{id: string, key: 'animateNoise'}>} */
 const SWITCH_BINDINGS = [
@@ -426,9 +426,9 @@ export function createBranchingController(sim, deps) {
     const noSideForks = fixedNonRelay && (!hasMidpoint || noForks);
     const noSplits = noSideForks || (p.maxDepth === 1 && noForks);
     const noBranching = noSplits && p.growthMode !== 'relay';
+    const tipSplits = !isFixedEdgeSeed && p.maxDepth > 1;
     // Smooth spans bud lone side shoots, which take only the branch angle and child scales.
-    const shootsOnly = !hasMidpoint && (p.maxDepth === 1 || isFixedEdgeSeed);
-    const noSplitShape = noSplits || shootsOnly;
+    const noSplitShape = !tipSplits && (!hasMidpoint || noForks);
     const activeKinds = p.compareNoise === 'off'
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
@@ -456,12 +456,14 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
     for (const key of SPLIT_SHAPE_SLIDERS) setSliderDisabled(key, noSplitShape);
     for (const key of CHILD_SCALE_SLIDERS) setSliderDisabled(key, noSplits);
+    setSliderDisabled('depthFadeScale', !tipSplits && (noForks || inertForks));
     setSliderDisabled('branchAngle', noBranching);
     setSliderDisabled('branchAsymmetry', noSplitShape && p.growthMode !== 'relay');
     setSliderDisabled('angleJitter', noSplitShape && p.rootLayout !== 'single');
     setSliderDisabled('forkDepth', inertForks);
     const fixedMidpoints = p.midpointMode === 'koch' || p.midpointMode === 'flowsnake';
-    setSliderDisabled('intervalJitter', inertForks || (noSideForks && fixedMidpoints));
+    setSliderDisabled('intervalJitter',
+      isFixedEdgeSeed && (!hasMidpoint || (noForks && fixedMidpoints)));
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
@@ -469,7 +471,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('smoothing', inertForks);
     setSliderDisabled('tropism', noSideForks && p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', fixedNonRelay);
-    setSliderDisabled('maxDepth', inertForks);
+    setSliderDisabled('maxDepth', noSideForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
     if (steeringSelect) steeringSelect.disabled = inertForks;
