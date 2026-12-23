@@ -672,6 +672,42 @@ test('an overdue render watchdog grants only one grace period without progress',
   await done;
 });
 
+for (const [field, ms, boots, message] of [
+  ['bootWatchdog', BOOT_WATCHDOG_MS, false, /module load timed out/],
+  ['initWatchdog', INIT_WATCHDOG_MS, true, /init timed out/],
+]) {
+  /** Spawns a pool whose `field` deadline is the one left pending. */
+  const suspendedPool = (t) => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+    const c = makeController();
+    c.create(2);
+    if (boots) for (const seg of [0, 1]) deliverBooted(c, seg);
+    t.mock.timers.tick(3 * ms);
+    return c;
+  };
+
+  test(`an overdue ${field} lets workers finish starting after suspension`, (t) => {
+    const c = suspendedPool(t);
+    assert.equal(c.faulted, false);
+    assert.notEqual(c[field], null);
+    for (const seg of [0, 1]) {
+      if (!boots) deliverBooted(c, seg);
+      deliverReady(c, seg);
+    }
+    assert.equal(c.frameState.ready, true);
+    t.mock.timers.tick(ms);
+    assert.equal(c.faulted, false);
+  });
+
+  test(`an overdue ${field} grants only one grace period`, (t) => {
+    const c = suspendedPool(t);
+    assert.equal(c.faulted, false);
+    t.mock.timers.tick(ms);
+    assert.equal(c.faulted, true);
+    assert.match(c.faultInfo.message, message);
+  });
+}
+
 test('a progress frame re-arms the render watchdog so a slow render does not fault', async () => {
   const c = readyController(2);
   const clock = installFakeTimers();

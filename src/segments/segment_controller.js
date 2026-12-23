@@ -32,7 +32,9 @@ export const BOOT_WATCHDOG_MS = 10000;
 
 // Pool-wide deadline between segment 'frame' reports while `pending > 0`.
 export const RENDER_WATCHDOG_MS = 5000;
-const RENDER_WATCHDOG_LATE_MS = 1000;
+
+// Lateness that marks a watchdog as overdue from a suspended page.
+const WATCHDOG_LATE_MS = 1000;
 
 // Pre-ready pool rebuilds for a message-less worker error Event or a rejected
 // shared module: at most MAX_BOOT_RETRIES, BOOT_RETRY_DELAY_MS apart.
@@ -514,9 +516,7 @@ export class SegmentController {
       }
     }
 
-    this.clearTimers('bootWatchdog');
-    this.bootWatchdog = setTimeout(() => {
-      this.bootWatchdog = null;
+    this.#armWatchdog('bootWatchdog', BOOT_WATCHDOG_MS, () => {
       if (!this.#ready && !this.faulted) {
         const stuck = missing(booted);
         this.onWorkerFault(stuck.length === 1 ? stuck[0] : FAULT_POOL,
@@ -525,12 +525,9 @@ export class SegmentController {
           + `${stuck.join(', ')}) — a worker module likely `
           + `failed to load (commonly a missing or renamed generated/holosphere_wasm.js)`);
       }
-    }, BOOT_WATCHDOG_MS);
-    unrefTimer(this.bootWatchdog);
+    });
 
-    this.clearTimers('initWatchdog');
-    this.initWatchdog = setTimeout(() => {
-      this.initWatchdog = null;
+    this.#armWatchdog('initWatchdog', INIT_WATCHDOG_MS, () => {
       if (!this.#ready && !this.faulted) {
         const stuck = missing(readied);
         this.onWorkerFault(stuck.length === 1 ? stuck[0] : FAULT_POOL,
@@ -538,8 +535,7 @@ export class SegmentController {
           + `(${pool.readyCount}/${numSegments} ready; never ready: ${stuck.join(', ')}) `
           + `— a WASM module likely failed to load without throwing`);
       }
-    }, INIT_WATCHDOG_MS);
-    unrefTimer(this.initWatchdog);
+    });
     this.updateStats();
 
     console.log(`[Segmented] Spawning ${numSegments} workers...`);
@@ -701,26 +697,37 @@ export class SegmentController {
   }
 
   /**
-   * Arm the render deadline between segment reports.
-   * @param {boolean} [allowGrace] - Allow queued replies after page suspension.
+   * Arm a deadline, replacing a pending one. A deadline that fires late, as after
+   * page suspension, is re-armed once so the workers can still reply.
+   * @param {TimerField} field - Field holding the pending handle.
+   * @param {number} ms - Time allowed.
+   * @param {() => void} expire - Runs when the deadline passes.
+   * @param {boolean} [allowGrace] - Whether a late firing re-arms.
+   * @returns {void}
    */
-  armRenderWatchdog(allowGrace = true) {
-    this.clearTimers('renderWatchdog');
-    const deadline = Date.now() + RENDER_WATCHDOG_MS;
-    this.renderWatchdog = setTimeout(() => {
-      this.renderWatchdog = null;
+  #armWatchdog(field, ms, expire, allowGrace = true) {
+    this.clearTimers(field);
+    const deadline = Date.now() + ms;
+    const timer = setTimeout(() => {
+      this[field] = null;
+      if (allowGrace && Date.now() - deadline >= WATCHDOG_LATE_MS) {
+        this.#armWatchdog(field, ms, expire, false);
+      } else expire();
+    }, ms);
+    this[field] = timer;
+    unrefTimer(timer);
+  }
+
+  /** Arm the render deadline between segment reports. */
+  armRenderWatchdog() {
+    this.#armWatchdog('renderWatchdog', RENDER_WATCHDOG_MS, () => {
       if (this.#pending > 0 && !this.faulted) {
-        if (allowGrace && Date.now() - deadline >= RENDER_WATCHDOG_LATE_MS) {
-          this.armRenderWatchdog(false);
-          return;
-        }
         this.onWorkerFault(FAULT_RENDER,
           `render stalled: no segment reported a frame for ${RENDER_WATCHDOG_MS} ms `
           + `(${this.workers.length - this.#pending}/${this.workers.length} `
           + `segments responded) — a worker accepted 'render' but stopped progressing`);
       }
-    }, RENDER_WATCHDOG_MS);
-    unrefTimer(this.renderWatchdog);
+    });
   }
 
   /**
