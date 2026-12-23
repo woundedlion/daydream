@@ -166,6 +166,51 @@ for (const ownsDisplay of [false, true]) {
   });
 }
 
+for (const [press, move, point] of [
+  ['mousedown', 'mousemove', (clientX) => ({ clientX, clientY: 0 })],
+  ['touchstart', 'touchmove', (clientX) => ({ touches: [{ clientX, clientY: 0 }] })],
+]) {
+  for (const interruption of ['teardown', 'blur']) {
+    test(`${interruption} ends a held ${press} drag in lil-gui`, async () => {
+      const gui = await realGUI();
+      const win = Object.assign(fakeElement('window', { allowRedundantRemoval: true }),
+        { matchMedia: window.matchMedia });
+      globalThis.window = win;
+      const link = urlWindow('https://example.test/');
+      const deps = wiring();
+      const writes = [];
+      const panel = createEffectGui({
+        engine: {...deps.engine,
+          getParameterDefinitions: () => [{ name: 'Speed', value: 0.1, min: 0, max: 1 }],
+          paramValues: () => [0.1],
+          setParam: (name, value) => { writes.push([name, value]); },
+        },
+        segments: {...deps.segments, setParam: () => {} },
+        host: {...deps.host,
+          createGui: () => new DeepLinkGUI(gui, 'fx', null, link), container: () => null,
+          isMobile: () => false, applyEffect: () => {}, dragTarget: win,
+        },
+      });
+      panel.build();
+      const { $slider: slider } = panel.active().controllerByName.get('Speed');
+      slider.offsetWidth = 100;
+      slider.dispatch('pointerdown', { isPrimary: true, button: 0, pointerId: 1 });
+      slider.dispatch(press, point(20));
+      win.dispatch(move, point(50));
+      assert.deepEqual(writes, [['Speed', 0.2], ['Speed', 0.5]]);
+
+      if (interruption === 'blur') win.dispatch('blur');
+      else panel.destroy();
+      slider.offsetWidth = 0;
+      win.dispatch(move, point(60));
+
+      assert.deepEqual(win.listeners, []);
+      assert.equal(writes.length, 2, 'the ended drag writes nothing more');
+      if (interruption === 'blur') panel.destroy();
+    });
+  }
+}
+
 test('add() dispatches on the seeded value type', async () => {
   const gui = await realGUI();
   const params = { count: 1, label: 'x', on: true, run() {} };

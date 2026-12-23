@@ -576,6 +576,7 @@ export function fakeElement(tag = 'div', options = {}) {
       }
       return dispatched;
     },
+    dispatchEvent(event) { return !this.dispatch(event.type).defaultPrevented; },
     getBoundingClientRect() {
       return {
         x: this.offsetLeft, y: this.offsetTop,

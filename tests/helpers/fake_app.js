@@ -250,6 +250,7 @@ function startApp({
   const win = {
     addEventListener: windowTarget.addEventListener.bind(windowTarget),
     removeEventListener: windowTarget.removeEventListener.bind(windowTarget),
+    dispatchEvent: windowTarget.dispatchEvent.bind(windowTarget),
     location: {
       pathname: '/',
       search,

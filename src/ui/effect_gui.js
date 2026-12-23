@@ -210,7 +210,8 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
     applyEffect, focusedElement, paramFilter, canPausePresets, logWarn, showActionNotice,
   } = checkedGroup('host', host, HOST_MEMBERS, HOST_DEFAULTS);
   if (typeof dragTarget?.addEventListener !== 'function'
-      || typeof dragTarget?.removeEventListener !== 'function') {
+      || typeof dragTarget?.removeEventListener !== 'function'
+      || typeof dragTarget?.dispatchEvent !== 'function') {
     throw new TypeError('createEffectGui: host.dragTarget must be an event target.');
   }
   /** @type {EffectRecord|null} */

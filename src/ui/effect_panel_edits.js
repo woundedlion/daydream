@@ -6,6 +6,8 @@
 import { focusWidget } from './lil_gui_adapter.js';
 
 const DRAG_END_EVENTS = ['pointerup', 'pointercancel', 'blur'];
+// lil-gui ends a slider or number drag on either; both handlers ignore the event.
+const WIDGET_DRAG_END_EVENTS = ['mouseup', 'touchend'];
 const TEXT_ENTRY_TYPES = new Set(['text', 'number']);
 
 /** Edit lifetime and persistence deferred until a slider gesture ends. */
@@ -59,6 +61,7 @@ export class EffectPanelEdits {
       controller.dragging = true;
       const end = (/** @type {Event & {pointerId?: number}} */ release) => {
         if (release.type !== 'blur' && release.pointerId !== pointerId) return;
+        if (release.type !== 'pointerup') this.endWidgetDrag();
         controller.dragging = false;
         for (const type of DRAG_END_EVENTS) this.dragTarget.removeEventListener(type, end);
         this.activeDragEnds.delete(controller);
@@ -67,6 +70,11 @@ export class EffectPanelEdits {
       this.activeDragEnds.set(controller, end);
       for (const type of DRAG_END_EVENTS) this.dragTarget.addEventListener(type, end);
     });
+  }
+
+  /** End the drag lil-gui holds on the window, whose listeners outlive the control. */
+  endWidgetDrag() {
+    for (const type of WIDGET_DRAG_END_EVENTS) this.dragTarget.dispatchEvent(new Event(type));
   }
 
   /**
@@ -91,8 +99,9 @@ export class EffectPanelEdits {
     });
   }
 
-  /** Remove drag listeners and flush any held URL write. */
+  /** End any held drag and flush its URL write. */
   dispose() {
+    if (this.activeDragEnds.size > 0) this.endWidgetDrag();
     for (const end of this.activeDragEnds.values()) {
       for (const type of DRAG_END_EVENTS) this.dragTarget.removeEventListener(type, end);
     }
