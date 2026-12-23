@@ -43,6 +43,8 @@ const JS_REF = [
   // import() or fetch() elsewhere, which the other forms do not see.
   /['"](\.{1,2}\/[^'"]*\.(?:mjs|js|json|wasm))['"]/g,
 ];
+// The lookbehind skips the `/**` inside a quoted path glob.
+const JSDOC = /(?<=^|[\s(])\/\*\*[\s\S]*?\*\//g;
 // The Emscripten glue locates its binary by plain file name, not by specifier.
 const WASM_REF = /['"]([\w.-]+\.wasm)['"]/g;
 const HTML_REF = /\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
@@ -55,8 +57,8 @@ const STYLE_BODY = /<style\b[^>]*>([\s\S]*?)<\/style>/g;
 
 /**
  * Repo-relative targets a file references. HTML attributes are document-relative
- * URLs; script bodies and modules use ES specifiers; style bodies and
- * stylesheets use url() or quoted @import paths.
+ * URLs; script bodies and modules use ES specifiers outside JSDoc; style bodies
+ * and stylesheets use url() or quoted @import paths.
  * @param {string} path - Repo-relative path of the referencing file.
  * @param {string} [src] - Source text; defaults to the file contents.
  * @returns {{targets: string[], escaping: string[]}} Referenced paths normalized
@@ -68,14 +70,15 @@ const referencesOf = (path, src = read(path)) => {
     for (const re of patterns) for (const match of text.matchAll(re))
       raw.push(match.slice(1).find((value) => value !== undefined));
   };
+  const scanModule = (text) => scan(text.replace(JSDOC, ' '), JS_REF);
   if (path.endsWith('.html')) {
     scan(src, [HTML_REF]);
-    for (const [, body] of src.matchAll(SCRIPT_BODY)) scan(body, JS_REF);
+    for (const [, body] of src.matchAll(SCRIPT_BODY)) scanModule(body);
     for (const [, body] of src.matchAll(STYLE_BODY)) scan(body, CSS_REF);
   } else if (path.endsWith('.css')) {
     scan(src, CSS_REF);
   } else {
-    scan(src, JS_REF);
+    scanModule(src);
   }
   scan(src, [WASM_REF]);
 
@@ -108,6 +111,18 @@ test('asset references include both HTML quote styles and CSS import forms', () 
     @import "base.css" screen; @import 'fonts.css' layer(fonts);
     @import url('layout.css'); .icon { background: url(../favicon.svg); }`).targets.sort(),
   ['favicon.svg', 'tools/base.css', 'tools/fonts.css', 'tools/layout.css']);
+});
+
+test('JSDoc type imports are not asset references', () => {
+  const { targets } = referencesOf('src/example.js', `
+    /** @typedef {import('./types.js').Host} Host */
+    /**
+     * @param {import('./more_types.js').Host} host
+     */
+    const globs = ['tools/**/*.js'];
+    const load = () => (/** @type {import('./cast.js').Load} */ (import('./lazy.js')));
+    export { load } from './real.js'; /* a glob ends here: **/`);
+  assert.deepEqual([...new Set(targets)].sort(), ['src/lazy.js', 'src/real.js']);
 });
 
 test('every site manifest entry is tracked source or an installed engine asset', () => {

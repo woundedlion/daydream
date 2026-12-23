@@ -81,7 +81,6 @@ src/shared/dom.js
 src/ui/effect_param_controllers.js
 src/ui/lil_gui_adapter.js
 src/app/app_boot.js
-src/app/app_context.js
 src/app/app_controls.js
 src/app/app_effects.js
 src/app/app_engine_controls.js
