@@ -102,6 +102,9 @@ export async function probeChain(tab) {
   await tab.click('#toggleRotate');
   check(await tab.$eval('#toggleRotate', (node) => node.getAttribute('aria-checked')) === 'true',
     'the rotation switch can explicitly start motion');
+  await tab.click('#canvas');
+  check(await tab.$eval('#canvas', (node) => document.activeElement === node),
+    'clicking the preview focuses its keyboard controls');
   await tab.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
 
   for (const [i, op] of OPS.entries()) await addOp(tab, op, i + 1);

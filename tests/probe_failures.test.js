@@ -242,6 +242,7 @@ test('the solids probe rejects an incomplete operation chain', async () => {
       if (selector === '#toggleRotate') {
         return clicks.includes(selector) ? 'true' : { checked: 'false', transition: '0s' };
       }
+      if (selector === '#canvas') return clicks.includes(selector);
       if (selector === '#meshStats') return 'mesh';
       assert.fail(`unexpected selector: ${selector}`);
     },
@@ -257,7 +258,7 @@ test('the solids probe rejects an incomplete operation chain', async () => {
   const failures = await probeChain(tab);
   assert.deepEqual(failures, ['the chain builds as KIS, AMBO']);
   assert.deepEqual(clicks, [
-    '#toggleRotate', '#addOpGrid [data-op="kis"]',
+    '#toggleRotate', '#canvas', '#addOpGrid [data-op="kis"]',
     '#addOpGrid [data-op="ambo"]', '#addOpGrid [data-op="dual"]',
   ]);
   assert.deepEqual(media, [[{ name: 'prefers-reduced-motion', value: 'no-preference' }]]);

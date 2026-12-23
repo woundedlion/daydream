@@ -142,7 +142,12 @@ export function createSolidsScene(page, actions, dependencies = {}) {
     let x = 0, y = 0, moved = false;
     const tap = env.createPointerDrag({
       element: canvasEl,
-      onStart: (event) => { x = event.clientX; y = event.clientY; moved = false; },
+      onStart: (event) => {
+        canvasEl.focus({preventScroll: true});
+        x = event.clientX;
+        y = event.clientY;
+        moved = false;
+      },
       onMove: (event) => { moved ||= Math.hypot(event.clientX - x, event.clientY - y) >= 5; },
       onHover: () => { moved = true; },
       onEnd: (event) => {
