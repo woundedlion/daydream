@@ -162,6 +162,31 @@ test('the viewport offset survives the rebuild a committed edit forces', async (
   assert.equal(h.container.querySelector('.chain-strip-viewport').scrollTop, 40);
 });
 
+test('an implicit rebuild restores focus without scrolling the strip', async () => {
+  const h = await makeStrip();
+  const focusTargets = [
+    () => chipByLabel(h, 'camera'),
+    () => h.container.querySelector('.chain-strip-viewport'),
+  ];
+  for (const target of focusTargets) {
+    target().focus();
+    const viewport = h.container.querySelector('.chain-strip-viewport');
+    viewport.clientHeight = 400;
+    viewport.scrollHeight = 1600;
+    viewport.scrollTop = 240;
+
+    h.strip.render();
+
+    const chip = h.doc.activeElement;
+    assert.equal(chip.dataset.label, 'camera');
+    assert.deepEqual(chip.focusOptions, { preventScroll: true });
+    assert.equal(h.container.querySelector('.chain-strip-viewport').scrollTop, 240);
+  }
+
+  h.strip.render({ focusLabel: 'camera' });
+  assert.notEqual(chipByLabel(h, 'camera').focusOptions?.preventScroll, true);
+});
+
 test('clicking a chip header toggles its pin and selection', async () => {
   const h = await makeStrip();
   chipByLabel(h, 'warp2').querySelector('.chain-chip-name').dispatch('click');

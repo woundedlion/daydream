@@ -229,6 +229,8 @@ export function createChainStrip({
     const parameterId = activeRow?.dataset.parameter;
     const parameterControl = active?.classList.contains('chain-param-value') ? '.chain-param-value'
       : active?.classList.contains('chain-param-control') ? '.chain-param-control' : null;
+    // A rebuild that names no chip keeps the reader's scroll offset.
+    const implicit = focusLabel === null;
     const requestedLabel = focusLabel ?? activeChip?.dataset.label ?? null;
     const scrolled = Number(
       container.querySelector('.chain-strip-viewport')?.scrollTop ?? 0);
@@ -318,12 +320,12 @@ export function createChainStrip({
           return;
         }
       }
-      target.focus();
+      target.focus({preventScroll: implicit});
     } else if (hadFocus || focusLabel !== null) {
       const fallback = tabLabel !== null ? chipByLabel(tabLabel) : null;
       if (fallback) {
         viewState.focusedLabel = tabLabel;
-        fallback.focus();
+        fallback.focus({preventScroll: implicit});
       }
     }
   };
