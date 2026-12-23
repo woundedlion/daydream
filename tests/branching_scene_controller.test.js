@@ -544,11 +544,13 @@ test('open layouts disable branch controls when neither tips nor sides can fork'
       byId.growthModeSelect.dispatch('change');
       for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
         set(key, '0');
-        for (const fork of ['childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance',
+        for (const fork of ['childCount', 'lateralChance',
           'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale']) {
-          assert.equal(slider(fork).disabled, mode !== 'relay', fork);
+          assert.equal(slider(fork).disabled, true, fork);
         }
-        assert.equal(slider('angleJitter').disabled, mode !== 'relay' && layout !== 'single');
+        assert.equal(slider('branchAngle').disabled, mode !== 'relay');
+        assert.equal(slider('branchAsymmetry').disabled, mode !== 'relay');
+        assert.equal(slider('angleJitter').disabled, layout !== 'single');
         assert.equal(slider('spiral').disabled, false);
         assert.equal(slider('tropism').disabled, false);
         set('maxDepth', '2');
