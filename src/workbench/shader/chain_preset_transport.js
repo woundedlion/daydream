@@ -106,6 +106,13 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
   }
 
   function tick() {
+    if (seeking && active) {
+      const {edge, frame} = active;
+      seeking = false;
+      if (evaluate(edge, frame, true)) update(active);
+      else clear();
+      return;
+    }
     if (paused) return;
     if (replayTarget !== null && active) {
       if (active.frame === replayTarget) {
@@ -127,13 +134,6 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       active.frame = frame;
       update(active);
       requestFrame();
-      return;
-    }
-    if (seeking && active) {
-      const {edge, frame} = active;
-      seeking = false;
-      if (evaluate(edge, frame, true)) update(active);
-      else clear();
       return;
     }
     if (active?.playing && active.frame >= active.edge.duration) {
@@ -280,7 +280,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       requestFrame();
     },
     refreshHeldPreview() {
-      if (!replaySeek() && !paused && active && !active.playing) seeking = true;
+      if (!replaySeek() && active && !active.playing) seeking = true;
     },
     stop() {
       const id = preset();
