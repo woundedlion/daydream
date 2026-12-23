@@ -189,6 +189,7 @@ export class EffectSidebar {
       const nameSpan = this.doc.createElement('span');
       nameSpan.className = 'effect-name';
       nameSpan.textContent = label + (presetCount === null ? '' : ` (${presetCount})`);
+      nameSpan.dataset.label = nameSpan.textContent;
       btn.appendChild(nameSpan);
 
       if (size > 0) {

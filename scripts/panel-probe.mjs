@@ -788,6 +788,30 @@ export async function probeKeyboardEdits(tab) {
   return failures;
 }
 
+/**
+ * @param {import('puppeteer-core').Page} tab
+ * @param {string} layout - Viewport label for the verdict.
+ */
+export async function probeActiveWidth(tab, layout) {
+  const { failures, check } = checks();
+  const widths = await tab.$eval(LIST, (list) => {
+    const sidebar = list.closest('.effect-sidebar');
+    const active = list.querySelector('.effect-button.active');
+    active?.classList.remove('active');
+    const measured = [...list.querySelectorAll('.effect-button')].map((option) => {
+      option.classList.add('active');
+      const width = `${sidebar.getBoundingClientRect().width.toFixed(2)}/${list.scrollWidth}`;
+      option.classList.remove('active');
+      return width;
+    });
+    active?.classList.add('active');
+    return [...new Set(measured)];
+  });
+  check(widths.length === 1,
+    `${layout}: the sidebar and list keep their widths whichever effect is active (${widths.join(', ')}px)`);
+  return failures;
+}
+
 /** @param {import('puppeteer-core').Page} tab */
 export async function probeNumericRange(tab) {
   const {failures, check} = checks();
@@ -823,7 +847,7 @@ export async function probeNumericRange(tab) {
 
 if (isMain(import.meta.url)) await runProbe({
   name: 'panel-probe',
-  minimumChecks: 69,
+  minimumChecks: 71,
   page: PAGE,
   timeoutMs: TIMEOUT_MS,
   success: 'the effect panel restored what it captured, and the sidebar measured '
@@ -835,6 +859,7 @@ if (isMain(import.meta.url)) await runProbe({
       () => !document.getElementById('loading-overlay'));
     await painted();
     await tab.waitForSelector('.effect-gui');
+    failures.push(...await probeActiveWidth(tab, 'desktop'));
     failures.push(...await probePanel(tab));
     failures.push(...await probeSliderDrag(tab));
     failures.push(...await probePresetName(tab));
@@ -856,6 +881,7 @@ if (isMain(import.meta.url)) await runProbe({
     await tab.reload({ timeout: TIMEOUT_MS });
     await painted();
     await tab.waitForSelector(`${LIST} ${OPTION}`);
+    failures.push(...await probeActiveWidth(tab, 'mobile'));
     failures.push(...await probeSidebar(tab));
     return failures;
   },

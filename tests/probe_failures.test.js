@@ -13,7 +13,7 @@ import { installConsoleCapture } from './helpers/fake_console.js';
 import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout } from '../scripts/workbench-probe.mjs';
 import { probeHistoryRestore, probeRationalLock } from '../scripts/lissajous-probe.mjs';
 import {
-  probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
+  probeActiveWidth, probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
   probeStageNames, probeTelemetry, probeTouchSlider, probeWarningNote,
 } from '../scripts/panel-probe.mjs';
 import { probeChain, probeNumericInputs } from '../scripts/solids-probe.mjs';
@@ -52,6 +52,7 @@ const PROBES = [
   ['lissajous-probe.mjs', 'probeHistoryRestore', probeHistoryRestore],
 
   ['panel-probe.mjs', 'probeSliderDrag', probeSliderDrag],
+  ['panel-probe.mjs', 'probeActiveWidth', probeActiveWidth],
   ['panel-probe.mjs', 'probeKeyboardEdits', probeKeyboardEdits],
   ['panel-probe.mjs', 'probeNumericRange', probeNumericRange],
   ['panel-probe.mjs', 'probeTouchSlider', probeTouchSlider],

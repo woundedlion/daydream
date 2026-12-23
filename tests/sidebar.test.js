@@ -55,6 +55,16 @@ function makeSidebar() {
   return { sidebar, container, selected };
 }
 
+test('each option publishes its visible label for the reserved active width', () => {
+  const { sidebar } = makeSidebar();
+  sidebar.setEffects(['Alpha', 'BetaWave'], {}, { Alpha: 3, BetaWave: 1 });
+  for (const button of sidebar.buttons.values()) {
+    const name = button.querySelector('.effect-name');
+    assert.notEqual(name.textContent, '');
+    assert.equal(name.dataset.label, name.textContent);
+  }
+});
+
 test('constructor mounts its five nodes and wires listeners + observer', () => {
   const { sidebar, container } = makeSidebar();
   // heading, sortRow, listEl, arrowLeft, arrowRight.
