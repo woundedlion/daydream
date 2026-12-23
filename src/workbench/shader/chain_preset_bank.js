@@ -27,7 +27,7 @@ export function neighbouringPresets(order) {
 const edgeKey = ({from, to}) => from + '>' + to;
 
 /** @param {*} candidate @param {Bank} previous @param {{from: string, to: string}} [requested] */
-export function reconcilePresetEdges(candidate, previous, requested) {
+function reconcilePresetEdges(candidate, previous, requested) {
   /** @type {Bank} */
   const bank = candidate.preset_bank;
   const pairs = neighbouringPresets(bank.choreography.generated_order);

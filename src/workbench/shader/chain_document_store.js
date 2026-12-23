@@ -8,7 +8,7 @@ import { LABEL_PATTERN, declarationFromCatalogField as parameterFromField }
 import {createChainHistory} from './chain_document_history.js';
 import {createChainLegality} from './chain_document_legality.js';
 import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_planar_source.js';
-import {createPresetBankEdits, DEFAULT_PRESET_DWELL, reconcilePresetEdges} from './chain_preset_bank.js';
+import {createPresetBankEdits, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {createChainDocumentEdits, refusal} from './chain_document_edits.js';
 import { supportedSnapshotSchema } from './shader_deeplink.js';
 import { MODULATION_OPERATOR, PALETTE_OPERATOR } from './chain_presentation.js';
@@ -353,7 +353,6 @@ export async function createChainDocumentStore({
       candidate.descriptor.chain = candidate.descriptor.chain.filter(
         (/** @type {ChainEntry} */ entry) => !disabled.includes(entry.label));
       removeInstances(candidate, disabled);
-      reconcilePresetEdges(candidate, doc.preset_bank);
       const diagnostics = diagnosticsOf(candidate);
       if (diagnostics.length > 0) {
         throw new Error('the document without its disabled stages fails validation: '
@@ -399,7 +398,6 @@ export async function createChainDocumentStore({
       const candidate = structuredClone(doc);
       const result = changePlanarSource(candidate, label, presetId, kind, operators);
       if (!result.ok || compiler.stableStringify(candidate) === compiler.stableStringify(doc)) return result;
-      reconcilePresetEdges(candidate, doc.preset_bank);
       const committed = commit(candidate);
       if (committed.ok) {
         declarationTemplates.set(PLANAR_SOURCE, instanceTemplates(label));
@@ -412,7 +410,6 @@ export async function createChainDocumentStore({
       const candidate = structuredClone(doc);
       if (!simplifyPlanarSource(candidate, label, operators))
         return refusal('MIXED_PLANAR_SOURCE', '$.descriptor.chain', 'Simplifying requires one source kind and matching source settings across each transition.');
-      reconcilePresetEdges(candidate, doc.preset_bank);
       return commit(candidate);
     },
 

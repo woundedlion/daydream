@@ -4,7 +4,6 @@
  */
 
 import {refusal} from './chain_document_history.js';
-import {reconcilePresetEdges} from './chain_preset_bank.js';
 import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from './chain_presentation.js';
 import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
@@ -240,7 +239,6 @@ function replaceSpan(context, start, deleteCount, sequence) {
     const repeats = Number(valueOf(repeatId));
     if (Number.isFinite(repeats)) preset.values[repeatId] = snapWholeMappingRepeats(repeats);
   }
-  reconcilePresetEdges(candidate, state.doc.preset_bank);
   return commit(candidate);
 }
 
