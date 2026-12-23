@@ -40,7 +40,7 @@ test('stop waits for the first nonempty chunk and saves it before the final flus
   assert.equal(rec.mediaRecorder, recorder);
   assert.equal(recorder.state, 'recording');
   assert.equal(rec.isRecording, false);
-  t.mock.timers.tick(7_000);
+  t.mock.timers.tick(1_500);
   recorder.ondataavailable({ data: { size: 10 } });
   assert.equal(recorder.state, 'inactive');
   recorder.onstop();
@@ -51,7 +51,7 @@ test('stop waits for the first nonempty chunk and saves it before the final flus
   rec.dispose();
 });
 
-test('an empty encoder stops after ten seconds even with repeated stop requests', (t) => {
+test('a started encoder without data stops after two seconds despite repeated stop requests', async (t) => {
   t.after(installRecorderEnv());
   t.after(installConsoleCapture('warn').restore);
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -59,16 +59,53 @@ test('an empty encoder stops after ten seconds even with repeated stop requests'
   let empty = 0;
   rec.onEmptySession = () => { empty++; };
   rec.start();
+  await Promise.resolve();
   const recorder = rec.mediaRecorder;
   rec.captureFrame();
   rec.stop();
-  t.mock.timers.tick(9_999);
+  t.mock.timers.tick(1_999);
   rec.stop();
   assert.equal(recorder.state, 'recording');
   t.mock.timers.tick(1);
   assert.equal(recorder.state, 'inactive');
   recorder.onstop();
   assert.equal(empty, 1);
+  assert.equal(rec.finishing, false);
+});
+
+test('a cold encoder gets two seconds to flush after its delayed start', (t) => {
+  t.after(installRecorderEnv());
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const rec = new VideoRecorder(recordableCanvas());
+  const downloads = [];
+  rec.download = (_, chunks) => downloads.push(chunks);
+  FakeMediaRecorder.stopData = { size: 7 };
+  rec.start();
+  const recorder = rec.mediaRecorder;
+  rec.captureFrame();
+  rec.stop();
+  t.mock.timers.tick(7_000);
+  recorder.onstart();
+  t.mock.timers.tick(1_999);
+  assert.equal(recorder.state, 'recording');
+  t.mock.timers.tick(1);
+  assert.equal(recorder.state, 'inactive');
+  recorder.onstop();
+  assert.deepEqual(downloads, [[{ size: 7 }]]);
+});
+
+test('an encoder that never starts cannot block stop indefinitely', (t) => {
+  t.after(installRecorderEnv());
+  t.after(installConsoleCapture('warn').restore);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const rec = new VideoRecorder(recordableCanvas());
+  rec.start();
+  const recorder = rec.mediaRecorder;
+  rec.captureFrame();
+  rec.stop();
+  t.mock.timers.tick(8_000);
+  assert.equal(recorder.state, 'inactive');
+  recorder.onstop();
   assert.equal(rec.finishing, false);
 });
 

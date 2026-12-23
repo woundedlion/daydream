@@ -21,7 +21,8 @@ import { downloadBlob } from "../shared/download_file.js";
 
 // Chunk-delivery interval for MediaRecorder.start(); bounds encoder buffering.
 const RECORDER_TIMESLICE_MS = 1000;
-const FIRST_CHUNK_WAIT_MS = 10_000;
+const ENCODER_START_WAIT_MS = 8_000;
+const FIRST_CHUNK_WAIT_MS = 2_000;
 
 // Encoder bitrate a session falls back to when the host leaves bitrateMbps unset
 // or non-positive.
@@ -154,6 +155,7 @@ export class VideoRecorder {
     this.now = now;
     this.recordingStartedAtMs = null;
     this.starting = false;
+    this.encoderStarted = false;
     this.capturedFrame = false;
     this.receivedData = false;
     /** @type {ReturnType<typeof setTimeout>|null} */
@@ -409,14 +411,17 @@ export class VideoRecorder {
 
     this.capturedFrame = false;
     this.receivedData = false;
+    this.encoderStarted = false;
     this.mediaRecorder = recorder;
     this.lastRecorder = recorder;
     this.stream = stream;
     this.track = track;
 
     recorder.onstart = () => {
-      if (notifyFallback && !ended && !this.finishing && this.mediaRecorder === recorder && recorder.state !== 'inactive')
-        this.onFormatFallback?.(this.extension(recorder));
+      if (ended || this.mediaRecorder !== recorder || recorder.state === 'inactive') return;
+      this.encoderStarted = true;
+      if (this.finishing) this.armStopTimer(recorder);
+      else if (notifyFallback) this.onFormatFallback?.(this.extension(recorder));
     };
     recorder.onstop = endSession;
 
@@ -500,13 +505,19 @@ export class VideoRecorder {
     this.freezeElapsed();
     if (waitForData && this.capturedFrame && !this.receivedData) {
       if (this.finishing) return;
-      this.stopTimer = setTimeout(() => {
-        if (this.mediaRecorder === recorder && recorder.state !== 'inactive') recorder.stop();
-      }, FIRST_CHUNK_WAIT_MS);
+      this.armStopTimer(recorder);
       if (recorder.state === 'paused') recorder.resume();
       return;
     }
     recorder.stop();
+  }
+
+  /** @param {MediaRecorder} recorder - Encoder awaiting startup or its first chunk. */
+  armStopTimer(recorder) {
+    if (this.stopTimer !== null) clearTimeout(this.stopTimer);
+    this.stopTimer = setTimeout(() => {
+      if (this.mediaRecorder === recorder && recorder.state !== 'inactive') recorder.stop();
+    }, this.encoderStarted ? FIRST_CHUNK_WAIT_MS : ENCODER_START_WAIT_MS);
   }
 
   /** @param {MediaRecorder} recorder @returns {boolean} Whether the session owned the recorder. */
