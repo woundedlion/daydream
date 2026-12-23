@@ -535,21 +535,23 @@ export function paletteRecipeAvailability(recipe) {
   const hasColor = customChroma
     ? recipe.chroma.custom.slice(0, controlKeyCount(recipe)).some((value) => value > 0)
     : (variedChroma ? axisEndpoints(recipe.chroma).maximum : recipe.chroma.center) > 0;
+  const hasHue = hasColor &&
+    (recipe.chroma.basis === PaletteV4.chromaBasis.ABSOLUTE || recipe.chroma.headroom > 0);
 
   return {
-    baseHue: hasColor,
-    hueKeys: hasColor,
-    hueMode: hasColor,
-    harmony: hasColor && recipe.hue.mode === PaletteV4.hueMode.HARMONY,
-    hueSpread: hasColor && recipe.hue.mode === PaletteV4.hueMode.HARMONY &&
+    baseHue: hasHue,
+    hueKeys: hasHue,
+    hueMode: hasHue,
+    harmony: hasHue && recipe.hue.mode === PaletteV4.hueMode.HARMONY,
+    hueSpread: hasHue && recipe.hue.mode === PaletteV4.hueMode.HARMONY &&
       SPREAD_HARMONIES.has(recipe.hue.harmony),
-    hueSweep: hasColor && recipe.hue.mode === PaletteV4.hueMode.SWEEP,
-    hueTorsion: hasColor,
-    easing: (hasColor && !monochromatic) || customLightness || customChroma ||
+    hueSweep: hasHue && recipe.hue.mode === PaletteV4.hueMode.SWEEP,
+    hueTorsion: hasHue,
+    easing: (hasHue && !monochromatic) || customLightness || customChroma ||
       recipe.domain === PaletteV4.domain.VIGNETTE ||
       recipe.domain === PaletteV4.domain.FALLOFF || recipe.domain === PaletteV4.domain.LOOP,
-    colorPath: hasColor && (!monochromatic || recipe.domain === PaletteV4.domain.LOOP),
-    hueDirection: hasColor && !monochromatic &&
+    colorPath: hasHue && (!monochromatic || recipe.domain === PaletteV4.domain.LOOP),
+    hueDirection: hasHue && !monochromatic &&
       (!customHue || recipe.domain === PaletteV4.domain.LOOP),
     chromaHeadroom: hasColor && recipe.chroma.basis !== PaletteV4.chromaBasis.ABSOLUTE,
     falloffStart: recipe.domain === PaletteV4.domain.FALLOFF,

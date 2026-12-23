@@ -366,6 +366,25 @@ test('zero chroma disables hue controls', () => {
   assert.equal(paletteRecipeAvailability(recipe).easing, false);
 });
 
+test('zero headroom disables hue only for local gamut and leaves headroom editable', () => {
+  for (const basis of [PaletteV4.chromaBasis.LOCAL_GAMUT, PaletteV4.chromaBasis.ABSOLUTE]) {
+    const recipe = defaultPaletteRecipe();
+    recipe.chroma.basis = basis;
+    recipe.chroma.headroom = 0;
+    recipe.hue.mode = PaletteV4.hueMode.HARMONY;
+    recipe.hue.harmony = PaletteV4.harmony.ANALOGOUS;
+    const enabled = paletteRecipeAvailability(recipe);
+    const absolute = basis === PaletteV4.chromaBasis.ABSOLUTE;
+    for (const flag of ['baseHue', 'hueKeys', 'hueMode', 'harmony', 'hueSpread',
+      'hueTorsion', 'easing', 'colorPath', 'hueDirection']) {
+      assert.equal(enabled[flag], absolute, flag);
+    }
+    assert.equal(enabled.chromaHeadroom, !absolute);
+    recipe.hue.mode = PaletteV4.hueMode.SWEEP;
+    assert.equal(paletteRecipeAvailability(recipe).hueSweep, absolute);
+  }
+});
+
 test('monochrome easing is available for fades and loop closure', () => {
   const recipe = PALETTE_RECIPE_PRESETS.tonalMonochrome();
   for (const [name, enabled] of Object.entries({
