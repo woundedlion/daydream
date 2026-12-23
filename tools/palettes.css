@@ -475,11 +475,15 @@ input.g-thumb::-moz-range-thumb {
     flex: 1;
   }
 
+  .recipe-group:not(.hue-recipe-card, .domain-recipe-card) .recipe-field {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
   .domain-recipe-card .recipe-field {
     grid-template-columns: 3.5rem minmax(0, 1fr);
   }
 
-  .domain-recipe-card .recipe-slider .slider-label {
+  .recipe-group:not(.hue-recipe-card) .recipe-slider .slider-label {
     width: 2.375rem;
     font-size: 0.6875rem;
   }
