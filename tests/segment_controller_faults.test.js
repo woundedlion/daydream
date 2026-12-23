@@ -646,6 +646,32 @@ test('the render watchdog faults when a worker accepts render but stops progress
   }
 });
 
+test('an overdue render watchdog allows a queued frame to arrive after suspension', async (t) => {
+  const c = readyController(2);
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const done = c.renderParallel();
+  deliverFrame(c, 0);
+  t.mock.timers.tick(3 * RENDER_WATCHDOG_MS);
+  assert.equal(c.faulted, false);
+  assert.equal(c.frameState.pending, 1);
+  deliverFrame(c, 1);
+  await done;
+  assert.equal(c.renderWatchdog, null);
+  assert.equal(c.faulted, false);
+});
+
+test('an overdue render watchdog grants only one grace period without progress', async (t) => {
+  const c = readyController(2);
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const done = c.renderParallel();
+  t.mock.timers.tick(3 * RENDER_WATCHDOG_MS);
+  assert.equal(c.faulted, false);
+  t.mock.timers.tick(3 * RENDER_WATCHDOG_MS);
+  assert.equal(c.faulted, true);
+  assert.equal(c.faultInfo.segId, FAULT_RENDER);
+  await done;
+});
+
 test('a progress frame re-arms the render watchdog so a slow render does not fault', async () => {
   const c = readyController(2);
   const clock = installFakeTimers();

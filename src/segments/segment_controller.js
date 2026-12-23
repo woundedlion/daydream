@@ -30,9 +30,9 @@ export const INIT_WATCHDOG_MS = 20000;
 // instantiate).
 export const BOOT_WATCHDOG_MS = 10000;
 
-// Pool-wide render-liveness deadline: the longest gap between segment 'frame'
-// reports while `pending > 0`, not the whole render.
+// Pool-wide deadline between segment 'frame' reports while `pending > 0`.
 export const RENDER_WATCHDOG_MS = 5000;
+const RENDER_WATCHDOG_LATE_MS = 1000;
 
 // Pre-ready pool rebuilds for a message-less worker error Event or a rejected
 // shared module: at most MAX_BOOT_RETRIES, BOOT_RETRY_DELAY_MS apart.
@@ -701,14 +701,19 @@ export class SegmentController {
   }
 
   /**
-   * (Re)arm the pool-wide render-liveness deadline; a stall (no segment reports
-   * for RENDER_WATCHDOG_MS) faults.
+   * Arm the render deadline between segment reports.
+   * @param {boolean} [allowGrace] - Allow queued replies after page suspension.
    */
-  armRenderWatchdog() {
+  armRenderWatchdog(allowGrace = true) {
     this.clearTimers('renderWatchdog');
+    const deadline = Date.now() + RENDER_WATCHDOG_MS;
     this.renderWatchdog = setTimeout(() => {
       this.renderWatchdog = null;
       if (this.#pending > 0 && !this.faulted) {
+        if (allowGrace && Date.now() - deadline >= RENDER_WATCHDOG_LATE_MS) {
+          this.armRenderWatchdog(false);
+          return;
+        }
         this.onWorkerFault(FAULT_RENDER,
           `render stalled: no segment reported a frame for ${RENDER_WATCHDOG_MS} ms `
           + `(${this.workers.length - this.#pending}/${this.workers.length} `
