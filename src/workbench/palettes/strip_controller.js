@@ -8,9 +8,9 @@
 import {copyToClipboard as copyToClipboardDefault} from '../../shared/clipboard.js';
 import {createStripCopyFeedback} from './strip_copy_feedback.js';
 import {createPointerDrag, innerRect} from '../../shared/pointer_drag.js';
-import {paletteStripView, stripDragIntent, zoomRecipeWindow} from './palette_controls.js';
-import {controlKeyCount} from './palette_controls/recipe.js';
-import {recipeStripInterval} from './palette_controls/view.js';
+import {
+  controlKeyCount, paletteStripView, recipeStripInterval, stripDragIntent, zoomRecipeWindow,
+} from './palette_controls.js';
 
 /**
  * Binds strip selection, viewport zoom and color-copy feedback.

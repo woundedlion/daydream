@@ -117,7 +117,7 @@ function buildParamRow(doc, key, def, value, controlId, opName, index) {
   range.type = 'range';
   range.id = `${controlId}-range`;
   range.setAttribute('aria-label', accessibleName);
-  range.className = 'flex-1 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer min-w-0';
+  range.className = 'flex-1 min-w-0';
   range.min = String(rangeDef.min);
   range.max = String(rangeDef.max);
   range.step = String(rangeDef.step);

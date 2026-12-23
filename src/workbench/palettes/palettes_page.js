@@ -147,7 +147,7 @@ function renderAxisControls(axisName) {
   if (axisName === 'chroma') byId('recipe_chroma_heading', HTMLElement).textContent = label;
   const endpoints = recipeModel.axisEndpoints(axisName);
   const curveName = String(recipeModel.reading(PALETTE_AXIS_CONTROLS[axisName].reading));
-  curve.value = String(curveName);
+  curve.value = curveName;
   curve.setAttribute('aria-label', `${label} Curve`);
   curve.title = `${label} Curve`;
   minimum.min = maximum.min = '0';

@@ -10,12 +10,11 @@
  */
 
 import {
-  applyPaletteControls, clampRecipeWindow, customHueKeyState,
+  applyPaletteControls, clampRecipeWindow, controlKeyCount, customHueKeyState,
   customHueSweepRepresentable, defaultPaletteRecipe, harmonyBaseFromCustomKeys, loopSweepTurns,
   movedHueKeyOffset, PALETTE_AXIS_CONTROLS, paletteControlsFromRecipe,
   paletteEnumOrdinal, wrapTurns,
 } from './palette_controls.js';
-import { controlKeyCount } from './palette_controls/recipe.js';
 
 /** @template T @typedef {import('./palette_controls.js').DeepReadonly<T>} DeepReadonly */
 /** @typedef {import('./palette_controls.js').PaletteRecipe} PaletteRecipe */
