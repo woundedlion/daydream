@@ -13,7 +13,7 @@ test('markup ID assertions require an id attribute', () => {
     {code: 'ERR_ASSERTION'});
 });
 
-test('index provides every apply-notice element the sink resolves', () => {
+test('both app pages provide every apply-notice element the sink resolves', () => {
   const queried = [];
   const byId = new Map();
   const timer = fakeScheduler();
@@ -31,10 +31,12 @@ test('index provides every apply-notice element the sink resolves', () => {
 
   notice.show('Effect change was rejected.', 'switch'); // the write drives the lookup
 
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="apply-notice"[^>]*role="alert"/);
   assert.ok(queried.length > 0, 'the sink resolved nothing, so nothing is pinned');
-  assertIdsInMarkup(html, queried);
+  for (const page of ['index.html', 'tools/shader.html']) {
+    const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
+    assert.match(html, /id="apply-notice"[^>]*role="alert"/, page);
+    assertIdsInMarkup(html, queried, page);
+  }
 });
 
 /**

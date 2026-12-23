@@ -843,7 +843,14 @@ function snapshotDifferential(edit, expected, {recipeOnly = false, chain = DIFFE
     else if (recipeOnly) {
       assert.deepEqual(after.modulation, candidate.modulation);
       assert.equal(chainCall(target, 'restoreSnapshot', after).value, M.ChainSnapshotRestoreResult.APPLIED.value);
-    } else assert.deepEqual(after.runtime, candidate.runtime);
+    } else {
+      assert.deepEqual(after.runtime, candidate.runtime);
+      assert.deepEqual(after.paletteBank,
+        {...candidate.paletteBank, chroma: Math.fround(candidate.paletteBank.chroma)});
+      const restored = new Map(after.parameters.map(({name, value}) => [name, value]));
+      for (const {name, value} of candidate.parameters)
+        assert.equal(restored.get(name), Math.fround(value), name);
+    }
   }
 }
 

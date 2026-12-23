@@ -46,10 +46,10 @@ test('a dismiss button that mounts after startup still clears the notice', () =>
   assert.equal(elements.get('canvas').focusCalls, 1);
 
   // Every id this path resolves at click time, pinned against the real markup.
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const resolved = queried.slice(before);
   assert.ok(resolved.length > 0, 'the click resolved no id, so nothing is pinned');
-  assertIdsInMarkup(html, resolved);
+  for (const page of ['index.html', 'tools/shader.html'])
+    assertIdsInMarkup(readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), resolved, page);
 });
 
 test('the global GUI carries session and deep-link controls', () => {

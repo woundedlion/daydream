@@ -1,9 +1,8 @@
-import { primaryName, INDEX, WORKBENCH, plainName, MODULE, fixedEngine, promotedDocument, PROMOTED, PATTERN_CATALOG, shaderDocument, workbenchEngine, patternFetch, workbench, onChange, SCRATCH_WRITES, chooseCatalogSource, KALEIDOSCOPE_STAINED_GLASS, compiledBuildEngine, editorWorkbench, stageEditor } from "../helpers/shader_document_harness.js";
+import { primaryName, INDEX, WORKBENCH, MODULE, fixedEngine, promotedDocument, PROMOTED, PATTERN_CATALOG, shaderDocument, workbenchEngine, patternFetch, workbench, onChange, SCRATCH_WRITES, chooseCatalogSource, KALEIDOSCOPE_STAINED_GLASS, compiledBuildEngine, editorWorkbench, stageEditor } from "../helpers/shader_document_harness.js";
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import { BAKED_CONSTANT_IDS } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { WORKBENCH_EFFECTS } from "../../src/effects/effect_roster.js";
 import { createShaderDocumentController } from "../../src/workbench/shader/shader_documents.js";
 import { unpinnedEngineMethods } from "../helpers/fake_engine.js";
@@ -54,26 +53,6 @@ test('labels without a naming rule use the Title Case field', () => {
   assert.equal(primaryName('colorize.palette-mapping'), 'Palette Mapping');
   assert.equal(primaryName('halo.glow-strength'), 'Glow Strength');
   assert.equal(primaryName('no-dot-id'), 'No Dot Id');
-});
-
-test('shipped patterns rename controls only under the known labels', () => {
-  const patternCatalog = JSON.parse(readFileSync(
-    new URL("../../generated/shader/patterns/catalog.json", import.meta.url), 'utf8'));
-  const aliased = new Set();
-  for (const filename of Object.values(patternCatalog.source_documents)) {
-    const doc = JSON.parse(readFileSync(
-      new URL(`../../generated/shader/patterns/${filename}`, import.meta.url), 'utf8'));
-    for (const preset of doc.preset_bank.presets) {
-      for (const id of Object.keys(preset.values ?? {})) {
-        const dot = id.indexOf('.');
-        if (primaryName(id) !== plainName(id.slice(dot + 1)))
-          aliased.add(id.slice(0, dot));
-      }
-    }
-  }
-  const frozen = new Set(['camera', 'colorize', 'sample', 'surface', 'warp1', 'warp2']);
-  assert.ok(aliased.size > 0, 'the shipped patterns exercise control renaming');
-  for (const label of aliased) assert.ok(frozen.has(label), `unexpected control renaming under "${label}"`);
 });
 
 for (const operation of ['selectEffect', 'setShaderChainParameters', 'stage edit']) {

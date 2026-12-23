@@ -304,6 +304,11 @@ test('typeahead cycles initials, extends prefixes and resets after inactivity wi
   assert.deepEqual(selected, []);
   key(' ', 4 + 2 * idle);
   assert.deepEqual(selected, ['Comets']);
+  key('s', 5 + 2 * idle);
+  assert.equal(document.activeElement, sidebar.buttons.get('ShapeShifter'));
+  key('n', 6 + 2 * idle);
+  assert.equal(document.activeElement, sidebar.buttons.get('Snow'));
+  assert.deepEqual(selected, ['Comets']);
 });
 
 test('typeahead includes spaces inside a name and navigation clears its buffer', () => {

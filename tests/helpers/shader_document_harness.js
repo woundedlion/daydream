@@ -56,10 +56,6 @@ beforeEach(() => { animationFrames = installAnimationFrames(); });
 
 afterEach(() => { animationFrames.restore(); });
 
-/** @param {string} field The plain Title Case control name an alias-free label yields. */
-const plainName = (field) => field.split('-').map((part) => part.length === 0
-  ? part : part[0].toUpperCase() + part.slice(1)).join(' ');
-
 const MODULE = { ParamSetResult, ChainSnapshotRestoreResult, ShaderChainBindings: { getShaderChainCatalog: () => ENGINE_CATALOG } };
 
 const BAKED = bakedTopologyFields(JSON.parse(ENGINE_CATALOG));
@@ -647,7 +643,7 @@ function singlePatternCatalog(effectId, file, name) {
 
 export {
   primaryName, ownedEditors, INDEX, WORKBENCH, ENGINE_CATALOG, SCRATCH,
-  plainName, MODULE, BAKED, fixedDocument, fixedEngine, promotedDocument, PROMOTED,
+  MODULE, BAKED, fixedDocument, fixedEngine, promotedDocument, PROMOTED,
   affinePeriodDocument, PATTERN_CATALOG, shaderDocument, workbenchEngine,
   patternFetch, workbench, handlerOf, onChange, SCRATCH_WRITES, chooseCatalogSource,
   withoutEmbeddedModulation, CHAIN_STUDY,
