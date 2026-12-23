@@ -702,7 +702,6 @@
 
   /* Switch Layout to Mobile (Page Scroll) */
   .layout-container {
-    flex-direction: column;
     position: absolute;
     bottom: auto;
     height: auto;
@@ -740,12 +739,10 @@
     --scroll-arrow-width: 24px;
     position: relative;
     width: 100%;
-    max-width: none;
     min-width: 0;
     height: auto;
     border-right: none;
     border-bottom: 1px solid var(--panel-border);
-    flex-direction: column;
     gap: 0;
     padding: 6px 0;
     overflow: visible;
