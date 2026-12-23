@@ -13,6 +13,7 @@ let initResult = null;
 let preserveLink = false;
 let callbacks;
 const restoreCompiledPreset = mock.fn();
+const refreshHeldPreview = mock.fn();
 const presetMoves = [];
 beforeEach(() => { initFailure = null; initResult = null; preserveLink = false; });
 afterEach(() => mock.timers.reset());
@@ -25,7 +26,7 @@ mock.module('../src/workbench/shader/shader_documents.js', {
       return {
         init: () => initFailure ? Promise.reject(initFailure()) : initResult,
         preservesOriginalLink: () => preserveLink,
-        refreshHeldPreview() {},
+        refreshHeldPreview,
         restoreCompiledPreset,
         movePreset(delta) { presetMoves.push(delta); return true; },
         dispose() {},
@@ -159,7 +160,7 @@ test('workbench effect selection resolves a legacy alias to its canonical URL id
     canonicalEffectId('AshCloud'));
 });
 
-test('a workbench resolution switch restores the compiled preset after installing the effect', async () => {
+test('a resolution switch restores the compiled preset and held preview after installing the effect', async () => {
   initResult = Promise.resolve(true);
   const module = fakeWasmModule();
   const order = [];
@@ -171,8 +172,9 @@ test('a workbench resolution switch restores the compiled preset after installin
   await app.teardown.ready;
   order.length = 0;
   restoreCompiledPreset.mock.mockImplementationOnce(() => order.push('preset'));
+  refreshHeldPreview.mock.mockImplementationOnce(() => order.push('preview'));
   app.guis[0].ctrl('resolution').setValue('Holosphere (96x20)');
-  assert.deepEqual(order, ['effect', 'preset']);
+  assert.deepEqual(order, ['effect', 'preset', 'preview']);
 });
 
 test('workbench arrows move the document preset only while playing', async () => {

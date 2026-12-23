@@ -32,8 +32,10 @@ export function createAppShaderDocuments({doc, win, host, loaded, releaseWorkben
 
   if (!shaderDocuments) return null;
   const unsubscribe = appState.subscribe(key => {
-    if (key === 'resolution' && !switches.isRestoring() && !host.moduleDead())
+    if (key === 'resolution' && !switches.isRestoring() && !host.moduleDead()) {
       shaderDocuments.restoreCompiledPreset();
+      shaderDocuments.refreshHeldPreview();
+    }
   });
   return {
     ...shaderDocuments,
