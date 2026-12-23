@@ -651,7 +651,7 @@ test('tick() re-blits the last composite when a render overruns the tick (previe
 
   assert.ok(driver.pixels.some((v) => v === 111),
     'the last composite is re-blitted so the preview holds instead of flashing black');
-  assert.equal(c.frameComposited, false,
+  assert.equal(c.frameState.frameComposited, false,
     'a re-blit is not a new frame; the recorder must not capture a duplicate');
 });
 
@@ -682,7 +682,7 @@ test('an overrun re-blit shows one whole generation, never a half-updated mix', 
       'the partially-arrived generation B never leaks into the re-blit');
     assert.equal(driver.pixels[idx(0, 0, 4)], 111, 'segment 0 holds generation A');
     assert.equal(driver.pixels[idx(2, 0, 4)], 111, 'segment 1 holds generation A');
-    assert.equal(c.frameComposited, false, 're-blit is not a new frame');
+    assert.equal(c.frameState.frameComposited, false, 're-blit is not a new frame');
   } finally {
     restore();
   }
@@ -701,7 +701,7 @@ test('a composite short one segment is not handed to the recorder as a frame', a
 
   assert.ok(driver.pixels.some((v) => v === 111), 'the arrived segment still blits');
   assert.equal(driver.pixels[idx(2, 0, 4)], 0, 'the missing segment leaves its band black');
-  assert.equal(c.frameComposited, false,
+  assert.equal(c.frameState.frameComposited, false,
     'a frame with a black band would be recorded as complete');
 });
 
@@ -711,13 +711,13 @@ test('destroy() clears frameComposited so a respawning pool cannot capture black
   const c = readyController(2);
   await publishGeneration(c, gridHalves(111));
   c.tick();
-  assert.equal(c.frameComposited, true, 'a real composite latched the flag');
+  assert.equal(c.frameState.frameComposited, true, 'a real composite latched the flag');
 
   c.destroy();
-  assert.equal(c.frameComposited, false, 'destroy() cleared the latch');
+  assert.equal(c.frameState.frameComposited, false, 'destroy() cleared the latch');
 
   c.tick(); // pool not ready yet: tick() returns before touching the flag
-  assert.equal(c.frameComposited, false, 'the flag stays clear while the pool respawns');
+  assert.equal(c.frameState.frameComposited, false, 'the flag stays clear while the pool respawns');
 });
 
 test('a faulted pool keeps tick() from dispatching another doomed render', () => {
@@ -772,12 +772,12 @@ test('tick() holds the assembled generation when the display buffer is missing',
   c.tick();
   assert.equal(c.faulted, false, 'a missing engine view is not a fault');
   assert.equal(c.frameState.pendingFrame, true, 'the generation is held, not consumed');
-  assert.equal(c.frameComposited, false);
+  assert.equal(c.frameState.frameComposited, false);
 
   c.compositor.getMemoryView = () => driver.pixels;
   c.tick();
   assert.equal(c.frameState.pendingFrame, false);
-  assert.equal(c.frameComposited, true, 'the held generation composited whole');
+  assert.equal(c.frameState.frameComposited, true, 'the held generation composited whole');
   assert.equal(driver.pixels[idx(0, 0, 4)], 111);
   assert.equal(driver.pixels[idx(2, 0, 4)], 222);
 });

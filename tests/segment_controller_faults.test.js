@@ -397,7 +397,7 @@ test('missing frame pixels fault before metadata or partial pixels publish', asy
     assert.match(c.faultInfo.message, /missing pixels/);
     assert.equal(c.getParamValues(), null);
     assert.equal(c.hasPublishedFrame(), false);
-    assert.equal(c.frameComposited, false);
+    assert.equal(c.frameState.frameComposited, false);
   }
 });
 

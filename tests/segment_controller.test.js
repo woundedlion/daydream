@@ -603,7 +603,7 @@ test('effect selection fences the unconsumed capture of a paused outgoing frame'
   try {
     c.tick();
     await deliverGeneration(c, gridHalves(1000));
-    assert.equal(c.frameComposited, true);
+    assert.equal(c.frameState.frameComposited, true);
     c.setEffect('Replacement');
     assert.equal(c.consumeCapture(), false);
     assert.equal(c.hasPublishedFrame(), true);
@@ -707,7 +707,7 @@ test('setEffect fences out an old-effect frame still in flight', async () => {
   await deliverGeneration(c, gridHalves(111));
   c.tick();
 
-  assert.equal(c.frameComposited, false, 'the fenced generation composited nothing');
+  assert.equal(c.frameState.frameComposited, false, 'the fenced generation composited nothing');
   assert.ok(!driver.pixels.includes(111), 'no old-effect pixel reached the display');
 });
 
@@ -722,7 +722,7 @@ test('setEffect holds a published outgoing generation without capturing it', asy
   c.setEffect('NewEffect');
   c.tick();
 
-  assert.equal(c.frameComposited, false, 'the held generation is not a new capture');
+  assert.equal(c.frameState.frameComposited, false, 'the held generation is not a new capture');
   assert.ok(driver.pixels.includes(111), 'the published outgoing image is held');
 });
 

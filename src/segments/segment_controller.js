@@ -231,14 +231,6 @@ export class SegmentController {
 
   }
 
-  /**
-   * Whether a newly composited generation is awaiting capture consumption.
-   * @returns {boolean}
-   */
-  get frameComposited() {
-    return this.#frameComposited;
-  }
-
   /** @returns {boolean} Whether the pool can accept a fixed presentation step. */
   get presentationStepReady() {
     if (!this.driver.paused) return !this.#renderInFlight;
