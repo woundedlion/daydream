@@ -296,6 +296,14 @@ test('a palette carries its listbox selection on the focused option', async () =
   entries[0].dispatch('keydown', { key: 'ArrowDown' });
   assert.deepEqual(selection(), entries.map((_, at) => String(at === 1)),
     'the selection follows the arrow-key focus');
+
+  assert.ok(entries.length > 2);
+  for (const [from, key, to] of [[1, 'End', entries.length - 1], [entries.length - 1, 'Home', 0]]) {
+    const event = entries[from].dispatch('keydown', { key });
+    assert.equal(event.defaultPrevented, true, key);
+    assert.equal(h.doc.activeElement, entries[to], key);
+    assert.deepEqual(selection(), entries.map((_, at) => String(at === to)), key);
+  }
 });
 
 test('Enter and Space insert and pin the palette choice without pointer activation', async () => {

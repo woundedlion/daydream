@@ -192,6 +192,11 @@ export function createChainPalette({doc, el, store, presentation, commit, report
         if (next) focusOption(next);
         return;
       }
+      if (key === 'Home' || key === 'End') {
+        event.preventDefault();
+        focusOption(options[key === 'Home' ? 0 : options.length - 1]);
+        return;
+      }
       if (key === 'Enter' || key === ' ') {
         event.preventDefault();
         const target = event.target && typeof event.target.closest === 'function'
