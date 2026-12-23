@@ -763,6 +763,13 @@ test('the profiler chart and legend retain their dark surface in forced colors',
   }
 });
 
+test('the palette tool keeps gradient previews and colour keys in forced colors', () => {
+  const forcedColors = forcedColorRules('palettes.css');
+  for (const selector of ['.palette-swatch-strip', '.palette-copy-swatch', '.wave-legend span::before']) {
+    assert.match(forcedColors.get(selector) ?? '', /forced-color-adjust:\s*none;/, selector);
+  }
+});
+
 test('the shader workbench keeps icons, drop markers and switches visible in forced colors', () => {
   const forcedColors = forcedColorRules('shader.css');
   assert.match(forcedColors.get('#gui-container .lil-boolean input') ?? '', /border:\s*1px solid ButtonText;/);

@@ -600,3 +600,11 @@ input.g-thumb::-moz-range-thumb {
 .tab-content.active {
   display: block;
 }
+
+@media (forced-colors: active) {
+  .palette-swatch-strip,
+  .palette-copy-swatch,
+  .wave-legend span::before {
+    forced-color-adjust: none;
+  }
+}
