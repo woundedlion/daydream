@@ -37,8 +37,7 @@ node_modules/
 /generated/segment_geometry.js
 /generated/segment_geometry.d.ts
 
-# Linked git worktrees. A checkout of this same tree, so `git add -A` from the
-# root would otherwise commit a second copy of the repository.
+# Linked git worktrees.
 /.worktrees/
 
 # Local agent tooling and machine-local prompts.

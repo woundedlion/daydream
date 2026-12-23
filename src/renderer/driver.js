@@ -106,8 +106,8 @@ export class Daydream {
 
   /**
    * Build the renderer, cameras, controls, scene, and axis lines, and wire up
-   * resize/camera-change observers. Leaves the sim paused-capable and ready for
-   * render() to be driven from an animation loop once a resolution is applied.
+   * resize/camera-change observers. Starts unpaused with no dot mesh.
+   * Call updateResolution() before driving render().
    * @param {Object} [dependencies] - Page seams, the same set start() threads
    *   through the rest of the app; a driver reads no globals of its own.
    * @param {Document} [dependencies.doc] - Document the canvas and overlays live in.

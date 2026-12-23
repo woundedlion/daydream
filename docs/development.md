@@ -252,9 +252,10 @@ This simulator control leaves the physical device's temporal sampling enabled.
 The preview uses an idealized nonstrobed column-dwell model with an approximate
 sustained visual response, not a calibrated human appearance model.
 
-The global **Top cap (%)** and **Bottom cap (%)** controls adjust the missing
-north-to-south arc independently, from 0% to 25% each. Both default to 0% for full
-coverage; use 2% each to preview the provisional physical device calibration.
+The global **Top cap (%, next frame)** and **Bottom cap (%, next frame)**
+controls adjust the missing north-to-south arc independently, from 0% to 25%
+each. Both default to 0% for full coverage. Use 2% each to preview the
+provisional physical device calibration.
 The controls persist as `view.topCap` and `view.bottomCap` in shared URLs.
 
 Daydream applies the percentages to the engine and every segmented worker with
