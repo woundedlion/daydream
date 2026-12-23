@@ -388,14 +388,12 @@ export class VideoRecorder {
     let sink = null;
     let ended = false;
 
-    // Finalizes the output and releases the capture tracks; runs once per session
+    // Releases the capture tracks and finalizes the output; runs once per session
     // whether it ended normally or on an encoder fault.
     const endSession = () => {
       if (ended) return;
       ended = true;
       try {
-        sink?.finish();
-      } finally {
         recorder.onstart = null;
         recorder.ondataavailable = null;
         recorder.onerror = null;
@@ -406,6 +404,9 @@ export class VideoRecorder {
           this.cleanup();
           this.onStopped?.();
         }
+      } finally {
+        // Last, so a save failure is reported after the stop.
+        sink?.finish();
       }
     };
 

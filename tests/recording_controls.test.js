@@ -213,6 +213,24 @@ test('the record toggle stays disabled until the cold encoder stops', (t) => {
   assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
 });
 
+test('a failed buffered save is the last notice after a finishing stop', (t) => {
+  t.after(installRecorderEnv());
+  const errors = installConsoleCapture('error');
+  t.after(() => errors.restore());
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rec.download = () => { throw new Error('object URL refused'); };
+  rig.button.object.record();
+  rec.captureFrame();
+  rig.button.object.record();
+  assert.equal(rec.finishing, true);
+  const encoder = rec.mediaRecorder;
+  encoder.ondataavailable({ data: { size: 10 } });
+  encoder.onstop();
+  assert.match(rig.notices.at(-1), /^Recording save failed for IslamicStars_.*could not be saved/);
+  assert.equal(rig.button.enabled, true);
+});
+
 test('stopping a session clears its recording presentation', async () => {
   const {rig} = await fallbackRecordingRig();
   const invalidationsBeforeStop = rig.driver.invalidations;
