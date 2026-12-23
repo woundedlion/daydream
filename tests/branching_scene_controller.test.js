@@ -442,10 +442,10 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
   const { byId, sim } = branchingFixture(t, { split: true });
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
+  const splitShape = ['childCount', 'lateralChance', 'angleJitter', 'terminationChance'];
   const forkControls = [
-    'maxDepth', 'forkDepth', 'midpointForkChance', 'childCount', 'branchAngle', 'branchAsymmetry',
-    'lateralChance', 'angleJitter', 'intervalJitter', 'terminationChance', 'lengthDecay',
-    'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
+    'maxDepth', 'forkDepth', 'midpointForkChance', 'branchAngle', 'branchAsymmetry', 'intervalJitter',
+    'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
   ];
   for (const layout of ['loop', 'cage']) {
     byId.rootLayoutSelect.value = layout;
@@ -464,14 +464,48 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
       }
+      for (const key of splitShape) {
+        assert.equal(byId[key + '_container'].querySelector('input').disabled, true, key);
+      }
       levels.value = '2';
       levels.dispatch('input');
       assert.equal(byId.steeringModeSelect.disabled, false);
       assert.equal(byId.tropism_container.querySelector('input').disabled, false);
-      for (const key of forkControls) {
+      for (const key of [...forkControls, ...splitShape]) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
       }
     }
+  }
+});
+
+test('lone smooth side shoots disable the sliders that only shape splits', (t) => {
+  const { byId } = branchingFixture(t);
+  const slider = (key) => byId[key + '_container'].querySelector('input');
+  const disabled = (keys) => keys.filter((key) => slider(key).disabled);
+  const splitShape = ['childCount', 'lateralChance', 'terminationChance', 'angleJitter'];
+  const childScales = ['branchAngle', 'lengthDecay', 'speedDecay', 'depthFadeScale'];
+  const select = (input, value) => {
+    input.value = value;
+    input.dispatch('change');
+  };
+  const set = (key, value) => {
+    slider(key).value = value;
+    slider(key).dispatch('input');
+  };
+  byId.presetGrid.children.find((button) => button.dataset.preset === 'tendrils').dispatch('click');
+  assert.deepEqual(disabled([...splitShape, ...childScales, 'branchAsymmetry']), splitShape);
+
+  select(byId.growthModeSelect, 'continuous');
+  assert.equal(slider('branchAsymmetry').disabled, true, 'only a relay graft reads skew');
+  select(byId.rootLayoutSelect, 'single');
+  assert.equal(slider('angleJitter').disabled, false, 'the root heading reads jitter');
+
+  for (const [key, value] of [['maxDepth', '2'], ['subdivisions', '2']]) {
+    const resting = slider(key).value;
+    set(key, value);
+    assert.deepEqual(disabled([...splitShape, 'branchAsymmetry']), [], key);
+    set(key, resting);
+    assert.deepEqual(disabled(splitShape), splitShape.slice(0, 3), key);
   }
 });
 
