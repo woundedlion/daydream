@@ -73,6 +73,23 @@ test('empty, zero and invalid estimates leave unrelated controls usable', () => 
   assert.equal(strength.getValue(), 0.7);
 });
 
+test('an estimate the range cannot exceed removes the note and its description', () => {
+  for (const [min, max] of [[-1, 1], [0, 1], [-1, 0]]) {
+    const controller = addParamControl(fakePanelGui(), { 'flow.strength': 0 },
+      { ...STRENGTH, value: 0, min, max });
+    const controls = new Map([[STRENGTH.name, controller]]);
+    const described = controller.$input.getAttribute('aria-describedby');
+    for (const beyond of [1, 20]) {
+      syncParamAdvisories(controls, [{ name: STRENGTH.name, foldStrength: 0.9 }]);
+      assert.ok(controller.domElement.querySelector('.param-fold-note'));
+      syncParamAdvisories(controls, [{ name: STRENGTH.name, foldStrength: beyond }]);
+      assert.equal(controller.domElement.querySelector('.param-fold-note'), null);
+      assert.equal(controller.domElement.classList.contains('param-fold-advisory'), false);
+      assert.equal(controller.$input.getAttribute('aria-describedby'), described);
+    }
+  }
+});
+
 test('a spaced parameter name publishes resolvable fold and range description tokens', () => {
   const name = 'Flow Strength';
   const controller = addParamControl(fakePanelGui(), {[name]: 0.7}, {...STRENGTH, name});

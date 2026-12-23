@@ -9,7 +9,8 @@ import { describeBy } from '../shared/aria_description.js';
 import { focusWidget } from './lil_gui_adapter.js';
 
 /**
- * Paint the engine's advisory range without writing a parameter.
+ * Paint the engine's advisory range without writing a parameter. An estimate the
+ * control cannot exceed leaves it unmarked.
  * @param {Map<string, import('./effect_param_controls.js').GuiController>} controllers - Displayed controls.
  * @param {Array<{name: string, foldStrength: number}>} advisories - Current engine estimates.
  * @returns {void}
@@ -20,7 +21,9 @@ export function syncParamAdvisories(controllers, advisories) {
     const range = controller.paramRange;
     if (!range) continue;
     const estimate = estimates.get(name);
-    const active = typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0;
+    const [min, max] = range;
+    const active = typeof estimate === 'number' && estimate >= 0
+      && estimate < Math.max(Math.abs(min), Math.abs(max));
     const root = controller.domElement;
     let note = root.querySelector('.param-fold-note');
     const widget = focusWidget(controller) ?? root;
@@ -33,7 +36,6 @@ export function syncParamAdvisories(controllers, advisories) {
       }
       continue;
     }
-    const [min, max] = range;
     const percent = (/** @type {number} */ value) => `${100 * Math.max(0, Math.min(1, (value - min) / (max - min)))}%`;
     root.style.setProperty('--param-fold-low', percent(-estimate));
     root.style.setProperty('--param-fold-high', percent(estimate));
