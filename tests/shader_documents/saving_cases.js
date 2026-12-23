@@ -74,6 +74,12 @@ test('cancelling Save As leaves the document and copy number unchanged', async (
   const [filename, source] = harness.downloads.at(-1);
   assert.equal(filename, 'Renamed study.shader.json');
   assert.equal(JSON.parse(source).document_id, 'chain-study-copy1');
+
+  for (const entered of ['study.shader', 'study.SHADER']) {
+    harness.win.prompt = () => entered;
+    assert.equal(await harness.controller.saveAs(), true);
+    assert.equal(harness.downloads.at(-1)[0], 'study.shader.json', entered);
+  }
 });
 
 test('a failed Save As write aborts the stream and reports the error', async () => {

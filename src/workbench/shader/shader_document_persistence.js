@@ -24,7 +24,8 @@ export function createShaderDocumentPersistence({state, win, download, flushDeep
       if (entered === null) return null;
       const name = entered.trim();
       if (!name) throw new Error('Enter a filename for the shader document.');
-      const filename = name.toLowerCase().endsWith('.json') ? name : `${name}.shader.json`;
+      const filename = name.toLowerCase().endsWith('.json') ? name
+        : `${name.replace(/\.shader$/i, '')}.shader.json`;
       download(filename, source);
       return filename;
     }
