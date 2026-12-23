@@ -62,13 +62,15 @@ test('0 recenters the coefficient and other keys pass through', () => {
   assert.equal(axisKeyValue('a', 0.25, false, 4), null);
 });
 
-test('axis handles leave browser zoom reset to the browser', () => {
+test('axis handles leave modified keys to the browser', () => {
   const keydown = handler('onAxisKeyDown', {
     axisKeyValue, maxExtent: 4, paramObj: { re: 1, im: 1 },
     commit: () => assert.fail('edited coefficient'),
   })('re');
-  for (const modifier of ['ctrlKey', 'metaKey']) {
-    keydown({ key: '0', [modifier]: true, preventDefault: () => assert.fail('prevented zoom reset') });
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    for (const key of ['0', 'ArrowLeft']) {
+      keydown({ key, [modifier]: true, preventDefault: () => assert.fail(`prevented ${modifier}+${key}`) });
+    }
   }
 });
 

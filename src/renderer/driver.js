@@ -477,8 +477,7 @@ export class Daydream {
   advanceFrameClock(frameDelta) {
     this.clock.update();
     const delta = frameDelta ?? this.clock.getDelta();
-    // Drain getDelta each frame but don't accrue while paused, so unpause neither
-    // stalls on an emptied accumulator nor replays the paused span as backlog.
+    // clock.update() runs while paused too, so unpausing does not replay the paused span.
     if (this.paused) return false;
     if (!this.recorder?.isRecording) this.presentation.accumulate(delta);
     this.timeAccumulator += delta;

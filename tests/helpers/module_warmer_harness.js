@@ -1,4 +1,4 @@
-import { staticModuleGraph } from '../helpers/module_graph.js';
+import { staticModuleGraph } from './module_graph.js';
 const { ModuleWarmer: RealModuleWarmer, WARM_INTERVAL_MS, WARM_DEADLINE_MS, pageWarmer } =
   await import('../../src/segments/module_warmer.js');
 const GRAPH = staticModuleGraph('src/segments/segment_worker.js').modules;

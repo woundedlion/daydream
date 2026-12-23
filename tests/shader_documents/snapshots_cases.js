@@ -76,7 +76,7 @@ for (const route of ['link', 'query']) {
     const snapshot = callWorkbenchBinding(engine, 'getSnapshot', []);
     snapshot.schemaVersion = CHAIN_SNAPSHOT_SCHEMA_VERSION;
     Object.assign(snapshot.runtime.find(({instance}) => instance === 'lens').state,
-      {primary: 0.375, secondary: -0.625, angle: 1.25});
+      {primary: 0.375, secondary: -0.625, angle: 0});
     snapshot.animationsPaused = true;
     const before = structuredClone(snapshot);
     const payload = gzipSync(JSON.stringify({d: document, p: 'catalog-defaults', b: [], a: true, s: snapshot})).toString('base64url');

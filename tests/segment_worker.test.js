@@ -15,7 +15,7 @@ import {
 } from './helpers/fake_engine.js';
 import { fakeWorkerScope } from './helpers/fake_worker.js';
 import { staticModuleGraph } from './helpers/module_graph.js';
-import { EMPTY_WASM } from './fixtures/module_warmer_fixture.js';
+import { EMPTY_WASM } from './helpers/module_warmer_harness.js';
 
 // ---------------------------------------------------------------------------
 // Fakes — installed BEFORE importing the worker, which binds self.postMessage

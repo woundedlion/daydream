@@ -76,6 +76,13 @@ const subFrame = (cycle) => Math.fround(cycle.subFrame ?? 0);
 const phase = (value) => finiteFloat(value) && Math.fround(value) >= 0 && Math.fround(value) < 1;
 const angle = (value) => finiteFloat(value) && Math.abs(Math.fround(value)) < Math.fround(2 * Math.PI);
 const sourceClock = (state) => angle(state?.primary) && angle(state.secondary) && angle(state.angle);
+/** `source-clock-v1` slots an operator leaves unused; a snapshot must hold zero in them. */
+const UNUSED_SOURCE_CLOCKS = {
+  'sphere.lens.twist.v2': ['angle'],
+  'sphere.displace.potential.v1': ['secondary', 'angle'],
+  'sphere.displace.rossby-haurwitz.v1': ['secondary', 'angle'],
+  'sphere.displace.symmetric.v2': ['secondary', 'angle'],
+};
 
 function dot(left, right) {
   return left.reduce((sum, value, i) =>
@@ -439,6 +446,9 @@ export class FakeChainEngine {
           const remaining = new Map(candidate.runtime.map((entry) => [entry.instance, entry.kind]));
           for (const entry of snapshot.runtime) {
             if (remaining.get(entry.instance) !== entry.kind)
+              return ChainSnapshotRestoreResult.INVALID_VALUE;
+            const {operator} = snapshot.chain.find(({instance}) => instance === entry.instance);
+            if (UNUSED_SOURCE_CLOCKS[operator]?.some((slot) => Math.fround(entry.state[slot]) !== 0))
               return ChainSnapshotRestoreResult.INVALID_VALUE;
             if (entry.kind === 'modulation-clock-v1') {
               const recipe = snapshot.modulation.find((value) => value.instance === entry.instance)?.recipe;

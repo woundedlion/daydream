@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
-import { ModuleWarmer, warmModules, pageWarmer, GRAPH, WARM_INTERVAL_MS, WARM_DEADLINE_MS, EMPTY_WASM } from './fixtures/module_warmer_fixture.js';
+import { ModuleWarmer, warmModules, pageWarmer, GRAPH, WARM_INTERVAL_MS, WARM_DEADLINE_MS, EMPTY_WASM } from './helpers/module_warmer_harness.js';
 beforeEach(() => pageWarmer.discard());
 
 test('default warm uses its served module URL, global fetch, and clears its deadline', async (t) => {

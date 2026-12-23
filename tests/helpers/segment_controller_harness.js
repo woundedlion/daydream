@@ -8,7 +8,7 @@ import { FakeWorker } from './fake_worker.js';
 import { createDriverAliasGuard } from '../../src/engine/display_aliases.js';
 import { SegmentStatsView } from '../../src/ui/segment_stats_view.js';
 import { SegmentController } from '../../src/segments/segment_controller.js';
-import { pageWarmer } from '../fixtures/module_warmer_fixture.js';
+import { pageWarmer } from './module_warmer_harness.js';
 import { PROTOCOL_VERSION } from '../../src/segments/worker_protocol.js';
 
 // Stand-in for the injected Daydream renderer: the grid and display buffer the

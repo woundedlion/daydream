@@ -14,7 +14,7 @@ import {
   INIT_WATCHDOG_MS,
   RENDER_WATCHDOG_MS,
 } from '../src/segments/segment_controller.js';
-import { ModuleWarmer, warmModules, warmEmptyModules, EMPTY_WASM } from './fixtures/module_warmer_fixture.js';
+import { ModuleWarmer, warmModules, warmEmptyModules, EMPTY_WASM } from './helpers/module_warmer_harness.js';
 import { FAULT_POOL } from '../src/segments/worker_protocol.js';
 import {
   installSegmentControllerHarness,

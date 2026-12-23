@@ -901,6 +901,23 @@ for (const [instance, values] of [
   }, 'INVALID_VALUE'));
 }
 
+for (const [operator, used, unused] of [
+  ['sphere.lens.twist.v2', {primary: 0.375, secondary: -0.625}, ['angle']],
+  ['sphere.displace.potential.v1', {primary: 0.375}, ['secondary', 'angle']],
+  ['sphere.displace.rossby-haurwitz.v1', {primary: 0.375}, ['secondary', 'angle']],
+  ['sphere.displace.symmetric.v2', {primary: 0.375}, ['secondary', 'angle']],
+]) {
+  const chain = [DEFAULT_CHAIN[0], {instance: 'stage', operator}, ...DEFAULT_CHAIN.slice(1)];
+  const edit = (values) => (snapshot) => Object.assign(
+    snapshot.runtime.find(({instance}) => instance === 'stage').state, values);
+  test(`real/fake ${operator} snapshots restore the clocks it uses`, () =>
+    snapshotDifferential(edit(used), 'APPLIED', {chain}));
+  for (const slot of unused) {
+    test(`real/fake ${operator} snapshots reject a nonzero ${slot} clock`, () =>
+      snapshotDifferential(edit({...used, [slot]: 1.25}), 'INVALID_VALUE', {chain}));
+  }
+}
+
 test('writing the same modulation source preserves its phase', () => {
   const {fake, saved} = chainFixture();
   const clock = (snapshot) => snapshot.runtime.find(({instance}) => instance === 'modulation').state;

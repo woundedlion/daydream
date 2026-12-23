@@ -9,13 +9,13 @@ import { Daydream } from '../src/renderer/driver.js';
 const FRAME_INTERVAL = 1 / Daydream.FPS;
 const MAX_BACKLOG = Daydream.MAX_FRAME_BACKLOG_SECONDS;
 
-/** Minimal `this` for advanceFrameClock and stepSimulation: a drain-counting
+/** Minimal `this` for advanceFrameClock and stepSimulation: an update-counting
  *  timer plus the fields they read. */
 function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = false }) {
   const ctx = {
     clock: {
       update: () => { ctx.updateCalls++; },
-      getDelta: () => { ctx.getDeltaCalls++; return delta; },
+      getDelta: () => delta,
     },
     paused,
     presentation: new PresentationClock(),
@@ -28,7 +28,6 @@ function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = fal
     dotMesh: null,
     updateStats() {},
     updateCalls: 0,
-    getDeltaCalls: 0,
   };
   return ctx;
 }
@@ -41,7 +40,6 @@ test('paused clock neither advances nor accrues backlog, and keeps its partial i
   assert.equal(ctx.timeAccumulator, FRAME_INTERVAL / 2,
     'a paused clock accrued backlog or dropped its partial interval');
   assert.equal(ctx.updateCalls, 1, 'the timer was not updated exactly once');
-  assert.equal(ctx.getDeltaCalls, 1, 'the elapsed time was not drained exactly once');
 });
 
 test('sub-interval elapsed accrues but does not advance', () => {
@@ -71,7 +69,6 @@ test('POV fidelity retains fractional sweep time after repeated overdue frames',
     assert.equal(advance(ctx), true);
     assert.equal(ctx.timeAccumulator, FRAME_INTERVAL * phase);
   }
-  assert.equal(ctx.getDeltaCalls, 5);
 });
 
 test('POV fidelity preserves the phase of a stall beyond the ordinary backlog cap', () => {
