@@ -47,21 +47,19 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
   };
 
   /**
-   * Checks each catalog operator as a replacement for the span. Carriers
+   * Checks each catalog operator as an insertion at the gap. Carriers
    * must match at both ends, each reader must get the required fragments
    * from its predecessor, and the resulting chain must fit the budgets.
-   * @param {number} start - First chain index of the span.
-   * @param {number} deleteCount - Entries the span covers (0 = insertion).
+   * @param {number} index - Gap position, 0..chain length.
    * @returns {LegalityEntry[]} One entry per catalog operator, in catalog order.
-   * @throws {RangeError} If the span bounds are not integer positions inside the chain.
+   * @throws {RangeError} If the gap is not an integer position inside the chain.
    */
-  const spanLegality = (start, deleteCount) => {
-    const error = spanError(start, deleteCount);
+  const legalInsertions = (index) => {
+    const error = spanError(index, 0);
     if (error !== null) throw new RangeError(`chain document store: ${error}`);
-    const before = carrierBefore(start);
-    const after = carrierAfter(start + deleteCount);
+    const before = carrierBefore(index);
+    const after = carrierAfter(index);
     const kept = chain().map(operatorOf);
-    kept.splice(start, deleteCount);
     return catalog.operators.map((/** @type {CatalogOperator} */ op) => {
       if (op.input !== before) {
         return { operator: op, legal: false,
@@ -71,7 +69,7 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
         return { operator: op, legal: false,
           reason: `produces the ${op.output} carrier; the chain needs ${after} here` };
       }
-      const reason = chainReason([...kept.slice(0, start), op, ...kept.slice(start)]);
+      const reason = chainReason([...kept.slice(0, index), op, ...kept.slice(index)]);
       if (reason !== null) return { operator: op, legal: false, reason };
       return { operator: op, legal: true };
     });
@@ -129,5 +127,5 @@ export function createChainLegality({compiler, budgets, catalog, entryCarrier, e
         [...kept.slice(0, start), ...ops, ...kept.slice(start)]) === null)
       .map((operators) => ({ operators }));
   };
-  return {budgetReason, spanError, spanLegality, legalSequences};
+  return {budgetReason, spanError, legalInsertions, legalSequences};
 }

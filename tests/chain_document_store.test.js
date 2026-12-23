@@ -739,12 +739,8 @@ test('legality lists every operator with reasons for the illegal', async () => {
   assert.equal(byId.get('sphere.rotate.v2').legal, false);
   assert.match(byId.get('sphere.rotate.v2').reason, /consumes the sphere carrier/);
   assert.equal(byId.get('sample.grid.v4').legal, false);
-  assert.match(byId.get('sample.grid.v4').reason, /produces the field carrier/);
+  assert.match(byId.get('sample.grid.v4').reason, /produces the field carrier; the chain needs plane here/);
 
-  const span = store.legalReplacements(PROJECT, 1);
-  const spanById = new Map(span.map((entry) => [entry.operator.id, entry]));
-  assert.equal(spanById.get('project.bonne.v3').legal, true);
-  assert.equal(spanById.get('warp.affine.v4').legal, false);
   assert.throws(() => store.legalInsertions(99), RangeError);
 });
 
@@ -755,12 +751,8 @@ test('the palette socket is replaceable only by operators that exit on the color
     .filter((operator) => operator.input === 'field' && operator.output === 'color')
     .map((operator) => operator.id);
   assert.ok(exits.length > 0);
-  assert.deepEqual(store.legalReplacements(palette, 1)
-    .filter((entry) => entry.legal).map((entry) => entry.operator.id), exits);
-  const transfer = store.legalReplacements(palette, 1)
-    .find((entry) => entry.operator.id === 'field.transfer.ridge.v2');
-  assert.equal(transfer.legal, false);
-  assert.match(transfer.reason, /the chain needs color here/);
+  assert.deepEqual(store.legalSequences(palette, 1, 1)
+    .map(({ operators }) => operators.map((operator) => operator.id)), exits.map((id) => [id]));
 });
 
 test('a refused multi-parameter edit preserves the document and undo history', async () => {
@@ -780,11 +772,12 @@ test('legality agrees with replaceSpan', async () => {
   for (const remove of [0, 1]) {
     const length = store.chain().length;
     for (let index = 0; index <= length - remove; index += 1) {
-      const entries = remove === 0 ? store.legalInsertions(index) : store.legalReplacements(index, 1);
-      assert.ok(entries.length > 0);
-      for (const entry of entries) {
-        const result = store.replaceSpan(index, remove, [{ operator: entry.operator.id }]);
-        assert.equal(result.ok, entry.legal, `${index}/${remove}/${entry.operator.id}`);
+      const legal = new Set(remove === 0
+        ? store.legalInsertions(index).filter((entry) => entry.legal).map((entry) => entry.operator.id)
+        : store.legalSequences(index, 1, 1).flatMap(({ operators }) => operators.map(({ id }) => id)));
+      for (const { id } of CATALOG.operators) {
+        const result = store.replaceSpan(index, remove, [{ operator: id }]);
+        assert.equal(result.ok, legal.has(id), `${index}/${remove}/${id}`);
         if (result.ok) store.undo();
         assert.deepEqual(store.document(), before);
       }
@@ -803,8 +796,8 @@ test('legalSequences bridges a span with a run of crossings', async () => {
   assert.equal(ids(endomorphism)[0], '');
   assert.equal(endomorphism.every(({ operators }) => operators.length <= 1), true);
   assert.deepEqual(ids(store.legalSequences(PROJECT, 1, 3)),
-    store.legalReplacements(PROJECT, 1)
-      .filter((entry) => entry.legal).map((entry) => entry.operator.id),
+    CATALOG.operators.filter(({ input, output }) => input === 'sphere' && output === 'plane')
+      .map(({ id }) => id),
     'a span no longer run can bridge keeps its one-operator set');
 
   // With the warp removed, Project and Sample are adjacent crossings.
@@ -837,8 +830,8 @@ test('an exhausted operator budget refuses insertion but not replacement', async
   const insertion = store.replaceSpan(WARP, 0, [{ operator: 'warp.wave-shear.v2' }]);
   assert.equal(insertion.ok, false);
   assert.equal(insertion.diagnostics[0].code, 'BUDGET_EXCEEDED');
-  const swap = store.legalReplacements(WARP, 1);
-  assert.equal(swap.find((entry) => entry.operator.id === 'warp.affine.v4').legal, true);
+  assert.ok(store.legalSequences(WARP, 1, 1)
+    .some(({ operators }) => operators[0]?.id === 'warp.affine.v4'));
 });
 
 test('arena accounting honors per_param_name_bytes when declared', async () => {
