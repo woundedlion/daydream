@@ -351,6 +351,7 @@ test('domainClosureWarning flags only domains that do not close', () => {
   const warning = domainClosureWarning(1.06, 5.909);
   assert.ok(warning, 'authored 5.909 domain does not close at C₂ = 1.06');
   assert.match(warning, /5\.928/);
+  assert.match(warning, /Fishbowl keeps 5\.909 and jumps from the curve's end to its start/);
 });
 
 test('directed rational snap advances from an existing closing ratio', () => {

@@ -191,7 +191,8 @@ export const domainClosureWarning = (c2, domain, tol = 1e-4) => {
   if (closed === 0 || Math.abs(domain - closed) <= tol * closed) return null;
   return `Domain ${domain.toFixed(3)} does not close the curve. Comets snaps it to ` +
     `${closed.toFixed(3)} (2π·${Math.round((c2 * closed) / TWO_PI)}/C₂), so the preview ` +
-    `is not the arc it renders; Fishbowl keeps ${domain.toFixed(3)} and pinches at the seam.`;
+    `is not the arc it renders; Fishbowl keeps ${domain.toFixed(3)} and jumps from ` +
+    `the curve's end to its start each cycle.`;
 };
 
 /**
