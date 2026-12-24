@@ -134,7 +134,6 @@ test('setEffects rebuilds cleanly without leaking the old roster', () => {
   assert.equal(sidebar.buttons.size, 2);
   assert.equal(sidebar.listEl.children.length, 2);
   assert.ok(!sidebar.buttons.has('A'));
-  // Old button was detached from the list (innerHTML='' cleared it).
   assert.equal(firstA.parentNode, null);
 });
 

@@ -60,9 +60,6 @@ test('a preset the effect does not carry falls back to its first reference', () 
   assert.deepEqual(engine.writes, [['Pattern Freq', 5]]);
 });
 
-// Every writable id is resolved before the first write: a refusal after one write would
-// leave the engine on a state that is neither the reference preset nor the
-// document's.
 test('an unmatched id refuses the fixed apply before any value is written', () => {
   const engine = fixedEngine(() => true);
   const values = { 'sample.pattern-freq': 3, 'sample.no-such-field': 1 };
@@ -96,8 +93,6 @@ test('a refused reference preset names the preset the engine rejected', () => {
   assert.deepEqual(engine.writes, []);
 });
 
-// selectPresetById is reached through an optional call, so an engine build
-// without it answers undefined rather than throwing.
 test('an engine without selectPresetById is refused, not written through', () => {
   const engine = fixedEngine(() => true);
   delete engine.selectPresetById;

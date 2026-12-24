@@ -34,11 +34,6 @@ test('a streaming encoder start failure preserves the selected file and warns', 
   assert.deepEqual(errors, [failure]);
 });
 
-/**
- * With the File System Access API present, chunks are queued for ordered writes
- * and released after writing. Stopping closes the file after those writes;
- * no blob download is assembled on a successful streaming save.
- */
 test('streams chunks to disk when the File System Access API is present', async (t) => {
   t.after(installRecorderEnv());
   const writes = [];

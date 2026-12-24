@@ -114,11 +114,6 @@ test('input updates the readout and aria-valuetext before onInput', () => {
   assert.deepEqual(observed, { raw: 70, text: '7.0', aria: '7.0' });
 });
 
-/**
- * Verifies setValue writes all three parts of the control at once — thumb,
- * readout, and aria-valuetext — without firing onInput, since the caller
- * already holds the value it is pushing.
- */
 test('setValue drives thumb, readout and aria-valuetext without firing onInput', () => {
   let calls = 0;
   const { slider, valueSpan, setValue } = createSlider(
@@ -131,9 +126,6 @@ test('setValue drives thumb, readout and aria-valuetext without firing onInput',
   assert.equal(calls, 0);
 });
 
-/**
- * Verifies setReadout names a value off the step grid without moving the thumb.
- */
 test('setReadout names an off-grid value while the thumb stays on the grid', () => {
   const { slider, valueSpan, setValue, setReadout } = createSlider(
     'c', { ...base, step: 0.2, value: 0, scale: 10, decimals: 3 }, null);
@@ -203,10 +195,6 @@ test('omitting ariaLabel leaves the visible label as the accessible name', () =>
   assert.equal(container.children[0].textContent, 'L:');
 });
 
-/**
- * Verifies ariaLabel names the input without touching the visible label, which is
- * how a grid of sliders labelled only R/G/B gets one distinct name per control.
- */
 test('ariaLabel names the input and leaves the visible label short', () => {
   const { slider } = createSlider('c',
     { ...base, label: 'R', labelSuffix: '', ariaLabel: 'Base red' }, null);

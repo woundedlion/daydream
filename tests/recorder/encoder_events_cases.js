@@ -164,12 +164,6 @@ test('a chunk emitted synchronously by start reaches the installed sink', (t) =>
   rec.dispose();
 });
 
-/**
- * An encoder fault ends the session on its own: the recorder must finalize the
- * output once, report the failure, notify the host so the UI can drop its
- * recording state, and clear itself so the next click starts a fresh session
- * instead of a second one.
- */
 test('an encoder error finalizes the session, reports it, and clears the recorder', (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('error');
@@ -233,11 +227,6 @@ test('an encoder error event without an Error cause is normalized', (t) => {
   rec.dispose();
 });
 
-/**
- * The stop->start race applied to errors: a stale session's fault must finalize
- * only its own output and must neither tear down nor report against the newer
- * session that replaced it.
- */
 test('a stale session error does not clobber the session that replaced it', (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('error');
@@ -305,7 +294,6 @@ test('a stale empty session does not notify the session that replaced it', (t) =
   assert.equal(rec.isRecording, true);
 });
 
-/** A stale stop handler downloads its session's chunks and preserves its replacement. */
 test('a stale onstop does not clobber the session that replaced it', (t) => {
   t.after(installRecorderEnv());
   const rec = new VideoRecorder(recordableCanvas());

@@ -4,12 +4,6 @@ import { installConsoleCapture } from "../helpers/fake_console.js";
 import { VideoRecorder } from "../../src/recording/recorder.js";
 import { SAVE_CLOCK, recordableCanvas, installRecorderEnv, drainSink, trackSinkFinish, trackHostError, installSavePath, installRecorderSaveEnv } from "./fixture.js";
 
-/**
- * Without the File System Access API a stopped session buffers its chunks, packs
- * them into one blob of the container's MIME type, and hands it to the browser
- * through a timestamped, attached-then-detached anchor whose object URL is
- * revoked once the click has consumed it.
- */
 test('the buffered save path downloads one blob through an anchor click', (t) => {
   const save = installRecorderSaveEnv();
   t.after(save.restore);
@@ -42,7 +36,6 @@ test('the buffered save path downloads one blob through an anchor click', (t) =>
   assert.deepEqual(save.revoked, [save.created[0].url], 'then it is revoked');
 });
 
-/** A cancelled save picker never starts the encoder and saves nothing. */
 test('a cancelled save picker records and downloads nothing', async (t) => {
   t.after(installRecorderEnv());
   const abort = new Error('user cancelled');

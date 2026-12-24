@@ -534,7 +534,6 @@ export function createOpGate(validator, retries = 3) {
        * @param {WasmModule} mod - The live validator instance.
        * @param {{op: string, params: Object<string, number>}} candidate - The op to probe.
        * @returns {string} 'ok', 'bad', 'exhausted' when the tooling arena filled, or 'trapped' when the instance died.
-       * @details The mesh is freed after the verdict reads the recorded reason.
        */
       const attempt = (mod, candidate) => {
         let out = null;

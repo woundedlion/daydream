@@ -217,11 +217,6 @@ test('rollback restores an unflushed control value to runtime sinks and URL', ()
   }
 });
 
-/**
- * Verifies a garbage ?resolution= is rejected against the option list: the
- * bound default stays, no applyOnLoad replay fires, and the URL writer
- * canonicalizes the rejected token to the default.
- */
 test('DeepLinkGUI.add ignores an out-of-list URL value for a dropdown', () => {
   const url = installRecordingWindow({search: '?resolution=GARBAGE'});
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -244,10 +239,6 @@ test('DeepLinkGUI.add ignores an out-of-list URL value for a dropdown', () => {
   }
 });
 
-/**
- * Verifies a URL value that is in the option list is adopted and replayed
- * through onChange.
- */
 test('DeepLinkGUI.add adopts a valid in-list URL value for a dropdown', () => {
   installWindowAt('?resolution=' + encodeURIComponent('Holosphere (96x20)'));
   const gui = new DeepLinkGUI({ autoPlace: false });
@@ -259,10 +250,6 @@ test('DeepLinkGUI.add adopts a valid in-list URL value for a dropdown', () => {
   assert.deepEqual(replayed, ['Holosphere (96x20)']);
 });
 
-/**
- * Verifies a slider-style add() (a numeric min, not an option list) has no
- * option list, so a finite in-range URL value is adopted without list validation.
- */
 test('DeepLinkGUI.add adopts an in-range numeric URL value without an option list', () => {
   installWindowAt('?speed=2.5');
   const gui = new DeepLinkGUI({ autoPlace: false });
@@ -271,10 +258,6 @@ test('DeepLinkGUI.add adopts an in-range numeric URL value without an option lis
   assert.equal(obj.speed, 2.5);
 });
 
-/**
- * Verifies that when no URL param matches the control, the bound default value
- * is kept and no applyOnLoad replay fires.
- */
 test('DeepLinkGUI.add with no matching URL param keeps the default', () => {
   installWindowAt('?other=x');
   const gui = new DeepLinkGUI({ autoPlace: false });
@@ -285,11 +268,6 @@ test('DeepLinkGUI.add with no matching URL param keeps the default', () => {
   assert.deepEqual(replayed, []);
 });
 
-/**
- * Verifies the numeric (slider) path clamps an out-of-range URL value to the
- * add(obj, prop, min, max) bounds; the clamped value replays through onChange
- * and is written back to the URL.
- */
 test('DeepLinkGUI.add clamps an out-of-range numeric URL value to the slider min/max', () => {
   let recorded = installRecordingWindow({search: '?speed=99'});
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -449,10 +427,6 @@ test('DeepLinkGUI.addSession keeps a session control out of the URL', () => {
   }
 });
 
-/**
- * Verifies a non-numeric URL value for a numeric control (e.g. ?speed=fast →
- * NaN) is rejected: the bound default is kept and no applyOnLoad replay fires.
- */
 test('DeepLinkGUI.add rejects a non-numeric URL value for a slider', () => {
   const url = installRecordingWindow({search: '?speed=fast'});
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -474,12 +448,6 @@ test('DeepLinkGUI.add rejects a non-numeric URL value for a slider', () => {
   }
 });
 
-/**
- * Verifies the boolean (checkbox) path adopts the common truthy/falsy spellings
- * a hand-edited or shared deep link can carry (on/1/yes/true, off/0/no/false),
- * adopting and replaying each, while an unrecognized token keeps the default and
- * does not replay.
- */
 test('DeepLinkGUI.add maps boolean URL spellings for a checkbox', () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
@@ -519,11 +487,6 @@ test('DeepLinkGUI.add maps boolean URL spellings for a checkbox', () => {
   }
 });
 
-/**
- * Verifies a control whose onChange is registered after add() receives the URL
- * value through the load-time replay, for a slider and a checkbox on an 'fx'
- * root.
- */
 test('a ?param=value deep link reaches the engine through the replayed handler', () => {
   installWindowAt('?fx.Speed=0.7&fx.Glow=on');
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -542,11 +505,6 @@ test('a ?param=value deep link reaches the engine through the replayed handler',
   }
 });
 
-/**
- * Verifies a root namespace prefixes every deep-link key in that root's subtree,
- * so two independent GUI roots binding the same property name address different
- * URL params instead of clobbering one another.
- */
 test('DeepLinkGUI namespaces deep-link keys per root', () => {
   installWindowAt('?fx.pause=true&view.pause=false');
   const fx = new DeepLinkGUI({ autoPlace: false }, 'fx');
@@ -650,11 +608,6 @@ test('a display folder does not push a later real folder off its own key', () =>
   assert.deepEqual(real.collectUrlKeys(), ['Shape.glow']);
 });
 
-/**
- * Verifies the tool-page fallback writer (no active URLSync) merges, not
- * overwrites, params changed within the debounce window: two keys set before
- * the shared timer fires both reach the URL.
- */
 test('makeUrlParamWriter merges multiple keys changed within the debounce window', () => {
   const url = installRecordingWindow({search: '?keep=1'});
   const setUrlParam = makeUrlParamWriter();
@@ -672,9 +625,6 @@ test('makeUrlParamWriter merges multiple keys changed within the debounce window
   assert.equal(q.get('keep'), '1');
 });
 
-/**
- * The standalone-page fallback commit preserves location.hash.
- */
 test('makeUrlParamWriter preserves location.hash in the fallback commit', () => {
   const url = installRecordingWindow({search: '?keep=1', hash: '#section'});
   const setUrlParam = makeUrlParamWriter();
@@ -738,9 +688,6 @@ test('destroying a child folder leaves the shared root URL writer armed', () => 
   }
 });
 
-/**
- * A discarded root leaves no armed timer.
- */
 test('destroying the root cancels its pending URL write', () => {
   const url = installRecordingWindow({search: ''});
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -758,10 +705,6 @@ test('destroying the root cancels its pending URL write', () => {
   }
 });
 
-/**
- * The no-URLSync fallback clears deep-link params, keeps the excluded ones, and
- * preserves the fragment.
- */
 test('resetGUI clears deep-link params except the excluded ones on a tool page', () => {
   const url = installRecordingWindow({search: '?Speed=0.5&Sides=7&keep=1', hash: '#tool'});
   resetGUI(['keep']);
@@ -773,17 +716,12 @@ test('resetGUI clears deep-link params except the excluded ones on a tool page',
   assert.match(url.written(), /#tool$/, 'the fragment survives the reset');
 });
 
-/** Verifies the fallback drops the query string entirely when nothing is excluded. */
 test('resetGUI with no exclusions leaves a bare path on a tool page', () => {
   const url = installRecordingWindow({search: '?Speed=0.5', hash: '#tool'});
   resetGUI();
   assert.equal(url.written(), '/#tool');
 });
 
-/**
- * resetGUI delegates to the app's URLSync when one is registered, so tracked
- * state is re-asserted rather than cleared with the deep-link params.
- */
 test('resetGUI routes through the active URLSync', () => {
   const url = installRecordingWindow({search: '?Speed=0.5&keep=1&effect=Old', hash: '#tool'});
   new URLSync(new AppState({ effect: 'Old' }), ['effect']);

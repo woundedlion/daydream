@@ -192,12 +192,10 @@
 .canvas-container {
   position: relative;
   flex-grow: 1;
-  /* Takes available space */
   min-height: 0;
   /* Important for flex items to shrink */
   width: auto;
   overflow: hidden;
-  /* Clip canvas overflow */
 }
 
 .viewport-reset {
@@ -686,7 +684,6 @@
     min-width: max-content;
   }
 
-  /* Show stats bar below effect selectors */
   .stats-bar {
     display: block;
   }
@@ -695,7 +692,6 @@
     outline-offset: -2px;
   }
 
-  /* Hide sort buttons on mobile */
   .sort-controls {
     display: none;
   }

@@ -115,8 +115,6 @@ test('the scratch document opens as a live, editable chain', async () => {
   assert.equal(harness.engine.chainCalls.at(-1).length, SCRATCH.descriptor.chain.length + 1);
 });
 
-// The load that replaces a document tears its editor down; a load the preview
-// engine then refuses would otherwise leave the workbench with none.
 test('an effect the engine rejects leaves the loaded chain editor standing', async () => {
   let installs = true;
   const harness = await editorWorkbench({ selectEffect: () => installs });
@@ -152,9 +150,6 @@ test('a refused shader link leaves the source select on the scratch chain', asyn
   assert.equal(harness.win.location.hash, hash);
 });
 
-// The chain program is written last, so a refusal between the adoption and the
-// program leaves the engine on the document that was already loaded; the
-// toolbar has to keep naming that one.
 test('a link whose bypass the store refuses keeps the toolbar and preset rail', async () => {
   const harness = await editorWorkbench({ withPresetRail: true });
   const chips = stripChips(harness);
@@ -183,8 +178,6 @@ test('a link whose bypass the store refuses keeps the toolbar and preset rail', 
     'Export must still copy the document the engine is rendering');
 });
 
-// applyPreset is itself the program write: a refusal from inside it has already
-// put the engine on the abandoned chain, so the previous program is written back.
 test('a load whose preset the engine refuses puts the program back', async () => {
   const harness = await editorWorkbench();
   const chips = stripChips(harness);

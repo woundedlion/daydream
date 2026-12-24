@@ -317,7 +317,7 @@ function createSegmentWorkerSession() {
 
   /** @param {Extract<WorkerInboundMsg, {type: 'setEffect'}>} msg @param {LiveSession} live */
   function handleSetEffect(msg, {engine, wasmModule}) {
-    // INSTALLED is the sole success; either rejection keeps the old effect.
+    // A rejection keeps the old effect.
     if (engine.setEffect(msg.name)
         !== wasmModule.EffectSetResult.INSTALLED) {
       post({ type: 'engineRejected',

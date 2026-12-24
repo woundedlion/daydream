@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { installDocument } from "../helpers/fake_dom.js";
 import { recordableCanvas, installRecorderEnv, startRecorder, captureLetterbox } from "./fixture.js";
 
-/** Wider-than-target source: fit to the offscreen width, letterbox top/bottom. */
 test('captureFrame letterboxes a wider-than-target source to fit width', () => {
   const { img, x, y, w, h } = captureLetterbox({ srcW: 64, srcH: 32, offW: 100, offH: 100 });
   assert.equal(img.width, 64, 'blits the source canvas');
@@ -13,7 +12,6 @@ test('captureFrame letterboxes a wider-than-target source to fit width', () => {
   assert.equal(y, 25, 'centered vertically: (offH - destH) / 2');
 });
 
-/** Taller-than-target source: fit to the offscreen height, pillarbox left/right. */
 test('captureFrame pillarboxes a taller-than-target source to fit height', () => {
   const { x, y, w, h } = captureLetterbox({ srcW: 30, srcH: 60, offW: 100, offH: 100 });
   assert.equal(h, 100, 'destH spans the full offscreen height');

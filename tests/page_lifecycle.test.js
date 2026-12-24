@@ -16,7 +16,6 @@ afterEach(() => {
 });
 restoreWindowAfterEach();
 
-/** Verifies a scheduled run happens on the frame, not on the call. */
 test('createFrameScheduler defers the run to the next frame', () => {
   let runs = 0;
   const schedule = createFrameScheduler(() => { runs++; });
@@ -27,7 +26,6 @@ test('createFrameScheduler defers the run to the next frame', () => {
   assert.equal(runs, 1);
 });
 
-/** Verifies a burst of requests in one frame coalesces to a single run. */
 test('createFrameScheduler coalesces a burst into one run', () => {
   let runs = 0;
   const schedule = createFrameScheduler(() => { runs++; });
@@ -38,7 +36,6 @@ test('createFrameScheduler coalesces a burst into one run', () => {
   assert.equal(runs, 1);
 });
 
-/** Verifies the next frame is schedulable again once the pending one has run. */
 test('createFrameScheduler re-arms after the frame runs', () => {
   let runs = 0;
   const schedule = createFrameScheduler(() => { runs++; });
@@ -50,7 +47,6 @@ test('createFrameScheduler re-arms after the frame runs', () => {
   assert.equal(runs, 2);
 });
 
-/** Verifies a request made from inside the run itself lands on a later frame. */
 test('createFrameScheduler accepts a request made during its own run', () => {
   const order = [];
   const schedule = createFrameScheduler(() => {
@@ -65,7 +61,6 @@ test('createFrameScheduler accepts a request made during its own run', () => {
   assert.deepEqual(order, ['run', 'run']);
 });
 
-/** Verifies cancel() drops the pending frame, so a torn-down page never recomputes. */
 test('cancel drops a pending run', () => {
   let runs = 0;
   const schedule = createFrameScheduler(() => { runs++; });
@@ -77,7 +72,6 @@ test('cancel drops a pending run', () => {
   assert.equal(runs, 0);
 });
 
-/** Verifies cancel() with nothing pending is a no-op rather than cancelling frame 0. */
 test('cancel with nothing pending cancels nothing', () => {
   const cancelled = [];
   const realCancel = globalThis.cancelAnimationFrame;
@@ -93,7 +87,6 @@ test('cancel with nothing pending cancels nothing', () => {
   assert.equal(frames.pending, 1);
 });
 
-/** Verifies a scheduler is usable again after a cancel, so a restored page recovers. */
 test('a cancelled scheduler can be scheduled again', () => {
   let runs = 0;
   const schedule = createFrameScheduler(() => { runs++; });
@@ -105,7 +98,6 @@ test('a cancelled scheduler can be scheduled again', () => {
   assert.equal(runs, 1);
 });
 
-/** Verifies two schedulers keep independent pending state. */
 test('schedulers do not share pending state', () => {
   const runs = [];
   const a = createFrameScheduler(() => runs.push('a'));
@@ -131,14 +123,12 @@ function fakeWindow() {
   };
 }
 
-/** Verifies the hook listens on pagehide, the event that respects the bfcache. */
 test('onPageTeardown listens on pagehide', () => {
   const win = fakeWindow();
   onPageTeardown(() => {});
   assert.deepEqual(win.types, ['pagehide']);
 });
 
-/** Verifies a real discard runs the teardown. */
 test('onPageTeardown runs the teardown on a real discard', () => {
   const win = fakeWindow();
   let torn = 0;
@@ -147,7 +137,6 @@ test('onPageTeardown runs the teardown on a real discard', () => {
   assert.equal(torn, 1);
 });
 
-/** Verifies a bfcache freeze leaves the page's resources alone, so it restores intact. */
 test('onPageTeardown skips a bfcache freeze', () => {
   const win = fakeWindow();
   let torn = 0;
@@ -159,7 +148,6 @@ test('onPageTeardown skips a bfcache freeze', () => {
   assert.equal(torn, 1);
 });
 
-/** Verifies several teardowns on one page all run, since each owns different resources. */
 test('onPageTeardown supports several independent teardowns', () => {
   const win = fakeWindow();
   const order = [];
@@ -169,7 +157,6 @@ test('onPageTeardown supports several independent teardowns', () => {
   assert.deepEqual(order.sort(), ['scene', 'timers'], 'each teardown runs exactly once');
 });
 
-/** Verifies a teardown can cancel the scheduler's pending frame. */
 test('a teardown cancels the scheduler pending frame', () => {
   const win = fakeWindow();
   let runs = 0;
