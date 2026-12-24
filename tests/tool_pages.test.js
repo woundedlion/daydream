@@ -475,6 +475,18 @@ test('every source module that builds an element can render on a served page', (
   }
 });
 
+test('fixed tool panels size to the viewport left by the browser toolbar', () => {
+  for (const sheet of ['tools.css', 'mobius.css']) {
+    const heights = rules(read('tools', sheet)).flatMap(([selector, body]) =>
+      [...body.matchAll(/(?:^|;)\s*(?:(?:min-|max-)?height|--panel-height)\s*:\s*([^;]*\dd?vh[^;]*)/g)]
+        .map(([, value]) => [selector, value]));
+    assert.ok(heights.length > 0, `${sheet} sizes nothing to the viewport`);
+    for (const [selector, value] of heights) {
+      assert.doesNotMatch(value, /\dvh/, `${sheet} ${selector} hides its bottom under the toolbar`);
+    }
+  }
+});
+
 test('tailwind.css keeps the upstream license banner of the pinned Tailwind', () => {
   const version = JSON.parse(read('package.json')).devDependencies.tailwindcss;
   assert.ok(read('LICENSE.txt').includes(`## Tailwind CSS ${version}\n`));

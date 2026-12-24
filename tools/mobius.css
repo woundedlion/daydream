@@ -11,12 +11,12 @@
 /* Sizes the tools.css .tool-stage / .tool-panel shell above the controls panel. */
 #canvasContainer {
   width: calc(100vw - var(--sidebar-width));
-  height: calc(100vh - var(--panel-height));
+  height: calc(100dvh - var(--panel-height));
 }
 
 #presetSidebar {
   width: var(--sidebar-width);
-  height: calc(100vh - var(--panel-height));
+  height: calc(100dvh - var(--panel-height));
   background-color: color-mix(in srgb, var(--slate-900) 80%, transparent);
   box-shadow: none;
   z-index: 15;
@@ -215,7 +215,7 @@
 @media (max-width: 768px) {
   #canvasContainer {
     width: 100vw;
-    height: 50vh;
+    height: 50dvh;
   }
 
   #presetSidebar {
@@ -228,7 +228,7 @@
   }
 
   #controls {
-    height: 50vh;
+    height: 50dvh;
   }
 
   .param-group {
@@ -246,6 +246,6 @@
 
 @media (max-height: 520px) {
   :root {
-    --panel-height: 50vh;
+    --panel-height: 50dvh;
   }
 }

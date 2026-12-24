@@ -227,7 +227,7 @@ input[type=range]:disabled::-moz-range-thumb {
   top: 0;
   left: 0;
   width: calc(100vw - 420px);
-  height: 100vh;
+  height: 100dvh;
   z-index: 10;
 }
 
@@ -240,7 +240,7 @@ input[type=range]:disabled::-moz-range-thumb {
   -webkit-backdrop-filter: blur(8px);
   overflow-y: auto;
   border-left: 1px solid var(--slate-700);
-  height: 100vh;
+  height: 100dvh;
   z-index: 20;
   width: 420px;
   max-width: 100vw;
@@ -266,7 +266,7 @@ input[type=range]:disabled::-moz-range-thumb {
 @media (max-width: 640px) {
   .tool-panel {
     width: 100vw;
-    height: 50vh;
+    height: 50dvh;
     top: auto;
     bottom: 0;
     border-top: 1px solid var(--slate-700);
@@ -275,7 +275,7 @@ input[type=range]:disabled::-moz-range-thumb {
   }
 
   .tool-stage {
-    height: 50vh;
+    height: 50dvh;
     width: 100vw;
   }
 }
