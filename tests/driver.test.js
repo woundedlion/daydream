@@ -2480,6 +2480,22 @@ test('right-arrow queues single frames only while paused', () => {
   assert.deepEqual(moves, []);
 });
 
+test('a held right-arrow steps on without piling up steps the renderer has not drained', () => {
+  const ctx = { paused: true, stepFrames: 0 };
+  const repeat = () => {
+    const event = { ...keyEvent('ArrowRight'), repeat: true };
+    Daydream.prototype.keydown.call(ctx, event);
+    assert.equal(event.prevented, true);
+  };
+  Daydream.prototype.keydown.call(ctx, keyEvent('ArrowRight'));
+  const queued = ctx.stepFrames;
+  repeat();
+  assert.equal(ctx.stepFrames, queued, 'a repeat queued behind a pending step');
+  ctx.stepFrames = 0;
+  repeat();
+  assert.equal(ctx.stepFrames, 1, 'a repeat after the drain did not step');
+});
+
 /**
  * Ctrl+Space and Cmd+Space are the OS input-method and Spotlight chords, and
  * Alt/Ctrl+Arrow are browser navigation: none of them is a playback shortcut.

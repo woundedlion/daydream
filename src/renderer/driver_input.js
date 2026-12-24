@@ -134,7 +134,8 @@ export function createViewReset({doc, win, canvas, controls, camera, invalidate,
 
 /**
  * Keyboard handler: space toggles pause; right-arrow single-steps while
- * paused; left/right select presets while running.
+ * paused, an auto-repeat adding a step only when none is queued; left/right
+ * select presets while running.
  * @param {import('./driver.js').Daydream} driver - Display state.
  * @param {KeyboardEvent} e - The keydown event driving playback or presets.
  * @param {(delta: number) => boolean} [movePreset] - Selects an adjacent preset.
@@ -149,7 +150,7 @@ export function keydown(driver, e, movePreset = () => false) {
     driver.paused = !driver.paused;
     if (!driver.paused) driver.stepFrames = 0;
   } else if (driver.paused && e.key === "ArrowRight") {
-    driver.stepFrames++;
+    if (!e.repeat || driver.stepFrames === 0) driver.stepFrames++;
     e.preventDefault();
   } else if (!driver.paused && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
     const delta = e.key === "ArrowLeft" ? -1 : 1;
