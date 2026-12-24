@@ -749,7 +749,7 @@ const CONTRAST_EXEMPT = {
   },
 };
 
-const forcedColorRules = (sheet) => new Map(rules(read('tools', sheet))
+const forcedColorRules = (sheet, directory = 'tools') => new Map(rules(read(directory, sheet))
   .filter(([, , scope]) => scope.includes('@media (forced-colors: active)'))
   .flatMap(([selectors, body]) => selectors.split(',').map((selector) => [selector.trim(), body])));
 
@@ -761,6 +761,14 @@ test('the profiler chart and legend retain their dark surface in forced colors',
     assert.match(body, /forced-color-adjust:\s*none;/, selector);
     assert.equal(body.match(/background:\s*([^;]+)/)?.[1].trim(), panel, selector);
   }
+});
+
+test('the simulator marks the selected effect and the recording dot in forced colors', () => {
+  const forcedColors = forcedColorRules('index.css', 'styles');
+  assert.match(forcedColors.get('.effect-button.active') ?? '', /border-color:\s*Highlight;/);
+  const dot = forcedColors.get('.canvas-container.recording::after') ?? '';
+  assert.match(dot, /forced-color-adjust:\s*none;/);
+  assert.match(dot, /background:\s*Highlight;/);
 });
 
 test('the palette tool keeps gradient previews and colour keys in forced colors', () => {

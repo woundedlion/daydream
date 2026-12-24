@@ -1155,3 +1155,14 @@ div.label {
 .segment-stats .seg-notices {
   color: var(--muted-text);
 }
+
+@media (forced-colors: active) {
+  .effect-button.active {
+    border-color: Highlight;
+  }
+
+  .canvas-container.recording::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
