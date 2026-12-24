@@ -40,6 +40,11 @@ const selectOptions = new Map(Array.from(
   ([, id, options]) => [id, Array.from(options.matchAll(/<option\b[^>]*\bvalue="([^"]*)"[^>]*>([^<]*)<\/option>/g),
     ([, value, label]) => ({ value, label }))],
 ));
+const sliderContainers = Array.from(branchingHtml.matchAll(/\bid="(\w+)_container"/g), ([, key]) => key);
+
+test('the branching page holds one container per slider', () => {
+  assert.deepEqual(sliderContainers.toSorted(), Object.keys(SLIDER_SPECS).sort());
+});
 
 test('branching selects offer accepted modes and include every authored preset mode', () => {
   for (const [key, defaultValue] of Object.entries(BRANCHING_DEFAULTS)) {
@@ -101,7 +106,7 @@ function buildFakeBranchingDom() {
 
   register('toggleAnimateNoise', 'button');
 
-  for (const key of Object.keys(SLIDER_SPECS)) {
+  for (const key of sliderContainers) {
     register(`${key}_container`, 'div');
   }
 

@@ -1157,7 +1157,7 @@ test('a star pattern without a recipe leaves the chain alone', async () => {
 });
 
 test('base-solid arrows focus and select the next radio', () => {
-  const choices = ['cube', 'tetrahedron', 'star'].map(solid => ({
+  const choices = ['cube', 'tetrahedron', 'octahedron'].map(solid => ({
     dataset: { solid }, tabIndex: solid === 'cube' ? 0 : -1,
     focus() { focused = solid; }, click() { selected = solid; },
   }));
@@ -1165,11 +1165,14 @@ test('base-solid arrows focus and select the next radio', () => {
   let selected;
   let prevented = 0;
   const keydown = bases({
-    document: { querySelectorAll: () => choices },
+    document: { querySelectorAll(selector) {
+      assert.equal(selector, '.thumb-btn[role="radio"]');
+      return choices;
+    } },
   }).handleBaseSolidKeyDown;
   keydown({ key: 'ArrowLeft', currentTarget: choices[0], preventDefault() { prevented++; } });
-  assert.equal(focused, 'star');
-  assert.equal(selected, 'star');
+  assert.equal(focused, 'octahedron');
+  assert.equal(selected, 'octahedron');
   assert.deepEqual(choices.map(choice => choice.tabIndex), [-1, -1, 0]);
   keydown({ key: 'ArrowRight', currentTarget: choices[2], preventDefault() { prevented++; } });
   assert.equal(focused, 'cube');

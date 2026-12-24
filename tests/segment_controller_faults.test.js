@@ -821,10 +821,29 @@ test('setEffect on a faulted active pool rebuilds it and clears the fault', () =
   assert.equal(FakeWorker.instances.length, beforeCount + 2, 'new workers were spawned');
 });
 
+/** @returns {Array} The diagnostics of a pool that faults until its rebuild budget is spent. */
+function budgetExhaustedDiagnostics() {
+  return [
+    ...Array.from({ length: MAX_FAULTED_REBUILDS + 1 }, () => ['error', '[Segmented] Worker seg 0 error: x']),
+    ['warn', new RegExp(`^\\[Segmented\\] pool faulted on ${MAX_FAULTED_REBUILDS} consecutive `)],
+  ];
+}
+
+/** Creates a two-worker pool and faults every rebuild until the fault latch holds. */
+function spendRebuildBudget(c) {
+  c.active = true;
+  c.create(2);
+  faultSegZero(c);
+  for (let i = 0; i <= MAX_FAULTED_REBUILDS; i++) {
+    c.setEffect(`Effect${i}`);
+    if (!c.faulted) faultSegZero(c);
+  }
+}
+
 // A fault that reproduces on every rebuild must not respawn the pool on every
 // effect switch.
 test('repeated effect switches on a refaulting pool spawn a bounded worker count', () => {
-  expectSegmentDiagnostics([...Array.from({ length: MAX_FAULTED_REBUILDS + 1 }, () => ['error', '[Segmented] Worker seg 0 error: x']), ['warn', new RegExp(`^\\[Segmented\\] pool faulted on ${MAX_FAULTED_REBUILDS} consecutive `)]]);
+  expectSegmentDiagnostics(budgetExhaustedDiagnostics());
   const c = makeController();
   c.active = true;
   c.create(2);
@@ -842,15 +861,9 @@ test('repeated effect switches on a refaulting pool spawn a bounded worker count
 });
 
 test('toggling mode restores the rebuild budget before a new pool reaches ready', () => {
-  expectSegmentDiagnostics([...Array.from({ length: MAX_FAULTED_REBUILDS + 1 }, () => ['error', '[Segmented] Worker seg 0 error: x']), ['warn', new RegExp(`^\\[Segmented\\] pool faulted on ${MAX_FAULTED_REBUILDS} consecutive `)], ["error", "[Segmented] Worker seg 0 error: x"]]);
+  expectSegmentDiagnostics([...budgetExhaustedDiagnostics(), ["error", "[Segmented] Worker seg 0 error: x"]]);
   const c = makeController();
-  c.active = true;
-  c.create(2);
-  faultSegZero(c);
-  for (let i = 0; i <= MAX_FAULTED_REBUILDS; i++) {
-    c.setEffect(`Effect${i}`);
-    if (!c.faulted) faultSegZero(c);
-  }
+  spendRebuildBudget(c);
   assert.ok(c.faultedRebuilds >= MAX_FAULTED_REBUILDS);
   c.active = false;
   c.destroy();
@@ -865,15 +878,9 @@ test('toggling mode restores the rebuild budget before a new pool reaches ready'
 });
 
 test('a pool that reaches ready restores the faulted effect-switch budget', () => {
-  expectSegmentDiagnostics([...Array.from({ length: MAX_FAULTED_REBUILDS + 1 }, () => ['error', '[Segmented] Worker seg 0 error: x']), ['warn', new RegExp(`^\\[Segmented\\] pool faulted on ${MAX_FAULTED_REBUILDS} consecutive `)], ["error", "[Segmented] Worker seg 0 error: x"]]);
+  expectSegmentDiagnostics([...budgetExhaustedDiagnostics(), ["error", "[Segmented] Worker seg 0 error: x"]]);
   const c = makeController();
-  c.active = true;
-  c.create(2);
-  faultSegZero(c);
-  for (let i = 0; i <= MAX_FAULTED_REBUILDS; i++) {
-    c.setEffect(`Effect${i}`);
-    if (!c.faulted) faultSegZero(c);
-  }
+  spendRebuildBudget(c);
   assert.equal(c.faulted, true, 'the budget is spent');
 
   // A resolution change is user-driven and unbounded: it restores the budget the

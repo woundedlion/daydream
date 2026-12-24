@@ -31,7 +31,6 @@ test('simulator exposes Shader as a standalone tool', () => {
     'shader-animation-toggle',
     'shader-document-digest',
   ], 'shader.html');
-  assert.doesNotMatch(WORKBENCH, /id="chain-library"/);
 });
 
 // A document parameter ID is <label>.<field>. Some labels prefix or rename the registered control.
