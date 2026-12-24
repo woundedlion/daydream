@@ -17,7 +17,7 @@ import { closingDomain, lissajousCodeString } from '../src/workbench/lissajous/l
 import * as MB from '../src/workbench/mobius/mobius_transforms.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
 import { DEFINED_SEED_CONSTANTS, SIMPLE_SEEDS, KNOWN_OPS } from '../src/workbench/solids/solid_op_params.js';
-import { generateRegistryCpp, MAX_BUILD_FACES, MAX_BUILD_STEPS, upperSnake, primitiveCount } from '../src/workbench/solids/solid_registry_codegen.js';
+import { generateRegistryCpp, MAX_BUILD_FACES, MAX_BUILD_STEPS, upperSnake, LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
 
 const STEREO_H = 'core/math/stereographic.h';
 const MOBIUS_H = 'core/math/mobius.h';
@@ -574,7 +574,7 @@ test('every operator primitive count matches the installed engine lowering', { s
   }
   assert.deepEqual([...counts.keys()].sort(), [...KNOWN_OPS].sort(),
     'the lowering reader must account for every operator');
-  for (const [op, count] of counts) assert.equal(primitiveCount(op), count, op);
+  for (const [op, count] of counts) assert.equal(LOWERING[op]?.(op).length ?? 1, count, op);
 });
 
 test('Lissajous initializer follows the engine aggregate member order', { skip: engineSkip }, () => {

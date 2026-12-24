@@ -163,7 +163,7 @@ const mountSlider = (id, params) => {
   // Samples is a whole count; other readouts show 3 decimals, finer than the
   // step grid.
   const decimals = id === 'Samples' ? 0 : 3;
-  const scale = params.scale || 1;
+  const scale = params.scale;
 
   sliderHandles[id] = createSlider(`${id}_container`, {
     id,

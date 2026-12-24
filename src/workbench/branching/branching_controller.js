@@ -654,7 +654,7 @@ export function createBranchingController(sim, deps) {
   const statsEl = doc.getElementById('branchStats');
   /** @param {boolean} [force] */
   const updateStats = (force = false) => {
-    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    const now = performance.now();
     if (!force && now - lastStatsUpdateMs < 120) return;
     lastStatsUpdateMs = now;
     const isComparing = Boolean(compareSim && sim.params.compareNoise !== 'off');

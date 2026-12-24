@@ -115,7 +115,7 @@ const fragmentShader = `
 const updateMobiusUniforms = () => {
   updateDegenerateWarning();
   updateCodeSnippet();
-  if (!sphereMesh || !sphereMesh.material.uniforms) return;
+  if (!sphereMesh) return;
   const u = sphereMesh.material.uniforms;
   u.u_a.value.re = config.A.re; u.u_a.value.im = config.A.im;
   u.u_b.value.re = config.B.re; u.u_b.value.im = config.B.im;

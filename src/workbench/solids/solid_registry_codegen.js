@@ -46,14 +46,6 @@ function lowerOp(op) {
 }
 
 /**
- * @param {import('./solid_op_params.js').ChainOp} op - Authored operation.
- * @returns {number} Lowered primitive count.
- */
-export function primitiveCount(op) {
-  return lowerOp(op).length;
-}
-
-/**
  * @param {import('./solid_codegen.js').SolidSpec} item - Saved solid and authored operations.
  * @param {{seed: string, ops: Array<{op: string, param: number, twist: number}>}|null} baseRecipe - Authored star-pattern base.
  */

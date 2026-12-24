@@ -137,7 +137,6 @@ export function createColorStripPainter({ canvas, ctx, doc = document }) {
      * @returns {void}
      */
     draw(palette, selectionRange = null, view = { start: 0, end: 1 }) {
-      if (!ctx) return;
       const { width, height } = fitCanvasToDisplay(canvas, ctx);
 
       // One palette sample per device pixel: the gradient is baked at the
@@ -164,6 +163,7 @@ export function createColorStripPainter({ canvas, ctx, doc = document }) {
     },
   };
 }
+
 const WAVE_COLORS = ['#EF4444', '#22C55E', '#3B82F6'];
 
 /**
@@ -176,7 +176,6 @@ const WAVE_COLORS = ['#EF4444', '#22C55E', '#3B82F6'];
  * @returns {void}
  */
 export function drawWaveGraph({ canvas, ctx, palette, range }) {
-  if (!ctx) return;
   const { width, height } = fitCanvasToDisplay(canvas, ctx);
 
   const { yTop, yBottom, toY } = waveGraphBand(height, range);

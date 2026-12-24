@@ -309,16 +309,6 @@ test('the dashed reference line is reset so the channel curves stay solid', () =
   assert.ok(lastDash < strokeIndices.at(-3), 'the reset precedes the channel curves');
 });
 
-test('neither painter touches a canvas it has no context for', () => {
-  const painter = createColorStripPainter({ canvas: { width: 8, height: 4 }, ctx: null, doc: fakeDoc().doc });
-  const palette = fakePalette();
-  painter.draw(palette);
-  assert.equal(palette.getCalls, 0);
-
-  drawWaveGraph({ canvas: { width: 8, height: 4 }, ctx: null, palette });
-  assert.equal(palette.channelCalls, 0);
-});
-
 test('a partly laid-out strip retains both backing dimensions', () => {
   for (const [clientWidth, clientHeight] of [[120, 0], [0, 80]]) {
     const h = stripSetup(8, 4);
