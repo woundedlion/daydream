@@ -114,12 +114,13 @@ export function createAppControls({doc, win, nav, host, daydream, display, segme
     engineReady: () => Boolean(host.engine),
   });
 
-  const testAllController = shaderWorkbench ? null : guiInstance.addSession({ testAll: false }, 'testAll').name('Test All')
-    .onChange((/** @type {boolean} */ v) => {
-      if (v) testAllTicker.start();
-      else testAllTicker.stop();
-    });
-
+  if (!shaderWorkbench) {
+    guiInstance.addSession({ testAll: false }, 'testAll').name('Test All')
+      .onChange((/** @type {boolean} */ v) => {
+        if (v) testAllTicker.start();
+        else testAllTicker.stop();
+      });
+  }
 
   guiInstance.addSession(daydream, 'paused').name('Pause').listen().onChange((/** @type {boolean} */ v) => {
     if (!v) daydream.stepFrames = 0;
@@ -161,5 +162,5 @@ export function createAppControls({doc, win, nav, host, daydream, display, segme
   doc.addEventListener('click', onApplyNoticeDismiss);
 
   return {viewDisplay, segSpawn, recording, onKeyDown, pageFailureListeners,
-    onApplyNoticeDismiss, testAllTicker, testAllController};
+    onApplyNoticeDismiss, testAllTicker};
 }

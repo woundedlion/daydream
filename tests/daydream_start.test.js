@@ -181,10 +181,8 @@ test('a failed engine load reports and disarms the Test All ticker', async (t) =
     /Failed to initialize the Holosphere renderer[\s\S]*no wasm/,
     'the load failure must name the renderer and carry the underlying error');
 
-  const testAll = app.guis[0].ctrl('testAll');
-  assert.equal(testAll.getValue(), false);
-  assert.equal(cancelTicker.mock.calls.length, 1);
-  assert.equal(testAll.enabled, false,
+  assert.equal(app.guis[0].destroyed, 1, 'the global GUI outlived the failed load');
+  assert.equal(cancelTicker.mock.calls.length, 1,
     'without an engine the ticker would spin for the page lifetime');
   assert.ok(app.elements.get('loading-overlay').classList.contains('error'),
     'the failure must reach the overlay, not only the console');

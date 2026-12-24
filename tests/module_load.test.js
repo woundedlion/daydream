@@ -172,15 +172,13 @@ test('failure reporting cannot prevent teardown', () => {
   assert.equal(disposed, true);
 });
 
-test('a startup module trap reports its remedy and stops the test walk before teardown', async () => {
+test('a startup module trap reports its remedy before teardown', async () => {
   const log = [];
   const host = new EngineHost();
   const reportFailure = pageHandlers(new URL('../src/app/app_boot.js', import.meta.url))(
     'reportModuleFailure', {
       host, doc: {}, win: { location: {} }, MODULE_TRAP_NOTICE: 'module trap remedy',
       console: { error: () => {} },
-      testAllTicker: { stop: () => log.push('stop') },
-      testAllController: { setValue: (value) => log.push(value), disable: () => log.push('disable') },
       reportBootFailure: (message) => log.push(message),
     });
   const handlers = createModuleLoadHandlers({
@@ -192,6 +190,6 @@ test('a startup module trap reports its remedy and stops the test walk before te
     reportFailure,
   });
   await Promise.resolve({}).then(handlers.onModuleReady).catch(handlers.onModuleFailed);
-  assert.deepEqual(log, ['stop', false, 'disable', 'module trap remedy', 'dispose']);
+  assert.deepEqual(log, ['module trap remedy', 'dispose']);
   assert.equal(host.moduleDead(), true);
 });

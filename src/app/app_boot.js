@@ -18,7 +18,7 @@ const WORKBENCH_NOTICE = 'workbench';
  * getTeardown: () => import('./app_teardown.js').AppTeardown|null}} deps */
 export function createAppBoot({doc, win, host, loaded, daydream, display, segments, applyNotice,
   shell, switches, effectGui, viewDisplay, recording, apply, shaderDocuments,
-  releaseWorkbenchUrl, testAllTicker, testAllController, getTeardown}) {
+  releaseWorkbenchUrl, getTeardown}) {
   /**
    * Release the app when a caught failure came from a trapped module, which has
    * no recovery path.
@@ -35,12 +35,6 @@ export function createAppBoot({doc, win, host, loaded, daydream, display, segmen
 
   const reportModuleFailure = (/** @type {unknown} */ err) => {
     console.error('Failed to initialize the Holosphere renderer:', err);
-    // No engine: the Test All ticker would spin uselessly for the page lifetime.
-    testAllTicker.stop();
-    if (testAllController) {
-      testAllController.setValue(false);
-      testAllController.disable();
-    }
     if (host.module && host.moduleDead(err)) {
       reportBootFailure(MODULE_TRAP_NOTICE, { document: doc, location: win.location });
       return;
