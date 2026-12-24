@@ -402,9 +402,21 @@ export function createChainParamRows({
       pendingSliderEdit = { parameterId: declaration.id, value };
       scheduleSliderEdit();
     });
+    // A range input fires `change` for each auto-repeat of a held key.
+    let keyed = false;
+    const endKeyedRun = () => {
+      keyed = false;
+      store.endValueRun();
+    };
+    slider.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (!event.repeat) store.endValueRun();
+      keyed = true;
+    });
+    slider.addEventListener('keyup', endKeyedRun);
+    slider.addEventListener('blur', endKeyedRun);
     slider.addEventListener('change', () => {
       commitSliderEdit();
-      store.endValueRun();
+      if (!keyed) store.endValueRun();
       commitParameter();
     });
     return slider;

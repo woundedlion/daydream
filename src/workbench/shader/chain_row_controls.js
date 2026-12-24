@@ -70,14 +70,17 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
         : event.key === 'ArrowDown' ? -1 : 0;
       if (direction === 0) return;
       event.preventDefault();
+      // A held key's auto-repeats share the press's undo entry.
+      if (!event.repeat) store.endValueRun();
       const active = activeDeclaration();
       const shown = readout.value.trim() === '' ? NaN : Number(readout.value);
       const from = Number.isFinite(shown) ? shown : Number(getValues()[declaration.id]);
       enterValue(String(numericSliderValue(active,
         numericSliderPosition(active, from) + direction * nudgeStep(active))));
-      store.endValueRun();
       commitParameter();
     });
+    readout.addEventListener('keyup', () => store.endValueRun());
+    readout.addEventListener('blur', () => store.endValueRun());
     row.appendChild(slider);
     row.appendChild(readout);
   }

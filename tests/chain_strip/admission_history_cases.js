@@ -54,6 +54,45 @@ test('arrow nudges finish independent undo entries', async () => {
   assert.deepEqual(h.commits, [1, 2]);
 });
 
+for (const [name, control, key, release] of [
+  ['readout', (row) => row.querySelector('.chain-param-value'), 'ArrowUp', 'keyup'],
+  ['readout', (row) => row.querySelector('.chain-param-value'), 'ArrowUp', 'blur'],
+  ['slider', controlIn, 'ArrowRight', 'keyup'],
+  ['slider', controlIn, 'ArrowRight', 'blur'],
+]) {
+  test(`a key held on the ${name} until ${release} is one undo entry`, async () => {
+    const h = await makeStrip({ writeThrough: true });
+    const stored = () => h.store.document().preset_bank.presets[0].values['sample.pattern-freq'];
+    const target = () => control(rowFor(h, 'sample', 'sample.pattern-freq'));
+    const press = (repeat) => {
+      const node = target();
+      node.dispatch('keydown', { key, repeat });
+      if (name !== 'slider') return;
+      node.value = String(Number(node.value) + 0.25);
+      node.dispatch('input');
+      node.dispatch('change');
+    };
+    const hold = () => {
+      press(false);
+      const first = stored();
+      for (let i = 0; i < 3; i++) press(true);
+      assert.notEqual(stored(), first, 'the repeats did not edit');
+      target().dispatch(release);
+    };
+    const initial = stored();
+    hold();
+    const held = stored();
+    h.store.setPresetValue(BASE.document.preset_bank.presets[0].preset_id, 'sample.pattern-freq', held + 0.5);
+    assert.equal(h.store.undo(), true);
+    assert.equal(stored(), held, 'the hold outlived its release');
+    hold();
+    assert.equal(h.store.undo(), true);
+    assert.equal(stored(), held);
+    assert.equal(h.store.undo(), true);
+    assert.equal(stored(), initial);
+  });
+}
+
 test('band insertion buttons expose the open palette state', async () => {
   const h = await makeStrip();
   const add = h.container.querySelector('.chain-band-add');
