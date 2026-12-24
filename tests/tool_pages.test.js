@@ -840,6 +840,15 @@ test('solids stats retain AA contrast over a white canvas', () => {
   }
 });
 
+test('saved-solid copy feedback retains AA contrast on its button', () => {
+  const css = SERVED_PAGES.find(({ page }) => page === 'tools/solids.html').sheets
+    .map((sheet) => read(...sheet)).join('\n');
+  const feedback = new Set([...read('src', 'workbench', 'solids', 'solids_saved_controller.js')
+    .matchAll(/(?:copied|failed)Classes: \['([\w-]+)'\]/g)].map(([, name]) => `.${name}`));
+  assert.ok(feedback.size >= 2, 'the copied and failed classes were not found');
+  for (const selector of feedback) assertScopedContrast(css, selector, ['.action-btn']);
+});
+
 test('CSS readers ignore comments and honor later declarations', () => {
   const css = '/* .comment-only {} */ .real { color: #111111; } .real { color: #222222; }';
   assert.deepEqual([...definedClasses(css)], ['real']);

@@ -362,7 +362,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     try {
       const copied = await env.copyWithFeedback(
         code, { element: btn, copiedClasses: ['text-green-400'],
-          failedText: 'Failed', failedClasses: ['text-red-400'] });
+          failedText: 'Failed', failedClasses: ['text-red-300'] });
       if (copied) actions.showGateMsg('copied C++ to the clipboard', { persist: false });
       else actions.showGateMsg('copy failed: the browser refused clipboard access');
     } catch (e) {
@@ -381,7 +381,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
   function showCopyFailure(button, message) {
     actions.showGateMsg(message);
     env.showCopyFeedback(false, { element: button, failedText: 'Failed',
-      copiedClasses: ['text-green-400'], failedClasses: ['text-red-400'] });
+      copiedClasses: ['text-green-400'], failedClasses: ['text-red-300'] });
   }
 
   /** Queues a validated saved-card restore. @param {SavedSolid} item @returns {void} */
