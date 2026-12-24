@@ -141,11 +141,15 @@ export function createShaderDocumentController({
   const header = doc.getElementById('shader-toolbar')?.parentElement;
   /** @type {Element|null} */
   let chainToggle = null;
+  /** @type {{toggle: Element, onToggle: () => void}[]} */
+  const panelToggles = [];
   for (const toggle of Array.from(header?.querySelectorAll('.shader-panel-toggle') ?? [])) {
     const panel = doc.getElementById(toggle.getAttribute('aria-controls') ?? '');
     if (!panel) continue;
     if (panel === stripMount) chainToggle = toggle;
-    toggle.addEventListener('click', () => setPanelVisible(panel, toggle, Boolean(panel.hidden)));
+    const onToggle = () => setPanelVisible(panel, toggle, Boolean(panel.hidden));
+    toggle.addEventListener('click', onToggle);
+    panelToggles.push({toggle, onToggle});
   }
 
   const state = createDocumentControllerState();
@@ -935,7 +939,9 @@ export function createShaderDocumentController({
     animationToggle?.removeEventListener('click', onAnimationToggle);
     parityToggle?.removeEventListener('click', onParityToggle);
     digestButton?.removeEventListener('click', onDigest);
+    for (const {toggle, onToggle} of panelToggles) toggle.removeEventListener('click', onToggle);
     teardownChainUi();
+    presetEditor.destroy();
     return finalLinkWrite;
   };
 

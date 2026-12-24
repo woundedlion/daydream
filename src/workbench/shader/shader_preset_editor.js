@@ -215,5 +215,6 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     stopPreviewForEdit: () => { if (transport.inProgress()) transport.stop(); },
     render: () => rail?.render(),
     reset: transport.clear,
+    destroy: () => rail?.destroy(),
   };
 }

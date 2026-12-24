@@ -164,7 +164,9 @@ test('an oversized file is rejected before reading and clears the picker', async
 });
 
 test('disposing a document controller flushes edits and releases its whole UI', async () => {
-  const harness = await editorWorkbench({ source: null });
+  const harness = await editorWorkbench({ source: null, withPresetRail: true });
+  const rail = harness.elements.get('shader-preset-rail');
+  const toggle = harness.elements.get('shader-toolbar').parentElement.querySelector('.shader-panel-toggle');
   const events = [
     ['shader-document-select', 'change'], ['shader-preset-select', 'change'],
     ['shader-document-open', 'click'], ['shader-document-file', 'change'],
@@ -175,6 +177,8 @@ test('disposing a document controller flushes edits and releases its whole UI', 
   ];
   for (const [id, type] of events)
     assert.equal(harness.elements.get(id).listeners.filter((entry) => entry.type === type).length, 1, id);
+  assert.deepEqual(toggle.listeners.map((entry) => entry.type), ['click']);
+  assert.deepEqual(rail.listeners.map((entry) => entry.type), ['pointerdown']);
   const lateAnimation = handlerOf(harness.elements.get('shader-animation-toggle'), 'click');
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
@@ -189,6 +193,9 @@ test('disposing a document controller flushes edits and releases its whole UI', 
     assert.equal(linked.document.preset_bank.presets[0].values['sample.pattern-freq'], 8);
     for (const [id, type] of events)
       assert.equal(harness.elements.get(id).listeners.filter((entry) => entry.type === type).length, 0, id);
+    assert.equal(toggle.listeners.length, 0);
+    assert.equal(rail.listeners.length, 0);
+    assert.equal(rail.children.length, 0);
     assert.equal(stripChips(harness).length, 0);
     assert.equal(harness.elements.get('chain-strip').children[0].listeners.length, 0);
     assert.equal(harness.filters.at(-1), null);

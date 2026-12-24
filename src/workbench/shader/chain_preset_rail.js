@@ -477,5 +477,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     }
   }
 
-  return {render, sync};
+  function destroy() {
+    pointer.cancel();
+    drag?.cancel();
+    mount.removeEventListener('pointerdown', pointer.pointerDown, true);
+    mount.replaceChildren();
+  }
+
+  return {render, sync, destroy};
 }
