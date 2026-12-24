@@ -352,8 +352,6 @@ for (const [source, edits, clamped] of [
   ['directional-sine', [['sine-frequency', 32]], {'sine-frequency': BAKED_AXIAL_FREQUENCY_MAX}],
   ['sphere-interference', [['interference-frequency', 3], ['interference-frequency-b', 0.5]],
     {'interference-frequency': BAKED_AXIAL_FREQUENCY_MAX, 'interference-frequency-b': 0.5}],
-  ['sphere-smooth-grid', [['grid-frequency', 1.5], ['grid-frequency-b', 3]],
-    {'grid-frequency': 0, 'grid-frequency-b': BAKED_AXIAL_FREQUENCY_MAX}],
 ]) {
   test(`baked sampling clamps existing direct ${source} frequencies in the same edit`, async () => {
     const harness = await editorWorkbench();
@@ -369,6 +367,30 @@ for (const [source, edits, clamped] of [
       assert.equal(values[`modulation.${field}`], value, field);
       assert.equal(displayedParameter(harness, 'modulation', `modulation.${field}`), String(value), field);
     }
+    undo(harness);
+    assert.deepEqual(await exportedValues(harness), original);
+  });
+}
+
+for (const [a, b] of [[1.5, 3], [3, 1.5], [2, 2], [32, 0.1], [0.7, 1.4]]) {
+  test(`baked sampling keeps both waves of a ${a}/${b} smooth grid within the shared limit`, async () => {
+    const harness = await editorWorkbench();
+    const edit = stageEditor(harness, 'modulation');
+    edit('modulation.modulation-evaluation', 'direct');
+    edit('modulation.modulation-source', 'sphere-smooth-grid');
+    edit('modulation.grid-frequency', a);
+    edit('modulation.grid-frequency-b', b);
+    const original = await exportedValues(harness);
+    edit('modulation.modulation-evaluation', 'baked-cube');
+    const values = await exportedValues(harness);
+    assert.equal(values['modulation.modulation-evaluation'], 'baked-cube');
+    const [bakedA, bakedB] = [values['modulation.grid-frequency'], values['modulation.grid-frequency-b']];
+    assert.ok(bakedA > 0, 'wave A went flat');
+    assert.ok(bakedB > 0, 'wave B went flat');
+    assert.ok(bakedA + bakedB <= BAKED_AXIAL_FREQUENCY_MAX, `${bakedA} + ${bakedB} exceeds the limit`);
+    assert.ok(Math.abs(bakedA / bakedB / (a / b) - 1) < 1e-5, 'the waves lost their ratio');
+    assert.equal(Math.fround(Number(displayedParameter(harness, 'modulation', 'modulation.grid-frequency'))), bakedA);
+    assert.equal(Math.fround(Number(displayedParameter(harness, 'modulation', 'modulation.grid-frequency-b'))), bakedB);
     undo(harness);
     assert.deepEqual(await exportedValues(harness), original);
   });

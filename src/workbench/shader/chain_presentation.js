@@ -142,7 +142,6 @@ const BAND_FIELDS = {
   'noise': ['pattern-scale'],
   'directional-sine': ['sine-frequency'],
   'sphere-interference': ['interference-frequency', 'interference-frequency-b'],
-  'sphere-smooth-grid': ['grid-frequency', 'grid-frequency-b'],
 };
 
 /** @type {ParameterGroup[]} */
@@ -224,15 +223,33 @@ export function modulationValueLimits(field, value) {
 
 /**
  * @param {(field: string) => *} value - Modulation values, including the evaluation being applied.
+ * @returns {Record<string, number>} Both grid frequencies scaled to sum to the baked limit, or
+ * nothing when they already fit.
+ */
+function smoothGridBandClamps(value) {
+  if (value('modulation-evaluation') !== 'baked-cube') return {};
+  const a = Number(value('grid-frequency'));
+  const b = Number(value('grid-frequency-b'));
+  if (!(a + b > BAKED_AXIAL_FREQUENCY_MAX)) return {};
+  // Rounding the larger share leaves a complement that is exact in binary32.
+  const larger = Math.fround(BAKED_AXIAL_FREQUENCY_MAX * Math.max(a, b) / (a + b));
+  const smaller = BAKED_AXIAL_FREQUENCY_MAX - larger;
+  return a > b ? { 'grid-frequency': larger, 'grid-frequency-b': smaller }
+    : { 'grid-frequency': smaller, 'grid-frequency-b': larger };
+}
+
+/**
+ * @param {(field: string) => *} value - Modulation values, including the evaluation being applied.
  * @returns {Record<string, number>} The selected source's band fields that exceed their
- * limits, each moved to its limit.
+ * limits, each moved to its limit. The smooth grid's two frequencies share one limit and
+ * scale down together, keeping their ratio.
  */
 export function modulationBandClamps(value) {
+  if (value('modulation-source') === 'sphere-smooth-grid') return smoothGridBandClamps(value);
   /** @type {Record<string, number>} */
   const clamped = {};
-  const current = (/** @type {string} */ field) => clamped[field] ?? value(field);
   for (const field of BAND_FIELDS[value('modulation-source')] ?? []) {
-    const limits = modulationValueLimits(field, current);
+    const limits = modulationValueLimits(field, value);
     if (limits && Number(value(field)) > limits.max) clamped[field] = limits.max;
   }
   return clamped;
