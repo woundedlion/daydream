@@ -172,6 +172,54 @@ test('a re-warm inside the dedupe window is skipped', async () => {
   assert.equal(calls, 2 * (GRAPH.length + 1), 'a warm on the window boundary fetches again');
 });
 
+test('a repeated warm joins its unfinished download past the dedupe window', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const warmer = new ModuleWarmer();
+  /** @type {AbortSignal[]} */
+  const signals = [];
+  /** @type {(() => void)[]} */
+  const release = [];
+  let now = 0;
+  const deps = {
+    baseUrl: 'https://daydream.test/slow/src/segments/segment_worker.js',
+    now: () => now,
+    fetch: (url, { signal }) => {
+      signals.push(signal);
+      return new Promise((resolve) => {
+        release.push(() => resolve({ arrayBuffer: async () => EMPTY_WASM.buffer }));
+      });
+    },
+  };
+  const first = warmer.warm(deps);
+  const started = signals.length;
+  assert.equal(started, GRAPH.length);
+
+  now += WARM_INTERVAL_MS;
+  const second = warmer.warm(deps);
+  assert.equal(signals.length, started, 'the repeat started no second fetch');
+  assert.ok(signals.every((signal) => !signal.aborted), 'the repeat kept the first download');
+
+  for (const finish of release.splice(0)) finish();
+  await new Promise((resolve) => setImmediate(resolve));
+  for (const finish of release.splice(0)) finish();
+  await Promise.all([first, second]);
+  assert.ok(warmer.module instanceof WebAssembly.Module);
+
+  const settled = signals.length;
+  const third = warmer.warm(deps);
+  assert.equal(signals.length, settled + GRAPH.length, 'a settled warm no longer blocks the next');
+  warmer.discard();
+  const fourth = warmer.warm({ ...deps, minIntervalMs: 0 });
+  assert.equal(signals.length, settled + 2 * GRAPH.length, 'a discarded warm is not joined');
+  assert.ok(signals.slice(settled, settled + GRAPH.length).every((signal) => signal.aborted));
+
+  while (release.length) {
+    for (const finish of release.splice(0)) finish();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  await Promise.all([third, fourth]);
+});
+
 test('the dedupe window covers one base URL, not every caller in it', async () => {
   const seen = [];
   const response = { arrayBuffer: () => Promise.resolve(EMPTY_WASM.buffer) };

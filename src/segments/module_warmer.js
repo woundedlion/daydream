@@ -21,6 +21,8 @@ export class ModuleWarmer {
     this.controller = null;
     this.lastWarmAt = -Infinity;
     this.warmEpoch = 0;
+    /** @type {number | null} Epoch of the warm that has not settled. */
+    this.pendingEpoch = null;
     /** @type {string | null} */
     this.lastWarmKey = null;
     /** @type {Promise<void>} */
@@ -58,7 +60,9 @@ export class ModuleWarmer {
     catch { return Promise.resolve(); }
     if (probe.protocol !== 'http:' && probe.protocol !== 'https:') return Promise.resolve();
     const now = clock();
-    if (probe.href === this.lastWarmKey && now - this.lastWarmAt < minIntervalMs) {
+    const inFlight = this.pendingEpoch === this.warmEpoch;
+    if (probe.href === this.lastWarmKey
+        && (inFlight || now - this.lastWarmAt < minIntervalMs)) {
       return this.lastWarm;
     }
     this.controller?.abort();
@@ -105,6 +109,7 @@ export class ModuleWarmer {
         }),
       () => { publish(null); });
       settled = Promise.allSettled([...modules, glueJs, binary, compile]).then((results) => {
+        if (this.pendingEpoch === epoch) this.pendingEpoch = null;
         const failed = results.find((result) => result.status === 'rejected');
         if (failed && this.warmEpoch === epoch) {
           this.lastWarmAt = -Infinity;
@@ -130,6 +135,7 @@ export class ModuleWarmer {
         + 'compile its own');
     });
     this.warmEpoch = epoch;
+    this.pendingEpoch = epoch;
     this.lastWarmAt = now;
     this.lastWarmKey = probe.href;
     this.lastWarm = warm;
