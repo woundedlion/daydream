@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import { applyChainDocument } from "../../src/workbench/shader/chain_apply.js";
 import { callWorkbenchBinding } from "../../src/engine/workbench_bindings.js";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { CHAIN_SNAPSHOT_SCHEMA_VERSION, decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
+import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
 import { BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
@@ -57,7 +57,7 @@ test('discarding an imported query snapshot requires confirmation until export',
 });
 
 for (const route of ['link', 'query']) {
-  test(`schema ${CHAIN_SNAPSHOT_SCHEMA_VERSION} ${route} Twist snapshots restore total angles and runtime`, async () => {
+  test(`${route} Twist snapshots restore total angles and runtime`, async () => {
     const catalog = JSON.parse(ENGINE_CATALOG);
     const twist = catalog.operators.find((operator) => operator.id === 'sphere.lens.twist.v2');
     const document = scratchChainDocument(catalog, [
@@ -74,7 +74,6 @@ for (const route of ['link', 'query']) {
     assert.equal(applyChainDocument({engine, module: MODULE, compiled, presetId: 'catalog-defaults',
       syncEffectGui() {}, invalidate() {}}), null);
     const snapshot = callWorkbenchBinding(engine, 'getSnapshot', []);
-    snapshot.schemaVersion = CHAIN_SNAPSHOT_SCHEMA_VERSION;
     Object.assign(snapshot.runtime.find(({instance}) => instance === 'lens').state,
       {primary: 0.375, secondary: -0.625, angle: 0});
     snapshot.animationsPaused = true;

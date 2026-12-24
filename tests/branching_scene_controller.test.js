@@ -250,12 +250,25 @@ function branchingFixture(t, { split = false } = {}) {
     assert.ok(syncCalls > before, 'the control should refresh the scene');
   }
 
+  /** @param {string} key */
+  const slider = (key) => byId[key + '_container'].querySelector('input');
+  /** @param {any} input @param {string} value */
+  const select = (input, value) => {
+    input.value = value;
+    input.dispatch('change');
+  };
+  /** @param {string} key @param {string} value */
+  const set = (key, value) => {
+    slider(key).value = value;
+    slider(key).dispatch('input');
+  };
+
   if (split) {
     byId.compareNoiseSelect.value = 'simplex';
     byId.compareNoiseSelect.dispatch('change');
   }
   return { byId, doc, winHost, sim, compareSim, mockStorage, backingStore,
-    controller, expectSync, cameraResets: () => cameraResets };
+    controller, expectSync, slider, select, set, cameraResets: () => cameraResets };
 }
 
 test('No Noise disables noise controls until a comparison pane requires them', (t) => {
@@ -479,19 +492,10 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
 });
 
 test('lone smooth side shoots disable the sliders that only shape splits', (t) => {
-  const { byId } = branchingFixture(t);
-  const slider = (key) => byId[key + '_container'].querySelector('input');
+  const { byId, slider, select, set } = branchingFixture(t);
   const disabled = (keys) => keys.filter((key) => slider(key).disabled);
   const splitShape = ['childCount', 'lateralChance', 'terminationChance', 'angleJitter'];
   const childScales = ['branchAngle', 'lengthDecay', 'speedDecay', 'depthFadeScale'];
-  const select = (input, value) => {
-    input.value = value;
-    input.dispatch('change');
-  };
-  const set = (key, value) => {
-    slider(key).value = value;
-    slider(key).dispatch('input');
-  };
   byId.presetGrid.children.find((button) => button.dataset.preset === 'tendrils').dispatch('click');
   assert.deepEqual(disabled([...splitShape, ...childScales, 'branchAsymmetry']), splitShape);
 
@@ -510,20 +514,15 @@ test('lone smooth side shoots disable the sliders that only shape splits', (t) =
 });
 
 test('fixed edges with midpoint subdivisions disable unused side-fork controls', (t) => {
-  const { byId } = branchingFixture(t);
-  const slider = (key) => byId[key + '_container'].querySelector('input');
-  const set = (input, value) => {
-    input.value = value;
-    input.dispatch('input');
-  };
+  const { byId, slider, set } = branchingFixture(t);
   byId.rootLayoutSelect.value = 'cage';
   byId.rootLayoutSelect.dispatch('change');
   byId.growthModeSelect.value = 'continuous';
   byId.growthModeSelect.dispatch('change');
-  set(slider('subdivisions'), '2');
+  set('subdivisions', '2');
 
   for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
-    set(slider(key), '0');
+    set(key, '0');
     for (const fork of ['childCount', 'branchAngle', 'branchAsymmetry', 'lateralChance', 'angleJitter',
       'terminationChance', 'lengthDecay', 'speedDecay', 'depthFadeScale', 'maxDepth', 'spiral', 'tropism']) {
       assert.equal(slider(fork).disabled, true, fork);
@@ -532,19 +531,15 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
       assert.equal(slider(active).disabled, false, active);
     }
     assert.equal(byId.steeringModeSelect.disabled, false);
-    set(slider(key), restored);
+    set(key, restored);
     assert.equal(slider('childCount').disabled, false);
   }
 });
 
 test('Koch and Flowsnake fixed edges use span jitter only for side forks', (t) => {
-  const { byId } = branchingFixture(t);
+  const { byId, select } = branchingFixture(t);
   const jitter = byId.intervalJitter_container.querySelector('input');
   const depth = byId.forkDepth_container.querySelector('input');
-  const select = (input, value) => {
-    input.value = value;
-    input.dispatch('change');
-  };
   select(byId.rootLayoutSelect, 'loop');
   for (const mode of ['koch', 'flowsnake']) {
     select(byId.midpointModeSelect, mode);
@@ -566,16 +561,7 @@ test('Koch and Flowsnake fixed edges use span jitter only for side forks', (t) =
 });
 
 test('fixed-edge relays without forks disable the sliders that only shape forks', (t) => {
-  const { byId } = branchingFixture(t);
-  const slider = (key) => byId[key + '_container'].querySelector('input');
-  const select = (input, value) => {
-    input.value = value;
-    input.dispatch('change');
-  };
-  const set = (key, value) => {
-    slider(key).value = value;
-    slider(key).dispatch('input');
-  };
+  const { byId, slider, select, set } = branchingFixture(t);
   const forkOnly = ['childCount', 'lateralChance', 'terminationChance', 'angleJitter', 'depthFadeScale'];
   select(byId.growthModeSelect, 'relay');
   for (const layout of ['loop', 'cage']) {
@@ -596,12 +582,7 @@ test('fixed-edge relays without forks disable the sliders that only shape forks'
 });
 
 test('open layouts disable branch controls when neither tips nor sides can fork', (t) => {
-  const { byId } = branchingFixture(t);
-  const slider = (key) => byId[key + '_container'].querySelector('input');
-  const set = (key, value) => {
-    slider(key).value = value;
-    slider(key).dispatch('input');
-  };
+  const { byId, slider, set } = branchingFixture(t);
   set('maxDepth', '1');
   for (const layout of ['single', 'bipolar']) {
     byId.rootLayoutSelect.value = layout;

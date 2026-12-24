@@ -693,6 +693,20 @@ function renderCtx(colors, log) {
   };
 }
 
+test('render steps on the delta its viewport supplies', () => {
+  const ctx = renderCtx(new Uint16Array(3), []);
+  Object.assign(ctx, {
+    paused: false, needsRender: false,
+    stepSimulation: Daydream.prototype.stepSimulation, updateStats() {},
+  });
+  const adapter = countingAdapter();
+
+  Daydream.prototype.render.call(ctx, adapter);
+  assert.equal(adapter.frames, 0, 'the viewport timer has accrued nothing');
+  Daydream.prototype.render.call(ctx, adapter, ctx.frameInterval);
+  assert.equal(adapter.frames, 1);
+});
+
 function presentationRig() {
   const colors = new Uint16Array(8 * 2 * 3).fill(10000);
   const ctx = renderCtx(colors, []);

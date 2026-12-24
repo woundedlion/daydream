@@ -405,6 +405,7 @@ function makeApp({
   restoreSnapshotResult = ChainSnapshotRestoreResult.APPLIED,
 } = {}) {
   const log = [];
+  const restoredSnapshots = [];
   const errors = [];
   const warnings = [];
   const state = { effect, resolution };
@@ -469,7 +470,7 @@ function makeApp({
     },
     restoreChainSnapshot: (snapshot) => {
       log.push('chain.restore');
-      assert.deepEqual(snapshot, chainSnapshot);
+      restoredSnapshots.push(snapshot);
       return restoreSnapshotResult === ChainSnapshotRestoreResult.APPLIED;
     },
     invalidateEngineView: () => log.push('host.invalidateView'),
@@ -509,7 +510,7 @@ function makeApp({
     moduleDead: () => moduleDead,
   });
 
-  return { pipeline, log, errors, warnings, state, get epochResets() { return epochResets; } };
+  return { pipeline, log, restoredSnapshots, errors, warnings, state, get epochResets() { return epochResets; } };
 }
 
 /**
@@ -771,13 +772,22 @@ test('resolution rebuild restores the chain runtime before rebuilding controls o
   const app = makeApp({chainSnapshot: snapshot, segmented: true});
   assert.equal(app.pipeline.applyResolution(), ApplyResult.APPLIED);
   assert.ok(app.log.includes('chain.capture'));
-  assert.ok(app.log.includes('chain.restore'));
+  assert.deepEqual(app.restoredSnapshots, [snapshot]);
   assert.ok(app.log.indexOf('chain.capture') < app.log.findIndex((event) => event.startsWith('engine.setResolution')));
   assert.ok(app.log.indexOf('chain.restore') < app.log.indexOf('effectGui.build'));
   assert.ok(app.log.includes('effectGui.build skipStoredRestore'),
     'the rebuild does not replay the URL snapshot over the restored runtime');
   assert.ok(app.log.indexOf('chain.restore') < app.log.findIndex((event) => event.startsWith('segments.setEffect')));
   assert.equal(app.log.includes('clearEffectParamUrl'), false);
+});
+
+test('a supplied chain snapshot is restored instead of the live one', () => {
+  const supplied = currentChainSnapshot();
+  supplied.runtime.find(({instance}) => instance === 'camera').state.walkTime = 37;
+  const app = makeApp({chainSnapshot: currentChainSnapshot()});
+  assert.equal(app.pipeline.applyResolution({preserveParams: true, chainSnapshot: supplied}),
+    ApplyResult.APPLIED);
+  assert.deepEqual(app.restoredSnapshots, [supplied]);
 });
 
 test('a refused chain restore rejects a resolution transaction before rebuilding its controls', () => {

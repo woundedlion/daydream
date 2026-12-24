@@ -221,16 +221,14 @@ export class FakeChainEngine {
     }
     if (entries.length === 0) return refusal('EMPTY');
     const instances = new Set();
+    const operators = new Map(this.catalog.operators.map((op) => [op.id, op]));
+    const definitions = [];
     for (const [index, entry] of entries.entries()) {
       if (entry.instance.length > this.catalog.budgets.max_instance_id_length
           || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(entry.instance))
         return refusal('MALFORMED_INSTANCE', index);
       if (instances.has(entry.instance)) return refusal('DUPLICATE_INSTANCE', index);
       instances.add(entry.instance);
-    }
-    const operators = new Map(this.catalog.operators.map((op) => [op.id, op]));
-    const definitions = [];
-    for (const [index, entry] of entries.entries()) {
       const operator = operators.get(entry.operator);
       if (!operator) return refusal('UNKNOWN_OPERATOR', index);
       for (const field of operator.params) {
@@ -247,12 +245,14 @@ export class FakeChainEngine {
       }
     }
     const chain = entries.map(entry => operators.get(entry.operator));
+    for (const [index, {fragment_input: required}] of chain.entries()) {
+      if (required && (index === 0 || !suppliesFragment(chain[index - 1].fragment_output, required)))
+        return refusal('FRAGMENT_MISMATCH', index);
+    }
     if (chain[0].input !== 'sphere') return refusal('ENTRY_FAMILY', 0);
     if (chain.at(-1).output !== 'color') return refusal('EXIT_FAMILY', chain.length - 1);
     for (let index = 1; index < chain.length; index++) {
       if (chain[index].input !== chain[index - 1].output) return refusal('CARRIER_MISMATCH', index);
-      if (chain[index].fragment_input && !suppliesFragment(chain[index - 1].fragment_output, chain[index].fragment_input))
-        return refusal('FRAGMENT_MISMATCH', index);
     }
     if (definitions.length > this.catalog.budgets.max_params) return refusal('PARAM_OVERFLOW');
     this.program = structuredClone(entries);

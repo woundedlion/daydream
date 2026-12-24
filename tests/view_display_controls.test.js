@@ -18,7 +18,6 @@ function fixture({hydratedView = {}} = {}) {
   };
   const writes = [];
   const segments = {
-    ownsDisplay: false,
     setTemporalSampling: (value) => writes.push(['temporal', value]),
     setPoleLod: (value) => writes.push(['pole', value]),
     setDisplayCaps: (top, bottom) => writes.push(['caps', top, bottom]),
@@ -30,7 +29,7 @@ function fixture({hydratedView = {}} = {}) {
   };
   const controls = createViewDisplayControls({gui, driver, host, segments,
     onGeometryChange: () => writes.push(['geometry'])});
-  return {gui, driver, host, segments, writes, controls};
+  return {gui, driver, host, writes, controls};
 }
 
 test('display replay and accepted cap edits update the engine, geometry and worker pool', () => {
@@ -77,29 +76,26 @@ test('display replay and accepted cap edits update the engine, geometry and work
 
 test('pole LOD applies on the next effect frame without advancing a paused simulation', () => {
   for (const paused of [false, true]) {
-    for (const ownsDisplay of [false, true]) {
-      const {gui, driver, host, segments, writes, controls} = fixture();
-      driver.paused = paused;
-      driver.steps = 0;
-      driver.invalidated = false;
-      segments.ownsDisplay = ownsDisplay;
-      host.engine = {setPoleLod: (value) => writes.push(['engine-pole', value])};
-      host.adapter = {drawFrame: () => assert.fail('LOD must not render another effect frame')};
-      const pole = gui.ctrl('poleLod');
+    const {gui, driver, host, writes, controls} = fixture();
+    driver.paused = paused;
+    driver.steps = 0;
+    driver.invalidated = false;
+    host.engine = {setPoleLod: (value) => writes.push(['engine-pole', value])};
+    host.adapter = {drawFrame: () => assert.fail('LOD must not render another effect frame')};
+    const pole = gui.ctrl('poleLod');
 
-      pole.setValue(1.5);
+    pole.setValue(1.5);
 
-      assert.equal(pole.label, 'Pole LOD (next frame)');
-      if (paused) {
-        assert.deepEqual(writes, []);
-        controls.applyPending();
-      }
-      assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
-      assert.ok(writes.some(([operation, value]) => operation === 'pole' && value === 1.5));
-      assert.equal(driver.steps, 0);
-      assert.equal(driver.paused, paused);
-      assert.equal(driver.invalidated, true);
+    assert.equal(pole.label, 'Pole LOD (next frame)');
+    if (paused) {
+      assert.deepEqual(writes, []);
+      controls.applyPending();
     }
+    assert.ok(writes.some(([operation, value]) => operation === 'engine-pole' && value === 1.5));
+    assert.ok(writes.some(([operation, value]) => operation === 'pole' && value === 1.5));
+    assert.equal(driver.steps, 0);
+    assert.equal(driver.paused, paused);
+    assert.equal(driver.invalidated, true);
   }
 });
 

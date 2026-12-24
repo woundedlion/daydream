@@ -993,6 +993,7 @@ for (const [name, edit, expected] of [
 
 test('chain and inherited snapshot refusals retain the active program', () => {
   const {budgets} = JSON.parse(M.ShaderChainBindings.getShaderChainCatalog());
+  const coordinate = {instance: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1'};
   const overflow = Array.from({length: 6}, (_, i) => ({instance: `mod-${i}`, operator: 'color.modulate.v1'}));
   for (const target of [engine, new FakeChainEngine()]) {
     target.setEffect('ShaderChain');
@@ -1006,8 +1007,11 @@ test('chain and inherited snapshot refusals retain the active program', () => {
       [DEFAULT_CHAIN.slice(2), 'ENTRY_FAMILY', 0],
       [DEFAULT_CHAIN.slice(0, -1), 'EXIT_FAMILY', 2],
       [DEFAULT_CHAIN.filter((_, index) => index !== 1), 'CARRIER_MISMATCH', 1],
-      [[...DEFAULT_CHAIN.slice(0, 3), {instance: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1'},
-        DEFAULT_CHAIN[3]], 'FRAGMENT_MISMATCH', 3],
+      [[...DEFAULT_CHAIN.slice(0, 3), coordinate, DEFAULT_CHAIN[3]], 'FRAGMENT_MISMATCH', 3],
+      [[...DEFAULT_CHAIN.slice(0, 3), coordinate], 'FRAGMENT_MISMATCH', 3],
+      [[coordinate, DEFAULT_CHAIN[3]], 'FRAGMENT_MISMATCH', 0],
+      [[{instance: 'missing', operator: 'missing'}, {...DEFAULT_CHAIN[0], instance: 'bad.id'}],
+        'UNKNOWN_OPERATOR', 0],
     ]) {
       const refusal = chainCall(target, 'setShaderChain', chain);
       assert.equal(refusal.code, code);

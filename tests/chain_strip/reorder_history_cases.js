@@ -154,12 +154,11 @@ test('a bypass unavailable to the render is disabled, with the reason in text', 
 test('the strip exposes one chip tab stop and tabbable header controls', async () => {
   const h = await makeStrip();
   const strip = h.container.querySelector('.chain-strip');
-  const headerControls = strip.querySelectorAll(
-    '.chain-chip-bypass, .chain-chip-remove, .chain-chip-replace');
-  assert.ok(headerControls.length >= 9);
-  assert.deepEqual(
-    [...new Set(headerControls.map((node) => node.getAttribute('tabindex')))], ['0'],
-    'every chip header control is keyboard tabbable');
+  for (const kind of ['bypass', 'reset', 'pin', 'remove', 'replace']) {
+    const controls = strip.querySelectorAll(`.chain-chip-${kind}`);
+    assert.ok(controls.length > 0, kind);
+    assert.ok(controls.every((node) => node.tabIndex === 0), `${kind} is keyboard tabbable`);
+  }
   assert.deepEqual(
     strip.querySelectorAll('.chain-chip').map((chip) => chip.getAttribute('tabindex'))
       .filter((value) => value !== '-1'),

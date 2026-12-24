@@ -13,29 +13,24 @@ import {
 const sparseDefinitions = [{name: 'speed'}, {name: 'mode', options: ['One', 'Six'], optionValues: [1, 6]}];
 
 test('parameter writes refuse nonnumeric values', () => {
-  const definitions = sparseDefinitions;
   for (const value of [null, undefined, true, {}, NaN, Infinity, -Infinity])
-    assert.match(resolveParameterWrite(definitions, 'speed', value), /no numeric value/);
+    assert.match(resolveParameterWrite(sparseDefinitions, 'speed', value), /no numeric value/);
 });
 
 test('parameter writes refuse unknown option labels', () => {
-  const definitions = sparseDefinitions;
-  assert.match(resolveParameterWrite(definitions, 'speed', '1'), /no option/);
+  assert.match(resolveParameterWrite(sparseDefinitions, 'speed', '1'), /no option/);
 });
 
 test('parameter writes preserve numeric values', () => {
-  const definitions = sparseDefinitions;
-  assert.deepEqual(resolveParameterWrite(definitions, 'speed', 1), {name: 'speed', stored: 1});
+  assert.deepEqual(resolveParameterWrite(sparseDefinitions, 'speed', 1), {name: 'speed', stored: 1});
 });
 
 test('parameter writes resolve sparse option labels', () => {
-  const definitions = sparseDefinitions;
-  assert.deepEqual(resolveParameterWrite(definitions, 'mode', 'Six'), {name: 'mode', stored: 6});
+  assert.deepEqual(resolveParameterWrite(sparseDefinitions, 'mode', 'Six'), {name: 'mode', stored: 6});
 });
 
 test('parameter writes refuse sparse numeric gaps', () => {
-  const definitions = sparseDefinitions;
-  assert.match(resolveParameterWrite(definitions, 'mode', 2), /no option value/);
+  assert.match(resolveParameterWrite(sparseDefinitions, 'mode', 2), /no option value/);
 });
 
 const MODULE = { ParamSetResult };

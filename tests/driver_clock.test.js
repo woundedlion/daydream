@@ -31,7 +31,7 @@ function fixture({ delta, paused = false, timeAccumulator = 0, povFidelity = fal
   };
   return ctx;
 }
-const advance = (ctx) => Daydream.prototype.advanceFrameClock.call(ctx);
+const advance = (ctx, frameDelta) => Daydream.prototype.advanceFrameClock.call(ctx, frameDelta);
 const step = (ctx) => Daydream.prototype.stepSimulation.call(ctx, {drawFrame() {}});
 
 test('paused clock neither advances nor accrues backlog, and keeps its partial interval', () => {
@@ -54,6 +54,21 @@ test('a full interval advances one frame and keeps the remainder', () => {
   assert.equal(advance(ctx), true, 'a full interval did not advance a frame');
   assert.ok(Math.abs(ctx.timeAccumulator - 0.01) < 1e-9,
     'the remainder past one interval was not kept');
+});
+
+test('a supplied viewport delta replaces the timer reading', () => {
+  const ctx = fixture({ delta: FRAME_INTERVAL * 1.5 });
+  assert.equal(advance(ctx, FRAME_INTERVAL * 0.75), false);
+  assert.equal(ctx.timeAccumulator, FRAME_INTERVAL * 0.75);
+  assert.equal(ctx.updateCalls, 1, 'the timer was not updated exactly once');
+
+  ctx.clock.getDelta = () => 0;
+  assert.equal(advance(ctx, FRAME_INTERVAL * 0.5), true);
+  assert.ok(Math.abs(ctx.timeAccumulator - FRAME_INTERVAL * 0.25) < 1e-9);
+  assert.equal(ctx.updateCalls, 2);
+
+  ctx.clock.getDelta = () => FRAME_INTERVAL;
+  assert.equal(advance(ctx, 0), false, 'a zero delta is a supplied delta');
 });
 
 test('a long stall advances at most one frame and drops the excess backlog', () => {
