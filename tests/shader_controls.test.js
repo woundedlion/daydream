@@ -181,6 +181,7 @@ test('every promoted preset presents usable selectors and keeps inactive rows ou
       for (const c of controls) {
         const accessible = accessibleName(c);
         assert.ok(accessible.toLowerCase().includes(c.label.toLowerCase()), `${name}: ${accessible} lacks ${c.label}`);
+        assert.ok(!accessible.includes('.'), `${name}: ${accessible} is an engine id`);
         assert.ok(!accessibleNames.has(accessible), `${name}: duplicate ${accessible}`);
         accessibleNames.add(accessible);
       }

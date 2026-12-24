@@ -12,6 +12,7 @@ import { enumChoices, paramControlKind } from "../effects/param_sync.js";
 import { stageControlLabel } from "../effects/shader_stages.js";
 import { float32Decimal } from '../shared/cpp_format.js';
 import { describeBy } from '../shared/aria_description.js';
+import { titleCase } from '../shared/labels.js';
 import { focusWidget, forceNumberDisplay } from './lil_gui_adapter.js';
 
 /** Engine toggles omit the range fields.
@@ -180,7 +181,8 @@ export function presentReadonlyParam(controller) {
 }
 
 /**
- * Give the widget a distinct accessible name containing its visible label.
+ * Give the widget a distinct accessible name in display words, containing its
+ * visible label.
  * @param {GuiController} controller - The stage folder's controller.
  * @param {string} stage - The pipeline stage it was grouped under.
  * @param {string} name - Engine parameter name.
@@ -193,5 +195,6 @@ export function nameStageControl(controller, stage, name, label = stageControlLa
   const widget = focusWidget(controller);
   if (!widget) return;
   widget.removeAttribute('aria-labelledby');
-  widget.setAttribute('aria-label', name.toLowerCase().includes(label.toLowerCase()) ? name : `${title} ${label}`);
+  const spoken = name.split('.').map(titleCase).join(' ');
+  widget.setAttribute('aria-label', spoken.toLowerCase().includes(label.toLowerCase()) ? spoken : `${title} ${label}`);
 }
