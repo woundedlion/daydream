@@ -10,6 +10,7 @@ import { decodeShaderStateHash } from '../src/workbench/shader/shader_deeplink.j
 const PAGE = 'tools/shader.html';
 const VIEWPORT = { width: 1674, height: 543 };
 const SHORT_POINTER_VIEWPORT = { ...VIEWPORT, height: 350 };
+const SHORT_RAIL_VIEWPORT = { width: 1000, height: 560 };
 const NARROW_VIEWPORTS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }];
 // Shorter than the anchored palette, so its vertical clamp has to engage.
 const SHORT_HEIGHT = 170;
@@ -1316,7 +1317,39 @@ export async function probeNarrowLayout(tab) {
   return failures;
 }
 
-const SECTION_VIEWPORTS = new Map([[probeNarrowLayout, NARROW_VIEWPORTS]]);
+/**
+ * A preset rail taller than its share of a short window scrolls its tiles below
+ * the transport and action buttons.
+ * @param {import('puppeteer-core').Page} tab
+ * @returns {Promise<string[]>} The failed checks.
+ */
+export async function probeShortPresetRail(tab) {
+  const { failures, check } = checks();
+  await tab.select('#shader-document-select', 'knotwork');
+  await tab.waitForFunction(() => document.getElementById('shader-document-status')
+    ?.textContent.startsWith('Knotwork'));
+  const rail = await tab.$eval('#shader-preset-rail', (node) => {
+    const track = node.querySelector('.shader-preset-track');
+    const buttons = [...node.querySelectorAll('.shader-preset-transport button, .preset-actions button')];
+    return {
+      content: track.scrollHeight, visible: track.clientHeight, buttons: buttons.length,
+      covered: buttons.filter((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2)?.closest('button') !== button;
+      }).map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    };
+  });
+  check(rail.content > rail.visible,
+    `the short preset rail scrolls its tiles (${rail.content}px in ${rail.visible}px)`);
+  check(rail.buttons > 0 && rail.covered.length === 0,
+    `no tile covers the ${rail.buttons} preset rail buttons (${rail.covered.join(', ') || 'none'})`);
+  return failures;
+}
+
+const SECTION_VIEWPORTS = new Map([
+  [probeNarrowLayout, NARROW_VIEWPORTS],
+  [probeShortPresetRail, [SHORT_RAIL_VIEWPORT]],
+]);
 
 const WORKBENCH_SECTIONS = [
   ['documents', probeDocumentActions],
@@ -1327,13 +1360,14 @@ const WORKBENCH_SECTIONS = [
   ['documents', probeStartupPersistence],
   ['documents', probeColorCard],
   ['strip', probeNarrowLayout],
+  ['strip', probeShortPresetRail],
   ['controls', probeNoiseScaleDrag],
   ['controls', probePaletteAndModulations],
   ['controls', probeColorStageDrag],
   ['controls', probeSphericalSources],
 ];
 export const WORKBENCH_GROUPS = new Map([
-  ['strip', 76],
+  ['strip', 78],
   ['documents', 27],
   ['controls', 27],
 ].map(([name, minimumChecks]) => [name, {
@@ -1392,7 +1426,7 @@ export async function runWorkbenchSections(open, sections = ALL_SECTIONS) {
 }
 
 function workbenchProbe(groupName) {
-  const group = groupName === undefined ? { minimumChecks: 130, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
+  const group = groupName === undefined ? { minimumChecks: 132, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
   if (!group) throw new Error(`Unknown workbench group "${groupName}". Choose ${[...WORKBENCH_GROUPS.keys()].join(', ')}.`);
   return {
     name: groupName === undefined ? 'workbench-probe' : `workbench-probe (${groupName})`,

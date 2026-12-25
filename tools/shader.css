@@ -1208,6 +1208,7 @@ select.chain-param-control {
 .shader-preset-track {
   grid-column: 1 / -1;
   grid-row: 2;
+  align-self: stretch;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { test, beforeEach } from 'node:test';
 import { installConsoleCapture } from './helpers/fake_console.js';
 
-import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout } from '../scripts/workbench-probe.mjs';
+import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout, probeShortPresetRail } from '../scripts/workbench-probe.mjs';
 import { probeHistoryRestore, probeRationalLock } from '../scripts/lissajous-probe.mjs';
 import {
   probeActiveWidth, probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
@@ -45,6 +45,7 @@ const PROBES = [
   ['workbench-probe.mjs', 'probeSnapshotImport', probeSnapshotImport],
   ['workbench-probe.mjs', 'probeStartupPersistence', probeStartupPersistence],
   ['workbench-probe.mjs', 'probeNarrowLayout', probeNarrowLayout],
+  ['workbench-probe.mjs', 'probeShortPresetRail', probeShortPresetRail],
 
   ['palettes-probe.mjs', 'probeHueWheel', probeHueWheel],
   ['palettes-probe.mjs', 'probeEffectRecipeArrows', probeEffectRecipeArrows],
