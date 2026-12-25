@@ -476,7 +476,7 @@ test('every source module that builds an element can render on a served page', (
 });
 
 test('fixed tool panels size to the viewport left by the browser toolbar', () => {
-  for (const sheet of ['tools.css', 'mobius.css']) {
+  for (const sheet of ['tools.css', 'mobius.css', 'solids.css']) {
     const heights = rules(read('tools', sheet)).flatMap(([selector, body]) =>
       [...body.matchAll(/(?:^|;)\s*(?:(?:min-|max-)?height|--panel-height)\s*:\s*([^;]*\dd?vh[^;]*)/g)]
         .map(([, value]) => [selector, value]));
