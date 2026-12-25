@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, matchesGlob, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -197,6 +197,17 @@ test('coverage parser reads the totals row and rejects a missing one', () => {
     '# end of coverage report',
   ].join('\n')), { lines: 97.25, branches: 88.5 });
   assert.throws(() => totalCoverage(''), /no totals row/);
+});
+
+test('a runner that dies before reporting keeps its own exit status', () => {
+  const preload = join(root, 'die.cjs');
+  writeFileSync(preload, "if (process.execArgv.includes('--test')) process.exit(7);\n");
+  trackFixture();
+  const result = spawnSync(process.execPath, [SCRIPT, `--require=${preload}`, PATTERN], {
+    cwd: root, env, encoding: 'utf8',
+  });
+  assert.equal(result.status, 7, result.stderr);
+  assert.doesNotMatch(result.stderr, /no totals row|ENOENT/);
 });
 
 test('CI rejects skipped cases even when another test passes', () => {

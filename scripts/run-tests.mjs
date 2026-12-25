@@ -97,11 +97,13 @@ const main = () => {
       console.error('run-tests: CI must execute every test without todos.');
       status = 1;
     }
-    totals = totalCoverage(readFileSync(reportPath, 'utf8'));
-    for (const entry of readdirSync(loadsDir)) {
-      for (const url of JSON.parse(readFileSync(join(loadsDir, entry), 'utf8'))) {
-        const key = keyOf(fileURLToPath(url.split(/[?#]/)[0]));
-        if (!key.startsWith('..')) loaded.add(key);
+    if (status === 0) {
+      totals = totalCoverage(readFileSync(reportPath, 'utf8'));
+      for (const entry of readdirSync(loadsDir)) {
+        for (const url of JSON.parse(readFileSync(join(loadsDir, entry), 'utf8'))) {
+          const key = keyOf(fileURLToPath(url.split(/[?#]/)[0]));
+          if (!key.startsWith('..')) loaded.add(key);
+        }
       }
     }
   } finally {
