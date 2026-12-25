@@ -15,7 +15,6 @@ export const operatorName = (label) => CATALOG.operators.find((operator) =>
  * @param {Object} h - A strip harness.
  * @param {number} width - Width every created element reports.
  * @returns {void}
- * @details The fake's getBoundingClientRect derives its width from offsetWidth.
  */
 export const measureNewElements = (h, width) => {
   h.doc.documentElement = { clientWidth: 1280 };

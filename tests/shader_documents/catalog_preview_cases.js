@@ -202,8 +202,6 @@ test('a catalog that cannot be fetched is reported, not left half-listed', async
   assert.equal(elements.get('shader-document-select').options.length, 1);
 });
 
-// The simulator redirects a shader-document deep link here, so the id it
-// carries has to open that document rather than the scratch chain.
 test('a deep-linked document id opens that document', async () => {
   const harness = workbench({ initialEffect: 'KaleidoscopeFlowers' });
 

@@ -671,7 +671,6 @@ test('inactive controls and loop sweeps are canonicalized before compilation', (
   assert.equal(open.hue.sweepTurns, 2.5);
 });
 
-/** The sweep slider steps by half a turn, so both halves of a tie are reachable. */
 test('a loop sweep rounds half away from zero, as the engine does', () => {
   assert.equal(loopSweepTurns(0.5), 1);
   assert.equal(loopSweepTurns(-0.5), -1);

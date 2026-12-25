@@ -78,7 +78,7 @@ the active preset. Stage parameter edits write to the selected preset.
 Stage headers show the operator. Instance labels identify parameter paths
 in the document. Preset numbers follow playback order. Adding a preset
 copies the selected preset and its outgoing transition.
-Each card shows its **Hold** time above its transition type and duration.
+Each card shows its **Hold** time, then its transition type and duration.
 Edit either time in seconds or frames without selecting the card. Seconds
 round to the nearest frame. Drag the preset number or grip to reorder, or
 focus the number and use Alt+Left or Alt+Right. The outgoing

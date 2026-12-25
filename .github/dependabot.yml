@@ -28,7 +28,9 @@ updates:
       browser-runtime:
         dependency-type: production
       # A puppeteer-core bump that changes Chrome needs the new linux64
-      # archive SHA-256 in browser-smoke.yml.
+      # archive SHA-256 in browser-smoke.yml. A tailwindcss bump needs
+      # `npm run generate:tailwind` and the version heading in LICENSE and
+      # LICENSE.txt.
       node-development:
         dependency-type: development
   - package-ecosystem: pip

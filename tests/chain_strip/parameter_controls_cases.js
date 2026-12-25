@@ -784,8 +784,7 @@ test('enum admission metadata updates allowed choices at float32 integer boundar
   assert.deepEqual(h.edits, []);
 });
 
-// The page writes every inline edit under the control's coalesce key so a
-// slider drag undoes whole; a discrete control's change is a whole gesture.
+// A discrete control's change is a whole gesture.
 test('a chosen option and an entered value each close the coalesced value run', async () => {
   const h = await makeStrip({ writeThrough: true });
   const stored = (id) => h.store.document().preset_bank.presets[0].values[id];

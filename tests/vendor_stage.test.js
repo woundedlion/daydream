@@ -23,7 +23,7 @@ test('the staged import map resolves both libraries locally', () => {
   const map = stagedFile('index.html').match(/<script type="importmap">([^<]+)<\/script>/)[1];
   assert.equal(JSON.parse(map).imports.three, './three.js/build/three.module.js');
   assert.doesNotMatch(map, /jsdelivr/,
-    'a staged library still pinned to the CDN would red the gate on an outage');
+    'the staged map still names the CDN');
 });
 
 test('the committed import map is untouched by staging', () => {
