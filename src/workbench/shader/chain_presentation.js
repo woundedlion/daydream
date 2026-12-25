@@ -42,7 +42,10 @@ export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
 /** Largest noise scale a baked cube admits; mirror of `Pattern::MAX_BAKED_NOISE_SCALE`. */
 export const BAKED_MODULATION_SCALE_MAX = 8;
-/** Largest summed axial frequency a baked cube admits; mirror of `Pattern::MAX_BAKED_AXIAL_FREQUENCY`. */
+/**
+ * Largest axial band a baked cube admits: each sine or interference frequency,
+ * or the sum of the smooth grid's two; mirror of `Pattern::MAX_BAKED_AXIAL_FREQUENCY`.
+ */
 export const BAKED_AXIAL_FREQUENCY_MAX = 2;
 export const UNIT_MODULATION_AMOUNT_MIN = 0;
 export const UNIT_MODULATION_AMOUNT_MAX = 1;

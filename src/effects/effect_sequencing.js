@@ -371,10 +371,12 @@ export function createApplyPipeline({
    *   per-effect param URL entries; when false, clear them.
    * @param {boolean} [options.broadcast=true] - Publish the accepted effect to workers.
    * @param {number|undefined} [options.presetIndex] - Live selection to restore before parameter hydration.
+   *   A refused selection returns REJECTED after the engine has switched.
    * @param {*} [options.chainSnapshot=null] - Snapshot restored after switching the effect.
    *   A refused restore returns REJECTED after the engine has switched.
-   * @returns {string} ApplyResult.REJECTED when effect selection or snapshot
-   *   restoration rejects; the caller must roll back the apply and appState.
+   * @returns {string} ApplyResult.REJECTED when effect selection, preset
+   *   synchronization, or snapshot restoration rejects; the caller must roll
+   *   back the apply and appState.
    *   Otherwise ApplyResult.APPLIED.
    */
   function applyEffect({preserveParams = false, broadcast = true, chainSnapshot = null, presetIndex} = {}) {
