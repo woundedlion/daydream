@@ -84,7 +84,7 @@ export function chainOpName(op) {
 
 /**
  * simple_registry's entry order, mirrored from solids.h. Recipe::seed is an
- * index into that array, so a seed's position here is its SEED_* value.
+ * index into that array, so a seed's position here is its BaseMesh ordinal.
  */
 export const SIMPLE_SEEDS = [
   // Platonic
@@ -96,15 +96,6 @@ export const SIMPLE_SEEDS = [
   'truncatedIcosahedron', 'rhombicosidodecahedron',
   'truncatedIcosidodecahedron', 'snubDodecahedron',
 ];
-
-/**
- * The seeds solids.h declares a `SEED_*` constant for.
- */
-export const DEFINED_SEED_CONSTANTS = new Set([
-  'octahedron', 'dodecahedron', 'icosahedron', 'truncatedOctahedron',
-  'rhombicuboctahedron', 'icosidodecahedron', 'truncatedIcosahedron',
-  'truncatedIcosidodecahedron', 'snubDodecahedron', 'truncatedCube',
-]);
 
 /**
  * The Catalan seeds, mirrored from `namespace Catalan` in procedural_solids.h.

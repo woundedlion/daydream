@@ -8,7 +8,7 @@ inline constexpr OpStep ICOSAHEDRON_KIS_GYRO_HK54_STEPS[] = {
 // clang-format on
 /** Authored recipe for icosahedron_kis_gyro_hk54. */
 inline constexpr Recipe ICOSAHEDRON_KIS_GYRO_HK54_RECIPE =
-    make_recipe(SEED_ICOSAHEDRON, ICOSAHEDRON_KIS_GYRO_HK54_STEPS);
+    make_recipe(BaseMesh::ICOSAHEDRON, ICOSAHEDRON_KIS_GYRO_HK54_STEPS);
 
 // Append this Entry to islamic_registry.
     {"icosahedron_kis_gyro_hk54",

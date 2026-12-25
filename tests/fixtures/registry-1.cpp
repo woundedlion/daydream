@@ -7,7 +7,7 @@ inline constexpr OpStep DODECAHEDRON_HK62_AMBO_STEPS[] = {
 // clang-format on
 /** Authored recipe for dodecahedron_hk62_ambo. */
 inline constexpr Recipe DODECAHEDRON_HK62_AMBO_RECIPE =
-    make_recipe(SEED_DODECAHEDRON, DODECAHEDRON_HK62_AMBO_STEPS);
+    make_recipe(BaseMesh::DODECAHEDRON, DODECAHEDRON_HK62_AMBO_STEPS);
 
 // Append this Entry to islamic_registry.
     {"dodecahedron_hk62_ambo", generate_recipe<DODECAHEDRON_HK62_AMBO_RECIPE>,

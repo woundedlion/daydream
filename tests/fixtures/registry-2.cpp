@@ -13,7 +13,7 @@ inline constexpr OpStep
 /** Authored recipe for truncated_icosahedron_ambo_relax100_truncate01_hk59. */
 inline constexpr Recipe
     TRUNCATED_ICOSAHEDRON_AMBO_RELAX100_TRUNCATE01_HK59_RECIPE =
-        make_recipe(SEED_TRUNCATED_ICOSAHEDRON,
+        make_recipe(BaseMesh::TRUNCATED_ICOSAHEDRON,
                     TRUNCATED_ICOSAHEDRON_AMBO_RELAX100_TRUNCATE01_HK59_STEPS);
 
 // Append this Entry to islamic_registry.

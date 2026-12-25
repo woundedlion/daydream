@@ -1,9 +1,3 @@
-// solids.h defines no SEED_TRUNCATED_CUBOCTAHEDRON.
-// Paste this beside the other SEED_* constants.
-/// simple_registry index of the truncated cuboctahedron seed.
-inline constexpr uint8_t SEED_TRUNCATED_CUBOCTAHEDRON =
-    static_cast<uint8_t>(BaseMesh::TRUNCATED_CUBOCTAHEDRON);
-
 // clang-format off
 /** Step table for truncated_cuboctahedron_truncate33_truncate33_truncate33. */
 inline constexpr OpStep
@@ -19,7 +13,7 @@ inline constexpr OpStep
 inline constexpr Recipe
     TRUNCATED_CUBOCTAHEDRON_TRUNCATE33_TRUNCATE33_TRUNCATE33_RECIPE =
         make_recipe(
-            SEED_TRUNCATED_CUBOCTAHEDRON,
+            BaseMesh::TRUNCATED_CUBOCTAHEDRON,
             TRUNCATED_CUBOCTAHEDRON_TRUNCATE33_TRUNCATE33_TRUNCATE33_STEPS);
 
 // Append this Entry to islamic_registry.

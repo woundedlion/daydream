@@ -12,7 +12,7 @@ import { createDisplayCapsBinding, MAX_DISPLAY_CAP_PERCENT } from '../src/render
 import { pixelToSpherical } from '../src/renderer/geometry.js';
 import { callWorkbenchBinding } from '../src/engine/workbench_bindings.js';
 import { applyOp, createChainValidator, meshOpFailure } from '../src/workbench/solids/solid_validation.js';
-import { KNOWN_OPS, OP_DEFS, CATALAN_BASES, SIMPLE_SEEDS, DEFINED_SEED_CONSTANTS } from '../src/workbench/solids/solid_op_params.js';
+import { KNOWN_OPS, OP_DEFS, CATALAN_BASES, SIMPLE_SEEDS } from '../src/workbench/solids/solid_op_params.js';
 import { isViewLive, refreshPixelView } from '../src/renderer/pixel_view.js';
 import { DEFAULT_EFFECT, resolutionPresets } from '../src/effects/effect_roster.js';
 import { paletteControlsFromRecipe, paletteRecipeFromControls, PaletteV4 } from '../src/workbench/palettes/palette_controls.js';
@@ -1068,17 +1068,12 @@ test('SIMPLE_SEEDS mirrors simple_registry, whose index a Recipe seed is', () =>
       misindexed.push(`[${i}] ${SIMPLE_SEEDS[i]} != ${registry[i].name}`);
   assert.deepEqual(misindexed.slice(0, 5), [],
     `${misindexed.length} SIMPLE_SEEDS entries do not name their registry index; ` +
-    'a generated SEED_* constant carries that index and would seed another solid');
+    'a generated BaseMesh seed is cast to that index and would seed another solid');
   // The Catalan registry follows the simple one, so its first entry is where
   // simple_registry ends.
   assert.ok(CATALAN_BASES.has(registry[SIMPLE_SEEDS.length].name),
     `SIMPLE_SEEDS stops short of simple_registry, which also holds ` +
     `"${registry[SIMPLE_SEEDS.length].name}"`);
-  const unseeded = [...DEFINED_SEED_CONSTANTS]
-    .filter((seed) => !SIMPLE_SEEDS.includes(seed));
-  assert.deepEqual(unseeded.slice(0, 5), [],
-    `DEFINED_SEED_CONSTANTS names ${unseeded.length} seeds that are no ` +
-    'SIMPLE_SEEDS entry, so none of the registry just matched');
 });
 
 test('MeshOps.getRecipe returns an authored chain for every Complex solid', () => {

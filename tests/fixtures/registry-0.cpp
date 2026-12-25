@@ -1,8 +1,3 @@
-// solids.h defines no SEED_CUBE.
-// Paste this beside the other SEED_* constants.
-/// simple_registry index of the cube seed.
-inline constexpr uint8_t SEED_CUBE = static_cast<uint8_t>(BaseMesh::CUBE);
-
 // clang-format off
 /** Step table for cube_truncate33. */
 inline constexpr OpStep CUBE_TRUNCATE33_STEPS[] = {
@@ -11,7 +6,7 @@ inline constexpr OpStep CUBE_TRUNCATE33_STEPS[] = {
 // clang-format on
 /** Authored recipe for cube_truncate33. */
 inline constexpr Recipe CUBE_TRUNCATE33_RECIPE =
-    make_recipe(SEED_CUBE, CUBE_TRUNCATE33_STEPS);
+    make_recipe(BaseMesh::CUBE, CUBE_TRUNCATE33_STEPS);
 
 // Append this Entry to islamic_registry.
     {"cube_truncate33", generate_recipe<CUBE_TRUNCATE33_RECIPE>,

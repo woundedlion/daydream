@@ -13,7 +13,7 @@ import {
   applyOp, meshOpFailure, releaseMesh, replayMeshOps, requireParams, unsweepableReason,
 } from './solid_validation.js';
 import {
-  chainOpName, CATALAN_BASES, DEFINED_SEED_CONSTANTS, OP_DEFS, KNOWN_OPS,
+  chainOpName, CATALAN_BASES, OP_DEFS, KNOWN_OPS,
   SIMPLE_SEEDS, exactHankinDegrees, opParams, opsFromRecipe, opTopologyKey,
 } from './solid_op_params.js';
 import { generateFuncAndRecipe, snakeIdentifier } from './solid_codegen.js';
@@ -292,25 +292,6 @@ function recipeDefinitionCpp(name, seed, steps) {
 }
 
 /**
- * The definition a paste carries for a seed solids.h declares no SEED_*
- * constant for: its documented registry index.
- * @param {string} seedName - The simple_registry entry name.
- * @returns {string} The constant block, ending in a blank line.
- */
-function seedConstantCpp(seedName) {
-  const constName = `SEED_${upperSnake(seedName)}`;
-  const words = upperSnake(seedName).toLowerCase().replaceAll('_', ' ');
-  const declaration = `inline constexpr uint8_t ${constName} =`;
-  const value = `static_cast<uint8_t>(BaseMesh::${upperSnake(seedName)});`;
-  const definition = declaration.length + 1 + value.length <= COLUMN_LIMIT
-    ? `${declaration} ${value}` : `${declaration}\n    ${value}`;
-  return `// solids.h defines no ${constName}.\n`
-    + '// Paste this beside the other SEED_* constants.\n'
-    + `/// simple_registry index of the ${words} seed.\n`
-    + `${definition}\n\n`;
-}
-
-/**
  * @param {import('./solid_codegen.js').SolidSpec} item - The solid spec.
  * @param {string} funcName - Its generated C++ function name.
  * @returns {string} The engine registry display name.
@@ -322,8 +303,7 @@ export function registryDisplayName(item, funcName) {
 /**
  * Emits the solids.h registry paste for a saved solid: a Category::COMPLEX
  * islamic_registry entry naming its recipe generator, OpStep table and authored Recipe.
- * A star base is flattened onto its own seed with its authored chain prepended;
- * a seed without a SEED_* constant gets that constant's definition first.
+ * A star base is flattened onto its own seed with its authored chain prepended.
  * @param {import('./solid_codegen.js').SolidSpec} item - The solid spec (see generateFuncAndRecipe).
  * @param {?{seed: string, ops: Array<{op: string, param: number, twist: number}>}} [baseRecipe] - The base's authored chain from MeshOps.getRecipe(); null when the base is itself a simple_registry seed.
  * @returns {string} The C++ paste.
@@ -347,20 +327,17 @@ export function generateRegistryCpp(item, baseRecipe = null) {
 
   const baseSteps = baseRecipe != null ? baseRecipe.ops.map(recipeStepCpp) : [];
   const { seed: seedName, ops } = registryChain(item, baseRecipe);
-  // SEED_<name> indexes simple_registry, so only a simple_registry entry can be a seed.
+  // Recipe::seed indexes simple_registry, so only a simple_registry entry can be a seed.
   if (CATALAN_BASES.has(seedName)) {
     throw new Error(`generateRegistryCpp: seed "${seedName}" is a Catalan solid, `
       + 'which Recipe::seed cannot index — no registry takes this solid; '
       + 'rebuild the chain from a Platonic or Archimedean seed');
   }
-  const seedIndex = SIMPLE_SEEDS.indexOf(seedName);
-  if (seedIndex < 0) {
+  if (!SIMPLE_SEEDS.includes(seedName)) {
     throw new Error(`generateRegistryCpp: seed "${seedName}" names no Platonic or `
       + 'Archimedean solid, and Recipe::seed indexes only those — a star-pattern '
       + 'base must be flattened onto the seed its own chain starts from');
   }
-  const seedConstant = DEFINED_SEED_CONSTANTS.has(seedName)
-    ? '' : seedConstantCpp(seedName);
 
   const stepsName = `${upperSnake(funcName)}_STEPS`;
   const recipeName = `${upperSnake(funcName)}_RECIPE`;
@@ -381,11 +358,11 @@ export function generateRegistryCpp(item, baseRecipe = null) {
   const relaxNotice = liveRelaxIterations > 0
     ? `// Live relax: ${liveRelaxIterations} iterations run on the device;\n`
       + '// add a RelaxBakes entry before shipping.\n' : '';
-  return morphNotice + relaxNotice + seedConstant
+  return morphNotice + relaxNotice
     + `// clang-format off\n${docCommentCpp(`Step table for ${funcName}.`)}\n`
     + `${table.prefix}${stepList.join(`,\n${' '.repeat(table.indent)}`)},\n};\n// clang-format on\n`
     + `${docCommentCpp(`Authored recipe for ${funcName}.`)}\n`
-    + `${recipeDefinitionCpp(recipeName, `SEED_${upperSnake(seedName)}`, stepsName)}\n\n`
+    + `${recipeDefinitionCpp(recipeName, `BaseMesh::${upperSnake(seedName)}`, stepsName)}\n\n`
     + (reason ? '' : '// Append this Entry to islamic_registry.\n')
     + fillCpp([
       `{"${displayName}",`,

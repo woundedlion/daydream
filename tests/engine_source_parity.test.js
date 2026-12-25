@@ -16,7 +16,7 @@ import { branchingCodeString, BRANCHING_DEFAULTS, PALETTES } from '../src/workbe
 import { closingDomain, lissajousCodeString } from '../src/workbench/lissajous/lissajous_math.js';
 import * as MB from '../src/workbench/mobius/mobius_transforms.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
-import { DEFINED_SEED_CONSTANTS, SIMPLE_SEEDS, KNOWN_OPS } from '../src/workbench/solids/solid_op_params.js';
+import { SIMPLE_SEEDS, KNOWN_OPS } from '../src/workbench/solids/solid_op_params.js';
 import { generateRegistryCpp, MAX_BUILD_FACES, MAX_BUILD_STEPS, upperSnake, LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
 
 const STEREO_H = 'core/math/stereographic.h';
@@ -492,50 +492,10 @@ test('generativePaletteCpp assigns the fields core/color/palette_recipe.h declar
   }
 });
 
-/**
- * The `SEED_*` constants core/mesh/solids.h declares.
- * @param {string} source - core/mesh/solids.h text.
- * @param {string} bases - core/mesh/base_mesh.h text.
- * @returns {Map<string, number>} Constant name -> the simple_registry index it holds.
- */
-function engineSeedConstants(source, bases) {
-  const baseNames = [...bases.matchAll(/\bX\((\w+),\s*"[^"]*"\)/g)]
+test('SIMPLE_SEEDS follows the leading BaseMesh enumerators', { skip: engineSkip }, () => {
+  const names = [...header('core/mesh/base_mesh.h').matchAll(/\bX\((\w+),\s*"[^"]*"\)/g)]
     .map(([, name]) => name);
-  assert.ok(baseNames.length > 0, 'BaseMesh roster was not found');
-  assert.match(bases, /#define HS_BASE_MESH_ENUM\(name, label\) name,/);
-  assert.match(bases, /HS_BASE_MESH_LIST\(HS_BASE_MESH_ENUM\)/);
-  return new Map([...source.matchAll(/inline constexpr uint8_t (SEED_\w+)\s*=\s*([^;]+);/g)]
-    .map(([, name, expression]) => {
-      if (/^\d+$/.test(expression)) return [name, Number(expression)];
-      const base = expression.match(/^static_cast<uint8_t>\(BaseMesh::(\w+)\)$/);
-      assert.ok(base, `${name} has an unreadable seed expression: ${expression}`);
-      const index = baseNames.indexOf(base[1]);
-      assert.ok(index >= 0, `${name} names an unknown BaseMesh: ${base[1]}`);
-      return [name, index];
-    }));
-}
-
-/**
- * Pins solid_op_params.js's DEFINED_SEED_CONSTANTS to the constants solids.h
- * declares, and each constant's value to its SIMPLE_SEEDS index.
- */
-test('DEFINED_SEED_CONSTANTS matches core/mesh/solids.h', { skip: engineSkip }, () => {
-  const declared = engineSeedConstants(header(SOLIDS_H), header('core/mesh/base_mesh.h'));
-  assert.ok(declared.size > 0,
-    `no SEED_* constant found in ${SOLIDS_H} - the reader is out of date`);
-  const seedOf = new Map(SIMPLE_SEEDS.map((name) => [`SEED_${upperSnake(name)}`, name]));
-  const want = [];
-  for (const [constant, index] of declared) {
-    const seed = seedOf.get(constant);
-    assert.ok(seed, `${constant} names no SIMPLE_SEEDS entry, so no paste can ever cite it`);
-    assert.equal(SIMPLE_SEEDS.indexOf(seed), index,
-      `${constant} is ${index} in the engine but ${SIMPLE_SEEDS.indexOf(seed)} in SIMPLE_SEEDS`);
-    want.push(seed);
-  }
-  assert.deepEqual([...DEFINED_SEED_CONSTANTS].sort(), want.sort(),
-    'DEFINED_SEED_CONSTANTS drifted from the engine: a seed it names but solids.h '
-    + 'does not leaves a Recipe citing an undeclared SEED_*, and one it omits makes '
-    + 'the paste redefine a constant the header already has');
+  assert.deepEqual(names.slice(0, SIMPLE_SEEDS.length), SIMPLE_SEEDS.map(upperSnake));
 });
 
 /** @param {string} source @returns {string} Body of `namespace IslamicStarsDetail`. */

@@ -1,5 +1,5 @@
 import {fixture} from './helpers/fixture.js';
-import { D2R_F32, KNOWN_OPS, PARAMETERIZED_OPS, SIMPLE_SEEDS, DEFINED_SEED_CONSTANTS, seedOpParams } from '../src/workbench/solids/solid_op_params.js';
+import { D2R_F32, KNOWN_OPS, PARAMETERIZED_OPS, SIMPLE_SEEDS, seedOpParams } from '../src/workbench/solids/solid_op_params.js';
 import { MAX_RECIPE_STEPS } from '../src/workbench/solids/solid_validation.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,7 +86,7 @@ test('generateRegistryCpp emits an authored Recipe for a hankin-free chain too',
 // Short seed and step-table names fit the `make_recipe` call on one continuation line.
 test('generateRegistryCpp packs a short Recipe body onto one continuation line', () => {
   const code = generateRegistryCpp({ base: 'cube', ops: ['kis'] });
-  assert.match(code, /\n {4}make_recipe\(SEED_CUBE, CUBE_KIS_STEPS\);\n/);
+  assert.match(code, /\n {4}make_recipe\(BaseMesh::CUBE, CUBE_KIS_STEPS\);\n/);
   for (const line of code.split('\n')) {
     assert.ok(line.length <= 80, `"${line}" is ${line.length} columns`);
   }
@@ -129,49 +129,11 @@ test('generateRegistryCpp refuses a Catalan seed, which no Recipe can index', ()
     /is a Catalan solid/);
 });
 
-/**
- * The SIMPLE_SEEDS entries outside DEFINED_SEED_CONSTANTS: the seeds whose
- * paste defines its own SEED_* constant.
- */
-const SEEDS_WITHOUT_CONSTANTS = SIMPLE_SEEDS.filter(s => !DEFINED_SEED_CONSTANTS.has(s));
-
-test('DEFINED_SEED_CONSTANTS splits SIMPLE_SEEDS into the two paste cases', () => {
-  assert.ok(SEEDS_WITHOUT_CONSTANTS.length > 0, 'no seed exercises the defining paste');
-  assert.ok(DEFINED_SEED_CONSTANTS.size > 0, 'no seed exercises the reusing paste');
-  for (const seed of DEFINED_SEED_CONSTANTS) {
-    assert.ok(SIMPLE_SEEDS.includes(seed),
-      `"${seed}" is on DEFINED_SEED_CONSTANTS but not on SIMPLE_SEEDS`);
-  }
-});
-
-test('generateRegistryCpp reuses constants on the tool roster', () => {
-  for (const seed of DEFINED_SEED_CONSTANTS) {
+test('generateRegistryCpp seeds every recipe by its BaseMesh name', () => {
+  for (const seed of SIMPLE_SEEDS) {
     const code = generateRegistryCpp({ base: seed, ops: ['ambo'] });
-    assert.match(code, new RegExp(`make_recipe\\(\\s*SEED_${upperSnake(seed)},\\s`),
-      `the Recipe for "${seed}" must seed on its own constant`);
-    assert.doesNotMatch(code, /inline constexpr uint8_t SEED_/,
-      `the tool roster marks SEED_${upperSnake(seed)} reusable`);
-  }
-});
-
-test('generateRegistryCpp defines constants absent from the tool roster', () => {
-  for (const seed of SEEDS_WITHOUT_CONSTANTS) {
-    const code = generateRegistryCpp({ base: seed, ops: ['ambo'] });
-    const constName = `SEED_${upperSnake(seed)}`;
-    const block = code.slice(0, code.indexOf('/** Step table'));
-    assert.ok(block.startsWith(`// solids.h defines no ${constName}.`),
-      `the paste for "${seed}" must open by naming the missing constant`);
-    const words = upperSnake(seed).toLowerCase().replaceAll('_', ' ');
-    assert.match(block, new RegExp(`\\n/// simple_registry index of the ${words} seed\\.\\n`
-      + `inline constexpr uint8_t ${constName} =\\s+static_cast<uint8_t>\\(BaseMesh::${upperSnake(seed)}\\);`),
-    `${constName} must carry its documented simple_registry index`);
-    assert.doesNotMatch(block, /static_assert/);
-    // solids.h is clang-formatted at 80 columns and the block is pasted in.
-    for (const line of block.split('\n')) {
-      assert.ok(line.length <= 80, `"${line}" is ${line.length} columns`);
-    }
-    assert.match(code, new RegExp(`make_recipe\\(\\s*${constName},\\s`),
-      `the Recipe for "${seed}" must seed on the defined constant`);
+    assert.match(code, new RegExp(`make_recipe\\(\\s*BaseMesh::${upperSnake(seed)},\\s`), seed);
+    assert.doesNotMatch(code, /SEED_|uint8_t/, seed);
   }
 });
 
@@ -299,8 +261,8 @@ test('generateRegistryCpp never names a star pattern as the Recipe seed', () => 
     ],
   };
   const code = generateRegistryCpp(item, baseRecipe);
-  assert.match(code, /\n {4}make_recipe\(SEED_DODECAHEDRON, /);
-  assert.doesNotMatch(code, /SEED_DODECAHEDRON_HK62/);
+  assert.match(code, /\n {4}make_recipe\(BaseMesh::DODECAHEDRON, /);
+  assert.doesNotMatch(code, /BaseMesh::DODECAHEDRON_HK62/);
   // The base's own chain leads the step table, then the tool's ops.
   assert.match(code, /\{Op::HANKIN, 62\.0f \* IslamicStarPatterns::D2R\},\n {4}\{Op::AMBO\},\n {4}\{Op::HANKIN, 62\.0f \* IslamicStarPatterns::D2R\},\n {4}\{Op::DUAL\},\n\};/);
 });
