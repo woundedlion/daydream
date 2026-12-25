@@ -117,7 +117,11 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
       page.doc.parameterEdits.set(editKey, edit);
       actions.scheduleUpdate.cancel();
       actions.queueCommit(async () => {
-        if (revision !== page.doc.opsRevision || page.doc.parameterEdits.get(editKey) !== edit) return;
+        if (revision !== page.doc.opsRevision) {
+          actions.showGateMsg('The chain changed before this edit was validated. Repeat the edit.', { persist: false });
+          return;
+        }
+        if (page.doc.parameterEdits.get(editKey) !== edit) return;
         const candidate = env.structuredClone(page.doc.ops);
         candidate[index].params[key] = val;
         try {

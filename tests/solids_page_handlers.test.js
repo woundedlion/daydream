@@ -149,6 +149,35 @@ test('queued topology edits validate the live result of earlier commits', async 
   assert.equal(messages.at(-1), 'rejected: combined topology exceeds the limit');
 });
 
+test('a topology edit discarded by an earlier commit says so', async () => {
+  const page = createSolidsPage(undefined);
+  setOps(page, [{op: 'bevel', params: {t: 0.5}}]);
+  const queued = [];
+  const notices = [];
+  const scheduleUpdate = Object.assign(() => {}, {cancel() {}});
+  const controller = createSolidsOpsController(page, {
+    setOps: next => setOps(page, next), scheduleUpdate, queueCommit: task => queued.push(task),
+    checkChain: async () => ({ok: true, message: ''}), renderOps() {}, update() {},
+    showGateMsg: (message, options) => notices.push([message, options]),
+  }, {document: {getElementById: () => ({children: []})}});
+  const revision = page.doc.opsRevision;
+
+  controller.addOp('dual');
+  controller.updateOpParam(0, 't', '0.3', revision);
+  for (const task of queued.splice(0)) await task();
+  assert.deepEqual(page.doc.ops.map(({op}) => op), ['bevel', 'dual']);
+  assert.equal(page.doc.ops[0].params.t, 0.5);
+  assert.match(notices.at(-1)[0], /chain changed.*Repeat the edit/);
+  assert.deepEqual(notices.at(-1)[1], {persist: false});
+
+  notices.length = 0;
+  controller.updateOpParam(0, 't', '0.3', page.doc.opsRevision);
+  controller.updateOpParam(0, 't', '0.2', page.doc.opsRevision);
+  for (const task of queued) await task();
+  assert.equal(page.doc.ops[0].params.t, 0.2);
+  assert.deepEqual(notices.map(([message]) => message), ['']);
+});
+
 test('a rejected topology edit preserves the next pending controls and focus', async () => {
   const state = {base: 'cube', ops: [
     {op: 'truncate', params: {t: 0.5}}, {op: 'bevel', params: {t: 0.5}},
