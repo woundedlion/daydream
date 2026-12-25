@@ -1,7 +1,9 @@
 // Tests for the clipboard helpers.
 import { test, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeElement, installDocument, restoreDocumentAfterEach } from './helpers/fake_dom.js';
+import {
+  documentEvents, fakeElement, installDocument, restoreDocumentAfterEach,
+} from './helpers/fake_dom.js';
 
 import {
   copyToClipboard,
@@ -9,6 +11,7 @@ import {
   COPY_FEEDBACK,
   wireCopyBlock,
 } from '../src/shared/clipboard.js';
+import { wireFlyout } from '../src/shared/flyout.js';
 
 restoreDocumentAfterEach();
 
@@ -267,6 +270,66 @@ test('copyToClipboard restores focus after the execCommand fallback', async () =
 
   assert.equal(await copyToClipboard('legacy text'), true);
   assert.equal(refocused, true, 'the trigger regained focus');
+});
+
+test('the execCommand fallback leaves the flyout holding its trigger open', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+  const body = fakeElement('body', { connected: true });
+  const root = fakeElement('div');
+  const trigger = fakeElement('button');
+  const panel = fakeElement('div');
+  const copyButton = fakeElement('button');
+  body.appendChild(root);
+  root.appendChild(trigger);
+  root.appendChild(panel);
+  panel.appendChild(copyButton);
+  let textarea;
+  let focusMoves = 0;
+  const doc = installDocument({
+    body,
+    activeElement: null,
+    createElement: (tag) => {
+      textarea = fakeElement(tag);
+      const { focus } = textarea;
+      textarea.focus = () => {
+        doc.activeElement.dispatch('focusout', { relatedTarget: textarea });
+        focusMoves++;
+        focus.call(textarea);
+      };
+      return textarea;
+    },
+    execCommand: () => doc.activeElement === textarea,
+  });
+  const detach = wireFlyout({ root, trigger, documentTarget: documentEvents() });
+  trigger.dispatch('click');
+  copyButton.focus();
+
+  assert.equal(await copyToClipboard('palette code'), true);
+  assert.equal(focusMoves, 1);
+  assert.ok(root.classList.contains('is-open'), 'the copy dismissed the flyout');
+  assert.equal(doc.activeElement, copyButton);
+  assert.equal(textarea.parentNode, null);
+  detach();
+});
+
+test('the execCommand fallback mounts in the body when nothing holds focus', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+  const html = fakeElement('html', { connected: true });
+  const body = fakeElement('body');
+  html.appendChild(body);
+  let mounted;
+  installDocument({
+    body,
+    activeElement: body,
+    createElement: fakeElement,
+    execCommand: () => {
+      mounted = body.children.map((node) => node.tagName);
+      return true;
+    },
+  });
+
+  assert.equal(await copyToClipboard('palette code'), true);
+  assert.deepEqual(mounted, ['TEXTAREA']);
 });
 
 test('copyToClipboard falls back after an async clipboard rejection', async () => {

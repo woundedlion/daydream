@@ -33,13 +33,16 @@ export async function copyToClipboard(text) {
   }
 
   // execCommand('copy') needs the textarea focused; focus is handed back after.
+  // Mounted beside the focused control, it keeps focus inside that control's widget.
   const previouslyFocused = /** @type {?HTMLElement} */ (document.activeElement);
+  const mount = (previouslyFocused !== document.body && previouslyFocused?.parentElement)
+    || document.body;
 
   const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
+  mount.appendChild(textarea);
   textarea.focus();
   textarea.select();
 
@@ -49,7 +52,7 @@ export async function copyToClipboard(text) {
   } catch {
     // execCommand is unavailable or refused; copied stays false
   }
-  document.body.removeChild(textarea);
+  textarea.remove();
   if (typeof previouslyFocused?.focus === 'function') previouslyFocused.focus();
   return copied;
 }
