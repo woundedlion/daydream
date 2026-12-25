@@ -456,7 +456,7 @@ test('Reseed persists the shared seed and comparison mode', (t) => {
   assert.equal(loaded.params.compareNoise, 'simplex');
 });
 
-test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
+test('fixed edges gate fork and noise controls by growth mode, subdivision and color mode', (t) => {
   const { byId, sim } = branchingFixture(t, { split: true });
   const spanArc = byId.splitInterval_container.querySelector('input');
   const levels = byId.subdivisions_container.querySelector('input');
@@ -465,6 +465,7 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
     'maxDepth', 'forkDepth', 'midpointForkChance', 'branchAngle', 'branchAsymmetry',
     'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
   ];
+  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
   for (const layout of ['loop', 'cage']) {
     byId.rootLayoutSelect.value = layout;
     byId.rootLayoutSelect.dispatch('change');
@@ -477,8 +478,13 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
       levels.dispatch('input');
       assert.equal(byId.steeringModeSelect.disabled, mode !== 'relay');
       assert.equal(byId.tropism_container.querySelector('input').disabled, layout === 'cage' && mode !== 'relay');
-      assert.equal(byId.noiseScale_container.querySelector('input').disabled, false);
-      assert.equal(byId.octaves_container.querySelector('input').disabled, false);
+      for (const [colorMode, unread] of [['noise', false], ['age', mode !== 'relay']]) {
+        byId.colorModeSelect.value = colorMode;
+        byId.colorModeSelect.dispatch('change');
+        for (const key of noiseControls) {
+          assert.equal(byId[key + '_container'].querySelector('input').disabled, unread, `${colorMode} ${key}`);
+        }
+      }
       for (const key of forkControls) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
       }
@@ -489,7 +495,7 @@ test('fixed edges gate fork controls by growth mode and subdivision', (t) => {
       levels.dispatch('input');
       assert.equal(byId.steeringModeSelect.disabled, false);
       assert.equal(byId.tropism_container.querySelector('input').disabled, false);
-      for (const key of [...forkControls, ...splitShape]) {
+      for (const key of [...forkControls, ...splitShape, ...noiseControls]) {
         assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
       }
     }

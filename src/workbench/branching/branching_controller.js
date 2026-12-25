@@ -413,7 +413,7 @@ export function createBranchingController(sim, deps) {
 
   /**
    * Disables controls that do not participate in the active growth, fadeout,
-   * seed-geometry, midpoint/fork, or noise-basis configuration.
+   * seed-geometry, midpoint/fork, noise-basis, or color-mode configuration.
    */
   const syncControlAvailability = () => {
     const p = sim.params;
@@ -433,6 +433,7 @@ export function createBranchingController(sim, deps) {
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
     const anyNoise = activeKinds.some(usesAnyNoise);
+    const noiseUnread = inertForks && p.colorMode !== 'noise';
 
     const plotted = p.stroke === 'plot';
     setSliderDisabled('lineWidth', plotted, true);
@@ -443,13 +444,15 @@ export function createBranchingController(sim, deps) {
       : 'Width is the half-width in pixels. Glow brightens the core and expands the halo.';
     setSliderDisabled('spawnRate', !isContinuous);
 
-    setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise, !anyNoise);
+    setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise || noiseUnread, !anyNoise);
     setSliderDisabled('noiseStrength', !anyNoise || inertForks, !anyNoise);
-    setSliderDisabled('noiseDrift', !p.animateNoise || !anyNoise || p.noiseSpeed === 0, !anyNoise);
-    setSliderDisabled('noiseScale', !anyNoise, !anyNoise);
-    setSliderDisabled('octaves', !anyNoise, !anyNoise);
-    setSliderDisabled('lacunarity', !anyNoise || (p.octaves === 1 && p.subdivisions < 2), !anyNoise);
-    setSliderDisabled('gain', !anyNoise || p.octaves === 1, !anyNoise);
+    setSliderDisabled('noiseDrift',
+      !p.animateNoise || !anyNoise || noiseUnread || p.noiseSpeed === 0, !anyNoise);
+    setSliderDisabled('noiseScale', !anyNoise || noiseUnread, !anyNoise);
+    setSliderDisabled('octaves', !anyNoise || noiseUnread, !anyNoise);
+    setSliderDisabled('lacunarity',
+      !anyNoise || noiseUnread || (p.octaves === 1 && p.subdivisions < 2), !anyNoise);
+    setSliderDisabled('gain', !anyNoise || noiseUnread || p.octaves === 1, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', p.subdivisions < 2);
