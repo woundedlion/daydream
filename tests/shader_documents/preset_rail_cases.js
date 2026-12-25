@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
+import {createGlobalKeydownHandler} from '../../src/app/app_controls.js';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, SCRATCH, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
@@ -797,6 +798,28 @@ test('keyboard reordering keeps the moved preset focused and consumes arrows at 
   assert.ok(globalThis.document.activeElement === returned);
   assert.equal(returned.dispatch('keydown', {key: 'ArrowLeft', altKey: true}).defaultPrevented, true);
   assert.ok(globalThis.document.activeElement === returned);
+});
+
+test('plain arrows reach the global shortcuts from the preset and Add preset buttons only', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  byLabel(rail, 'button', 'Add preset').focus();
+  click(rail, 'Add preset');
+  const dispatched = [];
+  const handle = createGlobalKeydownHandler({dispatch: (event) => dispatched.push(event), allowPresetRailArrows: () => true});
+  const reaches = (target, shiftKey = false) => ['ArrowLeft', 'ArrowRight'].map((key) => {
+    const event = {key, target, shiftKey};
+    handle(event);
+    return dispatched.includes(event);
+  });
+  const tile = selected(rail);
+  const add = byLabel(rail, 'button', 'Add preset');
+  assert.ok(globalThis.document.activeElement === add);
+  assert.deepEqual(reaches(tile.children[0]), [true, true]);
+  assert.deepEqual(reaches(add), [true, true]);
+  assert.deepEqual(reaches(tile.querySelector('.preset-delete')), [false, false]);
+  assert.deepEqual(reaches(tile.children[0], true), [false, false]);
+  assert.deepEqual(reaches(add, true), [false, false]);
 });
 
 test('preset tiles expose a direct delete button and protect the last preset', async () => {

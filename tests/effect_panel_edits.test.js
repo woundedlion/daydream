@@ -11,7 +11,10 @@ function fixture() {
   edits.trackKeyboard(controller);
   const emit = (node, type, fields = {}) =>
     node.dispatchEvent(Object.assign(new Event(type), fields));
-  return { target, writes, edits, controller, emit };
+  const widgetEnds = { mouseup: 0, touchend: 0 };
+  for (const type of Object.keys(widgetEnds))
+    target.addEventListener(type, () => { widgetEnds[type] += 1; });
+  return { target, writes, edits, controller, emit, widgetEnds };
 }
 
 test('edit lifetime separates keyboard completion from an active pointer', () => {
@@ -38,6 +41,30 @@ test('disposal flushes a deferred write once and detaches its global listener', 
   edits.persist(controller, { name: 'rate', accepted: 3 });
   emit(target, 'blur');
   assert.deepEqual(writes, [{ name: 'rate', accepted: 2 }]);
+});
+
+for (const [how, abort] of [
+  ['blur', ({ emit, target }) => emit(target, 'blur')],
+  ['a matching pointercancel', ({ emit, target }) => emit(target, 'pointercancel', { pointerId: 4 })],
+  ['disposal', ({ edits }) => edits.dispose()],
+]) {
+  test(`${how} mid-drag ends the drag lil-gui holds on the window once`, () => {
+    const rig = fixture();
+    const { target, edits, controller, emit, widgetEnds } = rig;
+    emit(controller.domElement, 'pointerdown', { isPrimary: true, button: 0, pointerId: 4 });
+    emit(target, 'pointercancel', { pointerId: 9 });
+    assert.deepEqual(widgetEnds, { mouseup: 0, touchend: 0 });
+    abort(rig);
+    assert.deepEqual(widgetEnds, { mouseup: 1, touchend: 1 });
+    edits.dispose();
+    assert.deepEqual(widgetEnds, { mouseup: 1, touchend: 1 });
+  });
+}
+
+test('disposal with no drag held leaves the window alone', () => {
+  const { edits, widgetEnds } = fixture();
+  edits.dispose();
+  assert.deepEqual(widgetEnds, { mouseup: 0, touchend: 0 });
 });
 
 test('keyboard-only edits persist immediately and release their rebuild guard on blur', () => {

@@ -1027,7 +1027,7 @@ for (const delayed of [false, true]) for (const povFidelity of [false, true]) te
   let displayed = -1;
   const { pixels, renderer, controller, adapter } = pooledRenderRig(t, {
     paused: true, needsRender: false,
-    povFidelity, timeAccumulator: 31.25, frameInterval: 62.5,
+    povFidelity, timeAccumulator: 0.5 / Daydream.FPS,
     advanceFrameClock: () => false,
     invalidate: Daydream.prototype.invalidate,
     renderMainView() { displayed = pixels[0]; },
