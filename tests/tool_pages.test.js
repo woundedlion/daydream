@@ -775,6 +775,14 @@ test('the profiler chart and legend retain their dark surface in forced colors',
   }
 });
 
+test('every served page declares a dark color scheme on its root', () => {
+  for (const { page, sheets } of SERVED_PAGES) {
+    const roots = sheets.flatMap((path) => rules(read(...path)))
+      .filter(([selector, , scope]) => selector === ':root' && scope.length === 0);
+    assert.ok(roots.some(([, body]) => /(?:^|;)\s*color-scheme:\s*dark\s*;/.test(body)), page);
+  }
+});
+
 test('the simulator marks the selected effect and the recording dot in forced colors', () => {
   const forcedColors = forcedColorRules('index.css', 'styles');
   assert.match(forcedColors.get('.effect-button.active') ?? '', /border-color:\s*Highlight;/);
