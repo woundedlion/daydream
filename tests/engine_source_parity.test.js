@@ -338,6 +338,28 @@ function branchingLayout() {
   return header('core/animation/branch_growth/layout.h');
 }
 
+/**
+ * The workbench names one enum field of the engine's branching decoder accepts.
+ * @param {string} binding - Binding header text.
+ * @param {string} decode - Body of its `decode_params`.
+ * @param {string} field - Engine field name.
+ * @param {string} key - Workbench parameter the field must be read from.
+ * @param {string} type - Engine enum the names must select.
+ * @returns {Map<string, string>} Workbench name -> enumerator.
+ */
+function engineNameTable(binding, decode, field, key, type) {
+  const call = decode.match(new RegExp(
+    `p\\.${field}\\s*=\\s*parse_name\\(\\s*read_str_field\\(js,\\s*"${key}"\\),\\s*(\\w+),\\s*p\\.${field}\\);`));
+  assert.ok(call, `${field} is not decoded from ${key} - the parity reader is out of date`);
+  const table = binding.match(new RegExp(
+    `NamedValue<Animation::${type}>\\s+${call[1]}\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\};`));
+  assert.ok(table, `${call[1]} not found for ${type} - the parity reader is out of date`);
+  const rows = Array.from(table[1].matchAll(new RegExp(`\\{"([^"]+)",\\s*Animation::${type}::(\\w+)\\}`, 'g')),
+    ([, name, value]) => /** @type {[string, string]} */ ([name, value]));
+  assert.equal(rows.length, table[1].split('{').length - 1, `unreadable row in ${call[1]}`);
+  return new Map(rows);
+}
+
 test('branching palette choices follow the engine enum order', { skip: engineSkip }, () => {
   const { roster } = engineValuedEnumerators(branchingLayout(), 'BranchPalette');
   assert.deepEqual(Object.keys(PALETTES), Array.from(roster.values(), (name) => name.toLowerCase()));
@@ -405,9 +427,8 @@ test('branchingCodeString follows the engine field order and enum declarations',
       assert.ok(declaration, `could not read branching option set ${setName}`);
       options = JSON.parse(declaration[1].replaceAll("'", '"'));
     }
-    const parser = field === 'stroke' ? decode : functionBody(binding, `parse_${field}`);
-    const accepted = Array.from(parser.matchAll(/\b(?:s|stroke_s) == "([^"]+)"/g), ([, name]) => name);
-    assert.deepEqual(accepted.sort(), [...options].sort(), key);
+    assert.deepEqual(engineNameTable(binding, decode, field, key, type),
+      new Map(options.map((option) => [option, option.toUpperCase()])), key);
     const { roster } = engineValuedEnumerators(cpp, type);
     for (const option of options) {
       const value = option.toUpperCase();
