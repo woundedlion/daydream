@@ -635,8 +635,6 @@ const CONTRAST_SURFACES = {
         + ' .chain-source-simplify',
     '.chain-source-kinds': '.chain-chip',
     '.shader-toolbar label': ['.shader-toolbar', '.layout-container'],
-    '.shader-toolbar select': '.shader-toolbar select',
-    '.shader-toolbar button': '.shader-header :is(button, select), .shader-document-digest',
     '.shader-toolbar button:hover:not(:disabled), .shader-toolbar button:focus-visible':
       '.shader-header :is(button, select), .shader-document-digest',
     '.shader-panel-toggle[aria-expanded="true"], .shader-toolbar button[aria-pressed="true"]:not(:disabled)':
