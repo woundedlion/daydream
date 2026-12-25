@@ -2,7 +2,7 @@ import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, param
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
-import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX, numericSliderPosition } from "../../src/workbench/shader/chain_presentation.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
 import { optionIndex } from "./fixture.js";
 import { FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR } from "../../generated/shader/shader_workbench.mjs";
@@ -132,6 +132,55 @@ test('Grid Space switches to a source above the baked band with direct sampling 
   undo(harness);
   assert.deepEqual(await exportedValues(harness), original);
 });
+
+/**
+ * Clamps a range control's value to its limits as a browser does, on value and limit writes.
+ * @param {*} control - The fake range input.
+ */
+function clampRange(control) {
+  const state = {min: control.min, max: control.max, value: control.value};
+  const clamp = () => {
+    const position = Math.max(Number(state.min), Math.min(Number(state.max), Number(state.value)));
+    if (position !== Number(state.value)) state.value = String(position);
+  };
+  for (const key of ['min', 'max', 'value'])
+    Object.defineProperty(control, key, {
+      configurable: true, enumerable: true,
+      get: () => state[key],
+      set(next) { state[key] = String(next); clamp(); },
+    });
+  clamp();
+}
+
+for (const [source, frequencies] of [
+  ['directional-sine', {'sine-frequency': 32}],
+  ['sphere-interference', {'interference-frequency': 3, 'interference-frequency-b': 5}],
+  ['sphere-smooth-grid', {'grid-frequency': 1.5, 'grid-frequency-b': 3}],
+]) {
+  test(`${source} sliders return to the stored frequencies when direct sampling widens their limits`, async () => {
+    const harness = await editorWorkbench({source: JSON.stringify(promotedDocument('grid_space.shader.json'))});
+    const edit = stageEditor(harness, 'modulation');
+    const slider = (field) => paramControl(harness, 'modulation', `modulation.${field}`);
+    edit('modulation.modulation-evaluation', 'direct');
+    for (const [field, value] of Object.entries(frequencies)) edit(`modulation.${field}`, value);
+    const stored = Object.fromEntries(Object.keys(frequencies).map((field) => [field, Number(slider(field).value)]));
+    for (const field of Object.keys(frequencies)) clampRange(slider(field));
+    edit('modulation.modulation-evaluation', 'baked-cube');
+    for (const [field, position] of Object.entries(stored)) assert.ok(Number(slider(field).value) < position, field);
+
+    edit('modulation.modulation-source', source);
+    const {document} = await linkState(harness);
+    const {values} = document.preset_bank.presets[0];
+    assert.equal(values['modulation.modulation-evaluation'], 'direct');
+    for (const [field, value] of Object.entries(frequencies)) {
+      const id = `modulation.${field}`;
+      const declaration = document.descriptor.parameters.find((parameter) => parameter.id === id);
+      assert.equal(paramRow(harness, 'modulation', id).hidden, false, field);
+      assert.equal(values[id], value, field);
+      assert.equal(Number(slider(field).value), numericSliderPosition(declaration, value), field);
+    }
+  });
+}
 
 test('a bypassed reader follows source edits in the document alone', async () => {
   const document = promotedDocument('knotwork.shader.json');

@@ -230,11 +230,14 @@ export function createChainParamRows({
         for (const control of row.querySelectorAll('input')) {
           const slider = control.type === 'range';
           const nextStep = effective.unit === 'count' ? '1' : 'any';
-          const stepChanged = slider && control.step !== nextStep;
-          control.min = String(slider ? numericSliderPosition(effective, minimum) : minimum);
-          control.max = String(slider ? numericSliderPosition(effective, maximum) : maximum);
+          const nextMin = String(slider ? numericSliderPosition(effective, minimum) : minimum);
+          const nextMax = String(slider ? numericSliderPosition(effective, maximum) : maximum);
+          // A range input clamps its value to new limits and keeps the clamped value when they widen.
+          const boundsChanged = control.step !== nextStep || control.min !== nextMin || control.max !== nextMax;
+          control.min = nextMin;
+          control.max = nextMax;
           if (slider) control.step = nextStep;
-          if (slider && (Object.hasOwn(updates, id) || stepChanged)) {
+          if (slider && (Object.hasOwn(updates, id) || boundsChanged)) {
             control.value = String(numericSliderPosition(effective, Number(values[id])));
             control.setAttribute('aria-valuetext', formatNumericValue(Number(values[id])));
           }
