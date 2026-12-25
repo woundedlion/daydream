@@ -624,6 +624,7 @@ export function createBranchingController(sim, deps) {
       setPaused(!paused);
     } else if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();
+      if (event.repeat) return;
       regrowSynchronized();
       syncScene();
       updateStats(true);

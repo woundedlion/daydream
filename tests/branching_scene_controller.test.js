@@ -672,7 +672,7 @@ test('modified R shortcuts leave the forest and browser action alone', (t) => {
   }
 });
 
-test('R regrows both panes from a slider or button', (t) => {
+test('R regrows both panes once per press from a slider or button', (t) => {
   const { byId, controller, winHost, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   const range = byId.growthSpeed_container.querySelector('input');
   for (const target of [range, byId.playPauseBtn]) {
@@ -682,6 +682,10 @@ test('R regrows both panes from a slider or button', (t) => {
     expectSync(() => winHost.dispatch('keydown', { key: 'r', target }));
     assert.equal(sim.getStats().simTimeSec, 0);
     assert.equal(compareSim.getStats().simTimeSec, 0);
+    const generations = [sim.generation, compareSim.generation];
+    const repeated = winHost.dispatch('keydown', { key: 'r', target, repeat: true });
+    assert.equal(repeated.defaultPrevented, true);
+    assert.deepEqual([sim.generation, compareSim.generation], generations);
   }
 });
 
