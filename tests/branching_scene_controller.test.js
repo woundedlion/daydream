@@ -362,16 +362,19 @@ test('zero warp disables the noise sliders unless steering or color reads the no
   }
 });
 
-test('zero midpoint displacement disables roughness', (t) => {
+test('zero midpoint displacement disables roughness and inertia', (t) => {
   const { slider, set } = branchingFixture(t);
+  const disabled = () => ['roughness', 'smoothing', 'jaggedness'].filter((key) => slider(key).disabled);
   set('subdivisions', '2');
   const displacement = slider('jaggedness').value;
-  assert.equal(slider('roughness').disabled, false);
+  assert.deepEqual(disabled(), []);
   set('jaggedness', '0');
-  assert.equal(slider('roughness').disabled, true);
-  assert.equal(slider('jaggedness').disabled, false);
+  assert.deepEqual(disabled(), ['roughness', 'smoothing']);
+  set('subdivisions', '0');
+  assert.equal(slider('smoothing').disabled, false, 'smooth chains steer with inertia');
+  set('subdivisions', '2');
   set('jaggedness', displacement);
-  assert.equal(slider('roughness').disabled, false);
+  assert.deepEqual(disabled(), []);
 });
 
 test('changing primary noise regrows both panes', (t) => {

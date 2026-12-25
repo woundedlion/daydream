@@ -472,7 +472,7 @@ export function createBranchingController(sim, deps) {
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');
     setSliderDisabled('spiral', noSideForks);
-    setSliderDisabled('smoothing', inertForks);
+    setSliderDisabled('smoothing', inertForks || (hasMidpoint && p.jaggedness === 0));
     setSliderDisabled('tropism', noSideForks && p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', fixedNonRelay);
     setSliderDisabled('maxDepth', noSideForks);
