@@ -53,16 +53,11 @@ require_frontend
 npm run lint || exit 1
 npm run typecheck || exit 1
 
-tmp=$(mktemp ./vendor-importmap.XXXXXX) || exit 1
-pages=$(mktemp -d) || { rm -f "$tmp"; exit 1; }
-trap 'rm -f "$tmp"; rm -rf "$pages"' EXIT
+pages=$(mktemp -d) || exit 1
+trap 'rm -rf "$pages"' EXIT
 trap 'exit 130' INT TERM
 mkdir -p "$pages/tools" || exit 1
-npm run importmap -- --out "$tmp" --pages-root "$pages" || exit 1
-if ! git -c core.autocrlf=false diff --no-index --ignore-cr-at-eol --exit-code -- vendor-importmap.js "$tmp"; then
-  echo "pre-push: vendor-importmap.js is stale; regenerate and commit it." >&2
-  exit 1
-fi
+npm run importmap -- --pages-root "$pages" || exit 1
 if [ ! -f "$pages/index.html" ]; then
   echo "pre-push: import-map generation produced no index.html." >&2
   exit 1
@@ -75,10 +70,10 @@ for generated in "$pages/index.html" "$pages"/tools/*.html; do
     exit 1
   fi
 done
-rm -f "$tmp"
 rm -rf "$pages"
 
 tmp=$(mktemp ./tailwind.XXXXXX) || exit 1
+trap 'rm -f "$tmp"' EXIT
 npm run generate:tailwind -- --output "$tmp" || exit 1
 if ! git -c core.autocrlf=false diff --no-index --ignore-cr-at-eol --exit-code -- tools/tailwind.css "$tmp"; then
   echo "pre-push: tools/tailwind.css is stale; regenerate and commit it." >&2

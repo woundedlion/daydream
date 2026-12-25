@@ -19,11 +19,8 @@ import { serveManifest } from './serve-manifest.mjs';
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GENERATOR = join(REPO, 'scripts', 'generate-importmap.mjs');
 
-// Generated into the staged tree, never linked into it.
-const IMPORTMAP = 'vendor-importmap.js';
-
-// Installed package paths, and where vendor-importmap.js's `local` mode looks
-// for each of them: `three.js/` for three, node_modules for lil-gui.
+// Installed package paths, and where generate-importmap.mjs's `--local` map
+// points for each of them: `three.js/` for three, node_modules for lil-gui.
 const VENDORED = [
   ['node_modules/three/build', 'three.js/build'],
   ['node_modules/three/examples/jsm', 'three.js/examples/jsm'],
@@ -90,7 +87,7 @@ export function stageProbeSite() {
     execFileSync(
       process.execPath,
       [GENERATOR, ...(process.env.HS_CDN_SMOKE === '1' ? [] : ['--local']),
-        '--vendor-root', root, '--pages-root', root, '--out', join(root, IMPORTMAP)],
+        '--vendor-root', root, '--pages-root', root],
       { stdio: ['ignore', 'ignore', 'inherit'] },
     );
   } catch (error) {

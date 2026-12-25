@@ -362,7 +362,6 @@ test('every served page\'s script-src is exactly its committed token list', () =
     const body = /<script\b[^>]*type="importmap"[^>]*>([\s\S]*?)<\/script>/
       .exec(read(page))?.[1];
     if (body) want.push(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
-    assert.doesNotMatch(read(page), /<script\b[^>]*src="[^"]*vendor-importmap\.js"/);
     const tokens = directive(cspOf(page), 'script-src');
     assert.ok(tokens, `${page} CSP declares no script-src of its own`);
     assert.deepEqual([...tokens].sort(), [...want].sort(),

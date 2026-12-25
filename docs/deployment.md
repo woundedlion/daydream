@@ -43,8 +43,7 @@ available for local validation after installing an engine package.
 Vendor import maps are static JSON in the HTML pages. `npm run importmap`
 updates their package URLs, integrity entries and exact `script-src` hashes;
 commit the regenerated pages with vendor bumps. Browser probes rewrite copies
-of those pages for local vendoring. `vendor-importmap.js` is an offline model
-for generation and integrity tests and is excluded from publication.
+of those pages for local vendoring.
 
 Pages deployments are serialized. Immediately before publishing, the workflow
 checks that both selected commits are still master. A superseded pair is skipped

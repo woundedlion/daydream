@@ -29,10 +29,10 @@ jobs:
         run: npm run lint
       - name: Typecheck deployment scripts
         run: npm run typecheck:scripts
-      - name: Verify committed import map
+      - name: Verify committed import maps
         run: |
           npm run importmap
-          git diff --exit-code -- vendor-importmap.js '*.html'
+          git diff --exit-code -- '*.html'
       - name: Verify generated Tailwind styles
         run: |
           npm run generate:tailwind

@@ -13,20 +13,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const { hook: HOOK, sh: SH, skip: SKIP, missing: MISSING_SH } = hookUnderTest('pre-push');
 
 const IMPORTMAP_NPM_STEP = `if [ "$2" = importmap ]; then
-  shift 3
-  pages_root=
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      --out) map_output=$2; shift 2 ;;
-      --pages-root) pages_root=$2; shift 2 ;;
-      *) exit 87 ;;
-    esac
-  done
-  printf 'map\\n' > "$map_output"
-  if [ -n "$pages_root" ]; then
-    printf 'page\\n' > "$pages_root/index.html"
-    printf 'page\\n' > "$pages_root/tools/shader.html"
-  fi
+  [ "$#" = 5 ] && [ "$4" = --pages-root ] || exit 87
+  printf 'page\\n' > "$5/index.html"
+  printf 'page\\n' > "$5/tools/shader.html"
 fi
 `;
 const SNAPSHOT_NPM_STEPS = IMPORTMAP_NPM_STEP
@@ -108,7 +97,6 @@ function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } 
   writeFileSync(join(root, 'node_modules/.package-lock.json'), '{}');
   writeFileSync(join(root, 'package.json'), '{}');
   writeFileSync(join(root, 'package-lock.json'), '{}');
-  writeFileSync(join(root, 'vendor-importmap.js'), 'map\n');
   writeFileSync(join(root, 'tools/tailwind.css'), 'css\n');
   for (const page of ['index.html', 'tools/shader.html'])
     writeFileSync(join(root, page), page === stalePage ? 'stale-page\n' : 'page\n');
@@ -119,7 +107,7 @@ function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } 
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { env, encoding: 'utf8' });
   git('init', '-q');
   git('add', '.githooks/pre-push', 'scripts', '.gitignore', 'tests', 'package.json', 'package-lock.json',
-    'vendor-importmap.js', 'index.html', 'tools/shader.html', 'tools/tailwind.css', ...(marker ? ['marker'] : []));
+    'index.html', 'tools/shader.html', 'tools/tailwind.css', ...(marker ? ['marker'] : []));
   git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
   return { root, env, git, sha: git('rev-parse', 'HEAD').trim() };
 }
@@ -140,7 +128,7 @@ test('pre-push runs the source checks successfully',
 
 test('pre-push refuses a stale working-tree import map', { skip: SKIP }, (t) => {
   const root = withInstalledModules(t);
-  writeFileSync(join(root, 'vendor-importmap.js'), 'stale\n');
+  writeFileSync(join(root, 'index.html'), 'stale\n');
   const git = spawnSync(SH, ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
   assert.ok(git, 'git must resolve inside the shell');
   const run = runWithTools(root, {
@@ -151,7 +139,7 @@ test('pre-push refuses a stale working-tree import map', { skip: SKIP }, (t) => 
     rm: 'exit 0',
   });
   assert.notEqual(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.match(run.stderr, /vendor-importmap\.js is stale/);
+  assert.match(run.stderr, /index\.html import map or CSP is stale/);
 });
 
 test('pre-push refuses stale Tailwind styles', { skip: SKIP }, (t) => {
