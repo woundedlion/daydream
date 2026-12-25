@@ -234,32 +234,19 @@ export function createSwitchCoordinator({
     }
   };
 
-  const restoreEffect = (
-    /** @type {string} */ effect,
+  const restore = (
+    /** @type {string} */ label,
+    /** @type {typeof applyEffect} */ apply,
+    /** @type {{effect: string, resolution?: string}} */ previous,
     /** @type {string} */ url,
     /** @type {EffectControlSnapshot|null} */ effectState,
   ) => runMuted(() => {
-    appState.set('effect', effect);
+    appState.update(previous);
+    if (previous.resolution !== undefined) showResolution(previous.resolution);
     restoreUrl(url);
     const chainSnapshot = effectState?.chainSnapshot;
-    if (applyEffect({preserveParams: true, chainSnapshot, presetIndex: effectState?.presetIndex}) !== ApplyResult.APPLIED) {
-      throw new Error(`Effect rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${effect}" was rejected.`);
-    }
-    if (effectState) restoreEffectControlState(getActiveEffect(), effectState);
-  });
-
-  const restoreResolution = (
-    /** @type {string} */ resolution,
-    /** @type {string} */ effect,
-    /** @type {string} */ url,
-    /** @type {EffectControlSnapshot|null} */ effectState,
-  ) => runMuted(() => {
-    appState.update({ resolution, effect });
-    showResolution(resolution);
-    restoreUrl(url);
-    const chainSnapshot = effectState?.chainSnapshot;
-    if (applyResolution({preserveParams: true, chainSnapshot, presetIndex: effectState?.presetIndex}) !== ApplyResult.APPLIED) {
-      throw new Error(`Resolution rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${resolution}" was rejected.`);
+    if (apply({preserveParams: true, chainSnapshot, presetIndex: effectState?.presetIndex}) !== ApplyResult.APPLIED) {
+      throw new Error(`${label} rollback${chainSnapshot ? ' with chain snapshot' : ''} to "${previous.resolution ?? previous.effect}" was rejected.`);
     }
     if (effectState) restoreEffectControlState(getActiveEffect(), effectState);
   });
@@ -271,30 +258,27 @@ export function createSwitchCoordinator({
     if (fatal) showFatal(fatal);
   };
 
+  const runSwitch = (
+    /** @type {string} */ label,
+    /** @type {typeof applyEffect} */ apply,
+    /** @type {{effect: string, resolution?: string}} */ previous,
+  ) => {
+    const url = currentUrl();
+    const effectState =
+      snapshotEffectControlState(getActiveEffect(), usesChainSnapshot, getChainSnapshot, getPresetIndex);
+    report(label, runSwitchTransaction(
+      () => apply(),
+      () => restore(label, apply, previous, url, effectState),
+      moduleDead,
+    ));
+  };
+
   const onChange = (
     /** @type {string} */ key, /** @type {any} */ value, /** @type {any} */ old) => {
     if (restoring) return;
-    if (key === 'effect') {
-      const previousUrl = currentUrl();
-      const previousEffectState =
-        snapshotEffectControlState(getActiveEffect(), usesChainSnapshot, getChainSnapshot, getPresetIndex);
-      report('Effect', runSwitchTransaction(
-        () => applyEffect(),
-        () => restoreEffect(old, previousUrl, previousEffectState),
-        moduleDead,
-      ));
-    } else if (key === 'resolution') {
-      const previousEffect = appState.get('effect');
-      const previousUrl = currentUrl();
-      const previousEffectState =
-        snapshotEffectControlState(getActiveEffect(), usesChainSnapshot, getChainSnapshot, getPresetIndex);
-      const result = runSwitchTransaction(
-        () => applyResolution(),
-        () => restoreResolution(old, previousEffect, previousUrl, previousEffectState),
-        moduleDead,
-      );
-      report('Resolution', result);
-    }
+    if (key === 'effect') runSwitch('Effect', applyEffect, {effect: old});
+    else if (key === 'resolution')
+      runSwitch('Resolution', applyResolution, {resolution: old, effect: appState.get('effect')});
   };
 
   let unsubscribe = appState.subscribe(onChange);
