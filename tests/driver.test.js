@@ -415,8 +415,8 @@ test('setupDots sizes the rebuilt mesh from the instance grid', () => {
   assert.ok(ctx.dotMesh instanceof THREE.InstancedMesh);
   assert.equal(ctx.dotMesh.count, 8 * 4);
   assert.equal(ctx.dotMesh.frustumCulled, false);
-  assert.equal(ctx.dotGeometry.parameters.radius, 3);
-  assert.equal(ctx.dotGeometry.parameters.widthSegments, dotDetailFor(8 * 4));
+  assert.equal(ctx.dotMesh.geometry.parameters.radius, 3);
+  assert.equal(ctx.dotMesh.geometry.parameters.widthSegments, dotDetailFor(8 * 4));
 });
 
 test('setupDots builds outward-facing hemispheres shaded on the front side only', () => {
@@ -424,8 +424,8 @@ test('setupDots builds outward-facing hemispheres shaded on the front side only'
   const ctx = setupCtx(fakeMesh(log), log);
   Daydream.prototype.setupDots.call(ctx);
 
-  assert.equal(ctx.dotGeometry.parameters.phiStart, 0);
-  assert.equal(ctx.dotGeometry.parameters.phiLength, Math.PI);
+  assert.equal(ctx.dotMesh.geometry.parameters.phiStart, 0);
+  assert.equal(ctx.dotMesh.geometry.parameters.phiLength, Math.PI);
   assert.equal(ctx.dotMaterial.side, THREE.FrontSide);
 });
 
@@ -2178,7 +2178,7 @@ test('updateResolution rebuilds the mesh and buffer at the new grid', () => {
   assert.ok(ctx.controls.minDistance - Daydream.SPHERE_RADIUS - 5 > Daydream.CAMERA_NEAR);
   assert.ok(ctx.controls.maxDistance + Daydream.SPHERE_RADIUS + 5 < Daydream.CAMERA_FAR);
   assert.equal(ctx.dotMesh.count, 12 * 6);
-  assert.equal(ctx.dotGeometry.parameters.radius, 5);
+  assert.equal(ctx.dotMesh.geometry.parameters.radius, 5);
   assert.equal(ctx.pixels.length, 12 * 6 * 3);
   // The rebuilt buffer is black; without a repaint the pre-resize image sticks.
   assert.equal(ctx.needsRender, true);

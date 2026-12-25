@@ -55,8 +55,6 @@ export class Daydream {
   povColorVersion = -1;
   /** @type {{uCameraPos: {value: THREE.Vector3}, uCullThreshold: {value: number}, uColumnFillArc: {value: number}}|null} */
   cullUniforms = null;
-  /** @type {THREE.SphereGeometry|null} */
-  dotGeometry = null;
   /** @type {THREE.MeshBasicMaterial|null} */
   dotMaterial = null;
   static SCENE_ANTIALIAS = true;

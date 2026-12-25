@@ -67,7 +67,7 @@ async function makeStrip({
       edits.push([parameterId, value]);
       if (!writeThrough) return;
       const target = presetId ?? store.presetBankView().choreography.generated_order[0];
-      assert.equal(store.setPresetValue(target, parameterId, value).ok, true);
+      assert.equal(store.setPresetValues(target, {[parameterId]: value}).ok, true);
     },
     onCommitParameter: () => commits.push(edits.length),
     bypassAvailable, parameterLive, beforeEditParameter,

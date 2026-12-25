@@ -55,9 +55,9 @@ test('an affine fallback lattice period stays authored across cell-scale edits',
   const store = await createChainDocumentStore({ document, catalog: CATALOG });
   const period = () => store.document().preset_bank.presets[0].values['warp.lattice-period'];
   assert.equal(period(), 1);
-  assert.equal(store.setPresetValue('catalog-defaults', 'sample.cell-scale', 2.7).ok, true);
+  assert.equal(store.setPresetValues('catalog-defaults', {'sample.cell-scale': 2.7}).ok, true);
   assert.equal(period(), 1);
-  assert.equal(store.setPresetValue('catalog-defaults', 'warp.lattice-period', 7).ok, true);
+  assert.equal(store.setPresetValues('catalog-defaults', {'warp.lattice-period': 7}).ok, true);
   assert.equal(period(), 7);
 });
 
@@ -148,7 +148,7 @@ test('preset views reuse the current values until a committed edit replaces them
   assert.equal(store.presetValuesView('unknown'), null);
 
   const original = view[parameter];
-  assert.equal(store.setPresetValue(id, parameter, 2.5).ok, true);
+  assert.equal(store.setPresetValues(id, {[parameter]: 2.5}).ok, true);
   assert.equal(store.presetValuesView(id)[parameter], 2.5);
   assert.equal(view[parameter], original);
 });
@@ -574,9 +574,9 @@ test('modulation uses its enabled parameter and refuses session bypass', async (
   assert.equal(store.setBypassed('modulation', true).diagnostics[0].code, 'BYPASS_MODULATION');
   assert.deepEqual(store.bypassedLabels(), []);
   assert.ok(store.programShape().some((entry) => entry.instance === 'modulation'));
-  assert.equal(store.setPresetValue(FIRST, 'modulation.modulation-enabled', 'disabled').ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'modulation.modulation-enabled': 'disabled'}).ok, true);
   assert.equal(presetValue(store, FIRST, 'modulation.modulation-enabled'), 'disabled');
-  assert.equal(store.setPresetValue(FIRST, 'modulation.modulation-enabled', 'enabled').ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'modulation.modulation-enabled': 'enabled'}).ok, true);
   assert.equal(presetValue(store, FIRST, 'modulation.modulation-enabled'), 'enabled');
 });
 
@@ -617,11 +617,11 @@ test('modulation cannot inherit bypass from a reused label, including on redo', 
 test('a preset value write lands in the document and is validated', async () => {
   const store = await makeStore();
   const untouched = presetValue(store, SECOND, 'sample.pattern-freq');
-  assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', 7).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': 7}).ok, true);
   assert.equal(presetValue(store, FIRST, 'sample.pattern-freq'), 7);
   assert.equal(presetValue(store, SECOND, 'sample.pattern-freq'), untouched,
     'the write names one preset, never the bank');
-  assert.equal(store.setPresetValue(FIRST, 'colorize.palette-mapping', 'bell').ok,
+  assert.equal(store.setPresetValues(FIRST, {'colorize.palette-mapping': 'bell'}).ok,
     true);
   assert.equal(presetValue(store, FIRST, 'colorize.palette-mapping'), 'bell');
   assertGreen(store);
@@ -631,14 +631,14 @@ test('a write outside the parameter domain leaves the store untouched', async ()
   const store = await makeStore();
   const before = store.document();
 
-  const wide = store.setPresetValue(FIRST, 'sample.pattern-freq', 500);
+  const wide = store.setPresetValues(FIRST, {'sample.pattern-freq': 500});
   assert.equal(wide.ok, false);
   assert.equal(wide.diagnostics[0].code, 'VALUE_OUT_OF_RANGE');
-  const option = store.setPresetValue(FIRST, 'colorize.palette-mapping', 'plaid');
+  const option = store.setPresetValues(FIRST, {'colorize.palette-mapping': 'plaid'});
   assert.equal(option.diagnostics[0].code, 'INVALID_ENUM_VALUE');
-  assert.equal(store.setPresetValue('dawn', 'sample.pattern-freq', 2).diagnostics[0].code,
+  assert.equal(store.setPresetValues('dawn', {'sample.pattern-freq': 2}).diagnostics[0].code,
     'UNKNOWN_PRESET');
-  assert.equal(store.setPresetValue(FIRST, 'sample.nope', 2).diagnostics[0].code,
+  assert.equal(store.setPresetValues(FIRST, {'sample.nope': 2}).diagnostics[0].code,
     'UNKNOWN_PARAMETER');
   assert.deepEqual(store.document(), before);
   assert.equal(store.canUndo(), false);
@@ -650,7 +650,7 @@ test('consecutive writes to one control coalesce into one undo step', async () =
   const store = await makeStore();
   const opening = presetValue(store, FIRST, 'sample.pattern-freq');
   for (const value of [2, 3, 4, 5]) {
-    assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', value).ok, true);
+    assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': value}).ok, true);
   }
   assert.equal(presetValue(store, FIRST, 'sample.pattern-freq'), 5);
 
@@ -664,11 +664,11 @@ test('consecutive writes to one control coalesce into one undo step', async () =
 test('ending a value run gives the next drag its own undo entry', async () => {
   const store = await makeStore();
   const opening = presetValue(store, FIRST, 'sample.pattern-freq');
-  store.setPresetValue(FIRST, 'sample.pattern-freq', 2);
-  store.setPresetValue(FIRST, 'sample.pattern-freq', 3);
+  store.setPresetValues(FIRST, {'sample.pattern-freq': 2});
+  store.setPresetValues(FIRST, {'sample.pattern-freq': 3});
   store.endValueRun();
-  store.setPresetValue(FIRST, 'sample.pattern-freq', 4);
-  store.setPresetValue(FIRST, 'sample.pattern-freq', 5);
+  store.setPresetValues(FIRST, {'sample.pattern-freq': 4});
+  store.setPresetValues(FIRST, {'sample.pattern-freq': 5});
 
   assert.equal(store.undo(), true);
   assert.equal(presetValue(store, FIRST, 'sample.pattern-freq'), 3);
@@ -685,7 +685,7 @@ test('the history keeps UNDO_DEPTH entries and drops the oldest past it', async 
   for (let step = 0; step < UNDO_DEPTH + overflow; step += 1) {
     const parameter = step % 2 === 0 ? 'sample.pattern-freq' : 'camera.wander';
     const value = step % 2 === 0 ? 2 + (step % 5) : (step % 10) / 10;
-    if (!store.setPresetValue(FIRST, parameter, value).ok) refused.push(step);
+    if (!store.setPresetValues(FIRST, {[parameter]: value}).ok) refused.push(step);
     walked.push(presetValue(store, FIRST, 'sample.pattern-freq'));
   }
   assert.deepEqual(refused, [], 'every write must commit for the depth to be read');
@@ -706,24 +706,24 @@ test('the history keeps UNDO_DEPTH entries and drops the oldest past it', async 
 
 test('another control, a structural edit, an undo or a redo ends the run', async () => {
   const store = await makeStore();
-  assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', 2).ok, true);
-  assert.equal(store.setPresetValue(FIRST, 'camera.wander', 0.5).ok, true);
-  assert.equal(store.setPresetValue(SECOND, 'camera.wander', 0.25).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': 2}).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'camera.wander': 0.5}).ok, true);
+  assert.equal(store.setPresetValues(SECOND, {'camera.wander': 0.25}).ok, true);
   assert.equal(store.undo(), true);
   assert.equal(store.undo(), true);
   assert.equal(store.undo(), true);
   assert.equal(store.canUndo(), false);
 
-  assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', 3).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': 3}).ok, true);
   assert.equal(store.replaceSpan(WARP, 0, [{ operator: 'warp.wave-shear.v2' }]).ok, true);
-  assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', 4).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': 4}).ok, true);
   assert.equal(store.undo(), true);
   assert.equal(presetValue(store, FIRST, 'sample.pattern-freq'), 3);
   assert.equal(labels(store).includes('warp'), true,
     'the structural edit opened its own entry and survives the value undo');
 
   assert.equal(store.redo(), true);
-  assert.equal(store.setPresetValue(FIRST, 'sample.pattern-freq', 6).ok, true);
+  assert.equal(store.setPresetValues(FIRST, {'sample.pattern-freq': 6}).ok, true);
   assert.equal(store.undo(), true);
   assert.equal(presetValue(store, FIRST, 'sample.pattern-freq'), 4,
     'a redo ends the run, so the write after it opens a new entry');
@@ -1194,10 +1194,10 @@ test('editing an undeclared field backfills presets and policies atomically with
     !before.descriptor.parameters.some((authored) => authored.id === parameter.id));
   assert.ok(parameter);
   const presetId = before.preset_bank.presets[0].preset_id;
-  assert.equal(store.setPresetValue(presetId, parameter.id, parameter.domain.maximum + 1).ok, false);
+  assert.equal(store.setPresetValues(presetId, {[parameter.id]: parameter.domain.maximum + 1}).ok, false);
   assert.deepEqual(store.document(), before);
   assert.equal(store.canUndo(), false);
-  assert.equal(store.setPresetValue(presetId, parameter.id, parameter.domain.maximum).ok, true);
+  assert.equal(store.setPresetValues(presetId, {[parameter.id]: parameter.domain.maximum}).ok, true);
   const after = store.document();
   assert.deepEqual(after.descriptor.parameters.at(-1), parameter);
   assert.equal(after.descriptor.serialization.fields.at(-1), parameter.id);

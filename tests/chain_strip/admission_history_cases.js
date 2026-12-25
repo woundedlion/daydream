@@ -11,7 +11,7 @@ test('syncHistory repaints Undo and Redo without rebuilding the strip', async ()
   const chip = chipByLabel(h, 'camera');
   assert.equal(h.container.querySelector('.chain-undo').disabled, true);
 
-  h.store.setPresetValue(BASE.document.preset_bank.presets[0].preset_id, 'camera.wander', 0.5);
+  h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id, {'camera.wander': 0.5});
   h.strip.syncHistory();
 
   assert.equal(h.container.querySelector('.chain-undo').disabled, false);
@@ -22,7 +22,7 @@ test('history buttons retain focus while enabled and fall back to a chip at exha
   const h = await makeStrip();
   chipByLabel(h, 'camera').dispatch('click');
   for (const value of [0.2, 0.3]) {
-    h.store.setPresetValue(BASE.document.preset_bank.presets[0].preset_id, 'camera.wander', value);
+    h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id, {'camera.wander': value});
     h.store.endValueRun();
   }
   h.strip.syncHistory();
@@ -82,7 +82,7 @@ for (const [name, control, key, release] of [
     const initial = stored();
     hold();
     const held = stored();
-    h.store.setPresetValue(BASE.document.preset_bank.presets[0].preset_id, 'sample.pattern-freq', held + 0.5);
+    h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id, {'sample.pattern-freq': held + 0.5});
     assert.equal(h.store.undo(), true);
     assert.equal(stored(), held, 'the hold outlived its release');
     hold();

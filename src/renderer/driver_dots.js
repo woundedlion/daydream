@@ -21,10 +21,9 @@ export function setupDots(driver) {
   initializeDotMaterial(driver);
 
   const totalPixels = driver.W * driver.H;
-  driver.dotGeometry = createDotGeometry(driver.DOT_SIZE, totalPixels);
 
   driver.dotMesh = /** @type {RgbMesh} */ (new THREE.InstancedMesh(
-    driver.dotGeometry,
+    createDotGeometry(driver.DOT_SIZE, totalPixels),
     /** @type {THREE.MeshBasicMaterial} */ (driver.dotMaterial),
     totalPixels
   ));

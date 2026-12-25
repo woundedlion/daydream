@@ -113,7 +113,7 @@ test('off-rail edges remain available to review after dwell and bank edits', asy
 test('active preset writes coalesce and a rejected batch leaves the bank intact', async () => {
   const store = await open();
   const second = store.duplicatePreset(first).presetId;
-  assert.equal(store.setPresetValue(first, 'paint.pattern-freq', 3).ok, true);
+  assert.equal(store.setPresetValues(first, {'paint.pattern-freq': 3}).ok, true);
   const before = store.document();
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 2}).ok, true);
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 5}).ok, true);
@@ -127,8 +127,8 @@ test('active preset writes coalesce and a rejected batch leaves the bank intact'
 test('a planar upgrade preserves independent values and a simplify restores the legacy digests', async () => {
   const store = await createChainDocumentStore({document: fixture(), catalog});
   const second = store.duplicatePreset(first).presetId;
-  assert.equal(store.setPresetValue(first, 'paint.pattern-freq', 2).ok, true);
-  assert.equal(store.setPresetValue(second, 'paint.pattern-freq', 3).ok, true);
+  assert.equal(store.setPresetValues(first, {'paint.pattern-freq': 2}).ok, true);
+  assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 3}).ok, true);
   const original = store.compile();
   assert.equal(store.setSourceKind('paint', second, 'spiral').ok, true);
   assert.equal(store.chain().find((entry) => entry.label === 'paint').operator, 'sample.planar.v1');
@@ -137,7 +137,7 @@ test('a planar upgrade preserves independent values and a simplify restores the 
   assert.equal(store.presetValuesView(first)['paint.source'], 'grid');
   assert.equal(store.presetValuesView(second)['paint.source'], 'spiral');
   assert.equal(store.simplifySource('paint').ok, false);
-  assert.equal(store.setPresetValue(second, 'paint.spiral-pattern-freq', 4).ok, true);
+  assert.equal(store.setPresetValues(second, {'paint.spiral-pattern-freq': 4}).ok, true);
   assert.equal(store.setSourceKind('paint', first, 'spiral').ok, true);
   const spiralDefault = store.parameterDeclarations().find(({id}) => id === 'paint.spiral-pattern-freq').default;
   assert.notEqual(spiralDefault, 4);
@@ -148,9 +148,9 @@ test('a planar upgrade preserves independent values and a simplify restores the 
   const retained = compileShaderDocument(store.exportDocument(), {catalog});
   assert.equal(retained.document.descriptor.chain.find((entry) => entry.label === 'paint').operator, 'sample.planar.v1');
   assert.equal(store.simplifySource('paint').ok, false);
-  assert.equal(store.setPresetValue(second, 'paint.grid-pattern-freq', 2).ok, true);
+  assert.equal(store.setPresetValues(second, {'paint.grid-pattern-freq': 2}).ok, true);
   const identical = await createChainDocumentStore({document: original.document, catalog});
-  assert.equal(identical.setPresetValue(second, 'paint.pattern-freq', 2).ok, true);
+  assert.equal(identical.setPresetValues(second, {'paint.pattern-freq': 2}).ok, true);
   const exported = compileShaderDocument(store.exportDocument(), {catalog});
   assert.equal(exported.descriptor_digest, original.descriptor_digest);
   assert.equal(exported.preset_bank_digest, identical.compile().preset_bank_digest);

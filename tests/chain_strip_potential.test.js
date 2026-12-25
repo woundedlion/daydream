@@ -82,11 +82,11 @@ test('Potential Lens keeps explicit section choices across rerenders', async () 
   assert.equal(potentialFields(h, 1).hidden, true);
   assert.equal(potentialFields(h, 2).hidden, false);
   const preset = h.store.document().preset_bank.presets[0].preset_id;
-  assert.equal(h.store.setPresetValue(preset, 'potential.term-3-amplitude', 0.5).ok, true);
+  assert.equal(h.store.setPresetValues(preset, {'potential.term-3-amplitude': 0.5}).ok, true);
   h.strip.render();
   assert.equal(potentialFields(h, 3).hidden, false, 'a loaded active term opens until the user chooses otherwise');
   potentialToggle(h, 3).dispatch('click');
-  assert.equal(h.store.setPresetValue(preset, 'potential.term-3-amplitude', 0.75).ok, true);
+  assert.equal(h.store.setPresetValues(preset, {'potential.term-3-amplitude': 0.75}).ok, true);
   h.strip.render();
   assert.equal(potentialFields(h, 3).hidden, true);
   assert.equal(potentialFields(h, 1).hidden, true);

@@ -277,14 +277,6 @@ function setPresetValues(context, presetId, values, admit = null) {
   return commit(candidate, JSON.stringify([presetId, Object.keys(values).sort()]), admit);
 }
 
-/** Stores one preset value in a coalesced control edit.
- * @param {EditContext} context - Store collaborators.
- * @param {string} presetId @param {string} parameterId @param {*} value
- * @param {(() => EditResult)|null} [admit] @returns {EditResult} */
-function setPresetValue(context, presetId, parameterId, value, admit = null) {
-  return setPresetValues(context, presetId, { [parameterId]: value }, admit);
-}
-
 /** Binds structural reconciliation and preset edits to one store.
  * @param {EditContext} context */
 export function createChainDocumentEdits(context) {
@@ -292,6 +284,5 @@ export function createChainDocumentEdits(context) {
     removeInstances,
     replaceSpan: (/** @type {number} */ start, /** @type {number} */ deleteCount, /** @type {ChainEdit[]} */ sequence) => replaceSpan(context, start, deleteCount, sequence),
     setPresetValues: (/** @type {string} */ presetId, /** @type {Record<string, *>} */ values, /** @type {(() => EditResult)|null} */ admit = null) => setPresetValues(context, presetId, values, admit),
-    setPresetValue: (/** @type {string} */ presetId, /** @type {string} */ parameterId, /** @type {*} */ value, /** @type {(() => EditResult)|null} */ admit = null) => setPresetValue(context, presetId, parameterId, value, admit),
   };
 }
