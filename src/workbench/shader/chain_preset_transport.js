@@ -279,8 +279,9 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       update(active);
       requestFrame();
     },
+    /** Schedules a seek that restores an interpreter edge after the chain host is rebuilt. */
     refreshHeldPreview() {
-      if (!replaySeek() && active && !active.playing) seeking = true;
+      if (!replaySeek() && active) seeking = true;
     },
     stop() {
       const id = preset();

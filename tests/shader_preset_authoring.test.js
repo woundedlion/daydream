@@ -302,6 +302,28 @@ test('Pause preserves dwell and allows one held seek before playback resumes', (
   assert.equal(transport.view().active, null);
 });
 
+test('a geometry change re-seeks a playing interpreter edge before its next step', () => {
+  const edge = {from: 'a', to: 'b', segue: 'CIRCLE', duration: 5};
+  for (const compiled of [false, true]) {
+    const frames = [];
+    const transport = createPresetTransport({
+      bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
+      preset: () => 'a', snap: () => true, start: () => true, adopt: assert.fail,
+      evaluate: (_, frame, seek) => { frames.push([frame, seek]); return true; },
+      replaySeek: () => compiled,
+      update() {}, requestFrame() {}, announce: assert.fail,
+    });
+    transport.next();
+    for (let i = 0; i < 3; i++) transport.tick();
+    transport.refreshHeldPreview();
+    assert.equal(transport.view().playing, true);
+    transport.tick();
+    transport.tick();
+    assert.deepEqual(frames, [[0, false], [1, false], [2, false],
+      ...(compiled ? [[3, false], [4, false]] : [[2, true], [3, false]])]);
+  }
+});
+
 test('Play after a scrub starts the looping show on both preview backends', () => {
   const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 3};
   for (const compiled of [false, true]) {
