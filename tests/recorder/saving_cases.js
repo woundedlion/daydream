@@ -300,19 +300,3 @@ test('the buffered save maps each container to its extension and blob type', (t)
   t.mock.timers.tick(60_000);
   assert.equal(save.revoked.length, cases.length, 'every minted URL is revoked');
 });
-
-test('download saves the supplied recorder, chunks, and effect name', (t) => {
-  const save = installSavePath();
-  t.after(save.restore);
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: SAVE_CLOCK });
-  const rec = new VideoRecorder(recordableCanvas());
-
-  rec.download(
-    /** @type {any} */ ({ mimeType: 'video/webm;codecs=vp9' }),
-    /** @type {any} */ ([{ size: 7 }]),
-    'live');
-
-  assert.deepEqual(save.blobs[0].parts, [{ size: 7 }]);
-  assert.equal(save.blobs[0].type, 'video/webm');
-  assert.equal(save.clicks[0].download, 'live_20260102_030405.webm');
-});

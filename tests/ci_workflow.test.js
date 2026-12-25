@@ -426,6 +426,45 @@ test('the engine bundle poll recovers after exhausting metadata or ZIP retries',
   }
 });
 
+test('the engine bundle poll fails at once on an outcome waiting cannot change', (t) => {
+  const shell = findBash();
+  if (!shell) { t.skip('Bash is unavailable'); return; }
+  const body = stepScript('engine-bundle.yml', 'Download the verified engine bundle')
+    .replaceAll('/tmp/engine-bundle.zip', '"$FIXTURE_ROOT/bundle.zip"')
+    .replace('SECONDS + 3300', 'SECONDS + 5');
+  const stubs = `
+    sleep() { :; }
+    python3() { return 42; }
+    gh() {
+      case "$2" in
+        *workflows*) printf '%b' "$RUNS" ;;
+        *runs/*/artifacts\\?*) printf '%b' "$ARTIFACTS" ;;
+        *) return 9 ;;
+      esac
+    }
+  `;
+  const pin = 'a'.repeat(40);
+  const succeeded = `12\\tcompleted\\tsuccess\\t${pin}\\n`;
+  for (const [runs, artifacts, cause] of [
+    [`13\\tcompleted\\tfailure\\t${pin}\\n`, '', `POV CI for ${pin} concluded failure`],
+    [succeeded, '42\\ttrue\\t2020-01-01\\n', 'Engine bundle expired.'],
+    [succeeded, '', 'published no verified engine bundle'],
+    [`12\\tcompleted\\tsuccess\\t${'b'.repeat(40)}\\n`, '42\\tfalse\\t2030-01-01\\n',
+      'Engine CI returned a different commit'],
+  ]) {
+    const result = spawnSync(shell, ['-e', '-s'], {
+      input: stubs + body, encoding: 'utf8', timeout: 60_000,
+      env: { ...process.env, FIXTURE_ROOT: scratchDir(t, 'engine-terminal-').replaceAll('\\', '/'),
+        PIN: pin, RUNS: runs, ARTIFACTS: artifacts },
+    });
+    assert.equal(result.status, 1, result.error?.message || result.stderr + result.stdout);
+    const errors = result.stdout.split('\n').filter((line) => line.startsWith('::error::'));
+    assert.equal(errors.length, 1, result.stdout);
+    assert.ok(errors[0].includes(cause), errors[0]);
+    assert.doesNotMatch(result.stdout, /Waiting for the engine bundle/);
+  }
+});
+
 test('deployment pair recovery uses retained resolve outputs and engine packages last through reruns', (t) => {
   const deploy = workflowText('deploy.yml');
   assert.doesNotMatch(deploy, /name: deployment-pair/);
