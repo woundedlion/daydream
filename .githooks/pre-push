@@ -18,6 +18,17 @@ require_frontend() {
   fi
 }
 
+# Succeeds when every package installed in $1 has the version the lockfile $2 names.
+installed_matches() {
+  node -e '
+    const { readFileSync } = require("node:fs");
+    const [installed, locked] = process.argv.slice(1)
+      .map((path) => JSON.parse(readFileSync(path, "utf8")).packages ?? {});
+    process.exit(Object.keys(installed)
+      .every((name) => installed[name].version === locked[name]?.version) ? 0 : 1);
+  ' "$1/.package-lock.json" "$2"
+}
+
 if [ "${DAYDREAM_PUSH_SNAPSHOT:-0}" != 1 ]; then
   while read -r local_ref local_oid remote_ref remote_oid; do
     [ -n "$local_ref$remote_ref$remote_oid" ] || continue
@@ -35,7 +46,8 @@ if [ "${DAYDREAM_PUSH_SNAPSHOT:-0}" != 1 ]; then
     git -C "$scratch/repo" -c core.hooksPath=/dev/null checkout --quiet --detach "$local_oid" || exit 1
     (
       cd "$scratch/repo" || exit 1
-      if git -C "$source_root" diff --quiet "$local_oid" -- package.json package-lock.json; then
+      if git -C "$source_root" diff --quiet "$local_oid" -- package.json package-lock.json &&
+        installed_matches "$source_root/node_modules" package-lock.json; then
         node -e 'require("node:fs").symlinkSync(process.argv[1], "node_modules", process.platform === "win32" ? "junction" : "dir")' "$source_root/node_modules" || exit 1
       else
         npm ci --ignore-scripts || exit 1

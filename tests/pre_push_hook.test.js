@@ -78,10 +78,10 @@ function posixPath(path) {
 /**
  * Create the committed snapshot checked by the push hook.
  * @param {import('node:test').TestContext} t - Case owning the fixture.
- * @param {{marker?: boolean, suiteFailure?: boolean, stalePage?: string}} [options] - Snapshot contents.
+ * @param {{marker?: boolean, suiteFailure?: boolean, stalePage?: string, lockfile?: string}} [options] - Snapshot contents.
  * @returns {{root: string, env: NodeJS.ProcessEnv, git: (...args: string[]) => string, sha: string}} Fixture state.
  */
-function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } = {}) {
+function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage, lockfile = '{}' } = {}) {
   const root = scratchDir(t, 'pre-push-hook-');
   const env = isolatedGitEnv();
   delete env.NODE_TEST_CONTEXT;
@@ -96,7 +96,7 @@ function snapshotFixture(t, { marker = false, suiteFailure = false, stalePage } 
 
   writeFileSync(join(root, 'node_modules/.package-lock.json'), '{}');
   writeFileSync(join(root, 'package.json'), '{}');
-  writeFileSync(join(root, 'package-lock.json'), '{}');
+  writeFileSync(join(root, 'package-lock.json'), lockfile);
   writeFileSync(join(root, 'tools/tailwind.css'), 'css\n');
   for (const page of ['index.html', 'tools/shader.html'])
     writeFileSync(join(root, page), page === stalePage ? 'stale-page\n' : 'page\n');
@@ -241,6 +241,32 @@ fi
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(readFileSync(calls, 'utf8'), /^npm ci --ignore-scripts$/m);
     assert.equal(readFileSync(join(root, 'node_modules/.package-lock.json'), 'utf8'), '{}');
+  });
+}
+
+for (const [state, version] of [['reuses current', '2.0.0'], ['replaces stale', '1.0.0']]) {
+  test(`pre-push ${state} installed packages`, { skip: SKIP }, (t) => {
+    const lockfile = JSON.stringify({ packages: {
+      '': { name: 'fixture' },
+      'node_modules/linter': { version: '2.0.0' },
+      'node_modules/other-platform': { version: '1.0.0', optional: true },
+    } });
+    const { root, env, sha } = snapshotFixture(t, { lockfile });
+    const installed = JSON.stringify({ packages: { 'node_modules/linter': { version } } });
+    writeFileSync(join(root, 'node_modules/.package-lock.json'), installed);
+    const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+    writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
+if [ "$1" = ci ]; then
+  mkdir node_modules || exit 1
+  echo snapshot > node_modules/.package-lock.json
+fi
+` + SNAPSHOT_NPM_STEPS);
+
+    const result = runSnapshotHook(root, env,
+      `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(/^npm ci --ignore-scripts$/m.test(readFileSync(calls, 'utf8')), version === '1.0.0');
+    assert.equal(readFileSync(join(root, 'node_modules/.package-lock.json'), 'utf8'), installed);
   });
 }
 
