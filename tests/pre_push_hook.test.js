@@ -270,6 +270,26 @@ fi
   });
 }
 
+test('pre-push installs snapshot dependencies when a required package is missing', { skip: SKIP }, (t) => {
+  const linter = { 'node_modules/linter': { version: '2.0.0' } };
+  const { root, env, sha } = snapshotFixture(t, { lockfile: JSON.stringify({ packages: {
+    '': { name: 'fixture' }, ...linter, 'node_modules/parser': { version: '1.0.0' },
+  } }) });
+  writeFileSync(join(root, 'node_modules/.package-lock.json'), JSON.stringify({ packages: linter }));
+  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
+if [ "$1" = ci ]; then
+  mkdir node_modules || exit 1
+  echo snapshot > node_modules/.package-lock.json
+fi
+` + SNAPSHOT_NPM_STEPS);
+
+  const result = runSnapshotHook(root, env,
+    `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(readFileSync(calls, 'utf8'), /^npm ci --ignore-scripts$/m);
+});
+
 test('pre-push validates the pushed commit when it differs from HEAD', { skip: SKIP }, (t) => {
   const { root, env, git, sha } = snapshotFixture(t, { marker: true });
   const marker = join(root, 'marker');

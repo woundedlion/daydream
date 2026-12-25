@@ -18,14 +18,17 @@ require_frontend() {
   fi
 }
 
-# Succeeds when every package installed in $1 has the version the lockfile $2 names.
+# Succeeds when every package installed in $1 has the version the lockfile $2 names
+# and no package that lockfile requires is absent.
 installed_matches() {
   node -e '
     const { readFileSync } = require("node:fs");
     const [installed, locked] = process.argv.slice(1)
       .map((path) => JSON.parse(readFileSync(path, "utf8")).packages ?? {});
     process.exit(Object.keys(installed)
-      .every((name) => installed[name].version === locked[name]?.version) ? 0 : 1);
+      .every((name) => installed[name].version === locked[name]?.version)
+      && Object.entries(locked).every(([name, entry]) => !name.startsWith("node_modules/")
+        || entry.optional || entry.devOptional || name in installed) ? 0 : 1);
   ' "$1/.package-lock.json" "$2"
 }
 
