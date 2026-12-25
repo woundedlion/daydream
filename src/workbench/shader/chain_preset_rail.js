@@ -288,8 +288,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     const edges = neighbouringPresets(order);
     const issues = diagnostics();
     const operators = catalog()?.operators ?? [];
-    const document = current.document();
-    const source = current.chainView().find((entry) =>
+    const chain = current.chainView();
+    const source = chain.find((entry) =>
       operators.some((/** @type {*} */ operator) => operator.id === entry.operator && operator.output === 'field'));
     const definition = operators.find((/** @type {*} */ operator) => operator.id === source?.operator);
     /** @param {string} id */
@@ -383,7 +383,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
         continue;
       }
       const edge = bank.edges.find((edge) => edge.from === id && edge.to === pair.to);
-      const segue = edge && presetSegue(document.descriptor, edge);
+      const segue = edge && presetSegue({chain}, edge);
       group.dataset.from = id;
       group.dataset.to = pair.to;
       const route = `${name} → ${presetLabel((index + 1) % order.length)}`;
