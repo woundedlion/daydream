@@ -82,9 +82,9 @@
       <h2 id="noiseHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Noise Field &amp; Compare</h2>
 
       <div class="grid grid-cols-2 gap-2">
-        <div title="Primary noise field driving branch curvature and midpoint kinks">
+        <div>
           <label for="noiseTypeSelect" class="block text-xs font-medium text-gray-200 mb-1">Noise Basis</label>
-          <select id="noiseTypeSelect" class="branch-select">
+          <select id="noiseTypeSelect" class="branch-select" title="Primary noise field driving branch curvature and midpoint kinks">
             <option value="none">No Noise</option>
             <option value="simplex">Gradient FBM</option>
             <option value="curl">Curl Flow</option>
@@ -92,9 +92,9 @@
             <option value="warped">Domain Warped</option>
           </select>
         </div>
-        <div title="Compare two noise fields with the same seed and clock. In Noise-Gated Forking mode, the fields can produce different forks.">
+        <div>
           <label for="compareNoiseSelect" class="block text-xs font-medium text-gray-200 mb-1">Compare With</label>
-          <select id="compareNoiseSelect" class="branch-select">
+          <select id="compareNoiseSelect" class="branch-select" title="Compare two noise fields with the same seed and clock. In Noise-Gated Forking mode, the fields can produce different forks.">
             <option value="off">Single View</option>
             <option value="none">No Noise</option>
             <option value="simplex">Gradient FBM</option>
@@ -105,9 +105,9 @@
         </div>
       </div>
 
-      <div title="How the sampled field couples into heading turns, displacements, and split probabilities">
+      <div>
         <label for="steeringModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Field Coupling</label>
-        <select id="steeringModeSelect" class="branch-select">
+        <select id="steeringModeSelect" class="branch-select" title="How the sampled field couples into heading turns, displacements, and split probabilities">
           <option value="deflect">Curvature / Midpoint Deflect</option>
           <option value="align">Flow-Vector Alignment</option>
           <option value="modulated">Noise-Gated Forking</option>
@@ -133,9 +133,9 @@
     <section class="param-group space-y-2.5" aria-labelledby="lifecycleHeading">
       <h2 id="lifecycleHeading" class="text-sm uppercase tracking-wider font-semibold text-indigo-300">Growth &amp; Time Fadeout</h2>
 
-      <div title="How structures sprout or cascade tip-to-root">
+      <div>
         <label for="growthModeSelect" class="block text-xs font-medium text-gray-200 mb-1">Growth Mode</label>
-        <select id="growthModeSelect" class="branch-select">
+        <select id="growthModeSelect" class="branch-select" title="How structures sprout or cascade tip-to-root">
           <option value="continuous">Continuous Roots</option>
           <option value="relay">Relay Graft (Tip-to-Root)</option>
           <option value="burst">Wave Burst</option>
@@ -143,9 +143,9 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2">
-        <div title="Starting root distribution or closed edge frame">
+        <div>
           <label for="rootLayoutSelect" class="block text-xs font-medium text-gray-200 mb-1">Seed Geometry</label>
-          <select id="rootLayoutSelect" class="branch-select">
+          <select id="rootLayoutSelect" class="branch-select" title="Starting root distribution or closed edge frame">
             <option value="bipolar">Bipolar Poles</option>
             <option value="single">Single Origin</option>
             <option value="equator">Equatorial Ring</option>
@@ -155,9 +155,9 @@
             <option value="scatter">Random Scatter</option>
           </select>
         </div>
-        <div title="Brightness decay curve over each segment's fade duration">
+        <div>
           <label for="fadeCurveSelect" class="block text-xs font-medium text-gray-200 mb-1">Fade Curve</label>
-          <select id="fadeCurveSelect" class="branch-select">
+          <select id="fadeCurveSelect" class="branch-select" title="Brightness decay curve over each segment's fade duration">
             <option value="afterglow">Afterglow</option>
             <option value="smooth">Smooth</option>
             <option value="linear">Linear</option>

@@ -75,6 +75,14 @@ test('every solids visualization switch carries an accessible name', () => {
   }
 });
 
+// A generic container exposes no accessible description, so its title reaches only a hovering mouse.
+test('no served page puts help text on a generic container', () => {
+  for (const page of servedPages()) {
+    const titled = [...read(page).matchAll(/<(?:div|span|p|section)\b[^>]*\stitle="([^"]*)"/g)];
+    assert.deepEqual(titled.map(([, title]) => title), [], page);
+  }
+});
+
 /** @param {string} page Repo-relative page path. @returns {string[][]} Reached module paths. */
 const scriptsOf = (page) => [...reachableModules([page], (file) => {
   const source = read(file);
