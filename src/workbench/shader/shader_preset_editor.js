@@ -6,7 +6,7 @@
 import {createPresetRail} from './chain_preset_rail.js';
 import {createPresetTransport, primesSource} from './chain_preset_transport.js';
 import {getChainSnapshot, restoreChainSnapshot} from '../../engine/workbench_bindings.js';
-import {labelOf} from './chain_presentation.js';
+import {labelOf, TILING_OPERATOR} from './chain_presentation.js';
 import {departureForSample, writeChainParameters} from './chain_apply.js';
 import {enumConstantName} from '../../effects/param_sync.js';
 
@@ -140,15 +140,19 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   /** @param {PromotionIssue} issue */
   function jump(issue) {
     if (issue.preset_id) choose(issue.preset_id);
-    if (issue.parameter_id) {
+    const tiling = issue.code === 'AUTHORED_TILING_TOPOLOGY'
+      ? store()?.chainView().find((stage) => stage.operator === TILING_OPERATOR) : undefined;
+    const parameterId = tiling ? `${tiling.label}.output` : issue.parameter_id;
+    if (parameterId) {
       showChainPanel();
-      state.chainUi?.strip.focusParameter(issue.parameter_id);
+      state.chainUi?.strip.focusParameter(parameterId);
       return;
     }
-    if (issue.from && issue.to) {
+    const from = issue.from ?? issue.preset_id;
+    if (from) {
       const edge = [...(mount?.querySelectorAll('.shader-preset-edge') ?? [])]
-        .find((element) => element.getAttribute('data-from') === issue.from
-          && element.getAttribute('data-to') === issue.to);
+        .find((element) => element.getAttribute('data-from') === from
+          && (!issue.to || element.getAttribute('data-to') === issue.to));
       if (edge) {
         const duration = issue.code === 'DEPARTURE_OUTLASTS_DWELL'
           && Array.from(edge.querySelectorAll('input')).find((input) => input.dataset.railFocus === 'duration');

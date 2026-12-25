@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
-import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
+import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, SCRATCH, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
   paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
@@ -673,6 +673,54 @@ test('promotion issues focus their edges and an off-rail edge can be selected', 
   assert.ok(globalThis.document.activeElement === rail.querySelector('[data-offrail]'));
   assert.equal(selected(rail).dataset.preset, second);
   assert.equal(byLabel(rail, 'input', 'Transition frame').max, '7');
+});
+
+test('departure issues without a target focus the segue controls of their preset', async () => {
+  const document = withPreset(JSON.parse(CHAIN_STUDY), 'third-preset');
+  const {preset_bank: bank} = document;
+  bank.absent_edge_fallback.automatic = 'REJECT';
+  const [first, second, third] = bank.choreography.generated_order;
+  bank.edges = [
+    {from: first, to: second, duration: 7, easing: 'LINEAR', path_policy: 'parallel'},
+    {from: first, to: third, duration: 7, easing: 'LINEAR', path_policy: 'parallel'},
+    {from: third, to: first, duration: 7, easing: 'LINEAR', path_policy: 'parallel'},
+  ];
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  const focused = () => globalThis.document.activeElement;
+
+  click(rail, 'Absent automatic edge must fall back to SNAP');
+  assert.equal(selected(rail).dataset.preset, second);
+  assert.ok(focused() === byLabel(selected(rail), 'button', 'Add segue'));
+
+  click(rail, `Preset ${first} departs by several edges`);
+  assert.equal(selected(rail).dataset.preset, first);
+  assert.ok(focused() === byLabel(selected(rail), 'select', 'Segue'));
+});
+
+test('an unauthored tiling topology issue focuses the tiling output', async () => {
+  const document = scratchChainDocument(JSON.parse(ENGINE_CATALOG), [
+    {label: 'tiles', operator: 'sample.spherical-tiling.v1'}, SCRATCH.descriptor.chain.at(-1),
+  ]);
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  fakeElement('section', {connected: true}).appendChild(harness.elements.get('chain-strip'));
+  click(rail, 'Tiling promotion requires authored topology');
+  const output = paramControl(harness, 'tiles', 'tiles.output');
+  assert.ok(output);
+  assert.ok(globalThis.document.activeElement === output);
+});
+
+test('a missing dwell issue focuses the hold field', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  delete document.preset_bank.choreography.dwell;
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  // The fake document resolves ids from its mounts, not from the rail's tree.
+  const hold = time(selected(rail), 'dwell');
+  harness.elements.set('shader-preset-dwell', hold);
+  click(rail, 'Composed documents must declare choreography.dwell');
+  assert.ok(globalThis.document.activeElement === hold);
 });
 
 test('the rail and toolbar number presets by playback order after a move', async () => {
