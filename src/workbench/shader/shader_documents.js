@@ -589,9 +589,9 @@ export function createShaderDocumentController({
       selectLoadedSource(null, 'imported.shader.json', 'Imported');
       syncEffectGui();
       invalidate();
+      showStatus('Restored the chain snapshot.');
       linkWriter.schedule();
       await flushDeepLink();
-      showStatus('Restored the chain snapshot.');
       return '';
     } catch (error) {
       markHalted(error);

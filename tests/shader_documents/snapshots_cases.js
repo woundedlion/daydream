@@ -433,6 +433,20 @@ for (const schemaVersion of [1, 3, 4, 10, 11]) {
   });
 }
 
+test('a failed link write stays reported after a chain snapshot import', async (t) => {
+  const loaded = await editorWorkbench();
+  const snapshot = callWorkbenchBinding(loaded.engine, 'getSnapshot', [], null);
+  t.mock.method(globalThis, 'CompressionStream', function () {
+    throw new Error('compression refused');
+  });
+  const imported = await editorWorkbench({source: null,
+    search: `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`});
+  const status = imported.elements.get('shader-document-status');
+  assert.equal(imported.elements.get('shader-document-select').value, '__loaded-document__');
+  assert.equal(status.dataset.status, 'error');
+  assert.match(status.textContent, /shader link could not be updated: Error: compression refused/);
+});
+
 test('an untouched linked scratch chain keeps its source and saved baseline', async () => {
   const hash = await encodeShaderStateHash({ document: SCRATCH,
     preset: SCRATCH.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
