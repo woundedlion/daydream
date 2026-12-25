@@ -714,7 +714,7 @@ test('a missing dwell issue focuses the hold field', async () => {
   const rail = harness.elements.get('shader-preset-rail');
   // The fake document resolves ids from its mounts, not from the rail's tree.
   const hold = time(selected(rail), 'dwell');
-  harness.elements.set('shader-preset-dwell', hold);
+  harness.elements.set(hold.id, hold);
   click(rail, 'Composed documents must declare choreography.dwell');
   assert.ok(globalThis.document.activeElement === hold);
 });

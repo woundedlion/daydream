@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} from '../generated/shader/shader_workbench.mjs';
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
-import {DEFAULT_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
+import {DEFAULT_PRESET_DWELL, DEFAULT_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url)));
@@ -100,12 +100,12 @@ test('off-rail edges remain available to review after dwell and bank edits', asy
   document.preset_bank.edges.push({from: first, to: third, duration: 91, easing: 'LINEAR', path_policy: 'parallel'});
   const store = await open(document);
   assert.equal(store.setPresetDwell(second, 300).ok, true);
-  assert.deepEqual(bank(store).choreography.dwell, {[first]: 600, [second]: 300, [third]: 600});
+  assert.deepEqual(bank(store).choreography.dwell, {[first]: DEFAULT_PRESET_DWELL, [second]: 300, [third]: DEFAULT_PRESET_DWELL});
   assert.equal(store.setPresetDwell(third, 450).ok, true);
-  assert.deepEqual(bank(store).choreography.dwell, {[first]: 600, [second]: 300, [third]: 450});
+  assert.deepEqual(bank(store).choreography.dwell, {[first]: DEFAULT_PRESET_DWELL, [second]: 300, [third]: 450});
   assert.deepEqual(edges(store).at(-1), [first, third, 91, 'LINEAR']);
   assert.equal(store.undo(), true);
-  assert.deepEqual(bank(store).choreography.dwell, {[first]: 600, [second]: 300, [third]: 600});
+  assert.deepEqual(bank(store).choreography.dwell, {[first]: DEFAULT_PRESET_DWELL, [second]: 300, [third]: DEFAULT_PRESET_DWELL});
   assert.equal(store.movePreset(third, 1).ok, true);
   assert.deepEqual(edges(store).filter(([from]) => from === first), [[first, third, 91, 'LINEAR']]);
 });

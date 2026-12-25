@@ -16,6 +16,7 @@ import { captureConsole } from './helpers/fake_console.js';
 import { fakeElement } from './helpers/fake_dom.js';
 import { daydreamFields } from './helpers/fake_app.js';
 import { fakeColorAttribute, fakeMatrixAttribute } from './helpers/fake_three.js';
+import { staticSpecifiers } from './helpers/module_graph.js';
 
 // ---------------------------------------------------------------------------
 // dotDetailFor
@@ -2564,14 +2565,12 @@ const DRIVER_SOURCE = readFileSync(new URL('../src/renderer/driver.js', import.m
 
 test('driver collaborators have no runtime dependency on the driver facade', () => {
   const facade = new URL('../src/renderer/driver.js', import.meta.url);
-  const imports = (source) => parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
-    .body.filter((node) => node.source).map((node) => node.source.value);
-  const collaborators = imports(DRIVER_SOURCE).filter((specifier) => /^\.\/driver_\w+\.js$/u.test(specifier));
+  const collaborators = staticSpecifiers(DRIVER_SOURCE).filter((specifier) => /^\.\/driver_\w+\.js$/u.test(specifier));
   assert.ok(collaborators.length > 0);
   for (const file of collaborators) {
     const url = new URL(file, facade);
     const source = readFileSync(url, 'utf8');
-    assert.equal(imports(source).some((specifier) => new URL(specifier, url).href === facade.href),
+    assert.equal(staticSpecifiers(source).some((specifier) => new URL(specifier, url).href === facade.href),
       false, `${file} imports the driver facade at runtime`);
   }
 });

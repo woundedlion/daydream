@@ -14,6 +14,14 @@ import {
 
 restoreDocumentAfterEach();
 
+const MODE = {
+  name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'], animated: true,
+};
+const PROJECTION = {
+  name: 'Projection', value: 0, options: ['Stereographic', 'Bonne'], animated: true,
+};
+const BONNE = { name: 'Bonne Parallel', value: 0.4, min: 0.01, max: 1.5, animated: true };
+
 // createEffectGui's per-frame sync, schema rebuilds and presets, driven over
 // doubles for every injected collaborator.
 
@@ -169,14 +177,10 @@ test('sync marshals no definitions for an effect with no enum control', () => {
 });
 
 test('sync marshals the definitions once for an effect with an enum control', () => {
-  const mode = {
-    name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'],
-    animated: true,
-  };
-  const h = makeHarness({ params: [mode, SPEED], engineValues: [0, 0.4] });
+  const h = makeHarness({ params: [MODE, SPEED], engineValues: [0, 0.4] });
   h.panel.build();
   const before = h.paramDefinitionReads();
-  h.state.params = [{ ...mode, requestedValue: 1 }, SPEED];
+  h.state.params = [{ ...MODE, requestedValue: 1 }, SPEED];
 
   h.panel.sync();
 
@@ -185,10 +189,7 @@ test('sync marshals the definitions once for an effect with an enum control', ()
 });
 
 test('a selector the engine does not drive costs no per-frame marshal', () => {
-  const mode = {
-    name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'],
-  };
-  const h = makeHarness({ params: [mode, SPEED], engineValues: [0, 0.4] });
+  const h = makeHarness({ params: [{ ...MODE, animated: false }, SPEED], engineValues: [0, 0.4] });
   h.panel.build();
   const before = h.paramDefinitionReads();
 
@@ -199,7 +200,7 @@ test('a selector the engine does not drive costs no per-frame marshal', () => {
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.4, 'the value stream still mirrors');
 
   const driven = makeHarness({
-    params: [{ ...mode, animated: true }, SPEED],
+    params: [MODE, SPEED],
     engineValues: [0, 0.4],
   });
   driven.panel.build();
@@ -212,14 +213,10 @@ test('a selector the engine does not drive costs no per-frame marshal', () => {
 });
 
 test('a frame that did not step the simulation skips the definition marshal', () => {
-  const mode = {
-    name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'],
-    animated: true,
-  };
-  const h = makeHarness({ params: [mode, SPEED], engineValues: [0, 0.4] });
+  const h = makeHarness({ params: [MODE, SPEED], engineValues: [0, 0.4] });
   h.panel.build();
   const before = h.paramDefinitionReads();
-  h.state.params = [{ ...mode, requestedValue: 1 }, SPEED];
+  h.state.params = [{ ...MODE, requestedValue: 1 }, SPEED];
 
   h.panel.sync(false);
 
@@ -233,16 +230,12 @@ test('a frame that did not step the simulation skips the definition marshal', ()
 });
 
 test('sync leaves a selector the user has open alone', () => {
-  const mode = {
-    name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'],
-    animated: true,
-  };
-  const h = makeHarness({ params: [mode, SPEED], engineValues: [0, 0.4] });
+  const h = makeHarness({ params: [MODE, SPEED], engineValues: [0, 0.4] });
   h.panel.build();
   const selector = h.gui().ctrl('Mode');
   const displays = selector.displayUpdates;
   h.state.focused = selector.$select;
-  h.state.params = [{ ...mode, requestedValue: 1 }, SPEED];
+  h.state.params = [{ ...MODE, requestedValue: 1 }, SPEED];
 
   h.panel.sync();
 
@@ -268,18 +261,14 @@ test('sync rebuilds before reading the main engine value stream', () => {
 });
 
 test('a schema generation change atomically rebuilds and remounts the panel', () => {
-  const projection = {
-    name: 'Projection', value: 0, options: ['Stereographic', 'Bonne'], animated: true,
-  };
-  const bonne = { name: 'Bonne Parallel', value: 0.4, min: 0.01, max: 1.5, animated: true };
-  const h = makeHarness({ params: [projection], engineValues: [0], generation: 7 });
+  const h = makeHarness({ params: [PROJECTION], engineValues: [0], generation: 7 });
   h.panel.build();
   h.panel.mount();
   const oldGui = h.gui();
   const oldProjection = oldGui.ctrl('Projection');
   oldGui.$children.scrollTop = 420;
 
-  h.state.params = [{ ...projection, value: 1 }, bonne];
+  h.state.params = [{ ...PROJECTION, value: 1 }, BONNE];
   h.state.engineValues = [1, 0.6];
   h.state.generation = 8;
   h.panel.sync();
@@ -345,12 +334,8 @@ test('a failed schema rebuild keeps the live panel and reports once per generati
 });
 
 test('a schema rebuild hands keyboard focus back to the same control', () => {
-  const projection = {
-    name: 'Projection', value: 0, options: ['Stereographic', 'Bonne'], animated: true,
-  };
-  const bonne = { name: 'Bonne Parallel', value: 0.4, min: 0.01, max: 1.5, animated: true };
   const h = makeHarness({
-    params: [projection], engineValues: [0], generation: 7, isMobile: true,
+    params: [PROJECTION], engineValues: [0], generation: 7, isMobile: true,
   });
   h.panel.build();
   h.panel.mount();
@@ -358,7 +343,7 @@ test('a schema rebuild hands keyboard focus back to the same control', () => {
   h.gui().open();
   h.state.focused = h.gui().ctrl('Projection').$select;
 
-  h.state.params = [{ ...projection, value: 1 }, bonne];
+  h.state.params = [{ ...PROJECTION, value: 1 }, BONNE];
   h.state.engineValues = [1, 0.6];
   h.state.generation = 8;
   h.panel.sync();
@@ -399,18 +384,15 @@ test('a schema rebuild hands keyboard focus back to the same action control', ()
 });
 
 test('a schema rebuild moves focus nowhere when the panel never held it', () => {
-  const projection = {
-    name: 'Projection', value: 0, options: ['Stereographic', 'Bonne'], animated: true,
-  };
   const h = makeHarness({
-    params: [projection], engineValues: [0], generation: 7, isMobile: true,
+    params: [PROJECTION], engineValues: [0], generation: 7, isMobile: true,
   });
   h.panel.build();
   h.panel.mount();
   assert.equal(h.gui().closed, true);
   h.state.focused = fakeElement('input');
 
-  h.state.params = [{ ...projection, value: 1 }];
+  h.state.params = [{ ...PROJECTION, value: 1 }];
   h.state.engineValues = [1];
   h.state.generation = 8;
   h.panel.sync();
@@ -745,17 +727,13 @@ test('segmented catch-up replaces the previous displayed values', () => {
 });
 
 test('initial topology hydration reveals and replays its dependent controls', () => {
-  const projection = {
-    name: 'Projection', value: 0, options: ['Stereographic', 'Bonne'], animated: true,
-  };
-  const bonne = { name: 'Bonne Parallel', value: 0.4, min: 0.01, max: 1.5, animated: true };
   const h = makeHarness({
-    params: [projection],
+    params: [PROJECTION],
     generation: 20,
     hydrated: { Projection: 1, 'Bonne Parallel': 0.9 },
     onEngineParam(name, value, state) {
       if (name !== 'Projection' || value !== 1) return;
-      state.params = [{ ...projection, value: 1 }, bonne];
+      state.params = [{ ...PROJECTION, value: 1 }, BONNE];
       state.generation = 21;
     },
   });
@@ -1018,16 +996,12 @@ for (const initialCount of [1, 3]) test(`single-preset navigation preserves edit
 });
 
 test('a preset selection adopts requested enums with no stepped frame behind it', () => {
-  const mode = {
-    name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'],
-    animated: true,
-  };
   const h = makeHarness({
-    params: [mode, SPEED], engineValues: [0, 0.4],
+    params: [MODE, SPEED], engineValues: [0, 0.4],
     presetCount: 3, presetIndex: 0,
   });
   h.panel.build();
-  h.state.params = [{ ...mode, requestedValue: 1 }, SPEED];
+  h.state.params = [{ ...MODE, requestedValue: 1 }, SPEED];
 
   h.gui().ctrl('presetIndex').setValue(2);
 
@@ -1123,7 +1097,7 @@ test('a preset rebuild adopts the post-sync preset range and index', () => {
 });
 
 test('preset advancement refreshes nonanimated requested selectors', () => {
-  const mode = { name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'], animated: false };
+  const mode = { ...MODE, animated: false };
   const h = makeHarness({ params: [mode], engineValues: [0], presetCount: 3, presetIndex: 0 });
   h.panel.build();
   h.state.params = [{ ...mode, requestedValue: 1 }];
@@ -1133,7 +1107,7 @@ test('preset advancement refreshes nonanimated requested selectors', () => {
 });
 
 test('a focused static selector matching the new preset needs no further definition reads', () => {
-  const mode = {name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'], animated: false};
+  const mode = { ...MODE, animated: false };
   const h = makeHarness({params: [mode], engineValues: [0], presetCount: 3});
   h.panel.build();
   h.state.focused = h.gui().ctrl('Mode').$select;
@@ -1148,7 +1122,7 @@ test('a focused static selector matching the new preset needs no further definit
 });
 
 test('a focused static selector adopts a pending preset after focus leaves', () => {
-  const mode = {name: 'Mode', value: 0, requestedValue: 0, options: ['Off', 'On'], animated: false};
+  const mode = { ...MODE, animated: false };
   const h = makeHarness({params: [mode], engineValues: [0], presetCount: 3});
   h.panel.build();
   const selector = h.gui().ctrl('Mode');

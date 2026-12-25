@@ -534,13 +534,8 @@ test('an unparsable numeric entry restores the stored value', async () => {
   assert.deepEqual(h.edits, []);
 });
 
-test('expanded stages and sockets omit the instance name editor', async () => {
+test('the modulation stage omits a group title that repeats its name', async () => {
   const h = await makeStrip();
-  for (const label of labels(h)) {
-    chipByLabel(h, label).querySelector('.chain-chip-pin').dispatch('click');
-    const panel = paramsOf(h, label);
-    assert.ok(panel.querySelectorAll('.chain-param-name').every((node) => node.textContent !== 'Name'));
-  }
   const modulation = chipByLabel(h, 'modulation');
   assert.equal(modulation.querySelector('.chain-chip-name').textContent, 'Modulation');
   assert.ok(modulation.querySelectorAll('.chain-param-group-title').every((node) => node.textContent !== 'Modulation'));

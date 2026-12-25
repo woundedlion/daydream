@@ -31,6 +31,14 @@ function makeWindow() {
   };
 }
 
+/** Runs the queued frame callbacks. @returns {void} */
+function flushFrames() {
+  for (const [id, callback] of [...rafCallbacks]) {
+    rafCallbacks.delete(id);
+    callback();
+  }
+}
+
 function installDom() {
   observers.length = 0;
   rafCallbacks.clear();
@@ -503,6 +511,23 @@ test('updateScrollArrows reflects scroll geometry', () => {
   sidebar.updateScrollArrows();
   assert.ok(sidebar.arrowLeft.classList.contains('visible'));
   assert.ok(!sidebar.arrowRight.classList.contains('visible'));
+});
+
+test('a roster change and a scroll refresh the scroll arrows on the next frame', () => {
+  const { sidebar } = makeSidebar();
+  const visible = (arrow) => arrow.classList.contains('visible');
+  sidebar.listEl.scrollWidth = 400;
+  sidebar.listEl.clientWidth = 100;
+  sidebar.setEffects(['A', 'B'], {});
+  flushFrames();
+  assert.equal(visible(sidebar.arrowLeft), false);
+  assert.equal(visible(sidebar.arrowRight), true);
+
+  sidebar.listEl.scrollLeft = 300;
+  sidebar.listEl.dispatch('scroll');
+  flushFrames();
+  assert.equal(visible(sidebar.arrowLeft), true);
+  assert.equal(visible(sidebar.arrowRight), false);
 });
 
 test('sort controls expose the current order in their accessible name and announce a re-sort', () => {

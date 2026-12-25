@@ -490,6 +490,24 @@ test('recipe copy refuses a star-pattern base before generating or copying code'
   assert.match(failures[0][1], /star-pattern base.*Copy registry C\+\+ export/);
 });
 
+for (const [base, seedCall] of [
+  ['rhombicTriacontahedron', 'Catalan::rhombic_triacontahedron(a, b)'],
+  ['cuboctahedron', 'Archimedean::cuboctahedron(a, b)'],
+]) {
+  test(`recipe copy calls ${base} through its own namespace`, async () => {
+    const copied = [];
+    await saved({
+      savedSolids: [{base, ops: [{op: 'dual', params: {}}]}],
+      registrySolidNames: new Set([base]), islamicStarPatterns: [],
+      copyWithFeedback: async (code) => { copied.push(code); return true; },
+      showCopyFailure: (button, message) => assert.fail(message),
+      showGateMsg() {},
+    }).copyCode(0, 'recipe_cpp', {});
+    assert.equal(copied.length, 1);
+    assert.ok(copied[0].includes(`SolidBuilder(${seedCall}, a, b)`), copied[0]);
+  });
+}
+
 for (const [count, index, expected] of [[3, 1, 1], [3, 2, 1], [1, 0, 'add']]) {
   test(`removing op ${index} of ${count} restores keyboard focus`, async () => {
     const state = { ops: Array.from({ length: count }, () => ({ op: 'ambo', params: {} })) };
@@ -1073,6 +1091,23 @@ test('saved-solid imports reject bare seeds while accepting an exportable recipe
   assert.deepEqual(persistence, [true]);
   importSavedSolids(JSON.stringify([{ base: 'cube', ops: [{ op: 'dual', params: {} }] }]));
   assert.deepEqual(persistence, [true, false]);
+});
+
+test('an exported saved list imports with every recipe in order', async () => {
+  const cards = [
+    {base: 'cube', ops: [{op: 'dual', params: {}}]},
+    {base: 'dodecahedron', ops: [{op: 'truncate', params: {t: 0.25}}, {op: 'ambo', params: {}}]},
+  ];
+  let blob;
+  saved({savedSolids: cards, document: {},
+    downloadBlob: (doc, data) => { blob = data; },
+  }).exportSavedSolids();
+
+  const restored = [];
+  saved({savedSolids: restored,
+    persistSavedSolids() {}, renderSavedList() {}, showGateMsg() {},
+  }).importSavedSolids(await blob.text());
+  assert.deepEqual(restored.map(({base, ops}) => ({base, ops})), cards);
 });
 
 test('queued hankin seeds its angle from the preceding committed mesh', async () => {

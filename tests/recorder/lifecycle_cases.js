@@ -198,6 +198,31 @@ test('abort stops a live session and tells the host', (t) => {
   assert.equal(notified.length, 1, 'an idle recorder has nothing to abort');
 });
 
+for (const [ending, end] of [
+  ['abort', (rec) => rec.abort('context lost')],
+  ['dispose', (rec) => rec.dispose()],
+]) {
+  test(`${ending} between the first frame and the first chunk saves the flushed data`, (t) => {
+    t.after(installRecorderEnv());
+    const captured = installConsoleCapture('error');
+    t.after(captured.restore);
+    const flushed = { size: 7 };
+    FakeMediaRecorder.stopData = flushed;
+    const rec = new VideoRecorder(recordableCanvas());
+    const saved = [];
+    rec.download = (encoder, chunks) => { saved.push([...chunks]); };
+    rec.start('e');
+    const encoder = rec.mediaRecorder;
+    rec.captureFrame();
+
+    end(rec);
+    assert.equal(encoder.state, 'inactive');
+    assert.equal(rec.finishing, false);
+    encoder.onstop();
+    assert.deepEqual(saved, [[flushed]]);
+  });
+}
+
 test('start refuses and stays idle when recording is unsupported', (t) => {
   t.after(installRecorderEnv());
   const captured = installConsoleCapture('error');
