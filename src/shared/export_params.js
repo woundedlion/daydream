@@ -9,13 +9,14 @@ import { formatFloatCpp } from './cpp_format.js';
 
 /**
  * Format the live parameter set as a C++ brace-init list for pasting into a
- * PRESETS table. Readonly and non-preset params are skipped.
+ * PRESETS table. Params marked `preset: false` are skipped; a readonly preset
+ * member keeps its position.
  *
  * Each literal matches the member's declared type (brace-init forbids
  * narrowing): an enum carrying exportOptions emits its symbolic entry, a toggle
  * `true`/`false`, a whole-number param (`step` of 1) an integer, everything
  * else a float. Effects that interleave unrepresented members need hand edits.
- * @param {Array<{name?: string, readonly?: boolean, preset?: boolean,
+ * @param {Array<{name?: string, preset?: boolean,
  *   value?: number|boolean, step?: number,
  *   exportOptions?: Array<string>, optionValues?: number[]}>} params - Definitions parallel to values.
  * @param {ArrayLike<number>} values - Live value per param, same order as
@@ -26,7 +27,7 @@ export function formatExportParams(params, values) {
   const items = [];
   for (let i = 0; i < params.length; i++) {
     const param = params[i];
-    if (param.readonly || param.preset === false) continue;
+    if (param.preset === false) continue;
     if (param.optionValues && !param.optionValues.includes(values[i]))
       throw new RangeError(`No enum option for ${param.name ?? i} value ${values[i]}`);
     if (param.exportOptions) {

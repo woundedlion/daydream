@@ -332,7 +332,7 @@ export function makeHarness({
 
 export const SPEED = { name: 'Speed', value: 0.1, min: 0, max: 1, animated: true };
 export const GLOW = { name: 'Glow', value: false, animated: true };
-export const TELEMETRY = { name: 'Frames', value: 0, min: 0, max: 99, readonly: true };
+export const TELEMETRY = { name: 'Frames', value: 0, min: 0, max: 99, readonly: true, preset: false };
 
 /** A pointerdown the drag latch accepts. @returns {Object} The event fields. */
 export const pointerDown = (pointerId = 3) => ({ pointerId, isPrimary: true, button: 0 });

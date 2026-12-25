@@ -116,7 +116,7 @@ test('Export does not fall back to controls from a stale schema', () => {
   assert.match(h.actionNotices[0], /no parameter values matching/);
 });
 
-test('Export omits engine-written readonly params from the preset', async () => {
+test('Export omits engine-written telemetry from the preset', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   const h = makeHarness({
     params: [SPEED, TELEMETRY],

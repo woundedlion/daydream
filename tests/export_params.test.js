@@ -9,14 +9,14 @@ test('formatExportParams: emits a C++ float brace-init list', () => {
   assert.equal(formatExportParams(params, [0.85, 1]), '{ 0.85f, 1.0f }');
 });
 
-/** Readonly params hold engine-written live values and never bake into a preset. */
-test('formatExportParams: skips readonly params', () => {
+/** Telemetry holds engine-written live values and never bakes into a preset. */
+test('formatExportParams: skips telemetry', () => {
   const params = [
     { name: 'Friction' },
     { name: 'Well Str' },
     { name: 'Init Spd' },
     { name: 'Ang Spd' },
-    { name: 'Particles', readonly: true },
+    { name: 'Particles', readonly: true, preset: false },
   ];
   const values = [0.85, 1.0, 0.025, 0.2, 37];
   assert.equal(formatExportParams(params, values),
@@ -24,9 +24,19 @@ test('formatExportParams: skips readonly params', () => {
 });
 
 /** Surviving values stay indexed by their param position. */
-test('formatExportParams: skips a middle readonly param', () => {
-  const params = [{ name: 'A' }, { name: 'B', readonly: true }, { name: 'C' }];
+test('formatExportParams: skips a middle telemetry param', () => {
+  const params = [{ name: 'A' }, { name: 'B', readonly: true, preset: false }, { name: 'C' }];
   assert.equal(formatExportParams(params, [0.1, 0.2, 0.3]), '{ 0.1f, 0.3f }');
+});
+
+/** A control inactive in the current configuration is still a preset member. */
+test('formatExportParams: keeps a readonly preset member in position', () => {
+  const params = [
+    { name: 'Wire Radius', preset: true },
+    { name: 'Shell Radius', readonly: true, preset: true },
+    { name: 'Iridescence', preset: true },
+  ];
+  assert.equal(formatExportParams(params, [0.1, 0.2, 0.3]), '{ 0.1f, 0.2f, 0.3f }');
 });
 
 test('formatExportParams: skips params excluded from presets', () => {
@@ -77,8 +87,8 @@ test('formatExportParams: emits a toggle as a C++ bool literal', () => {
   assert.equal(formatExportParams(params, [0, 1]), '{ false, true }');
 });
 
-test('formatExportParams: all-readonly yields empty braces', () => {
-  const params = [{ name: 'X', readonly: true }];
+test('formatExportParams: no preset members yields empty braces', () => {
+  const params = [{ name: 'X', readonly: true, preset: false }];
   assert.equal(formatExportParams(params, [1]), '{  }');
 });
 
