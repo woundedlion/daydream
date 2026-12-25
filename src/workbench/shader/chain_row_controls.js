@@ -17,7 +17,7 @@ import {formatNumericValue, numericSliderPosition, numericSliderValue, nudgeStep
  * @param {() => Record<string, number|string>} deps.getValues
  * @param {(id: string, value: number|string) => void} deps.editParameter
  * @param {import('./chain_document_store.js').ChainStore} deps.store
- * @param {() => void} deps.commitParameter
+ * @param {(held?: boolean) => void} deps.commitParameter
  * @param {(id: string) => ParameterDeclaration|undefined} [deps.getDeclaration]
  */
 export function createParameterRowControls({el, enumControl, sliderControl, getValues,
@@ -77,7 +77,7 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
       const from = Number.isFinite(shown) ? shown : Number(getValues()[declaration.id]);
       enterValue(String(numericSliderValue(active,
         numericSliderPosition(active, from) + direction * nudgeStep(active))));
-      commitParameter();
+      commitParameter(event.repeat);
     });
     readout.addEventListener('keyup', () => store.endValueRun());
     readout.addEventListener('blur', () => store.endValueRun());

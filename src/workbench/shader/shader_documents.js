@@ -412,13 +412,14 @@ export function createShaderDocumentController({
       parameterLive,
       parameterRanges: () => state.chainUi?.store === store && state.active?.compiledSide !== true
         ? callWorkbenchBinding(getEngine(), 'getShaderChainParameterRanges', [], []) : [],
-      onCommitParameter: (rebuild) => {
+      onCommitParameter: (rebuild, held) => {
         if (state.rebuildAfterParameterCommit) {
           state.rebuildAfterParameterCommit = false;
           rebuild();
         }
         presetEditor.render();
-        void flushDeepLink();
+        // The scheduled write coalesces a held key's repeats.
+        if (!held) void flushDeepLink();
       },
       bypassAvailable: () => state.active?.compiledSide !== true,
     });

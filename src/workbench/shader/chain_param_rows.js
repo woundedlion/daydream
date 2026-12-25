@@ -49,7 +49,7 @@ function paintEnumPreview(output, preview) {
  *   activePresetId: () => string,
  *   parameterRanges: () => ParameterRange[],
  *   onEditParameter: (id: string, value: number|string) => boolean|void,
- *   onCommitParameter: (sliderId: string|null) => void, beforeEditParameter: () => void,
+ *   onCommitParameter: (sliderId: string|null, held: boolean) => void, beforeEditParameter: () => void,
  *   render: () => void}} deps
  */
 export function createChainParamRows({
@@ -272,8 +272,9 @@ export function createChainParamRows({
     }
   };
 
-  const commitParameter = () => {
-    onCommitParameter(editingSlider);
+  /** @param {boolean} [held] - Whether a held key may still be repeating the edit. */
+  const commitParameter = (held = false) => {
+    onCommitParameter(editingSlider, held);
     editingSlider = null;
     syncParameterRows();
   };
@@ -420,7 +421,7 @@ export function createChainParamRows({
     slider.addEventListener('change', () => {
       commitSliderEdit();
       if (!keyed) store.endValueRun();
-      commitParameter();
+      commitParameter(keyed);
     });
     return slider;
   };

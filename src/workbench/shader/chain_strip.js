@@ -61,8 +61,9 @@ import {createStripHistory} from './chain_strip_history.js';
  * @param {(parameterId: string, value: number|string) => boolean|void} [options.onEditParameter] -
  *   Takes every inline control edit as the document value the store stores: a
  *   number for a binary32 field, the option id for an enum8 one.
- * @param {(rebuild: () => void) => void} [options.onCommitParameter] - Completes an
- *   inline edit and may request a rebuild after the pending click.
+ * @param {(rebuild: () => void, held: boolean) => void} [options.onCommitParameter] - Completes an
+ *   inline edit and may request a rebuild after the pending click. `held` marks a key that may
+ *   still be repeating the edit.
  * @param {() => boolean} [options.bypassAvailable] - Whether a bypass reaches
  *   what is rendering. False disables the toggles and states why.
  * @param {(parameterId: string) => boolean} [options.parameterLive] - Whether a parameter reaches the active build.
@@ -201,7 +202,7 @@ export function createChainStrip({
   const parameterRows = createChainParamRows({
     doc, el, container, store, catalog, opOf, chipByLabel, chipLabel: (entry, bypassed) => chipLabel(presentation, entry, bypassed), parameterLive, activePresetId, parameterRanges,
     onEditParameter, beforeEditParameter, render: renderAfterEdit,
-    onCommitParameter: (sliderId) => onCommitParameter(() => renderAfterEdit(sliderId)),
+    onCommitParameter: (sliderId, held) => onCommitParameter(() => renderAfterEdit(sliderId), held),
   });
 
   const {buildChip, bandAddButton} = createChipElements({

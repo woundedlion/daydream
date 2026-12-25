@@ -4,6 +4,7 @@ import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
+import { formatNumericValue } from "../../src/workbench/shader/chain_presentation.js";
 import { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from "../../src/workbench/shader/shader_documents.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { byLabel, transitionStudy } from "./fixture.js";
@@ -502,6 +503,47 @@ test('ending a slider drag flushes its final link without waiting', async () => 
     mock.timers.reset();
   }
 });
+
+for (const name of ['slider', 'readout']) {
+  test(`a key held on the ${name} coalesces its link writes`, async (t) => {
+    const harness = await editorWorkbench({ source: null });
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const readout = () => sampleFrequencySlider(harness)
+        .closest('.chain-param').querySelector('.chain-param-value');
+      const press = (repeat) => {
+        if (name === 'readout') {
+          readout().dispatch('keydown', { key: 'ArrowUp', repeat });
+          return;
+        }
+        const slider = sampleFrequencySlider(harness);
+        slider.dispatch('keydown', { key: 'ArrowRight', repeat });
+        slider.value = String(Number(slider.value) + 0.25);
+        slider.dispatch('input');
+        slider.dispatch('change');
+      };
+      press(false);
+      await harness.controller.flushDeepLink();
+      harness.urls.length = 0;
+
+      const encodes = t.mock.method(globalThis, 'CompressionStream', globalThis.CompressionStream);
+      const pressed = readout().value;
+      for (let repeat = 0; repeat < 5; repeat += 1) press(true);
+      assert.notEqual(readout().value, pressed, 'the repeats did not edit');
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(encodes.mock.callCount(), 0, 'a repeat started a write');
+
+      mock.timers.tick(SHADER_LINK_DEBOUNCE_MS);
+      assert.equal(encodes.mock.callCount(), 1);
+      const state = await linkState(harness);
+      assert.equal(harness.urls.length, 1);
+      assert.equal(formatNumericValue(state.document.preset_bank.presets[0].values['sample.pattern-freq']),
+        readout().value);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+}
 
 test('Export flushes the last slider input before its animation frame', async () => {
   const harness = await editorWorkbench({ source: null });
