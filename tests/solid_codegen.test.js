@@ -39,7 +39,6 @@ test('generateFuncAndRecipe emits the OP_DEFS params of every known op', () => {
   }
 });
 
-/** Verifies formatSolidName splits camelCase and underscore segments into capitalized words. */
 test('formatSolidName produces readable titles from registry names', () => {
   assert.equal(formatSolidName('cube'), 'Cube');
   assert.equal(formatSolidName('truncatedIcosahedron'), 'Truncated Icosahedron');
@@ -63,7 +62,6 @@ test('pctSuffix quantizes to hundredths and pads to two digits', () => {
   assert.equal(pctSuffix(1), '100');
 });
 
-/** Verifies generateFuncAndRecipe derives the function name and SolidBuilder call chain for a truncate+dual recipe. */
 test('generateFuncAndRecipe builds func name and SolidBuilder chain', () => {
   const item = {
     base: 'icosahedron',
@@ -92,7 +90,6 @@ test('generateFuncAndRecipe handles hankin (angle * D2R) and relax (iter)', () =
   assert.equal(recipe, 'SolidBuilder(cube(a, b), a, b).hankin(30.0f * D2R).relax(200).build()');
 });
 
-/** Verifies the hankin funcName suffix names the nearest whole degree. */
 test('generateFuncAndRecipe rounds a hankin angle to the nearest degree in the funcName', () => {
   const name = (angle) => generateFuncAndRecipe({ base: 'cube', ops: [{ op: 'hankin', params: { angle } }] }).funcName;
   assert.equal(name(54.6), 'cube_hk55');
@@ -100,14 +97,12 @@ test('generateFuncAndRecipe rounds a hankin angle to the nearest degree in the f
   assert.equal(name(0.29 * 100), 'cube_hk29');
 });
 
-/** Verifies generateFuncAndRecipe rejects a relax below the OP_DEFS iteration floor. */
 test('generateFuncAndRecipe rejects a relax with zero iterations', () => {
   const item = { base: 'cube', ops: [{ op: 'relax', params: { iter: 0 } }] };
   assert.throws(() => generateFuncAndRecipe(item),
     /relax param "iter" must be a positive integer/);
 });
 
-/** Verifies snub emits both t and twist params (matching the live preview) and encodes each in the funcName. */
 test('generateFuncAndRecipe emits snub t and twist', () => {
   const item = { base: 'icosahedron', ops: [{ op: 'snub', params: { t: 0.33, twist: 0.28 } }] };
   const { funcName, recipe } = generateFuncAndRecipe(item);
@@ -115,7 +110,6 @@ test('generateFuncAndRecipe emits snub t and twist', () => {
   assert.equal(recipe, 'SolidBuilder(icosahedron(a, b), a, b).snub(0.33f, 0.28f).build()');
 });
 
-/** Verifies generateFuncAndRecipe rejects an op declaring params when its params object is empty. */
 test('a parameterized op with empty params is rejected, not defaulted', () => {
   assert.throws(() => generateFuncAndRecipe({ base: 'cube', ops: [{ op: 'snub', params: {} }] }),
     /snub param "t" must be a finite number/);
@@ -210,7 +204,6 @@ test('generateRecipeCpp keeps every breakable line within the column limit', () 
   assert.ok(overflowed > 0, 'no funcName reaches the limit, so nothing tested it');
 });
 
-/** Verifies a line that exactly fills the column limit stays whole and one past it wraps. */
 test('generateRecipeCpp wraps at the column limit, not one column early or late', () => {
   const signature = generateRecipeCpp({
     base: 'a'.repeat(19), ops: [{ op: 'relax', params: { iter: 9 } }],
@@ -280,7 +273,6 @@ test('the seed call is qualified with the base namespace', () => {
     .includes('SolidBuilder(Catalan::rhombic_triacontahedron(a, b), a, b)'));
 });
 
-/** Verifies a pasteable function is never emitted without a valid namespace for its seed. */
 test('generateRecipeCpp requires a valid base namespace', () => {
   const item = { base: 'cube', ops: ['dual'] };
   assert.throws(() => generateRecipeCpp(item),
@@ -318,7 +310,6 @@ test('generateRecipeCpp never emits a body that calls its own function', () => {
   }
 });
 
-/** Verifies generateFuncAndRecipe rejects a base or op that would emit non-compiling C++. */
 test('generateFuncAndRecipe rejects an unknown op or a malformed base', () => {
   assert.throws(() => generateFuncAndRecipe({ base: 'cube', ops: [{ op: 'frobnicate', params: {} }] }),
     /unknown op "frobnicate"/);
@@ -338,7 +329,6 @@ test('generateFuncAndRecipe rejects an empty op chain', () => {
   assert.throws(() => generateRecipeCpp({ base: 'cube', ops: [] }, 'Archimedean'), /op chain is empty/);
 });
 
-/** Verifies generateFuncAndRecipe rejects non-finite fractional params and non-integer or non-positive relax counts. */
 test('generateFuncAndRecipe rejects non-finite or out-of-range op params', () => {
   assert.throws(() => generateFuncAndRecipe({ base: 'cube', ops: [{ op: 'truncate', params: { t: NaN } }] }),
     /must be a finite number/);
