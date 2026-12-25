@@ -192,7 +192,7 @@ test('seed events start a locked drag, release events end it, and dispose remove
     sliders.setAll({ ...DEFAULTS, A_R: 0.3334, C_R: 1.0004 });
     const red = input(`${group}_R`);
     const green = input(`${group}_G`);
-    const { scale } = PROCEDURAL_SLIDER_DEFINITIONS.find((d) => d.param === `${group}_R`);
+    const { scale } = definitionOf(`${group}_R`);
     const thumb = Number(red.value);
     const committed = values[`${group}_R`];
     if (seed) green.dispatch(seed);

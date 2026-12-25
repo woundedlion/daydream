@@ -1345,6 +1345,46 @@ test('saving persists the recipe when the thumbnail context is unavailable', () 
   assert.equal(entries[0].thumb, '');
 });
 
+const VIEW_FLAGS = [
+  ['showGeodesics', 'geodesics'], ['showFaces', 'faces'], ['colorizeFaces', 'colorize'],
+  ['showVertices', 'vertices'], ['showNormals', 'normals'], ['showIndices', 'indices'],
+];
+
+/** @param {(field: string) => boolean} on @returns {Object<string, boolean>} */
+const viewFlags = (on) => Object.fromEntries(VIEW_FLAGS.map(([field]) => [field, on(field)]));
+
+function restoreRig() {
+  const {context} = saveSolidRig();
+  Object.assign(context, {
+    setOps: (ops) => { context.state.ops = ops; },
+    updateToggles() {}, renderOps() {}, highlightBaseSolid() {}, update() {}, renderBaseSolid() {},
+  });
+  const view = () => viewFlags((field) => context.state[field]);
+  return {context, view, controller: saved(context)};
+}
+
+for (const [field, key] of VIEW_FLAGS) {
+  test(`a saved card round-trips the ${field} view flag`, () => {
+    const {context, view, controller} = restoreRig();
+    const original = viewFlags((name) => name === field);
+    Object.assign(context.state, original);
+    controller.saveSolid();
+    const [card] = context.savedSolids;
+    assert.deepEqual(VIEW_FLAGS.filter(([, name]) => card[name]).map(([, name]) => name), [key]);
+    Object.assign(context.state, viewFlags((name) => name !== field));
+    controller.applyRestore(card);
+    assert.deepEqual(view(), original);
+  });
+}
+
+test('a saved card without view flags restores faces and geodesics only', () => {
+  const {context, view, controller} = restoreRig();
+  const expected = viewFlags((field) => field === 'showGeodesics' || field === 'showFaces');
+  Object.assign(context.state, viewFlags((field) => !expected[field]));
+  controller.applyRestore({base: 'cube', ops: [{op: 'dual', params: {}}]});
+  assert.deepEqual(view(), expected);
+});
+
 test('saving replaces an earlier saved-list refusal with a temporary confirmation', () => {
   const {context} = saveSolidRig();
   context.registrySolidNames.clear();

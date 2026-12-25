@@ -343,6 +343,26 @@ test('Play after a scrub starts the looping show on both preview backends', () =
   }
 });
 
+test('Show primes the source of an edge only for the interpreter preview', () => {
+  const edge = {from: 'a', to: 'b', segue: 'CIRCLE', duration: 3};
+  for (const compiled of [false, true]) {
+    const frames = [];
+    let preset = 'a';
+    const transport = createPresetTransport({
+      bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 100}}}),
+      preset: () => preset, snap: () => true, start: () => true,
+      adopt: (id) => { preset = id; },
+      evaluate: (_, frame) => { frames.push(frame); return true; },
+      replaySeek: () => compiled,
+      update() {}, requestFrame() {}, announce: assert.fail,
+    });
+    transport.show();
+    for (let i = 0; i < 8; i++) transport.tick();
+    assert.equal(preset, 'b');
+    assert.deepEqual(frames, compiled ? [1, 2, 3] : [0, 1, 2, 3]);
+  }
+});
+
 test('Show switches Snap edges at the dwell boundary without a transition', () => {
   let preset = 'a';
   const bank = {edges: [{from: 'a', to: 'b', segue: 'SNAP', duration: 480},

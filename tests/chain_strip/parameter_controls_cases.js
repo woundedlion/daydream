@@ -621,10 +621,12 @@ test('color mapping repeats snap to whole numbers on periodic fragment coordinat
   const row = rowFor(h, 'color', 'color.mapping-frequency');
   const slider = controlIn(row);
   const readout = row.querySelector('.chain-param-value');
+  const { minimum, maximum } = h.store.parameterDeclarations()
+    .find(({ id }) => id === 'color.mapping-frequency').domain;
 
   assert.equal(slider.step, '1');
   assert.equal(slider.min, '1');
-  assert.equal(slider.max, '32');
+  assert.equal(slider.max, String(Math.floor(maximum)));
   assert.equal(readout.min, '1');
   readout.dispatch('keydown', { key: 'ArrowUp' });
   assert.equal(Number(slider.value), 2);
@@ -638,8 +640,8 @@ test('color mapping repeats snap to whole numbers on periodic fragment coordinat
   readSelect.value = 'identity';
   readSelect.dispatch('change');
   assert.equal(slider.step, 'any');
-  assert.equal(Number(slider.min), Math.log2(0.125));
-  assert.equal(readout.min, '0.125');
+  assert.equal(Number(slider.min), Math.log2(minimum));
+  assert.equal(readout.min, String(minimum));
 
   readout.value = '0.5';
   readout.dispatch('change');

@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from "../../src/workbench/shader/shader_documents.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
+import { byLabel, transitionStudy } from "./fixture.js";
 
 for (const action of ['catalog', 'scratch', 'clear']) {
   test(`${action} rechecks edits accepted while compressing the previous link`, async (t) => {
@@ -278,12 +279,8 @@ test('a Displacement link keeps its selection but hides it while the only warp i
 
 for (const refusal of ['bypass', 'snapshot']) {
   test(`a ${refusal} refusal during a held preview restores the resting preset`, async () => {
-    const document = JSON.parse(CHAIN_STUDY);
-    const [from, to] = document.preset_bank.choreography.generated_order;
-    document.preset_bank.edges = [{from, to, duration: 4, easing: 'LINEAR', path_policy: 'parallel'}];
+    const {document, from} = transitionStudy();
     const id = 'camera.wander';
-    document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
-    document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
     const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
       prepare(engine) {
         interceptDepartureParameters(engine, (binding, writes) =>
@@ -292,7 +289,7 @@ for (const refusal of ['bypass', 'snapshot']) {
     const snapshot = () => harness.engine.getShaderChainBindings().getSnapshot();
     const resting = snapshot();
     const rail = harness.elements.get('shader-preset-rail');
-    const slider = rail.querySelectorAll('input').find((input) => input.getAttribute('aria-label') === 'Transition frame');
+    const slider = byLabel(rail, 'input', 'Transition frame');
     slider.valueAsNumber = 2;
     slider.dispatch('input');
     harness.controller.stepPreview();
@@ -303,7 +300,7 @@ for (const refusal of ['bypass', 'snapshot']) {
     assert.match(harness.elements.get('shader-document-status').textContent,
       refusal === 'bypass' ? /could not bypass/ : /snapshot does not match/);
     assert.deepEqual(snapshot(), resting);
-    const stop = rail.querySelectorAll('button').find((button) => button.getAttribute('aria-label') === 'Stop');
+    const stop = byLabel(rail, 'button', 'Stop');
     assert.equal(stop.disabled, true);
   });
 }

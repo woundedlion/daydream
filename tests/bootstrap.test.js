@@ -496,12 +496,19 @@ test('refreshModuleCache skips cross-origin and unrelated resources', async () =
   ]);
 });
 
-test('refreshModuleCache tolerates a rejected re-fetch', async () => {
+test('refreshModuleCache sweeps every URL past rejected re-fetches', async () => {
+  const urls = Array.from({ length: 2 * REFRESH_CONCURRENCY + 1 },
+    (_, index) => `http://localhost:8000/module-${index}.js`);
+  const requested = [];
   await assert.doesNotReject(() => refreshModuleCache({
     origin: 'http://localhost:8000',
-    performance: fakeTimeline('http://localhost:8000/daydream.js'),
-    fetch: () => Promise.reject(new TypeError('network down')),
+    performance: fakeTimeline(...urls),
+    fetch: (url) => {
+      requested.push(url);
+      return Promise.reject(new TypeError('network down'));
+    },
   }));
+  assert.deepEqual(requested, urls);
 });
 
 test('refreshModuleCache does not fetch without a timeline', async () => {

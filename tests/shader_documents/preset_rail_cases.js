@@ -8,9 +8,8 @@ import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, SCRATCH, STUDY_PATTERN_CATALOG, d
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
 import {withPreset} from '../helpers/chain_study.js';
+import {byLabel, transitionStudy} from './fixture.js';
 
-const byLabel = (root, tag, label) =>
-  root.querySelectorAll(tag).find((element) => element.getAttribute('aria-label') === label);
 const click = (root, label) => byLabel(root, 'button', label).dispatch('click');
 const tiles = (rail) => rail.querySelectorAll('.shader-preset-tile');
 const selected = (rail) => tiles(rail).find((tile) => tile.children[0].getAttribute('aria-pressed') === 'true');
@@ -403,12 +402,8 @@ test('inactive cards edit dwell and duration in place across unit switches and u
 });
 
 test('the edge editor saves and previews each segue with its applicable settings', async () => {
-  const document = JSON.parse(CHAIN_STUDY);
-  const [from, to] = document.preset_bank.choreography.generated_order;
-  document.preset_bank.edges = [{from, to, duration: 4, easing: 'EASE_IN_OUT_SIN', path_policy: 'parallel'}];
+  const {document, from, to} = transitionStudy({easing: 'EASE_IN_OUT_SIN'});
   const id = 'camera.wander';
-  document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
-  document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
   const frames = [];
   const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
     prepare(engine) {
@@ -840,14 +835,8 @@ test('preset tiles expose a direct delete button and protect the last preset', a
 
 for (const seek of [false, true]) {
   test(`a refused ${seek ? 'seek' : 'playback frame'} restores the source engine and link`, async () => {
-    const document = JSON.parse(CHAIN_STUDY);
-    const [from, to] = document.preset_bank.choreography.generated_order;
-    document.preset_bank.edges = [[from, to], [to, from]].map(([from, to]) => ({
-      from, to, duration: 4, easing: 'LINEAR', path_policy: 'parallel',
-    }));
+    const {document, from} = transitionStudy({roundTrip: true});
     const id = 'camera.wander';
-    document.preset_bank.presets.find((preset) => preset.preset_id === from).values[id] = 0;
-    document.preset_bank.presets.find((preset) => preset.preset_id === to).values[id] = 0.5;
     let refuse = false;
     const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
       prepare(engine) {
@@ -877,13 +866,7 @@ for (const seek of [false, true]) {
 }
 
 test('the rail writes live preview frames and editing a slider snaps to its active preset', async () => {
-  const document = JSON.parse(CHAIN_STUDY);
-  const [from, to] = document.preset_bank.choreography.generated_order;
-  document.preset_bank.edges = [[from, to], [to, from]].map(([from, to]) => ({
-    from, to, duration: 4, easing: 'LINEAR', path_policy: 'parallel',
-  }));
-  document.preset_bank.presets.find((preset) => preset.preset_id === from).values['camera.wander'] = 0;
-  document.preset_bank.presets.find((preset) => preset.preset_id === to).values['camera.wander'] = 0.5;
+  const {document, from} = transitionStudy({roundTrip: true});
 
   const frames = [];
   const morphs = [];

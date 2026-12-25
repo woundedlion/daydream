@@ -233,11 +233,13 @@ test('wave frequencies follow the baked band limit', async () => {
   assert.deepEqual(maxima('interference-frequency'), [cap, cap]);
   assert.deepEqual(maxima('interference-frequency-b'), [cap, cap]);
   select('modulation-source', 'sphere-smooth-grid');
-  type('grid-frequency-b', 0.5);
-  assert.deepEqual(maxima('grid-frequency'), ['1.5', '1.5']);
-  type('grid-frequency', 4);
-  assert.equal(values()['modulation.grid-frequency'], 1.5);
-  assert.deepEqual(maxima('grid-frequency-b'), ['0.5', '0.5']);
+  const low = 0.5;
+  const rest = BAKED_AXIAL_FREQUENCY_MAX - low;
+  type('grid-frequency-b', low);
+  assert.deepEqual(maxima('grid-frequency'), [String(rest), String(rest)]);
+  type('grid-frequency', BAKED_AXIAL_FREQUENCY_MAX);
+  assert.equal(values()['modulation.grid-frequency'], rest);
+  assert.deepEqual(maxima('grid-frequency-b'), [String(low), String(low)]);
   const { maximum } = h.store.parameterDeclarations()
     .find((parameter) => parameter.id === 'modulation.grid-frequency').domain;
   select('modulation-evaluation', 'direct');

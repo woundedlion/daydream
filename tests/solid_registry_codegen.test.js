@@ -80,7 +80,7 @@ function chainStep(op, param = 0, twist = 0) {
 test('generateRegistryCpp emits an authored Recipe for a hankin-free chain too', () => {
   const item = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.33 } }] };
   assert.equal(generateRegistryCpp(item),
-    fixture('registry-0.cpp'));
+    fixture('registry-cube-truncate33.cpp'));
 });
 
 // Short seed and step-table names fit the `make_recipe` call on one continuation line.
@@ -153,7 +153,7 @@ test('generateRegistryCpp emits a step table and authored Recipe for a hankin ch
     ops: [{ op: 'hankin', params: { angle: 62 } }, 'ambo'],
   };
   assert.equal(generateRegistryCpp(item),
-    fixture('registry-1.cpp'));
+    fixture('registry-hankin-ambo.cpp'));
 });
 
 test('a registry Entry instantiates its authored recipe generator', () => {
@@ -175,7 +175,7 @@ test('generateRegistryCpp wraps a long paste in the tool format', () => {
     ],
   };
   assert.equal(generateRegistryCpp(item),
-    fixture('registry-2.cpp'));
+    fixture('registry-live-relax.cpp'));
 });
 
 test('no paste line exceeds the column limit solids.h is formatted at', () => {
@@ -247,7 +247,7 @@ test('generateRegistryCpp flattens a star-pattern base onto its own seed', () =>
   const item = { base: 'icosahedron_kis_gyro', ops: [{ op: 'hankin', params: { angle: 54 } }] };
   const baseRecipe = { seed: 'icosahedron', ops: [chainStep('kis'), chainStep('gyro')] };
   assert.equal(generateRegistryCpp(item, baseRecipe),
-    fixture('registry-3.cpp'));
+    fixture('registry-star-base.cpp'));
 });
 
 test('generateRegistryCpp never names a star pattern as the Recipe seed', () => {
@@ -419,13 +419,13 @@ test('registry exports refuse meshes beyond the effect face budget', () => {
 
 test('registry arguments wrap after the function when that saves a line', () => {
   assert.equal(generateRegistryCpp({ base: 'truncatedTetrahedron', ops: ['kis', 'gyro'] }),
-    fixture('registry-4.cpp'));
+    fixture('registry-wrapped-arguments.cpp'));
 });
 
 test('long registry arguments move below a wrapped function call', () => {
   const ops = Array.from({ length: 3 }, () => ({ op: 'truncate', params: { t: 0.33 } }));
   assert.equal(generateRegistryCpp({ base: 'truncatedCuboctahedron', ops }),
-    fixture('registry-5.cpp'));
+    fixture('registry-wrapped-call.cpp'));
 });
 
 
