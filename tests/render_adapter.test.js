@@ -178,7 +178,7 @@ test('render adapters tolerate a missing pixel view', () => {
   assert.deepEqual(h.errors, []);
 });
 
-test('main engine receives effect-time boundaries before each draw, including a paused repaint', () => {
+test('main engine receives the current interval before each draw, including a repeated interval', () => {
   const {driver, adapter, calls} = makeAdapter();
   driver.presentation = {interval: {t0: 62_499, t1: 75_000}};
   adapter.drawFrame();

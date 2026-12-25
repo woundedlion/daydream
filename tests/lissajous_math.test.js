@@ -33,14 +33,12 @@ function closestError(value, maxDenominator) {
   return best;
 }
 
-/** Verifies the exact value 0.5 snaps to the fraction 1/2. */
 test('findBestRationalRatio: target 0.5 snaps to 1/2', () => {
   const { M, N } = findBestRationalRatio(0.5);
   assert.equal(M, 1);
   assert.equal(N, 2);
 });
 
-/** Verifies the value 1.5 snaps to the fraction 3/2. */
 test('findBestRationalRatio: target ~1.5 snaps to 3/2', () => {
   const { M, N } = findBestRationalRatio(1.5);
   assert.equal(M, 3);
@@ -67,14 +65,12 @@ test('findBestRationalRatio: irrational (PI) clamped to maxDenominator returns t
   assert.equal(N, 1);
 });
 
-/** Verifies the result is in simplest form (0.75 yields 3/4, not 6/8). */
 test('findBestRationalRatio: simplest form preferred (0.75 → 3/4 not 6/8)', () => {
   const { M, N } = findBestRationalRatio(0.75);
   assert.equal(M, 3);
   assert.equal(N, 4);
 });
 
-/** Verifies the input 0 returns the fraction 0/1 (its exact value). */
 test('findBestRationalRatio: value 0 returns 0/1 (stays zero, no snap-up)', () => {
   const { M, N } = findBestRationalRatio(0);
   assert.equal(M, 0);
@@ -148,7 +144,6 @@ test('snapToRationalRatio: 8/7 closure fits the closed-curve domain', () => {
   assert.ok(distance(start, end) < 1e-12);
 });
 
-/** Verifies an equal active/passive frequency closes after one 2π/passiveC period. */
 test('snapToRationalRatio: 1:1 ratio closes after one full 2π/passiveC period', () => {
   const passiveC = 5;
   const activeC = 5;
@@ -241,7 +236,6 @@ test('snapToRationalRatio: an unsatisfiable range falls back to the closest rati
   assert.equal(result.n, 7);
 });
 
-/** Verifies the curve starts at (0, 1, 0) when t=0 (sin(0)=0, cos(0)=1). */
 test('lissajous: at t=0 returns the expected point (0, 1, 0)', () => {
   const p = lissajous(12, 5, 0, 0);
   assert.equal(p.x, 0);
@@ -259,7 +253,6 @@ test('lissajous: non-trivial samples match analytic coordinates', () => {
   }
 });
 
-/** Verifies every sampled point lies on the unit sphere (|point| ≈ 1). */
 test('lissajous: point lies on the unit sphere (R = 1) for several t', () => {
   const m1 = 12, m2 = 5, a = 0.7;
   for (const t of [0, 0.1, 0.5, 1.0, 2.3, Math.PI, 5.5]) {

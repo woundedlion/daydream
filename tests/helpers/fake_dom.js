@@ -912,11 +912,22 @@ export function installAnimationFrames() {
   };
 }
 
+/**
+ * Builds a document over an id map, without installing it.
+ * @param {Record<string, Object>} byId - Elements by id.
+ * @returns {Object} getElementById, null for an unlisted id, and createElement.
+ */
 export const fakeDocumentById = byId => ({
   getElementById: id => byId[id] ?? null,
   createElement: tag => fakeElement(tag),
 });
 
+/**
+ * Builds a window whose replaceState moves its location, without installing it.
+ * @param {string|URL} url - Initial absolute URL.
+ * @param {{setTimeout: Function, clearTimeout: Function}} [timers] - Window timers.
+ * @returns {Object} The window.
+ */
 export function urlWindow(url, {setTimeout, clearTimeout} = globalThis) {
   const win = {
     location: new URL(url),
@@ -927,6 +938,13 @@ export function urlWindow(url, {setTimeout, clearTimeout} = globalThis) {
   return win;
 }
 
+/**
+ * Installs a fake globalThis.window whose replaceState records each URL and
+ * moves the location to it.
+ * @param {{search?: string, pathname?: string, hash?: string}} [location] - Initial location.
+ * @returns {{calls: Array<string|URL>, written: () => string|URL}} The replaced URLs in
+ *   order, and a reader for the last one, or `/` before any.
+ */
 export function installRecordingWindow({search = '', pathname = '/', hash = ''} = {}) {
   const calls = [];
   installWindow({location: {search, pathname, hash}, history: {

@@ -41,6 +41,7 @@ const CHAIN_CATALOG_TEXT = readFileSync(
   new URL('../../generated/shader/engine_catalog.json', import.meta.url), 'utf8',
 );
 
+/** Builds an enabled modulation recipe with zero amount. @returns {Object} Fresh, mutable recipe. */
 export function modulationRecipe() {
   const sine = () => ({axis: [0, 1, 0], frequency: 1, offset: 0, speed: 0});
   const interference = () => ({...sine(), axisB: [1, 0, 0], frequencyB: 1, offsetB: 0});

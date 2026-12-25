@@ -175,7 +175,6 @@ test('the reparameterized palette samples the window it stands for', () => {
   }
 });
 
-/** Verifies mapValue linearly remaps a value from one numeric range to another. */
 test('mapValue computes the expected interpolations', () => {
   assert.equal(mapValue(0.5, 0, 1, 0, 100), 50);
   assert.equal(mapValue(2, 0, 4, 10, 20), 15);
@@ -203,7 +202,6 @@ test('waveGraphBand plots the clamped [0, 1] output range strictly inside the ba
   }
 });
 
-/** Verifies the mapping scales with the canvas, so a resized graph stays proportional. */
 test('waveGraphBand scales with the canvas height', () => {
   assert.equal(waveGraphBand(600).toY(0.5), 300);
   assert.equal(waveGraphBand(0).toY(0.5), 0);

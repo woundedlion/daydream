@@ -15,9 +15,18 @@ function withGlue(dependencies) {
     } }));
   } };
 }
+/**
+ * Module warmer that swaps versioned glue in for the body an injected `fetch`
+ * returns for `holosphere_wasm.js`, ignoring the suite's own bytes.
+ */
 class ModuleWarmer extends RealModuleWarmer {
   warm(dependencies) { return super.warm(withGlue(dependencies)); }
 }
+/**
+ * Warms the page's shared warmer with the same glue substitution as `ModuleWarmer`.
+ * @param {Object} [dependencies] - `ModuleWarmer.warm` dependencies.
+ * @returns {Promise<void>} Warm completion.
+ */
 const warmModules = (dependencies) => pageWarmer.warm(withGlue(dependencies));
 
 const EMPTY_WASM = Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0);

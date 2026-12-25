@@ -821,8 +821,7 @@ export class VideoRecorder {
     }
     session.backlogBytes += data.size;
     session.chain = session.chain.then(async () => {
-      // No file handle (picker unavailable, or createWritable failed):
-      // buffer every chunk for the blob-download fallback.
+      // createWritable failed on an earlier chunk: buffer for the blob-download fallback.
       if (!session.handle) { session.hold(data); return; }
       // A prior write errored the writable; stop feeding it.
       if (session.failed) return;

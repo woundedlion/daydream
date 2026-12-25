@@ -96,28 +96,24 @@ test('axis endpoints clamp authored extrema to the unit interval', () => {
 const group = (starts, min = 0, max = 1000) =>
   ['A_R', 'A_G', 'A_B'].map((param, i) => ({ param, start: starts[i], min, max }));
 
-/** Verifies an in-range delta passes through and moves every member by the same amount. */
 test('an in-range delta moves the whole group rigidly', () => {
   const { delta, values } = lockedGroupMove(100, group([200, 400, 600]));
   assert.equal(delta, 100);
   assert.deepEqual(values, { A_R: 300, A_G: 500, A_B: 700 });
 });
 
-/** Verifies the member nearest the upper bound caps the group instead of clipping alone. */
 test('the member closest to the maximum caps a positive delta', () => {
   const { delta, values } = lockedGroupMove(500, group([200, 400, 900]));
   assert.equal(delta, 100);
   assert.deepEqual(values, { A_R: 300, A_G: 500, A_B: 1000 });
 });
 
-/** Verifies the member nearest the lower bound caps the group for a negative delta. */
 test('the member closest to the minimum caps a negative delta', () => {
   const { delta, values } = lockedGroupMove(-500, group([200, 400, 900]));
   assert.equal(delta, -200);
   assert.deepEqual(values, { A_R: 0, A_G: 200, A_B: 700 });
 });
 
-/** Verifies a group already spanning its whole range cannot move in either direction. */
 test('a group spanning the full range is pinned', () => {
   assert.equal(lockedGroupMove(50, group([0, 500, 1000])).delta, 0);
   assert.equal(lockedGroupMove(-50, group([0, 500, 1000])).delta, 0);
@@ -132,7 +128,6 @@ test('members with no start value are ignored', () => {
   assert.deepEqual(values, { A_R: 300, A_B: 1000 });
 });
 
-/** Verifies negative raw bounds (the frequency/phase groups) cap the same way. */
 test('negative raw bounds cap correctly', () => {
   const members = ['C_R', 'C_G', 'C_B'].map((param, i) => ({
     param, start: [-4000, 0, 4000][i], min: -5000, max: 5000,

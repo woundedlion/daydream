@@ -386,7 +386,9 @@ export class Daydream {
    *   `sync(advanced)` reconciles the effect panel with the frame's step status,
    *   `getArenaMetrics()` feeds the stats overlay, `captureReady()` gates the
    *   recorder, and `retainsDisplay()` preserves the displayed frame until its
-   *   replacement is ready.
+   *   replacement is ready. `presentationStepReady()` returning false defers a
+   *   paused step or a recorded interval, and `afterPaint()` runs after a
+   *   completed repaint.
    * @param {number} [frameDelta] - Elapsed seconds from a synchronized viewport.
    */
   render(adapter, frameDelta) {
