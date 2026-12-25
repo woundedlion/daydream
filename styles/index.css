@@ -968,6 +968,11 @@
   }
 }
 
+.gui-container .lil-gui button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Engine-written telemetry: inert to the pointer, but still focusable and
    exposed as read-only in the accessibility tree. */
 .gui-container .effect-gui .lil-controller.param-readonly > .lil-name {

@@ -151,7 +151,8 @@ export function createRecordingControls({
     if (recorder.finishing) {
       finishing = true;
       showRecording(false);
-      recordCtrl.disable();
+      // A natively disabled button drops focus to the page.
+      recordCtrl.$button?.setAttribute('aria-disabled', 'true');
       recordCtrl.name('Finishing\u2026');
       recordCtrl.$button?.setAttribute('aria-label', 'Finishing recording');
       showNotice('Finishing recording\u2026');
@@ -197,7 +198,7 @@ export function createRecordingControls({
         if (!sessionError && !sessionEmpty && (!stopRequested || finishing)) showNotice('Recording stopped.');
         if (finishing) {
           finishing = false;
-          recordCtrl.enable();
+          recordCtrl.$button?.removeAttribute('aria-disabled');
         }
         showRecording(false);
       };

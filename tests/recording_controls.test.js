@@ -194,23 +194,37 @@ for (const state of ['inactive', 'paused']) {
   });
 }
 
-test('the record toggle stays disabled until the cold encoder stops', (t) => {
+test('the record toggle keeps focus and refuses a restart until the cold encoder stops', (t) => {
   t.after(installRecorderEnv());
   const rig = recordingRig();
+  const button = rig.button.$button;
+  const body = fakeElement('body', { connected: true });
+  const doc = Object.assign(globalThis.document, { body, activeElement: body });
+  body.appendChild(rig.button.domElement);
   const rec = rig.attach(new VideoRecorder(recordableCanvas()));
   rec.download = () => {};
   rig.button.object.record();
   rec.captureFrame();
+  button.focus();
   rig.button.object.record();
   assert.equal(rig.notices.at(-1), 'Finishing recording\u2026');
   assert.equal(rig.button.label, 'Finishing\u2026');
-  assert.equal(rig.button.enabled, false);
+  assert.equal(button.getAttribute('aria-label'), 'Finishing recording');
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  assert.equal(doc.activeElement, button);
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
+
+  const notices = rig.notices.length;
+  rig.button.object.record();
+  assert.equal(rig.notices.length, notices);
+  assert.equal(rec.finishing, true);
+  assert.equal(rec.starting, false);
   rec.mediaRecorder.ondataavailable({ data: { size: 10 } });
   rec.mediaRecorder.onstop();
   assert.equal(rig.notices.at(-1), 'Recording stopped.');
-  assert.equal(rig.button.enabled, true);
-  assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
+  assert.equal(button.getAttribute('aria-disabled'), null);
+  assert.equal(doc.activeElement, button);
+  assert.equal(button.getAttribute('aria-label'), 'Record (start recording)');
 });
 
 test('a failed buffered save is the last notice after a finishing stop', (t) => {
@@ -228,7 +242,7 @@ test('a failed buffered save is the last notice after a finishing stop', (t) => 
   encoder.ondataavailable({ data: { size: 10 } });
   encoder.onstop();
   assert.match(rig.notices.at(-1), /^Recording save failed for IslamicStars_.*could not be saved/);
-  assert.equal(rig.button.enabled, true);
+  assert.equal(rig.button.$button.getAttribute('aria-disabled'), null);
 });
 
 test('stopping a session clears its recording presentation', async () => {
