@@ -336,6 +336,44 @@ test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
   assert.equal(roughness.disabled, true);
 });
 
+test('zero warp disables the noise sliders unless steering or color reads the noise', (t) => {
+  const { byId, slider, select, set } = branchingFixture(t);
+  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
+  const disabled = () => noiseControls.filter((key) => slider(key).disabled);
+  select(byId.colorModeSelect, 'age');
+  for (const steering of ['deflect', 'align']) {
+    select(byId.steeringModeSelect, steering);
+    const warp = slider('noiseStrength').value;
+    assert.deepEqual(disabled(), [], steering);
+    set('noiseStrength', '0');
+    assert.deepEqual(disabled(), noiseControls, steering);
+    assert.equal(slider('noiseStrength').disabled, false);
+
+    select(byId.colorModeSelect, 'noise');
+    assert.deepEqual(disabled(), [], `${steering} with noise color`);
+    select(byId.colorModeSelect, 'age');
+    select(byId.steeringModeSelect, 'modulated');
+    assert.deepEqual(disabled(), [], 'modulated');
+    select(byId.steeringModeSelect, steering);
+    assert.deepEqual(disabled(), noiseControls, steering);
+
+    set('noiseStrength', warp);
+    assert.deepEqual(disabled(), [], steering);
+  }
+});
+
+test('zero midpoint displacement disables roughness', (t) => {
+  const { slider, set } = branchingFixture(t);
+  set('subdivisions', '2');
+  const displacement = slider('jaggedness').value;
+  assert.equal(slider('roughness').disabled, false);
+  set('jaggedness', '0');
+  assert.equal(slider('roughness').disabled, true);
+  assert.equal(slider('jaggedness').disabled, false);
+  set('jaggedness', displacement);
+  assert.equal(slider('roughness').disabled, false);
+});
+
 test('changing primary noise regrows both panes', (t) => {
   const { byId, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
   const beforeNoise = [sim.generation, compareSim.generation];

@@ -433,7 +433,8 @@ export function createBranchingController(sim, deps) {
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
     const anyNoise = activeKinds.some(usesAnyNoise);
-    const noiseUnread = inertForks && p.colorMode !== 'noise';
+    const noiseUnread = p.colorMode !== 'noise'
+      && (inertForks || (p.noiseStrength === 0 && p.steeringMode !== 'modulated'));
 
     const plotted = p.stroke === 'plot';
     setSliderDisabled('lineWidth', plotted, true);
@@ -455,7 +456,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('gain', !anyNoise || noiseUnread || p.octaves === 1, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
-    setSliderDisabled('roughness', p.subdivisions < 2);
+    setSliderDisabled('roughness', p.subdivisions < 2 || p.jaggedness === 0);
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
     for (const key of SPLIT_SHAPE_SLIDERS) setSliderDisabled(key, noSplitShape);
     for (const key of CHILD_SCALE_SLIDERS) setSliderDisabled(key, noSplits);
