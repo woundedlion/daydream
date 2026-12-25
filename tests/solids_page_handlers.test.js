@@ -209,6 +209,19 @@ for (const action of ['addOp', 'removeOp', 'resetOps', 'reorderOp', 'updateOpPar
   });
 }
 
+test('an ordinary parameter edit clears a stale gate refusal before scheduling', () => {
+  const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}]};
+  let notice = 'rejected: old operation';
+  let schedules = 0;
+  ops({state, opsRevision: 1, document: {getElementById: () => ({children: []})},
+    showGateMsg: message => { notice = message; },
+    queueCommit: () => assert.fail('an ordinary edit needs no topology check'),
+    scheduleUpdate: () => { assert.equal(notice, ''); schedules += 1; },
+  }).updateOpParam(0, 't', '0.45', 1);
+  assert.equal(state.ops[0].params.t, 0.45);
+  assert.equal(schedules, 1);
+});
+
 for (const action of ['removeOp', 'reorderOp', 'restoreSolid']) {
   test(`a rejected ${action} leaves the live chain intact`, async () => {
     const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}, {op: 'dual', params: {}}]};
@@ -762,7 +775,7 @@ test('typed operation parameters snap and clamp before scheduling the render', (
   let schedules = 0;
   const context = {state, currentMesh: {}, currentMeshIsCurrent: true, opsRevision: 1,
     document: {getElementById: () => ({children: []})},
-    opTopologyKey: () => 'same', scheduleUpdate: () => { schedules += 1; },
+    opTopologyKey: () => 'same', scheduleUpdate: () => { schedules += 1; }, showGateMsg() {},
   };
   const update = ops(context).updateOpParam;
   update(0, 't', '1000', 1);
@@ -1334,7 +1347,7 @@ test('off-band operation sliders retain their rendered range across edits', () =
   const edit = ops({state, opsRevision: 1,
     formatParamValue: String, syncSweepWarning() {},
     document: {getElementById: () => ({children: [item]})},
-    opTopologyKey: () => 'same', scheduleUpdate() {},
+    opTopologyKey: () => 'same', scheduleUpdate() {}, showGateMsg() {},
   }).updateOpParam;
   edit(0, 't', '0.7', 1);
   edit(0, 't', '0.8', 1);

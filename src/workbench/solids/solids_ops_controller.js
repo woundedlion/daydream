@@ -140,6 +140,7 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
       return;
     }
     page.doc.ops[index].params[key] = val;
+    actions.showGateMsg('');
     page.mesh.currentMeshIsCurrent = false;
     actions.scheduleUpdate();
   }
