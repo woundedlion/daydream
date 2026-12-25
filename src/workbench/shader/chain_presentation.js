@@ -51,7 +51,10 @@ export const UNIT_MODULATION_AMOUNT_MIN = 0;
 export const UNIT_MODULATION_AMOUNT_MAX = 1;
 export const POTENTIAL_OPERATOR = 'sphere.displace.potential.v1';
 export const SPIRAL_OPERATOR = 'sample.spiral.v3';
-export const TILING_OPERATOR = 'sample.spherical-tiling.v1';
+export const AFFINE_OPERATOR = 'warp.affine.v4';
+export const TWIST_OPERATOR = 'sphere.lens.twist.v2';
+export const MOBIUS_OPERATOR = 'sphere.lens.mobius.v3';
+export const POLAR_CHART_OPERATOR = 'warp.polar-chart.v2';
 
 /** @type {ParameterGroup[]} */
 export const KNOTWORK_PARAMETER_GROUPS = [
@@ -184,10 +187,10 @@ export const COLOR_PARAMETER_NAMES = {
  */
 export function hasDisplacementProvider(program, values) {
   return program.some(({instance, operator}) => {
-    if (operator === 'warp.affine.v4') return values[`${instance}.path-length`] !== 'off';
+    if (operator === AFFINE_OPERATOR) return values[`${instance}.path-length`] !== 'off';
     return operator.startsWith('sphere.displace.')
-      || operator === 'sphere.lens.twist.v2' || operator === 'sphere.lens.mobius.v3'
-      || (operator.startsWith('warp.') && operator !== 'warp.polar-chart.v2');
+      || operator === TWIST_OPERATOR || operator === MOBIUS_OPERATOR
+      || (operator.startsWith('warp.') && operator !== POLAR_CHART_OPERATOR);
   });
 }
 

@@ -3,10 +3,11 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {TILING_OPERATOR} from '../../../generated/shader/shader_workbench.mjs';
 import {createPresetRail} from './chain_preset_rail.js';
 import {createPresetTransport, primesSource} from './chain_preset_transport.js';
 import {getChainSnapshot, restoreChainSnapshot} from '../../engine/workbench_bindings.js';
-import {labelOf, TILING_OPERATOR} from './chain_presentation.js';
+import {labelOf} from './chain_presentation.js';
 import {departureForSample, writeChainParameters} from './chain_apply.js';
 import {enumConstantName} from '../../effects/param_sync.js';
 

@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {FIXED_TESSELLATION_OPERATOR, FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR,
+import {CUBED_SPHERE_OPERATOR, FIXED_TESSELLATION_OPERATOR, FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR,
   fragmentReadCoupling, supportsPromotedTilingSolid} from '../../generated/shader/shader_workbench.mjs';
 import {titleCase} from '../shared/labels.js';
 import {COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, KNOTWORK_PARAMETER_GROUPS,
@@ -88,7 +88,7 @@ export function shaderControls(params, catalog) {
       title = 'Fragment coordinate';
       label = titleCase(field);
       order = COORDINATE.indexOf(field);
-    } else if (stage === 'Projection Frame') operator = 'project.cubed-sphere.v1';
+    } else if (stage === 'Projection Frame') operator = CUBED_SPHERE_OPERATOR;
     else if (stage === 'Function' && field === 'edge-width') operator = FIXED_TESSELLATION_OPERATOR;
     else if (stage === 'Function' && field.startsWith('center-')) operator = SPIRAL_OPERATOR;
     else if (prefix && ['Camera', 'Lens', 'Surface Noise'].includes(stage))

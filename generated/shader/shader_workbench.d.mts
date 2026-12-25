@@ -10,6 +10,8 @@ export function isCatalogFieldLive(slot: {label: string; operator: string}, fiel
 export function isUnusedPlanarParameter(descriptor: object, presets: Array<{values: Record<string, unknown>}>, parameterId: string): boolean;
 export const PLANAR_SOURCE_OPERATOR: 'sample.planar.v1';
 export const FIXED_TESSELLATION_OPERATOR: string;
+export const TILING_OPERATOR: 'sample.spherical-tiling.v1';
+export const CUBED_SPHERE_OPERATOR: 'project.cubed-sphere.v1';
 export const KNOTWORK_OPERATOR: 'sample.spherical-knotwork.v1';
 export function supportsPromotedTilingSolid(solid: string): boolean;
 export const FRAGMENT_COORDINATE_OPERATOR: 'field.transfer.fragment-coordinate.v1';

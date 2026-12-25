@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
-  createChainPresentation,
+  AFFINE_OPERATOR, createChainPresentation, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR, TWIST_OPERATOR,
   effectiveNumericDeclaration, formatNumericValue, colorParameterHidden, hasDisplacementProvider,
   deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
   snapWholeMappingRepeats,
@@ -12,14 +12,16 @@ const CATALOG = JSON.parse(readFileSync(
   new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 
 test('Displacement is offered only for operators that measure path length', () => {
+  for (const id of [AFFINE_OPERATOR, TWIST_OPERATOR, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR])
+    assert.ok(CATALOG.operators.some((operator) => operator.id === id), id);
   const program = (...operators) => operators.map((operator, index) => ({instance: 'op' + index, operator}));
   const noise = program('sphere.rotate.v2', 'sample.spherical-noise.v1', 'colorize.generated-palette.v4');
   assert.equal(hasDisplacementProvider(noise, {}), false);
-  for (const operator of ['sphere.lens.glitch.v2', 'sphere.lens.kaleidoscope.v2', 'warp.polar-chart.v2'])
+  for (const operator of ['sphere.lens.glitch.v2', 'sphere.lens.kaleidoscope.v2', POLAR_CHART_OPERATOR])
     assert.equal(hasDisplacementProvider(program(operator), {}), false, operator);
-  for (const operator of ['sphere.displace.curl.v2', 'sphere.lens.twist.v2', 'sphere.lens.mobius.v3',
+  for (const operator of ['sphere.displace.curl.v2', TWIST_OPERATOR, MOBIUS_OPERATOR,
     'warp.wave-shear.v2', 'warp.vortex.v2', 'warp.curl-flow.v2'])
-    assert.equal(hasDisplacementProvider(program('warp.affine.v4', operator), {'op0.path-length': 'off'}),
+    assert.equal(hasDisplacementProvider(program(AFFINE_OPERATOR, operator), {'op0.path-length': 'off'}),
       true, operator);
 });
 
