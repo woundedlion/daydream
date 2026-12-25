@@ -505,6 +505,7 @@ test('a gate task yield preserves validator ordering and frees a cancelled stand
 
 test('an edit interrupts an in-flight availability sweep and schedules a refresh', async () => {
   const page = createSolidsPage(undefined);
+  page.engine.wasmModule = fakeModule().Mod;
   const refreshed = Promise.withResolvers();
   const actions = initializeSolidsState(page, assert.fail, refreshed.resolve, {
     document: { getElementById: () => null },
@@ -523,6 +524,25 @@ test('an edit interrupts an in-flight availability sweep and schedules a refresh
   ]);
   assert.equal(state.live, 0);
   await refreshed.promise;
+});
+
+test('a check that outlives the engine is refused', async () => {
+  const page = createSolidsPage(undefined);
+  page.engine.wasmModule = fakeModule().Mod;
+  const actions = initializeSolidsState(page, assert.fail, assert.fail, {
+    document: { getElementById: () => null },
+  });
+  const spawned = Promise.withResolvers();
+  page.engine.createHolosphereModule = () => spawned.promise;
+
+  let verdict;
+  const commit = actions.queueCommit(async () => { verdict = await actions.checkChain('cube', []); });
+  await Promise.resolve();
+  page.engine.wasmModule = null;
+  spawned.resolve(fakeModule().Mod);
+  await commit;
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.message, /engine has stopped/);
 });
 
 /** A pass the chain outran reports nothing. */

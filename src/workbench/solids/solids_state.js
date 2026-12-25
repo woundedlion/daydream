@@ -152,7 +152,8 @@ export function initializeSolidsState(page, showGateMsg, refreshOpGating, depend
         const restartGate = () => setTimeout(refreshOpGating, 0);
         void check.then(restartGate, restartGate);
       }
-      return check;
+      return check.then(verdict => page.engine.wasmModule ? verdict
+        : { ok: false, message: 'the engine has stopped; reload the page' });
     },
     queueCommit: fn => commit(() => page.engine.wasmModule ? fn() : undefined),
   };
