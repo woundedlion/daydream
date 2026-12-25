@@ -57,9 +57,10 @@ function runSnapshotHook(root, env, input) {
  * @param {string} root - Working directory the hook runs in.
  * @param {Object<string, string>} tools - Stand-in name to shell body.
  * @param {string} [input] - Text fed to hook stdin (pre-push ref records).
+ *   Omitted, the hook checks the working tree as a push snapshot.
  * @returns {Object} The spawnSync result.
  */
-function runWithTools(root, tools, input = '') {
+function runWithTools(root, tools, input) {
   assert.ok(SH, MISSING_SH);
   const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
@@ -67,13 +68,15 @@ function runWithTools(root, tools, input = '') {
     writeTool(root, name, body);
   const env = isolatedGitEnv();
   delete env.NODE_TEST_CONTEXT;
+  delete env.DAYDREAM_PUSH_SNAPSHOT;
+  if (input === undefined) env.DAYDREAM_PUSH_SNAPSHOT = '1';
   // MSYS reads PATH as POSIX, so a drive letter would split on its colon.
   const posixBin = posixPath(bin);
   return spawnSync(SH, ['-c', `PATH="${posixBin}"; export PATH; . "$0"`, HOOK], {
     cwd: root,
     env,
     encoding: 'utf8',
-    input,
+    input: input ?? '',
   });
 }
 
@@ -269,6 +272,14 @@ test('pre-push validates the pushed commit when it differs from HEAD', { skip: S
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(readFileSync(calls, 'utf8'), /^npm run lint committed$/m);
   assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
+});
+
+test('pre-push checks nothing when no ref is pushed', { skip: SKIP }, (t) => {
+  const root = withInstalledModules(t);
+  const refuse = 'echo unexpected-check >&2; exit 1';
+  const run = runWithTools(root, { git: 'exit 0', node: refuse, npm: refuse }, '');
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.doesNotMatch(run.stderr, /unexpected-check/);
 });
 
 test('pre-push allows deletions without Node or installed modules', { skip: SKIP }, (t) => {
