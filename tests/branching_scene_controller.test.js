@@ -362,6 +362,35 @@ test('zero warp disables the noise sliders unless steering or color reads the no
   }
 });
 
+test('modulated steering at zero warp disables noise sliders that nothing modulates', (t) => {
+  const { byId, slider, select, set } = branchingFixture(t);
+  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
+  const enabled = () => noiseControls.filter((key) => !slider(key).disabled);
+  const enabledWith = (key, value) => {
+    const resting = slider(key).value;
+    set(key, value);
+    const keys = enabled();
+    set(key, resting);
+    return keys;
+  };
+  byId.presetGrid.children.find((button) => button.dataset.preset === 'tendrils').dispatch('click');
+  select(byId.steeringModeSelect, 'modulated');
+  select(byId.colorModeSelect, 'age');
+  set('octaves', '2');
+  assert.deepEqual(enabled(), noiseControls, 'warp steers by the noise');
+  set('noiseStrength', '0');
+  assert.deepEqual(enabled(), [], 'smooth chains');
+  assert.deepEqual(enabledWith('maxDepth', '2'), noiseControls, 'tip splits');
+
+  set('subdivisions', '2');
+  set('forkDepth', '0');
+  assert.deepEqual(enabled(), noiseControls, 'midpoint displacement');
+  set('jaggedness', '0');
+  assert.deepEqual(enabled(), [], 'no displacement or forks');
+  set('forkDepth', '1');
+  assert.deepEqual(enabled(), noiseControls, 'midpoint forks');
+});
+
 test('zero midpoint displacement disables roughness and inertia', (t) => {
   const { slider, set } = branchingFixture(t);
   const disabled = () => ['roughness', 'smoothing', 'jaggedness'].filter((key) => slider(key).disabled);

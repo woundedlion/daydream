@@ -433,8 +433,11 @@ export function createBranchingController(sim, deps) {
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
     const anyNoise = activeKinds.some(usesAnyNoise);
+    const modulationUnread = !tipSplits
+      && (!hasMidpoint || (p.jaggedness === 0 && noForks));
     const noiseUnread = p.colorMode !== 'noise'
-      && (inertForks || (p.noiseStrength === 0 && p.steeringMode !== 'modulated'));
+      && (inertForks || (p.noiseStrength === 0
+        && (p.steeringMode !== 'modulated' || modulationUnread)));
 
     const plotted = p.stroke === 'plot';
     setSliderDisabled('lineWidth', plotted, true);
