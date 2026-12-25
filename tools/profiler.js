@@ -50,6 +50,42 @@ export function presetIntervals(boundaries, trace, lastFrame) {
   return intervals;
 }
 
+/**
+ * Nests indented scope rows under the nearest earlier row with a smaller indent.
+ * @param {ScopeRow[]} rows Counter rows in firmware report order.
+ * @returns {ScopeNode[]} Top-level scopes.
+ */
+export function scopeTree(rows) {
+  /** @type {ScopeNode[]} */
+  const stack = [];
+  /** @type {ScopeNode[]} */
+  const roots = [];
+  for (const [indent, name, cycles, calls, tags, us] of rows) {
+    const node = {indent, name, cycles, calls, tags, us, children: []};
+    while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+    (stack.at(-1)?.children || roots).push(node);
+    stack.push(node);
+  }
+  return roots;
+}
+
+/**
+ * Finds the window with the highest peak, skipping those that include frame 1.
+ * @param {ProfileWindow[]} windows
+ * @returns {number} Index of the first such window, or -1 when none qualifies.
+ */
+export function hottestWindow(windows) {
+  let best = -1, max = -Infinity;
+  for (const [i, win] of windows.entries()) {
+    const peak = Math.max(...win.times);
+    if (win.start > 1 && peak > max) {
+      best = i;
+      max = peak;
+    }
+  }
+  return best;
+}
+
 /** @param {Sweep} sweep */
 function render({current, previous, effects}) {
   if (!Number.isSafeInteger(current?.limit_exclusive_us) || current.limit_exclusive_us <= 0 ||
@@ -278,7 +314,6 @@ function render({current, previous, effects}) {
     if (!profile) return;
     const picker = $("window");
     picker.replaceChildren();
-    let best = 0, max = -1;
     profile.windows.forEach((win, i) => {
       const end = win.start + win.times.length - 1;
       const peak = Math.max(...win.times);
@@ -286,14 +321,11 @@ function render({current, previous, effects}) {
       const option = add(picker, "option", "Frames " + win.start + "–" + end +
         " · " + ms(peak) + " ms " + kind + " peak");
       option.value = String(i);
-      if (win.start > 1 && peak > max) {
-        best = i;
-        max = peak;
-      }
     });
-    $("hottest").hidden = max < 0;
+    const hottest = hottestWindow(profile.windows);
+    $("hottest").hidden = hottest < 0;
     const showHottest = () => {
-      picker.value = String(best);
+      picker.value = String(Math.max(0, hottest));
       showWindow();
     };
     $("hottest").onclick = showHottest;
@@ -311,16 +343,7 @@ function render({current, previous, effects}) {
     if (!root) throw new Error("The counter window is missing the frame counter.");
     const rootCycles = root[2];
     const n = win.times.length;
-    /** @type {ScopeNode[]} */
-    const stack = [];
-    /** @type {ScopeNode[]} */
-    const roots = [];
-    for (const [indent, name, cycles, calls, tags, us] of win.rows) {
-      const node = {indent, name, cycles, calls, tags, us, children:[]};
-      while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
-      (stack.at(-1)?.children || roots).push(node);
-      stack.push(node);
-    }
+    const roots = scopeTree(win.rows);
     /** @param {ScopeNode[]} nodes @param {number} depth */
     function render(nodes, depth) {
       nodes.sort((a, b) => b.cycles - a.cycles);
