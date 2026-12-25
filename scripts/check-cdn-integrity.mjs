@@ -19,6 +19,27 @@ function pageImportMap(html) {
 }
 
 /**
+ * Downloads one module, retrying failures on the `RETRY_WAITS_MS` schedule.
+ * @param {string} url - Module URL.
+ * @param {typeof fetch} fetchModule - Fetches one module.
+ * @param {(ms: number) => Promise<unknown>} wait - Waits before a retry.
+ * @returns {Promise<Buffer>} The module's bytes.
+ * @throws {unknown} The last attempt's failure.
+ */
+async function fetchModuleBytes(url, fetchModule, wait) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetchModule(url, { signal: AbortSignal.timeout(30_000) });
+      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+      return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      if (attempt === RETRY_WAITS_MS.length) throw error;
+      await wait(RETRY_WAITS_MS[attempt]);
+    }
+  }
+}
+
+/**
  * Checks the bytes the CDN serves against a page's import-map integrity hashes.
  * @param {string} html - Page source.
  * @param {typeof fetch} [fetchModule] - Fetches one module.
@@ -37,18 +58,7 @@ export async function checkCdnIntegrity(html, fetchModule = fetch, wait = delay)
   for (const [url, expected] of entries) {
     if (!url.startsWith('https://cdn.jsdelivr.net/npm/'))
       throw new Error(`Unexpected CDN URL: ${url}`);
-    let bytes;
-    for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
-      try {
-        const response = await fetchModule(url, { signal: AbortSignal.timeout(30_000) });
-        if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-        bytes = Buffer.from(await response.arrayBuffer());
-        break;
-      } catch (error) {
-        if (attempt === RETRY_WAITS_MS.length) throw error;
-        await wait(RETRY_WAITS_MS[attempt]);
-      }
-    }
+    const bytes = await fetchModuleBytes(url, fetchModule, wait);
     const actual = `sha384-${createHash('sha384')
       .update(bytes).digest('base64')}`;
     if (actual !== expected) throw new Error(`${url}: integrity mismatch`);

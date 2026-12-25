@@ -13,6 +13,7 @@
     "scripts/browser.mjs",
     "scripts/deployment-pair.mjs",
     "scripts/copy-engine-contracts.mjs",
+    "scripts/check-cdn-integrity.mjs",
     "scripts/stage-site.mjs",
     "scripts/install-engine-bundle.mjs",
     "scripts/verify-ci-green.mjs",
