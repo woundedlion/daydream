@@ -697,6 +697,10 @@ test('hue control keys match the engine palette path', () => {
       assert.ok(Math.abs(delta - Math.round(delta / (Math.PI * 2)) * Math.PI * 2) < 0.005,
         `${name} key ${index}: engine=${actual} ` +
         `tool=${expected}`);
+      const travel = actual - sampleAt(hue, 0);
+      const expectedTravel = (offset - state.offsets[0]) * Math.PI * 2;
+      assert.ok(Math.abs(travel - expectedTravel) < 0.005,
+        `${name} key ${index} travel: engine=${travel} tool=${expectedTravel}`);
     });
   };
 

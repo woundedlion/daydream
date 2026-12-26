@@ -923,6 +923,7 @@ for (const [label, act] of [
 
     c.presetCount = 3;
     act(c);
+    if (label === 'setPoleLod') assert.equal(c.poleLod, 1);
     if (label === 'setTemporalSampling') assert.equal(c.temporalSampling, true);
     if (label === 'selectPreset') assert.equal(c.presetIndex, 2);
     if (label === 'setDisplayCaps') assert.deepEqual([c.topCap, c.bottomCap], [0.1, 0.2]);

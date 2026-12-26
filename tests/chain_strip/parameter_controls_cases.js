@@ -457,9 +457,8 @@ test('the numeric readout reads back as the binary32 it shows', async () => {
 
   // The engine stores binary32, so the readout a slider drag leaves behind is
   // what a later arrow-key nudge or re-entry is computed from.
-  for (const authored of [3.14159274, 0.100000001, 1 / 3, 1e-7, 47.8000031]) {
-    const stored = Math.fround(
-      Math.min(Number(slider.max), Math.max(Number(slider.min), authored)));
+  for (const authored of [3.14159274, 0.100000001, 1 / 3, 0.123456791, 17.8000031]) {
+    const stored = Math.fround(authored);
     slider.value = String(stored);
     slider.dispatch('input');
     assert.equal(Math.fround(Number(value.value)), stored,

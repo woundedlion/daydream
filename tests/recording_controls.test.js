@@ -296,6 +296,7 @@ test('Save dialog notices wait for the encoder before announcing recording', () 
   assert.match(rig.notices.at(-1), /Axis labels are page overlays/);
   recorder.onFormatFallback('webm');
   assert.match(rig.notices.at(-1), /^Recording started\./);
+  assert.doesNotMatch(rig.notices.at(-1), /rename it/);
 });
 
 function startWithPicker(t) {
@@ -310,6 +311,14 @@ function startWithPicker(t) {
   rig.button.object.record();
   return { recorder, notices: rig.notices };
 }
+
+test('format fallback tells picker users how to rename the .video file', (t) => {
+  const { recorder, notices } = startWithPicker(t);
+  recorder.starting = false;
+  recorder.onStarted();
+  recorder.onFormatFallback('webm');
+  assert.match(notices.at(-1), /\.video, rename it to \.webm/);
+});
 
 test('recording start preserves the picker fallback and memory limit', (t) => {
   const { recorder, notices } = startWithPicker(t);

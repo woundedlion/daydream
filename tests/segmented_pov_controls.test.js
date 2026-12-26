@@ -148,6 +148,7 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   const {count, query, segments, spawn, created, changed} = layoutControlRig(t);
   assert.equal(count.args[1], DESKTOP_CAP);
   assert.equal(count.label, 'Segments (2, 6 = sim only)');
+  segments.active = true;
   query.matches = true;
   let painted = count.displayUpdates;
   changed();
@@ -155,8 +156,7 @@ test('segmented slider and pool follow viewport layout changes', async (t) => {
   assert.equal(count.args[1], MOBILE_CAP);
   assert.equal(count.label, `Segments (max ${MOBILE_CAP}, 2 = sim only)`);
   assert.equal(count.object.segments, MOBILE_CAP);
-  segments.active = true;
-  await spawn.respawn();
+  await new Promise(setImmediate);
   assert.deepEqual(created, [MOBILE_CAP]);
   query.matches = false;
   painted = count.displayUpdates;

@@ -95,13 +95,13 @@ const promotedDocument = (filename) => {
 
 const PROMOTED = promotedDocument('catalog.json').source_documents;
 
-const affinePeriodDocument = (period, scale = 2) => ({ document: {
+const affinePeriodDocument = (period) => ({ document: {
   descriptor: { chain: [
     { label: 'warp1', operator: 'warp.affine.v4' },
     { label: 'cells', operator: 'sample.tessellation.v3' },
   ] },
   preset_bank: { presets: [{ preset_id: 'noon', values: {
-    'cells.cell-scale': scale,
+    'cells.cell-scale': 2,
     'warp1.lattice-period': period,
   } }] },
 } });
@@ -375,8 +375,8 @@ function compiledBuildEngine(source = CHAIN_STUDY) {
  * The document controller over the real compiler, the real chain store, and a
  * FakeChainEngine, with the workbench mounts present and the chain study loaded over
  * the scratch document the page opens on.
- * @param {{source?: string|null, patternCatalog?: string, hash?: string, search?: string, initialEffect?: string|null,
- *   paused?: boolean, pausedFromEngine?: boolean, selectEffect?: () => boolean, withPresetRail?: boolean,
+ * @param {{source?: string|null, patternCatalog?: string, hash?: string, search?: string,
+ *   pausedFromEngine?: boolean, selectEffect?: () => boolean, withPresetRail?: boolean,
  *   onOriginalLinkReleased?: () => void, prepare?: (engine: FakeChainEngine) => void,
  *   sourceFiles?: Record<string, string>, copyText?: (text: string) => Promise<boolean>,
  *   importCompiler?: () => Promise<typeof import("../../generated/shader/shader_workbench.mjs")>}} [seams] - source null
@@ -385,7 +385,7 @@ function compiledBuildEngine(source = CHAIN_STUDY) {
  * @returns {Promise<Object>} The controller and everything it wrote to.
  */
 async function editorWorkbench({
-  source = CHAIN_STUDY, sourceFiles = {}, patternCatalog = EMPTY_PATTERN_CATALOG, hash = '', search = '?effect=ShaderChain', initialEffect = null, paused = false,
+  source = CHAIN_STUDY, sourceFiles = {}, patternCatalog = EMPTY_PATTERN_CATALOG, hash = '', search = '?effect=ShaderChain',
   selectEffect = () => true,
   onOriginalLinkReleased = () => {},
   pausedFromEngine = false,
@@ -397,7 +397,7 @@ async function editorWorkbench({
   const engine = new FakeChainEngine();
   prepare(engine);
   const compiledEngine = compiledBuildEngine(source ?? CHAIN_STUDY);
-  let animationsPaused = paused;
+  let animationsPaused = false;
   // The link writer's flush() reads the pause state once per write, synchronously.
   let pausedReads = 0;
   const animationWrites = [];
@@ -451,7 +451,6 @@ async function editorWorkbench({
       },
     },
   };
-  const ran = { gui: 0, invalidated: 0 };
   const controller = createShaderDocumentController({
     doc,
     onOriginalLinkReleased,
@@ -465,8 +464,8 @@ async function editorWorkbench({
       if (effect === 'shader-chain') engine.setEffect(effect);
       return true;
     },
-    syncEffectGui: () => { ran.gui += 1; },
-    invalidate: () => { ran.invalidated += 1; },
+    syncEffectGui: () => {},
+    invalidate: () => {},
     getAnimationsPaused: () => {
       pausedReads += 1;
       return pausedFromEngine ? engine.getAnimationsPaused() : animationsPaused;
@@ -483,7 +482,6 @@ async function editorWorkbench({
     copyText: copyText ?? (async (source) => { copied.push(source); return true; }),
     download: (filename, source) => downloads.push([filename, source]),
     win,
-    initialEffect,
   });
   ownedEditors.add(controller);
   assert.equal(await controller.init(), true, elements.get('shader-document-status').textContent);
@@ -491,7 +489,7 @@ async function editorWorkbench({
     assert.equal(await controller.loadSource(source), true);
   await controller.flushDeepLink();
   return {
-    controller, engine, compiledEngine, elements, copied, downloads, selections, filters, ran,
+    controller, engine, compiledEngine, elements, copied, downloads, selections, filters,
     animationFrames, animationWrites, animationsPaused: () => animationsPaused,
     pausedReads: () => pausedReads, urls, win,
   };

@@ -628,8 +628,6 @@ test('a constructor that traps marks boot failure with the module remedy', async
 test('a trapped resolution query stops the startup instead of booting on', async () => {
   let built = 0;
   const module = {
-    DISPLAY_NORTH_PHI: 0,
-    DISPLAY_SOUTH_PHI: Math.PI,
     HS_MODULE_DEAD: false,
     HolosphereEngine: class {
       constructor() { built++; }
@@ -710,10 +708,9 @@ test('the same parameter rejection is re-announced once per pointer gesture', as
 
 test('startup defaults to full coverage despite compiled physical geometry', async () => {
   const module = fakeWasmModule();
-  Object.assign(module, {
-    DISPLAY_NORTH_PHI: 0.02 * Math.PI,
-    DISPLAY_SOUTH_PHI: 0.98 * Math.PI,
-  });
+  const engine = module.HolosphereEngine.prototype;
+  engine.getDisplayNorthPhi = () => (module.caps.at(-1)?.[0] ?? 2) * Math.PI / 100;
+  engine.getDisplaySouthPhi = () => (1 - (module.caps.at(-1)?.[1] ?? 2) / 100) * Math.PI;
   const app = await bootedApp({ loadModule: () => Promise.resolve(module) });
   assert.deepEqual(module.caps, [[0, 0]]);
   assert.equal(app.driver.DISPLAY_NORTH_PHI, 0);

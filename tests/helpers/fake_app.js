@@ -117,8 +117,6 @@ export function fakeWasmModule({
   const caps = [];
   const params = [];
   const module = {
-    DISPLAY_NORTH_PHI: 0,
-    DISPLAY_SOUTH_PHI: Math.PI,
     HS_MODULE_DEAD: false,
     EffectSetResult,
     ParamSetResult,

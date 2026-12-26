@@ -65,18 +65,13 @@ export class Color {
     this.r = 1;
     this.g = 1;
     this.b = 1;
-    /** @type {Array<Array<number>>} */
-    this.hsl = [];
   }
 
   /**
-   * Records the request and keeps the three arguments distinguishable as r/g/b
-   * instead of converting, so an emitted vertex color traces back to the face
-   * that set it.
+   * Stores h/s/l directly in r/g/b without conversion.
    * @param {number} h @param {number} s @param {number} l @returns {Color}
    */
   setHSL(h, s, l) {
-    this.hsl.push([h, s, l]);
     this.r = h;
     this.g = s;
     this.b = l;
@@ -113,8 +108,6 @@ export class Float32BufferAttribute {
 }
 
 export class MeshBasicMaterial {
-  /** @param {Object} opts */
-  constructor(opts) { this.opts = opts; }
   dispose() { log.push('material.dispose'); }
 }
 
@@ -144,7 +137,6 @@ export class PerspectiveCamera extends Object3D {
 export class WebGLRenderer {
   /** @param {Object} params - The {canvas, antialias, alpha} bag. */
   constructor(params) {
-    this.params = params;
     this.domElement = params.canvas;
     this.size = null;
     this.pixelRatio = 0;
