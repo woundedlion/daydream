@@ -84,7 +84,7 @@ test('v3 shader links retain typed runtime and palette state', async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(
     await decodeShaderStateHash(await encodeShaderStateHash(state)))), state);
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: {schemaVersion: 1}}),
-    /unsupported shader snapshot version/);
+    /unsupported shader snapshot version; expected 5 or 6/);
   const unsupportedSnapshot = {...state.chainSnapshot, schemaVersion: 2};
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: unsupportedSnapshot}),
     /unsupported shader snapshot version/);

@@ -16,10 +16,11 @@ export const SHADER_LINK_MAX_WAIT_MS = 1000;
 
 /** Chain snapshot schema the engine's ChainSnapshot encodes and accepts. */
 export const CHAIN_SNAPSHOT_SCHEMA_VERSION = 6;
+const SUPPORTED_SNAPSHOT_VERSIONS = [5, CHAIN_SNAPSHOT_SCHEMA_VERSION];
 
 /** @param {unknown} version @returns {boolean} */
 export const supportedSnapshotSchema = (version) =>
-  version === 5 || version === CHAIN_SNAPSHOT_SCHEMA_VERSION;
+  typeof version === 'number' && SUPPORTED_SNAPSHOT_VERSIONS.includes(version);
 
 /**
  * Coalesces URL writes, rejecting stale encodes after the state is superseded.
@@ -114,7 +115,7 @@ function normalizedState(value) {
   }
   const snapshot = value.chainSnapshot;
   if (snapshot !== undefined && !supportedSnapshotSchema(snapshot?.schemaVersion))
-    throw new Error(`unsupported shader snapshot version; expected ${CHAIN_SNAPSHOT_SCHEMA_VERSION}`);
+    throw new Error(`unsupported shader snapshot version; expected ${SUPPORTED_SNAPSHOT_VERSIONS.join(' or ')}`);
   if (snapshot !== undefined
       && (typeof snapshot !== 'object'
         || !Array.isArray(snapshot.chain)
