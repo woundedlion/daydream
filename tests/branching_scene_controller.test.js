@@ -585,13 +585,33 @@ test('lone smooth side shoots disable the sliders that only shape splits', (t) =
   select(byId.rootLayoutSelect, 'single');
   assert.equal(slider('angleJitter').disabled, false, 'the root heading reads jitter');
 
-  for (const [key, value] of [['maxDepth', '2'], ['subdivisions', '2']]) {
+  for (const [key, value, inactive] of [
+    ['maxDepth', '2', ['terminationChance']],
+    ['maxDepth', '3', []],
+    ['subdivisions', '1', ['terminationChance']],
+    ['subdivisions', '2', []],
+  ]) {
     const resting = slider(key).value;
     set(key, value);
-    assert.deepEqual(disabled([...splitShape, 'branchAsymmetry']), [], key);
+    assert.deepEqual(disabled([...splitShape, 'branchAsymmetry']), inactive, key + '=' + value);
     set(key, resting);
     assert.deepEqual(disabled(splitShape), splitShape.slice(0, 3), key);
   }
+});
+
+test('one child disables Leader and Prune unless midpoint forks use them', (t) => {
+  const { slider, set } = branchingFixture(t);
+  set('maxDepth', '3');
+  set('subdivisions', '0');
+  set('childCount', '1');
+  assert.equal(slider('lateralChance').disabled, true);
+  assert.equal(slider('terminationChance').disabled, true);
+  set('subdivisions', '2');
+  set('forkDepth', '1');
+  assert.equal(slider('lateralChance').disabled, false);
+  assert.equal(slider('terminationChance').disabled, true);
+  set('forkDepth', '2');
+  assert.equal(slider('terminationChance').disabled, false);
 });
 
 test('fixed edges with midpoint subdivisions disable unused side-fork controls', (t) => {

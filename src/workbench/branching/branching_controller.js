@@ -68,8 +68,6 @@ const SLIDER_TOOLTIPS = {
 };
 
 /** @type {BranchSliderKey[]} */
-const SPLIT_SHAPE_SLIDERS = ['childCount', 'lateralChance', 'terminationChance'];
-/** @type {BranchSliderKey[]} */
 const CHILD_SCALE_SLIDERS = ['lengthDecay', 'speedDecay'];
 
 /** @type {Array<{id: string, key: 'animateNoise'}>} */
@@ -428,8 +426,10 @@ export function createBranchingController(sim, deps) {
     const noSplits = noSideForks || (p.maxDepth === 1 && noForks);
     const noBranching = noSplits && p.growthMode !== 'relay';
     const tipSplits = !isFixedEdgeSeed && p.maxDepth > 1;
+    const multipleChildren = tipSplits && p.childCount > 1;
+    const midForks = hasMidpoint && !noForks;
     // Smooth spans bud lone side shoots, which take only the branch angle and child scales.
-    const noSplitShape = !tipSplits && (!hasMidpoint || noForks);
+    const noSplitShape = !tipSplits && !midForks;
     const activeKinds = p.compareNoise === 'off'
       ? [p.noiseType]
       : [p.noiseType, p.compareNoise];
@@ -462,7 +462,10 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', p.subdivisions < 2 || p.jaggedness === 0);
     setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
-    for (const key of SPLIT_SHAPE_SLIDERS) setSliderDisabled(key, noSplitShape);
+    setSliderDisabled('childCount', noSplitShape);
+    setSliderDisabled('lateralChance', !multipleChildren && !midForks);
+    setSliderDisabled('terminationChance', !(multipleChildren && p.maxDepth > 2)
+      && !(midForks && p.subdivisions > 1 && p.forkDepth > 1));
     for (const key of CHILD_SCALE_SLIDERS) setSliderDisabled(key, noSplits);
     setSliderDisabled('depthFadeScale', !tipSplits && (noForks || inertForks));
     setSliderDisabled('branchAngle', noBranching);
