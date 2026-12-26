@@ -89,7 +89,8 @@ test('scrolling the strip closes its open operator palette', async () => {
   const viewport = h.container.querySelector('.chain-strip-viewport');
   viewport.clientHeight = 400;
   viewport.scrollHeight = 1600;
-  bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
+  const add = bandFor(h, 'sphere').querySelector('.chain-band-add');
+  add.dispatch('click');
   assert.ok(paletteOf(h));
 
   viewport.scrollTop = 30;
@@ -102,15 +103,18 @@ test('scrolling the strip closes its open operator palette', async () => {
   assert.equal(scroll.defaultPrevented, true);
   assert.equal(viewport.scrollTop, 150);
   assert.equal(paletteOf(h), null);
+  assert.ok(h.doc.activeElement === add, 'focus returns to the add button');
 });
 
 test('window resize closes the operator palette', async () => {
   const h = await makeStrip();
-  bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
+  const add = bandFor(h, 'sphere').querySelector('.chain-band-add');
+  add.dispatch('click');
   assert.ok(paletteOf(h));
 
   h.doc.defaultView.dispatch('resize');
   assert.equal(paletteOf(h), null);
+  assert.ok(h.doc.activeElement === add, 'focus returns to the add button');
 });
 
 test('window scroll moves the open operator palette with its anchor', async () => {

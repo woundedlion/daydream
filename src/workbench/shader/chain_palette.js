@@ -227,7 +227,13 @@ export function createChainPalette({doc, el, store, presentation, commit, report
 
   return {
     open: openPalette,
-    close: closePalette,
+    close() {
+      if (palette === null) return;
+      const {element, anchor} = palette;
+      const restoreFocus = element.contains(doc.activeElement);
+      closePalette();
+      if (restoreFocus) anchor.focus({preventScroll: true});
+    },
     reposition,
     pointerDown,
     anchor: () => palette?.anchor ?? null,
