@@ -606,7 +606,7 @@ export class VideoRecorder {
     return `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  /** @returns {number} Elapsed wall-clock seconds in the current or last session. */
+  /** @returns {number} Elapsed unpaused seconds in the current or last session. */
   get elapsedSeconds() {
     if (this.recordingStartedAtMs === null) return this.elapsedBaseSeconds;
     return this.elapsedBaseSeconds

@@ -27,7 +27,7 @@ const SOLIDS_H = 'core/mesh/solids.h';
 const ISLAMIC_STARS_H = 'effects/IslamicStars.h';
 
 /**
- * The body of a single named function, for either language.
+ * The body of a single named C++ function.
  * @param {string} source - File text.
  * @param {string} name - Function name.
  * @returns {string} Everything between the opening brace and the closing brace

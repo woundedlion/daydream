@@ -1282,8 +1282,7 @@ test('a preset index the engine refuses is logged', async () => {
     /segment 1 selectPreset\(9\) rejected: 3 presets, still on 0/);
 });
 
-// The controller carries the fresh-effect index 0 for every effect, and an
-// effect with no presets refuses it; that answer moves nothing and is routine.
+// A presetless effect reports index 0. Refusing an already-current index is silent.
 test('the index a presetless effect refuses is not logged', async () => {
   await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   engineInstance.presetCount = 0;
@@ -1307,8 +1306,7 @@ test('the index a presetless effect refuses is not logged', async () => {
   assert.equal(posted.find((entry) => entry.msg.type === 'frame').msg.warnings, undefined);
 });
 
-// console.error reaches no one on a worker thread; the frame's warnings are the
-// only channel by which the pool learns this segment has diverged.
+// The page receives divergence warnings in frames and cannot read worker logs.
 test('a refused parameter marks frames until a successful write or effect change', async () => {
   await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
 

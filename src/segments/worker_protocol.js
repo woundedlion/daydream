@@ -105,6 +105,8 @@ export const FAULT_RENDER = -2;
 /** Request one frame; the worker replies with a FrameMsg. `recycle` transfers
  * the retired generation's segment buffer for the worker to refill; the worker
  * allocates when it is absent or sized for a different rect.
+ * `interval` gives the effect-relative sweep in integer microseconds.
+ * If omitted, the worker leaves the engine's interval unchanged.
  * @typedef {{ type: 'render', interval?: {t0: number, t1: number}, recycle?: Uint16Array }} RenderMsg */
 
 /**
@@ -137,8 +139,10 @@ export const FAULT_RENDER = -2;
  * transferred (not copied) across the boundary. The rectangle is the worker's
  * `computeSegmentRange(segId, totalSegs, w, h)`.
  *
- * `paramValues` carries segment 0's post-frame parameter values (ordered to match
- * the effect's param list); null on every other segment.
+ * `paramRevision` echoes the last effect, preset or parameter update processed,
+ * including refused writes. Segment 0 reports post-frame `paramValues` in effect
+ * parameter order, `presetCount` and `presetIndex`. Other segments send null for
+ * those three fields.
  *
  * `warnings` carries the standing parameter and preset refusals on this worker,
  * re-sent every frame and omitted while there are none.

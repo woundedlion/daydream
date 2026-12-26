@@ -4,7 +4,7 @@
  */
 
 /**
- * Dependency-free clipboard helpers for the tool pages.
+ * Clipboard helpers for the tool pages.
  */
 
 import { copyToClipboard } from './copy_text.js';

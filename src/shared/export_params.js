@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-// Dependency-free formatter for the GUI's Export action.
+// Formatter for the GUI's Export action.
 
 import { formatFloatCpp } from './cpp_format.js';
 

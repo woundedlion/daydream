@@ -9,7 +9,7 @@
  * `onInput` receives the raw (scaled) slider value.
  *
  * Slider values are stored in "raw" integer space (display * scale) so that
- * `<input type=range>` can use whole-number steps; the initial readout shows
+ * `<input type=range>` can use whole-number steps. The readout shows
  * the display value.
  *
  * @param {string} containerId - ID of the element to fill with the slider
@@ -24,7 +24,7 @@
  * @param {number} [cfg.decimals=2] - Decimals for the readout
  * @param {string} [cfg.ariaLabel] - Accessible name for the input; overrides the visible label as the accessible name.
  * @param {string} [cfg.labelSuffix=':'] - Text appended to the label
- * @param {string} [cfg.labelClass] - Classes for the label span
+ * @param {string} [cfg.labelClass] - Classes for the label element
  * @param {string} [cfg.sliderClass] - Classes for the input
  * @param {string} [cfg.valueClass] - Classes for the readout span
  * @param {((raw: number) => void)|null} [onInput] - Called with the raw slider value on each input.

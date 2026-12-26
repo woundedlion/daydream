@@ -214,9 +214,7 @@ test('frames delivered out of order within a generation land in their own slots'
 });
 
 /**
- * A worker whose engine refuses a parameter or a preset renders a configuration
- * its peers do not, and console.error on a worker thread reaches no one; the
- * frame's notices are the pool's only channel for it.
+ * The page receives divergence warnings in frames and cannot read worker logs.
  */
 test('the divergence notices each worker reports are published per segment', async () => {
   const c = makeController();

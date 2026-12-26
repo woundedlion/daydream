@@ -354,8 +354,7 @@ test('a request matching the active resolution reports ALREADY_ACTIVE and keeps 
 
 test('a rejected parameter write names its reason', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
-  // Scans every effect, accumulating so the assertion count does not track the
-  // roster's size.
+  // Scan every effect for a readonly parameter and non-boolean readonly flags.
   let found = null;
   const uninstallable = [];
   const nonBoolean = [];
@@ -825,7 +824,6 @@ for (const [method, apply] of [
 test('the preset methods answer the way the segmented path assumes', () => {
   assert.ok(resolutionOk(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
 
-  // Accumulated over the whole roster so the assertion count does not track it.
   const malformed = [];
   let paged = null;
   let presetless = null;
