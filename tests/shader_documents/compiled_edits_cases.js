@@ -1,4 +1,4 @@
-import { singlePatternCatalog, promotedDocument, withoutEmbeddedModulation, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, promotedDocument, withoutEmbeddedModulation, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, linkState, clickPlaneBandEntry, stripChips, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import { engineControlNames, compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
@@ -33,6 +33,22 @@ test('a dynamic document builds the strip, and edits re-apply through the engine
   assert.equal(saved.descriptor.chain.length, STUDY_CHAIN.length + 1);
   assert.ok(Object.keys(saved.preset_bank.presets[0].values)
     .some((id) => id.startsWith('warp.')));
+});
+
+test('a refused stage insertion preview keeps the digest on the linked document', async () => {
+  const harness = await editorWorkbench();
+  const button = harness.elements.get('shader-document-digest');
+  const original = button.dataset.digest;
+  harness.engine.bindings.setShaderChainParameters = () => ParamSetResult.READONLY;
+
+  clickPlaneBandEntry(harness, 'warp.wave-shear.v2');
+
+  assert.match(harness.elements.get('shader-document-status').textContent, /READONLY/);
+  const {document} = await linkState(harness);
+  const digest = compileShaderDocument(document, {catalog: JSON.parse(ENGINE_CATALOG)}).descriptor_digest;
+  assert.notEqual(digest, original);
+  assert.equal(button.dataset.digest, digest);
+  assert.equal(button.textContent, digest.slice(0, 12));
 });
 
 test('Kaleidoscope Stained Glass loads its effect preset into the interpreter controls', async () => {

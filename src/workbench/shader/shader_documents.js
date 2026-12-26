@@ -475,6 +475,7 @@ export function createShaderDocumentController({
       if (activeId === null || current.presetValuesView(activeId) === null) state.active.presetId = next;
       presetSelect.value = state.active.presetId ?? '';
       presetEditor.render();
+      showDigest();
       linkWriter.schedule();
     }
     if (renderStrip || dropped || changedPreset) state.chainUi?.strip.render();
