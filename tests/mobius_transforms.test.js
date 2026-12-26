@@ -230,6 +230,10 @@ test('projectDiv keeps the direction when the squared magnitude is out of range'
   const huge = projectDiv({ re: 3e200, im: 0 }, { re: 1, im: 0 });
   assertComplex(huge, STEREO_INF, 0, 'projectDiv overflowing numerator');
 
+  const oblique = projectDiv({ re: 3e200, im: -1e200 }, { re: 1, im: 0 });
+  assertComplex(oblique, 3 * STEREO_INF / Math.sqrt(10), -STEREO_INF / Math.sqrt(10),
+    'projectDiv overflowing oblique numerator');
+
   const tiny = projectDiv({ re: 0, im: -3e-200 }, { re: 0, im: 0 });
   assertComplex(tiny, 0, -STEREO_INF, 'projectDiv underflowing numerator');
 
@@ -246,6 +250,11 @@ test('projectDiv keeps the direction when the squared magnitude is out of range'
  * the zero as an exact pole would send it to the sentinel along the numerator.
  */
 test('projectDiv lifts a divisor whose square underflows', () => {
+  assertComplex(projectDiv({ re: 3e-160, im: -1e-160 }, { re: 1e-160, im: 0 }), 3, -1,
+    'projectDiv subnormal squared divisor');
+  const diagonal = projectDiv({ re: 1e-200, im: 1e-200 }, { re: 1e-260, im: 0 });
+  assertComplex(diagonal, STEREO_INF / Math.SQRT2, STEREO_INF / Math.SQRT2,
+    'projectDiv underflowing diagonal');
   const den = { re: 1e-170, im: 0 };
   assert.equal(den.re * den.re, 0, 'the divisor squared must underflow for the case to bind');
   assertComplex(projectDiv({ re: 2e-170, im: -1e-170 }, den), 2, -1,

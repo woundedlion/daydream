@@ -21,7 +21,6 @@ import { generateRegistryCpp, MAX_BUILD_FACES, MAX_BUILD_STEPS, upperSnake, LOWE
 
 const STEREO_H = 'core/math/stereographic.h';
 const MOBIUS_H = 'core/math/mobius.h';
-const MATH_CONSTANTS_H = 'core/math/math_constants.h';
 const PALETTE_RECIPE_H = 'core/color/palette_recipe.h';
 const SOLIDS_H = 'core/mesh/solids.h';
 const ISLAMIC_STARS_H = 'effects/IslamicStars.h';
@@ -139,7 +138,8 @@ test('glslProjectionFunctions constants match core/math/stereographic.h', { skip
 // first so a `//` cannot swallow a later substitution.
 const ENGINE_CPP_TO_JS = [
   [/\/\/[^\n]*/g, ''],
-  [/std::numeric_limits<float>::min\(\)/g, '(2 ** -1022)'],
+  [/std::numeric_limits<float>::min\(\)/g, '(2 ** -126)'],
+  [/\b(num|den)\.squared_magnitude\(\)/g, '($1.re * $1.re + $1.im * $1.im)'],
   [/\bstatic_cast<float>/g, ''],
   [/\bconst(?:expr)? (?:float|double)\b/g, 'const'],
   [/\b(?:float|double)\b/g, 'let'],
@@ -158,7 +158,8 @@ const ENGINE_CPP_TO_JS = [
 
 /**
  * Transpiles one `inline Complex NAME(...)` engine body into a JS function.
- * Both sides evaluate in doubles, so agreement is exact.
+ * Keep the engine's minimum normal float for the fallback threshold.
+ * Both sides evaluate the quotient in doubles.
  * @param {string} src - The header defining this function.
  * @param {string} name - The function's C++ name.
  * @param {string[]} params - JS parameter names, in signature order.
@@ -198,9 +199,8 @@ const STEREO_POINTS = (() => {
 // Numerator/divisor pairs spanning project_div's branches: ordinary quotients,
 // numerators that saturate on the relative test over real and non-real
 // divisors, a divisor small enough that an absolute-guard division would zero it
-// out, the 0/0 indeterminate form, magnitudes whose square leaves the
-// representable range, and a nonzero divisor whose square underflows to zero,
-// which the lift branch divides rather than reads as the pole.
+// out, the 0/0 indeterminate form and float inputs whose squares overflow,
+// become subnormal or round to zero. JS-only extremes live in the tool tests.
 const PROJECT_DIV_PAIRS = [
   [{ re: 4, im: 2 }, { re: 2, im: 0 }],
   [{ re: 1, im: -3 }, { re: -0.5, im: 0.25 }],
@@ -212,12 +212,12 @@ const PROJECT_DIV_PAIRS = [
   [{ re: 1, im: 1 }, { re: 0, im: 0 }],
   [{ re: 1e20, im: 0 }, { re: 1e20, im: 0 }],
   [{ re: 3e30, im: -1e30 }, { re: 1e30, im: 0 }],
-  [{ re: 3e200, im: -1e200 }, { re: 1, im: 0 }],
-  [{ re: 1e-200, im: 1e-200 }, { re: 1e-260, im: 0 }],
-  [{ re: 3e-160, im: -1e-160 }, { re: 1e-160, im: 0 }],
-  [{ re: 2e-170, im: -1e-170 }, { re: 1e-170, im: 0 }],
-  [{ re: 0, im: 3e-170 }, { re: 0, im: -1e-170 }],
-  [{ re: 1e-160, im: 0 }, { re: 1e-170, im: 0 }],
+  [{ re: 3e30, im: -1e30 }, { re: 1, im: 0 }],
+  [{ re: 1e-20, im: 1e-20 }, { re: 1e-30, im: 0 }],
+  [{ re: 3e-20, im: -1e-20 }, { re: 1e-20, im: 0 }],
+  [{ re: 2e-30, im: -1e-30 }, { re: 1e-30, im: 0 }],
+  [{ re: 0, im: 3e-30 }, { re: 0, im: -1e-30 }],
+  [{ re: 1e-20, im: 0 }, { re: 1e-30, im: 0 }],
 ];
 
 /**
@@ -230,9 +230,7 @@ test('stereo and projectDiv match their engine projection and Mobius headers', {
   const constants = stereoConstants();
   const radial_scale = transpileEngineComplex(
     src, 'radial_scale', ['direction', 'length', 'radius'], {});
-  const lift = engineConstant(header(MATH_CONSTANTS_H), 'COMPLEX_UNDERFLOW_LIFT', MATH_CONSTANTS_H);
-  assert.equal(MB.STEREO_UNDERFLOW_LIFT, lift);
-  const bindings = { ...constants, radial_scale, COMPLEX_UNDERFLOW_LIFT: lift };
+  const bindings = { ...constants, radial_scale };
   const engineStereo = transpileEngineComplex(src, 'stereo', ['v'], bindings);
   const mobiusSrc = header(MOBIUS_H);
   const saturated_quotient = transpileEngineComplex(

@@ -76,7 +76,6 @@ export const glslComplexFunctions = `
 
 // --- Projection-domain conventions ----------------------------------------
 // Projection division: core/math/mobius.h; stereo constants: core/math/stereographic.h.
-// Underflow lift: COMPLEX_UNDERFLOW_LIFT, core/math/math_constants.h.
 
 /** Conventional magnitude representing the point at infinity. */
 export const STEREO_INF = 1e4;
@@ -92,11 +91,10 @@ export const STEREO_POLE_EPS = 2 / (STEREO_INF * STEREO_INF);
 export const STEREO_AZIMUTH_EPS = 1e-12;
 
 /**
- * 2^96, the factor projectDiv scales a divisor pair by when squaring the
- * divisor is subnormal or zero; exact in float, so the lifted quotient is the
- * unlifted one.
+ * JS and GLSL scale tiny divisors and their numerators by the same exact
+ * power of two. Neither has a wider type for the engine's double fallback.
  */
-export const STEREO_UNDERFLOW_LIFT = 79228162514264337593543950336.0;
+export const STEREO_UNDERFLOW_LIFT = 2 ** 96;
 
 /**
  * Stereographic projection sphere -> complex plane: pole at +y, real axis x,
@@ -172,7 +170,7 @@ export const glslProjectionFunctions = `
         const float STEREO_INF = 1e4;
         const float STEREO_POLE_EPS = 2.0 / (STEREO_INF * STEREO_INF);
         const float STEREO_AZIMUTH_EPS = 1e-12;
-        const float STEREO_UNDERFLOW_LIFT = 79228162514264337593543950336.0;
+        const float STEREO_UNDERFLOW_LIFT = ${STEREO_UNDERFLOW_LIFT};
         CNum stereo(vec3 v) {
           float denom = 1.0 - v.y;
           if (denom < STEREO_POLE_EPS) {
