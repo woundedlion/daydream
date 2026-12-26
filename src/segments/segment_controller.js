@@ -41,7 +41,7 @@ const WATCHDOG_LATE_MS = 1000;
 export const MAX_BOOT_RETRIES = 3;
 export const BOOT_RETRY_DELAY_MS = 250;
 
-// Effect-switch rebuild budget resets at ready; resolution and mode changes can restart it.
+// The effect-switch rebuild budget resets when the pool reaches ready.
 export const MAX_FAULTED_REBUILDS = 2;
 
 /**
@@ -888,7 +888,8 @@ export class SegmentController {
       if (this.faultedRebuilds > MAX_FAULTED_REBUILDS) {
         if (this.faultedRebuilds === MAX_FAULTED_REBUILDS + 1) {
           console.warn(`[Segmented] pool faulted on ${MAX_FAULTED_REBUILDS} consecutive `
-            + 'effect-switch rebuilds; change resolution or toggle segmented mode to restart');
+            + 'effect-switch rebuilds. Change the resolution or segment count, '
+            + 'or toggle segmented mode, to restart.');
         }
         return;
       }
