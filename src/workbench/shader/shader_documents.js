@@ -6,7 +6,8 @@
 import { canonicalEffectId, effectDisplayName } from "../../effects/effect_identity.js";
 import { engineHalted } from '../../shared/engine_halt.js';
 import { callWorkbenchBinding, getChainSnapshot, restoreChainSnapshot, shaderChainCatalog } from '../../engine/workbench_bindings.js';
-import {labelOf, presetLabel} from './chain_presentation.js';
+import {presetLabel} from './chain_presentation.js';
+import {labelOf} from '../../shared/shader_parameter_rules.js';
 import { errorDetail } from '../../shared/banner.js';
 import { applyChainDocument } from './chain_apply.js';
 import {

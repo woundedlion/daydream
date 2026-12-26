@@ -9,7 +9,7 @@ import { scratchChainDocument } from "../../src/workbench/shader/chain_document_
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
-import { BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_MODULATION_SCALE_MAX } from "../../src/shared/shader_parameter_rules.js";
 
 test('a chain snapshot restores its program and accepted parameters into the editor', async () => {
   const engine = new FakeChainEngine();

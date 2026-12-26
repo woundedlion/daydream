@@ -116,6 +116,7 @@ src/shared/labels.js
 src/shared/layout.js
 src/shared/page_lifecycle.js
 src/shared/pointer_drag.js
+src/shared/shader_parameter_rules.js
 src/shared/slider.js
 src/shared/url.js
 src/workbench/branching/branching_controller.js

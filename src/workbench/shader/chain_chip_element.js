@@ -8,10 +8,11 @@ import {PLANAR_SOURCE, legacySourceFamily, presetSourceKind, sourceFamily}
 import {buildPlanarVariantRows, appendPresetSourceKinds} from './chain_planar_controls.js';
 import {titleCase} from '../../shared/labels.js';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {choiceName, fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from './chain_presentation.js';
+import {choiceName} from './chain_presentation.js';
+import {fieldOf, PALETTE_OPERATOR, MODULATION_OPERATOR} from '../../shared/shader_parameter_rules.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
-/** @typedef {import('./chain_presentation.js').ChainEntry} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 /** @typedef {import('./chain_presentation.js').BandLayout} BandLayout */
 
 /**
@@ -111,8 +112,8 @@ export function createChipElements({
    * @param {HTMLElement} header - The chip header.
    * @param {number} index - The entry's chain index.
    * @param {ChainEntry} entry - The chain entry.
-   * @param {import('./chain_presentation.js').CatalogOperator} op - The socket operator.
-   * @param {import('./chain_presentation.js').ParameterDeclaration[]} declared - The entry's parameters.
+   * @param {import('../../shared/shader_parameter_rules.js').CatalogOperator} op - The socket operator.
+   * @param {import('../../shared/shader_parameter_rules.js').ParameterDeclaration[]} declared - The entry's parameters.
    * @param {() => void} pinChip - Expands and pins the existing chip.
    * @returns {HTMLElement[]} Rows for the selected planar source's shape, output or basis.
    */

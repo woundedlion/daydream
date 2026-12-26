@@ -5,7 +5,7 @@
 
 import {fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 import {BAKED_PARAMETER_REASON} from './chain_param_rows.js';
-import {MODULATION_OPERATOR, reconcileMappingRepeats} from './chain_presentation.js';
+import {MODULATION_OPERATOR, reconcileMappingRepeats} from '../../shared/shader_parameter_rules.js';
 import {BYPASS_UNAVAILABLE} from './chain_strip_context.js';
 
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */

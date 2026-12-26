@@ -4,15 +4,15 @@
  */
 
 import {refusal} from './chain_document_history.js';
-import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from './chain_presentation.js';
+import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from '../../shared/shader_parameter_rules.js';
 import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
-/** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
-/** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogOperator} CatalogOperator */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 /** @typedef {import('./chain_document_store.js').ChainEdit} ChainEdit */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 
-/** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
 /** @typedef {import('./chain_preset_bank.js').Bank} Bank */
 
 /** @typedef {{state: import('./chain_document_history.js').ChainSession,

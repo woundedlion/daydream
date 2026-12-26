@@ -4,7 +4,7 @@ import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
-import { formatNumericValue } from "../../src/workbench/shader/chain_presentation.js";
+import { formatNumericValue } from "../../src/shared/shader_parameter_rules.js";
 import { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from "../../src/workbench/shader/shader_documents.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { byLabel, transitionStudy } from "./fixture.js";

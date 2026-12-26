@@ -23,7 +23,7 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {() => number|undefined} deps.paramGeneration - Current schema generation.
  * @param {() => ParameterDefinition[]} deps.getParameterDefinitions - Current engine parameters.
  * @param {(fx: EffectRecord, edited: string) => void} deps.onSchemaChange - Persist values replaced by a schema edit.
- * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
+ * @param {() => import('../shared/shader_parameter_rules.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
  * @param {(message: string) => void} deps.logWarn - Parameter grouping warning sink.
  * @param {(name: string, value: number, gesture?: object) => boolean} deps.setEngineParam - Main-engine parameter writer.
  * @param {(name: string, value: number) => void} deps.setWorkerParam - Worker parameter writer.

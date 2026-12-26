@@ -2,7 +2,7 @@ import { SCRATCH, promotedDocument, editorWorkbench, stripBand, stripChip, param
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ParamSetResult } from "../helpers/fake_engine.js";
-import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX, numericSliderPosition } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX, numericSliderPosition } from "../../src/shared/shader_parameter_rules.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
 import { optionIndex } from "./fixture.js";
 import { FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR } from "../../generated/shader/shader_workbench.mjs";

@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createChainPresentation} from '../src/workbench/shader/chain_presentation.js';
 import {
-  AFFINE_OPERATOR, createChainPresentation, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR, TWIST_OPERATOR,
+  AFFINE_OPERATOR, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR, TWIST_OPERATOR,
   effectiveNumericDeclaration, formatNumericValue, colorParameterHidden, hasDisplacementProvider,
   deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
   snapWholeMappingRepeats,
-} from '../src/workbench/shader/chain_presentation.js';
+} from '../src/shared/shader_parameter_rules.js';
 
 const CATALOG = JSON.parse(readFileSync(
   new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));

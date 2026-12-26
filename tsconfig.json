@@ -108,6 +108,7 @@
     "src/shared/module_load_guard.js",
     "src/shared/page_lifecycle.js",
     "src/shared/pointer_drag.js",
+    "src/shared/shader_parameter_rules.js",
     "src/shared/slider.js",
     "src/shared/url.js",
     "src/shared/wasm_build_badge.js",

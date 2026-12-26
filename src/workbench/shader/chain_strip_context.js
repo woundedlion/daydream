@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-/** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
 /** @typedef {{focusLabel?: string|null, focusControl?: string|null, focusAction?: string|null}} RenderOptions */
 /**
  * @typedef {Object} StripViewState

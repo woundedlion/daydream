@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { withPreset } from "../helpers/chain_study.js";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX } from "../../src/workbench/shader/chain_presentation.js";
+import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX } from "../../src/shared/shader_parameter_rules.js";
 import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { dragGeometry, dragPointer } from "./fixture.js";
 

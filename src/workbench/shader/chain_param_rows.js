@@ -16,10 +16,10 @@ import {
   KNOTWORK_PARAMETER_GROUPS, knotworkFaceLabel, knotworkMotif,
   colorParameterHidden, hasDisplacementProvider, modulationParameterHidden, modulationValueLimits,
   PALETTE_OPERATOR, MODULATION_OPERATOR,
-} from './chain_presentation.js';
+} from '../../shared/shader_parameter_rules.js';
 
-/** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
-/** @typedef {import('./chain_presentation.js').ChainEntry} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 /** @typedef {{name: string, min: number, max: number}} ParameterRange */
 /** @typedef {{from: string, to: string, mix?: number}} EnumPreview */
 
@@ -41,8 +41,8 @@ function paintEnumPreview(output, preview) {
  * Owns inline parameter rows and their pending edits across strip renders.
  * @param {{doc: Document, el: import('./chain_row_controls.js').ElementFactory, container: HTMLElement,
  *   store: import('./chain_document_store.js').ChainStore,
- *   catalog: import('./chain_presentation.js').OperatorCatalog,
- *   opOf: (entry: ChainEntry) => import('./chain_document_store.js').CatalogOperator,
+ *   catalog: import('../../shared/shader_parameter_rules.js').OperatorCatalog,
+ *   opOf: (entry: ChainEntry) => import('../../shared/shader_parameter_rules.js').CatalogOperator,
  *   chipByLabel: (label: string) => HTMLElement|null,
  *   chipLabel: (entry: ChainEntry, bypassed: boolean) => string,
  *   parameterLive: (id: string) => boolean,

@@ -11,22 +11,19 @@ import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_p
 import {createPresetBankEdits, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {createChainDocumentEdits} from './chain_document_edits.js';
 import { supportedSnapshotSchema } from './shader_deeplink.js';
-import { MODULATION_OPERATOR, PALETTE_OPERATOR, SPIRAL_OPERATOR } from './chain_presentation.js';
+import { MODULATION_OPERATOR, PALETTE_OPERATOR, SPIRAL_OPERATOR } from '../../shared/shader_parameter_rules.js';
 
 /** @typedef {Awaited<ReturnType<typeof createChainDocumentStore>>} ChainStore */
 
-/** @typedef {{field: string, values: string[]}} CatalogGate */
-/** @typedef {{id: string, name: string|null, min: number, max: number, default: *, curve?: string, topology?: false, gated_by?: CatalogGate, sources?: string[]}} CatalogNumericField */
-/** @typedef {{id: string, topology: true, blend?: boolean, values: string[], default: *, gated_by?: CatalogGate, sources?: string[]}} CatalogTopologyField */
-/** @typedef {CatalogNumericField|CatalogTopologyField} CatalogField */
-/** @typedef {{id: string, name: string|null, input: string, output: string, fragment_input?: string, fragment_output?: string, blocks?: *, params: CatalogField[]}} CatalogOperator */
-/** @typedef {{label: string, operator: string}} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogField} CatalogField */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogOperator} CatalogOperator */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 /** @typedef {{label?: string, operator: string}} ChainEdit */
 /** @typedef {{severity: string, phase: string, code: string, path: string, message: string}} Diagnostic */
 /** @typedef {{ok: true}|{ok: false, diagnostics: Diagnostic[]}} EditResult */
 /** @typedef {{operator: CatalogOperator, legal: boolean, reason?: string}} LegalityEntry */
 /** @typedef {{operators: CatalogOperator[]}} SequenceEntry */
-/** @typedef {{id: string, classification: string, storage: string, unit: string, domain: *, interpolation: *, default: *}} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
 
 /**
  * Undo entries one session keeps, each a whole document clone; the oldest is

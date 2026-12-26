@@ -3,8 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-/** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
-/** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogOperator} CatalogOperator */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 
 /** @typedef {import('./chain_document_store.js').Diagnostic} Diagnostic */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
-import {POTENTIAL_PARAMETER_GROUPS} from '../src/workbench/shader/chain_presentation.js';
+import {POTENTIAL_PARAMETER_GROUPS} from '../src/shared/shader_parameter_rules.js';
 import {CATALOG, makeStrip, paramsOf, rowFor, controlIn, chipByLabel, runFrame} from './helpers/chain_strip_harness.js';
 
 function potentialDocument(values = {}, labels = ['potential']) {

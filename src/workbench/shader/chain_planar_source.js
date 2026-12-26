@@ -8,7 +8,7 @@ import {declarationFromCatalogField, FIXED_TESSELLATION_OPERATOR, isCatalogField
   from '../../../generated/shader/shader_workbench.mjs';
 import {addParameter, rewriteDeclarations} from './chain_document_edits.js';
 import {refusal} from './chain_document_history.js';
-import {SPIRAL_OPERATOR} from './chain_presentation.js';
+import {SPIRAL_OPERATOR} from '../../shared/shader_parameter_rules.js';
 
 export {PLANAR_SOURCE, sourceFamily};
 const LEGACY_PLANAR_SOURCES = Object.freeze({
@@ -23,8 +23,8 @@ const LEGACY_PLANAR_SOURCES = Object.freeze({
 const SOURCE_FIELDS = new Set(['edge-width', 'weight-mode', 'coverage-mode']);
 const COMPOUND_FIELDS = new Set(['kind', 'fill', 'basis']);
 
-/** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
-/** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogOperator} CatalogOperator */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
 /** @typedef {import('./chain_document_store.js').EditResult} EditResult */
 /** @typedef {import('./chain_preset_bank.js').Bank} Bank */
 

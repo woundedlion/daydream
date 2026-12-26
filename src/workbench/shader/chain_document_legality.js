@@ -5,8 +5,8 @@
 
 import {suppliesFragment} from '../../../generated/shader/shader_workbench.mjs';
 
-/** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
-/** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
+/** @typedef {import('../../shared/shader_parameter_rules.js').CatalogOperator} CatalogOperator */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ChainEntry} ChainEntry */
 
 /** @typedef {import('./chain_document_store.js').LegalityEntry} LegalityEntry */
 /** @typedef {import('./chain_document_store.js').SequenceEntry} SequenceEntry */

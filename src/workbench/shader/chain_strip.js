@@ -6,9 +6,8 @@
 import {createChainPalette} from './chain_palette.js';
 import {createChainParamRows} from './chain_param_rows.js';
 import { titleCase } from '../../shared/labels.js';
-import {
-  createChainPresentation, labelOf,
-} from './chain_presentation.js';
+import {createChainPresentation} from './chain_presentation.js';
+import {labelOf} from '../../shared/shader_parameter_rules.js';
 
 import {createChipDrag} from './chain_chip_drag.js';
 import {createPointerDeferral} from './chain_pointer.js';
@@ -27,7 +26,7 @@ import {createStripHistory} from './chain_strip_history.js';
  * edit. Each chip carries its stage's controls inline.
  */
 
-/** @typedef {import('./chain_presentation.js').OperatorCatalog} OperatorCatalog */
+/** @typedef {import('../../shared/shader_parameter_rules.js').OperatorCatalog} OperatorCatalog */
 /** @typedef {import('./chain_param_rows.js').ParameterRange} ParameterRange */
 /** @typedef {import('./chain_document_store.js').ChainStore} ChainStore */
 /** @typedef {import('./chain_strip_context.js').RenderOptions} RenderOptions */

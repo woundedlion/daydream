@@ -117,7 +117,7 @@ function checkedGroup(group, members, required, defaults = /** @type {D} */ ({})
  * @param {Object} deps.engine - The main engine the panel reads and writes.
  * @param {() => Array<ParameterDefinition>} deps.engine.getParameterDefinitions - Reads the
  *   parameter definitions for the effect the engine currently has loaded.
- * @param {() => import('../workbench/shader/chain_presentation.js').OperatorCatalog|null} [deps.engine.getShaderCatalog] - Shader visibility rules.
+ * @param {() => import('../shared/shader_parameter_rules.js').OperatorCatalog|null} [deps.engine.getShaderCatalog] - Shader visibility rules.
  * @param {() => Array<{name: string, foldStrength: number}>} [deps.engine.getParameterAdvisories] - Current fold estimates for field-strength sliders.
  * @param {() => number|undefined} deps.engine.paramGeneration - Reads the
  *   effect-load generation, stamped onto each definitions snapshot.

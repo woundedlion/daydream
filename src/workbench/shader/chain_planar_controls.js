@@ -57,8 +57,8 @@ export function buildPlanarVariantRows({el, kinds, currentKind, setKind}) {
 /**
  * @param {object} deps
  * @param {HTMLElement} deps.header
- * @param {import('./chain_presentation.js').ChainEntry} deps.entry
- * @param {import('./chain_presentation.js').CatalogOperator} deps.op
+ * @param {import('../../shared/shader_parameter_rules.js').ChainEntry} deps.entry
+ * @param {import('../../shared/shader_parameter_rules.js').CatalogOperator} deps.op
  * @param {ElementFactory} deps.el
  * @param {StripContext['store']} deps.store
  * @param {StripContext['activePresetId']} deps.activePresetId

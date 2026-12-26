@@ -9,11 +9,11 @@ import {titleCase} from '../shared/labels.js';
 import {COLOR_PARAMETER_GROUPS, COLOR_PARAMETER_NAMES, KNOTWORK_PARAMETER_GROUPS,
   MODULATION_PARAMETER_GROUPS, POTENTIAL_PARAMETER_GROUPS, PALETTE_OPERATOR, POTENTIAL_OPERATOR, SPIRAL_OPERATOR,
   colorParameterHidden, fieldOf, labelOf, knotworkFaceLabel, knotworkMotif,
-  modulationBandClamps, modulationParameterHidden, modulationValueLimits} from '../workbench/shader/chain_presentation.js';
+  modulationBandClamps, modulationParameterHidden, modulationValueLimits} from '../shared/shader_parameter_rules.js';
 import {stageControlLabel} from './shader_stages.js';
 
 /** @typedef {import('../ui/effect_param_controls.js').ParameterDefinition} Parameter */
-/** @typedef {import('../workbench/shader/chain_presentation.js').OperatorCatalog} Catalog */
+/** @typedef {import('../shared/shader_parameter_rules.js').OperatorCatalog} Catalog */
 /** @typedef {ReturnType<typeof shaderControls>[number]} Row */
 
 const ALIASES = new Map([

@@ -11,7 +11,7 @@ import { applyChainDocument } from '../src/workbench/shader/chain_apply.js';
 import {resolutionPresets} from '../src/effects/effect_roster.js';
 import {
   BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, deactivatedParameterIds, modulationValueLimits,
-} from '../src/workbench/shader/chain_presentation.js';
+} from '../src/shared/shader_parameter_rules.js';
 
 import {chainSnapshot} from './helpers/effect_gui_harness.js';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';

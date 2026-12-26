@@ -4,7 +4,7 @@ import { CHAIN_SNAPSHOT_SCHEMA_VERSION, supportedSnapshotSchema } from '../../sr
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {
   BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, UNIT_MODULATION_AMOUNT_MAX, UNIT_MODULATION_AMOUNT_MIN,
-} from '../../src/workbench/shader/chain_presentation.js';
+} from '../../src/shared/shader_parameter_rules.js';
 import { readFileSync } from 'node:fs';
 
 // Engine fakes consume the installed, generated binding contract.

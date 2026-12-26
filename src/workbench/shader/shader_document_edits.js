@@ -7,7 +7,7 @@ import {enumConstantName, replayParameterWrites} from '../../effects/param_sync.
 import {
   fieldOf, labelOf, MODULATION_OPERATOR, modulationBandClamps,
   modulationValueLimits, reconcileMappingRepeats,
-} from './chain_presentation.js';
+} from '../../shared/shader_parameter_rules.js';
 import {resolveParameterWrite, writeChainParameters} from './chain_apply.js';
 import {BAKED_CONSTANT_IDS, documentModulationBinding, fragmentReadCoupling, promotedControlNames, isUnusedPlanarParameter} from '../../../generated/shader/shader_workbench.mjs';
 import {errorDetail} from '../../shared/banner.js';

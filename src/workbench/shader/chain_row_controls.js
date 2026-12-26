@@ -4,9 +4,9 @@
  */
 
 import {formatNumericValue, numericSliderPosition, numericSliderValue, nudgeStep}
-  from './chain_presentation.js';
+  from '../../shared/shader_parameter_rules.js';
 
-/** @typedef {import('./chain_document_store.js').ParameterDeclaration} ParameterDeclaration */
+/** @typedef {import('../../shared/shader_parameter_rules.js').ParameterDeclaration} ParameterDeclaration */
 /** @typedef {<K extends keyof HTMLElementTagNameMap>(tag: K, classes: string) => HTMLElementTagNameMap[K]} ElementFactory */
 
 /**
