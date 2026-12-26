@@ -6,11 +6,8 @@
 /**
  * Shared Three.js scene setup for tool pages.
  *
- * Usage:
- *   import { initScene } from './shared.js';
- *   const { scene, camera, renderer, controls } = initScene('canvasContainer', 'threeCanvas', {
- *     sphereOpacity: 0.2,
- *   });
+ * @example
+ * const result = initScene('canvasContainer', 'threeCanvas');
  */
 
 import * as THREE from 'three';
@@ -46,14 +43,8 @@ export function getCssColor(name) {
  * @param {string} containerId - ID of the parent container div
  * @param {string} canvasId - ID of the canvas element
  * @param {object} [opts] - Optional configuration
- * @param {number} [opts.background] - Scene background color; defaults to the
- *        --slate-900 token, or 0x0f172a where that token is unset
- * @param {number} [opts.sphereOpacity=0.2] - Opacity of reference sphere wireframe
- * @param {number} [opts.sphereRadius=1] - Radius of the reference sphere
  * @param {boolean} [opts.showSphere=true] - Whether to show a reference sphere
- * @param {number} [opts.cameraDistance=3] - Scale d of the default camera offset (d/2, d/2, d); ignored if cameraPosition is set
  * @param {number[]} [opts.cameraPosition] - Explicit initial camera position [x, y, z]
- * @param {number} [opts.near=0.1] - Camera near plane
  * @param {number} [opts.far=1000] - Camera far plane
  * @param {number} [opts.minDistance=2] - OrbitControls minimum distance
  * @param {number} [opts.maxDistance=10] - OrbitControls maximum distance
@@ -67,13 +58,8 @@ export function getCssColor(name) {
  */
 export function initScene(containerId, canvasId, opts = {}) {
   const {
-    background = getCssColor('--slate-900') ?? 0x0f172a,
-    sphereOpacity = 0.2,
-    sphereRadius = 1,
     showSphere = true,
-    cameraDistance = 3,
     cameraPosition = null,
-    near = 0.1,
     far = 1000,
     minDistance = 2,
     maxDistance = 10,
@@ -97,15 +83,15 @@ export function initScene(containerId, canvasId, opts = {}) {
   const height = container.clientHeight;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
+  scene.background = new THREE.Color(getCssColor('--slate-900') ?? 0x0f172a);
 
   // max(1, ...): a collapsed/hidden container reporting a 0 dimension would make
   // the aspect 0/Infinity and the projection matrix non-finite.
-  const camera = new THREE.PerspectiveCamera(45, Math.max(1, width) / Math.max(1, height), near, far);
+  const camera = new THREE.PerspectiveCamera(45, Math.max(1, width) / Math.max(1, height), 0.1, far);
   if (cameraPosition) {
     camera.position.set(cameraPosition[0], cameraPosition[1], cameraPosition[2]);
   } else {
-    camera.position.set(cameraDistance * 0.5, cameraDistance * 0.5, cameraDistance);
+    camera.position.set(1.5, 1.5, 3);
   }
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -134,12 +120,12 @@ export function initScene(containerId, canvasId, opts = {}) {
 
   let sphere = null;
   if (showSphere) {
-    const geo = new THREE.SphereGeometry(sphereRadius, 64, 32);
+    const geo = new THREE.SphereGeometry(1, 64, 32);
     const mat = new THREE.MeshBasicMaterial({
       color: 0x334155,
       wireframe: true,
       transparent: true,
-      opacity: sphereOpacity,
+      opacity: 0.2,
     });
     sphere = new THREE.Mesh(geo, mat);
     sphere.renderOrder = 0;
