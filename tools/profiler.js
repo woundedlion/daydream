@@ -101,7 +101,7 @@ function render({current, previous, effects}) {
   /** @param {number} n */
   const number = n => n.toLocaleString("en-US");
   /** @param {string} sha */
-  const short = sha => sha.slice(0, 9);
+  const short = sha => sha.slice(0, 9) + (sha.endsWith("-dirty") ? "-dirty" : "");
   /** @param {Run} run */
   const build = run => short(run.build_source || run.capture_source);
   const budget = current.limit_exclusive_us;
@@ -306,12 +306,15 @@ function render({current, previous, effects}) {
   function showProfile(profile) {
     $("detail").hidden = !profile;
     $("source").textContent = profile ? "Instrumented · " + short(profile.source) : "";
-    $("origin").textContent = profile
-      ? "Separate capture from " + profile.file + ". " +
-        (profile.source === current.capture_source ? "Same source, instrumented firmware."
-          : "Different revision. Frame numbers are for reference only.")
-      : "No instrumented capture available. The full image records draw times only.";
-    if (!profile) return;
+    if (!profile) {
+      $("origin").textContent = "No instrumented capture available. The full image records draw times only.";
+      return;
+    }
+    const revision = profile.source === current.capture_source ? "Same source, instrumented firmware."
+      : profile.source === current.capture_source + "-dirty"
+        ? "Instrumented firmware built from the same commit with uncommitted changes."
+      : "Different revision. Frame numbers are for reference only.";
+    $("origin").textContent = "Separate capture from " + profile.file + ". " + revision;
     const picker = $("window");
     picker.replaceChildren();
     profile.windows.forEach((win, i) => {
