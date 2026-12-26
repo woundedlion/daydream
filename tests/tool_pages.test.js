@@ -717,7 +717,7 @@ const CONTRAST_EXEMPT = {
       'lil-gui supplies its own background in its vendored stylesheet',
     '.gui-container .effect-gui .lil-controller.param-warning > .lil-name::after':
       'lil-gui supplies its own background in its vendored stylesheet',
-    '.gui-container .effect-gui .param-warning-note, .gui-container .effect-gui .param-fold-note':
+    '#pov-fidelity-warning, .gui-container .effect-gui .param-warning-note, .gui-container .effect-gui .param-fold-note':
       'lil-gui supplies its own background in its vendored stylesheet',
     'div.label': 'text over the live canvas',
     '.segment-stats': 'measured separately over a white canvas',

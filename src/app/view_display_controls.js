@@ -7,6 +7,7 @@ import { FPS } from '../renderer/frame_constants.js';
 import { PovSweep } from '../renderer/pov_sweep.js';
 import { MAX_DISPLAY_CAP_PERCENT, createDisplayCapsBinding } from '../renderer/display_caps.js';
 import { createPoleLodBinding } from '../renderer/pole_lod.js';
+import { describeBy } from '../shared/aria_description.js';
 
 /**
  * Binds display controls and replays their state when the engine becomes ready.
@@ -41,7 +42,17 @@ export function createViewDisplayControls({
   gui.add(driver, 'labelAxes').name('Show Axes').onChange(() => driver.invalidate());
   gui.add(driver, 'cullBackSphere').name('Cull Back Sphere').onChange(() => driver.invalidate());
   gui.add(driver, 'showPip').name('Show PiP').onChange(() => driver.invalidate());
-  const povFidelity = gui.add(driver, 'povFidelity').name(`POV fidelity (${FPS} Hz)`);
+  const doc = gui.domElement.ownerDocument;
+  const reducedMotion = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const povFidelity = /** @type {import('lil-gui').BooleanController} */ (reducedMotion
+    ? gui.addUnhydrated(driver, 'povFidelity')
+    : gui.add(driver, 'povFidelity'));
+  povFidelity.name(`POV fidelity (${FPS} Hz)`);
+  const warning = doc.createElement('div');
+  warning.id = 'pov-fidelity-warning';
+  warning.textContent = `POV fidelity flickers ${FPS} times a second and may affect people with photosensitive epilepsy.`;
+  gui.appendElement(warning);
+  describeBy(povFidelity.$input, warning.id);
   const povResponse = gui.add(driver, 'povResponseScale',
     PovSweep.MIN_RESPONSE_SCALE, PovSweep.MAX_RESPONSE_SCALE, 0.05).name('Response timescale');
   const armPositions = gui.add(driver, 'showSweepBoundary').name('Show arm positions');

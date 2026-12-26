@@ -214,6 +214,10 @@ available. The POV sweep and visual-response history are reseeded from that fram
 so outgoing and incoming effects never occupy different hemispheres. Segmented
 rendering holds the outgoing image until all replacement segments are composited.
 
+**POV fidelity flickers 16 times a second and may affect people with photosensitive epilepsy.**
+If the browser requests reduced motion, shared links cannot enable POV fidelity.
+You can still turn it on in the View panel.
+
 The **POV fidelity (16 Hz)** control displays an approximate visual response to
 opposing columns emitted at their sweep times. Each opposing column pair emits
 for one column interval. The causal response integrates captured emissions in

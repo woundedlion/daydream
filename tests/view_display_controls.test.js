@@ -4,8 +4,12 @@ import {createViewDisplayControls} from '../src/app/view_display_controls.js';
 import {PovSweep} from '../src/renderer/pov_sweep.js';
 import {fakeGui} from './helpers/fake_gui.js';
 
-function fixture({hydratedView = {}} = {}) {
+function fixture({hydratedView = {}, reducedMotion = false} = {}) {
   const gui = fakeGui('view', {hydrated: hydratedView});
+  gui.domElement.ownerDocument = {
+    ...gui.domElement.ownerDocument,
+    defaultView: {matchMedia: (query) => ({matches: reducedMotion && query === '(prefers-reduced-motion: reduce)'})},
+  };
   const driver = {
     labelAxes: false, cullBackSphere: true, showPip: true,
     povFidelity: false, povResponseScale: 1, showSweepBoundary: false,
@@ -143,6 +147,26 @@ test('column defaults preserve a hydrated choice until a live edit takes precede
   column.setValue(false);
   controls.finishColumnDefaults();
   assert.equal(driver.noBlackColumns, false);
+});
+
+test('POV fidelity warns about flicker before activation and describes the checkbox', () => {
+  const {gui} = fixture();
+  const checkbox = gui.ctrl('povFidelity').$input;
+  const id = checkbox.getAttribute('aria-describedby');
+  assert.ok(id);
+  const warning = gui.domElement.querySelector(`#${id}`);
+  assert.equal(warning.hidden, false);
+  assert.match(warning.textContent, /flickers 16 times a second.*photosensitive epilepsy/);
+});
+
+test('reduced motion blocks shared POV fidelity settings but permits manual activation', () => {
+  const {gui, driver, writes} = fixture({hydratedView: {povFidelity: true}, reducedMotion: true});
+  assert.equal(driver.povFidelity, false);
+  assert.equal(gui.ctrl('povResponseScale').disabled, true);
+  assert.deepEqual(writes, []);
+  gui.ctrl('povFidelity').setValue(true);
+  assert.equal(driver.povFidelity, true);
+  assert.deepEqual(writes, [['temporal', true]]);
 });
 
 test('toggling POV fidelity updates the driver and requests a repaint', () => {

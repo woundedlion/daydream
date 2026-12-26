@@ -1012,6 +1012,11 @@
   min-width: 0;
 }
 
+#pov-fidelity-warning {
+  contain: inline-size;
+}
+
+#pov-fidelity-warning,
 .gui-container .effect-gui .param-warning-note,
 .gui-container .effect-gui .param-fold-note {
   grid-column: 1 / -1;
