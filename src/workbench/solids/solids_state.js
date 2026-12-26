@@ -5,8 +5,8 @@
 import {createCommitQueue, createChainValidator, createOpGate, errorText} from './solid_validation.js';
 import {loadSavedSolids, resolveSavedSolidsStorage, savedStorageStatusText} from './solid_saved_store.js';
 
-/** @typedef {{op: string, params: Record<string, number>}} SolidsOp */
-/** @typedef {import('../../../generated/holosphere_wasm.js').MainModule} WasmModule */
+/** @typedef {import('./solid_op_params.js').SolidsOp} SolidsOp */
+/** @typedef {import('./solid_validation.js').WasmModule} WasmModule */
 /**
  * @typedef {object} SolidsPageActions
  * @property {(next: SolidsOp[]) => void} setOps

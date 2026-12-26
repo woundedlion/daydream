@@ -17,6 +17,11 @@ import { float32Decimal } from '../../shared/cpp_format.js';
  */
 
 /**
+ * An editor operation always carries a parameter map.
+ * @typedef {Required<ChainOpObject>} SolidsOp
+ */
+
+/**
  * An op as a chain holds it: a bare op name, or an {op, params} object.
  * @typedef {string|ChainOpObject} ChainOp
  */

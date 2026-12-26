@@ -12,10 +12,7 @@ import { authoredParamRange, offStepGrid } from './solid_op_params.js';
 import { unsweepableReason } from './solid_validation.js';
 
 /** @typedef {import('./solid_op_params.js').OpParamDef} OpParamDef */
-
-/**
- * @typedef {{op: string, params: Object<string, number>}} ChainOpRow
- */
+/** @typedef {import('./solid_op_params.js').SolidsOp} SolidsOp */
 
 /**
  * The row's handlers.
@@ -145,7 +142,7 @@ function buildParamRow(doc, key, def, value, controlId, opName, index) {
  * Writes a row's morph-sweep marker for the op's current parameters; re-run
  * after a parameter write.
  * @param {HTMLElement} el - The row buildOpRow returned.
- * @param {ChainOpRow} op - The op's current state.
+ * @param {SolidsOp} op - The op's current state.
  * @returns {void}
  */
 export function syncSweepWarning(el, op) {
@@ -160,7 +157,7 @@ export function syncSweepWarning(el, op) {
 
 /**
  * Builds one op-chain row, wired to the caller's handlers.
- * @param {ChainOpRow} op - The op this row shows.
+ * @param {SolidsOp} op - The op this row shows.
  * @param {number} index - The op's position in the chain.
  * @param {Object} opts - Row context.
  * @param {{params: Object<string, OpParamDef>}} opts.opDef - The op's OP_DEFS entry.

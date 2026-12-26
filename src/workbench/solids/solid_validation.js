@@ -13,6 +13,7 @@ import {
 } from './solid_op_params.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */
+/** @typedef {import('./solid_op_params.js').SolidsOp} SolidsOp */
 /** @typedef {import('./solid_op_params.js').SolidMesh} SolidMesh */
 /** @typedef {import('./solid_op_params.js').OpParamDef} OpParamDef */
 
@@ -532,7 +533,7 @@ export function createOpGate(validator, retries = 3) {
       /**
        * Applies one candidate to the standing chain and classifies the result.
        * @param {WasmModule} mod - The live validator instance.
-       * @param {{op: string, params: Object<string, number>}} candidate - The op to probe.
+       * @param {SolidsOp} candidate - The op to probe.
        * @returns {string} 'ok', 'bad', 'exhausted' when the tooling arena filled, or 'trapped' when the instance died.
        */
       const attempt = (mod, candidate) => {
@@ -567,7 +568,7 @@ export function createOpGate(validator, retries = 3) {
           releaseMesh(Mod, mesh, validator.noteDeath);
           return { bad, complete: false };
         }
-        /** @type {{op: string, params: Object<string, number>}} */
+        /** @type {SolidsOp} */
         const candidate = { op, params: seedOpParams(op, seedMesh) };
         let verdict = attempt(Mod, candidate);
         if (verdict === 'exhausted') {

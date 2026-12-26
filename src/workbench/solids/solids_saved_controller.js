@@ -20,7 +20,7 @@ import { downloadBlob } from '../../shared/download_file.js';
 const SAVED_THUMB_SIZE = 256;
 
 /** Saved recipe metadata and view flags.
- * @typedef {{base: string, ops: Array<{op: string, params: Record<string, number>}>,
+ * @typedef {{base: string, ops: import('./solid_op_params.js').SolidsOp[],
  * title?: string, desc?: string, stats?: string, thumb?: string|null,
  * vCount?: number, fCount?: number, iCount?: number,
  * geodesics?: boolean, faces?: boolean, colorize?: boolean,

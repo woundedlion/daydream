@@ -95,8 +95,7 @@ export function createSolidsEngine(page, actions, dependencies = {}) {
 
   /** @param {unknown} e @returns {boolean} Whether the engine halted. */
   function engineTrapped(e) {
-    const module = /** @type {(import('./solids_state.js').WasmModule & {HS_MODULE_DEAD?: boolean})|null} */ (page.engine.wasmModule);
-    return env.standDownIfHalted(e, module, actions.standDown,
+    return env.standDownIfHalted(e, page.engine.wasmModule, actions.standDown,
       '(The op that caused this slipped past validation; please report the chain.)');
   }
 
