@@ -348,7 +348,7 @@ function render({current, previous, effects}) {
     const n = win.times.length;
     const roots = scopeTree(win.rows);
     /** @param {ScopeNode[]} nodes @param {number} depth */
-    function render(nodes, depth) {
+    function renderScopes(nodes, depth) {
       nodes.sort((a, b) => b.cycles - a.cycles);
       for (const node of nodes) {
         const tr = add($("scope"), "tr", "");
@@ -371,13 +371,13 @@ function render({current, previous, effects}) {
         add(tr, "td", ms(node.us / n));
         add(tr, "td", (node.calls / n).toFixed(2));
         add(tr, "td", number(Math.round(node.cycles / n)));
-        if (!node.closed) render(node.children, depth + 1);
+        if (!node.closed) renderScopes(node.children, depth + 1);
       }
     }
     /** @param {ScopeNode} [focus] */
     function refresh(focus) {
       $("scope").replaceChildren();
-      render(roots, 0);
+      renderScopes(roots, 0);
       focus?.button?.focus({preventScroll:true});
     }
     refresh();
