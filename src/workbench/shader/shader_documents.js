@@ -914,6 +914,9 @@ export function createShaderDocumentController({
   };
   win.addEventListener?.('hashchange', onHashChange);
 
+  /** @param {KeyboardEvent} event */
+  const onRailKeydown = (event) => state.chainUi?.strip.historyKeydown(event);
+  railMount?.addEventListener('keydown', onRailKeydown);
   sourceSelect.addEventListener('change', onSourceChange);
   presetSelect.addEventListener('change', onPresetChange);
   openButton.addEventListener('click', onOpen);
@@ -930,6 +933,7 @@ export function createShaderDocumentController({
     state.chainUi?.strip.flushParameterEdit();
     const finalLinkWrite = linkWriter.dispose();
     win.removeEventListener?.('hashchange', onHashChange);
+    railMount?.removeEventListener('keydown', onRailKeydown);
     sourceSelect.removeEventListener('change', onSourceChange);
     presetSelect.removeEventListener('change', onPresetChange);
     openButton.removeEventListener('click', onOpen);

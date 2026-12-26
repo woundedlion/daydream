@@ -829,8 +829,29 @@ test('preset tiles expose a direct delete button and protect the last preset', a
   remove.dispatch('click');
   assert.equal(tiles(rail).length, 1);
   assert.equal(selected(rail).dataset.preset, second.dataset.preset);
-  assert.ok(globalThis.document.activeElement === time(selected(rail), 'dwell'));
+  assert.ok(globalThis.document.activeElement === selected(rail).children[0]);
   assert.equal(byLabel(selected(rail), 'button', 'Delete Preset 1').disabled, true);
+});
+
+test('preset rail shortcuts undo and redo deletion while leaving input history alone', async () => {
+  const harness = await editorWorkbench({source: null, withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Add preset');
+  const order = () => tiles(rail).map((tile) => tile.dataset.preset);
+  const original = order();
+  const remove = byLabel(rail, 'button', 'Delete Preset 1');
+  remove.focus();
+  remove.dispatch('click');
+  const undoKey = {key: 'z', ctrlKey: true};
+  assert.equal(globalThis.document.activeElement.dispatch('keydown', undoKey).defaultPrevented, true);
+  assert.deepEqual(order(), original);
+  assert.ok(rail.contains(globalThis.document.activeElement));
+  const dwell = time(selected(rail), 'dwell');
+  assert.equal(dwell.dispatch('keydown', undoKey).defaultPrevented, false);
+  assert.deepEqual(order(), original);
+  const redoKey = {key: 'z', metaKey: true, shiftKey: true};
+  assert.equal(globalThis.document.activeElement.dispatch('keydown', redoKey).defaultPrevented, true);
+  assert.deepEqual(order(), original.slice(1));
 });
 
 for (const seek of [false, true]) {

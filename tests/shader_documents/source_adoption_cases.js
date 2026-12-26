@@ -178,7 +178,7 @@ test('disposing a document controller flushes edits and releases its whole UI', 
   for (const [id, type] of events)
     assert.equal(harness.elements.get(id).listeners.filter((entry) => entry.type === type).length, 1, id);
   assert.deepEqual(toggle.listeners.map((entry) => entry.type), ['click']);
-  assert.deepEqual(rail.listeners.map((entry) => entry.type), ['pointerdown']);
+  assert.deepEqual(rail.listeners.map((entry) => entry.type), ['pointerdown', 'keydown']);
   const lateAnimation = handlerOf(harness.elements.get('shader-animation-toggle'), 'click');
   mock.timers.enable({ apis: ['setTimeout'] });
   try {

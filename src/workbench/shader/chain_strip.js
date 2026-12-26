@@ -39,6 +39,7 @@ import {createStripHistory} from './chain_strip_history.js';
  * @property {ReturnType<typeof createChainParamRows>['showTransitionValues']} showTransitionValues
  * @property {(parameterId: string) => void} focusParameter
  * @property {() => void} syncHistory
+ * @property {ReturnType<typeof createStripHistory>['keydown']} historyKeydown
  * @property {ReturnType<typeof createChainParamRows>['flushParameterEdit']} flushParameterEdit
  * @property {() => void} destroy
  */
@@ -361,6 +362,7 @@ export function createChainStrip({
     },
 
     syncHistory: history.sync,
+    historyKeydown: history.keydown,
 
     flushParameterEdit: parameterRows.flushParameterEdit,
 

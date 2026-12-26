@@ -242,7 +242,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     }
     const id = focused.closest('[data-preset]')?.getAttribute('data-preset')
       ?? focused.closest('[data-from]')?.getAttribute('data-from');
-    const tile = Array.from(mount.querySelectorAll('[data-preset]')).find((tile) => tile.getAttribute('data-preset') === id);
+    const tile = Array.from(mount.querySelectorAll('[data-preset]')).find((tile) => tile.getAttribute('data-preset') === id)
+      ?? (id ? dwell.closest('.shader-preset-tile') : null);
     const select = /** @type {HTMLButtonElement|null|undefined} */ (tile?.querySelector('button[aria-pressed]'));
     (select ?? dwell).focus();
   }

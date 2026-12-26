@@ -43,8 +43,7 @@ export function createStripHistory({el, store, undo, redo, bypassAvailable}) {
   };
 
   /**
-   * The container's history shortcut.
-   * @param {*} event - A keydown anywhere in the strip.
+   * @param {*} event - A keydown in the strip or preset rail.
    * @returns {void}
    */
   const keydown = (event) => {
