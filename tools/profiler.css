@@ -46,6 +46,8 @@ canvas {display:block; width:100%; height:clamp(185px,27vh,335px); touch-action:
 .legend span:before {content:"━ "; font-weight:900}
 #markers:before {content:"┊ "}
 #pos {width:100%; accent-color:var(--mint); padding:0; margin:8px 0}
+#pos::-webkit-slider-thumb {background:var(--mint)}
+#pos::-moz-range-thumb {background:var(--mint)}
 #readout,#controls {font-size:14px}
 #controls {margin-top:14px}
 #controls select {max-width:100%}
