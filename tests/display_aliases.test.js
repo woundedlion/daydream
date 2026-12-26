@@ -34,7 +34,6 @@ test('aliases agree only when both reference the same view', () => {
   assert.equal(displayAliasesDiverged(driver, view), true);
 });
 
-
 test('display aliases reject a mesh-size mismatch without changing either alias', () => {
   const original = new Uint16Array(6);
   const driver = { pixels: original, dotMesh: { count: 2,

@@ -902,7 +902,6 @@ test('the preset selector preserves state when a preset is refused', async () =>
   assert.equal(panel.ctrl('presetIndex').getValue(), 0);
   assert.equal(module.engine.getAnimationsPaused(), false);
   assert.equal(panel.ctrl('pause').getValue(), false);
-
 });
 
 test('the preset selector pauses an accepted preset', async () => {

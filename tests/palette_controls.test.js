@@ -349,7 +349,6 @@ test('recipe availability exposes only controls that can affect the result', () 
     lightnessEndpoints: true,
     lightnessMaximum: false,
   });
-
 });
 
 test('zero chroma disables hue controls', () => {

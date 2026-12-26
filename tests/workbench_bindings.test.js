@@ -68,5 +68,4 @@ test('catalog export uses the typed adapter', () => {
     ShaderChainBindings: { getShaderChainCatalog: () => 'typed' },
     HolosphereEngine: { getShaderChainCatalog: () => 'forwarding' },
   }), 'typed');
-
 });

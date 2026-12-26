@@ -444,7 +444,6 @@ test('fake chain snapshots round-trip runtime and palette state', () => {
   assert.equal(chainCall(fake, 'restoreSnapshot', saved), ChainSnapshotRestoreResult.APPLIED);
   assert.deepEqual(chainCall(fake, 'getSnapshot').runtime, saved.runtime);
   assert.deepEqual(chainCall(fake, 'getSnapshot').paletteBank, saved.paletteBank);
-
 });
 
 test('recipe snapshot restores preserve admitted modulation variants', () => {

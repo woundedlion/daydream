@@ -170,7 +170,6 @@ test('ci-green runs after failed dependencies', () => {
   const gate = jobBlock(workflow, 'ci-green');
   assert.ok(gate);
   assert.match(gate, /^ {4}if: always\(\)\s*$/m);
-
 });
 
 test('engine lookup and download can use the workflow token', () => {

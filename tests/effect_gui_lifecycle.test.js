@@ -390,6 +390,7 @@ test('a ShaderChain drag writes one chain snapshot, at the release', () => {
     [CHAIN_SNAPSHOT_STORAGE_KEY, JSON.stringify(chainSnapshot(0.5))],
   ], 'the release deep-links the state the last move would have');
 });
+
 test('a schema rebuild mid-drag still lands the write the drag deferred', () => {
   const speed = { ...SPEED };
   const h = makeHarness({

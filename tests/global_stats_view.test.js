@@ -260,7 +260,6 @@ test('the view reads only the injected document', () => {
   assert.equal(byId['perf-stats'].textContent, '1.000 ms');
 });
 
-
 test('clear replaces every desktop and mobile metric and clears slow-frame styling', () => {
   const {doc, byId} = makeDoc();
   const view = new GlobalStatsView(doc);

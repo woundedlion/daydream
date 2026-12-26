@@ -87,7 +87,6 @@ test('the wheel draws compiled harmony anchors', () => {
   const shown = hueKeyState(defaultPaletteRecipe()).offsets.length;
   assert.deepEqual(handles.map((handle) => handle.hidden),
     handles.map((_, index) => index >= shown));
-
 });
 
 test('a two-key sweep hides unused handles and names its key values', () => {
@@ -97,7 +96,6 @@ test('a two-key sweep hides unused handles and names its key values', () => {
   assert.deepEqual(handles.map((handle) => handle.hidden), [false, false, true, true],
     'a two-key sweep hides the third handle');
   assert.equal(handles[1].getAttribute('aria-valuetext'), `${hueKeyDegrees(draws[0].state)[1]} degrees`);
-
 });
 
 function customWheelRig() {

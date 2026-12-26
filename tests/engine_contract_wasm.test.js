@@ -601,7 +601,6 @@ test('getParamGeneration changes across setEffect', () => {
   assert.notEqual(engine.getParamGeneration(), generation,
     'getParamGeneration must change across a setEffect, or a stale param snapshot ' +
     'cannot be detected');
-
 });
 
 test('setPoleLod reads back in range and clamps outside it', () => {

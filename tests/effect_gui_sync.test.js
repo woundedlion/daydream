@@ -694,7 +694,6 @@ test('requested selectors survive a missing segmented frame', () => {
   h.panel.sync();
   assert.equal(h.gui().ctrl('Projection').getValue(), 0);
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.2);
-
 });
 
 test('rendered numeric values wait for an active drag to finish', () => {
@@ -707,14 +706,12 @@ test('rendered numeric values wait for an active drag to finish', () => {
   h.gui().ctrl('Speed').dragging = false;
   h.panel.sync();
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.4);
-
 });
 
 test('preset advances retain the displayed segmented values', () => {
   const h = presetAdvancedHarness();
   assert.equal(h.gui().ctrl('Function').getValue(), 4);
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.55);
-
 });
 
 test('segmented catch-up replaces the previous displayed values', () => {

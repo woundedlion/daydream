@@ -111,7 +111,6 @@ test('attaching a recorder enables the toggle and replays its selected format', 
     'a format chosen before the load must replay into the recorder it built');
   assert.equal(rig.driver.recorder, recorder,
     'the driver captures through the recorder, so it must be handed it');
-
 });
 
 async function fallbackRecordingRig() {
@@ -150,7 +149,6 @@ test('recording start announces the settled container and overlay omissions', as
   assert.equal(rig.button.label, '\u25a0 Stop');
   assert.ok(rig.driver.invalidations > invalidationsBeforeStart,
     'a session suppresses the PiP, so the scene must be redrawn without it');
-
 });
 
 test('recording ticks refresh the whole-second duration overlay', async () => {
@@ -161,7 +159,6 @@ test('recording ticks refresh the whole-second duration overlay', async () => {
   const overlay = rig.canvasEl.children.find((el) => el.className === 'rec-duration');
   assert.equal(overlay.textContent, '0:03',
     'the readout is written per whole second, from the frame loop');
-
 });
 
 test('an unsolicited recorder stop clears the recording presentation', () => {
@@ -257,7 +254,6 @@ test('stopping a session clears its recording presentation', async () => {
   assert.equal(rig.button.label, '\u25cf Record');
   assert.ok(rig.driver.invalidations > invalidationsBeforeStop, 'the stop brings the PiP back');
   assert.equal(rig.driver.steps, 0, 'recording controls redraw without advancing the effect');
-
 });
 
 test('overlay teardown clears a restarted recording presentation', async () => {

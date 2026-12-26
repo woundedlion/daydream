@@ -908,7 +908,6 @@ test('a spawning pool reports the spawn and does not own the display', () => {
   assert.equal(c.ownsDisplay, true, 'a ready pool owns the display');
   c.updateStats();
   assert.equal(announcement.textContent, '');
-
 });
 
 test('a faulted pool that never reached ready keeps the display', () => {

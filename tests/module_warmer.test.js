@@ -47,7 +47,6 @@ test('default warm uses its served module URL, global fetch, and clears its dead
   }
 });
 
-
 test('warming settles when the deadline wrapper starts it asynchronously', async () => {
   const deadlineUrl = 'data:text/javascript,export const raceDeadline = (start) => Promise.resolve().then(start)';
   const source = readFileSync(new URL('../src/segments/module_warmer.js', import.meta.url), 'utf8')
@@ -398,7 +397,6 @@ test('a warm in flight when a worker refuses the module does not restore it', as
   assert.equal(warmer.module, null,
     'the discarded warm handed the pool back the compilation a worker refused');
 });
-
 
 test('unversioned glue clears a held module and permits an immediate retry', async (t) => {
   const { ModuleWarmer } = await import('../src/segments/module_warmer.js');

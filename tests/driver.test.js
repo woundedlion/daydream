@@ -497,6 +497,7 @@ test('dispose hands the canvas back without the keyboard-orbit latch', () => {
   assert.equal(ctx.canvas.classList.contains('keyboard-focus'), false,
     'the retired canvas kept its keyboard-focus ring');
 });
+
 test('dispose removes each axis from the scene and frees its geometry', () => {
   const log = [];
   const ctx = disposeCtx(fakeMesh(log), log);
@@ -955,7 +956,6 @@ test('POV fidelity sweeps between engine ticks and restores engine aliases', () 
   assert.deepEqual(h.ctx.povSweep.emissions.map(({ pixels }) => pixels), history);
   assert.equal(h.ctx.pixels, h.colors);
   assert.equal(h.ctx.dotMesh.instanceColor.array, h.colors);
-
 });
 
 test('paused POV sweeps retain their published history and displayed colors', () => {
@@ -979,7 +979,6 @@ test('a paused frame step appends one new POV emission', () => {
   assert.equal(h.frames, 2);
   assert.deepEqual(h.ctx.povSweep.emissions.at(-1).pixels, h.colors);
   assert.deepEqual(h.ctx.povSweep.emissions.at(-2).pixels, history.at(-1));
-
 });
 
 test('disabling POV fidelity clears its sweep and restores the engine aliases', () => {
@@ -1810,7 +1809,6 @@ test('horizontal arrow keys orbit and request a repaint', () => {
   assert.deepEqual(keydown('ArrowLeft'), { prevented: true, stopped: true });
   assert.ok(Math.abs(ctx.camera.position.x) > 1e-6, 'arrow key did not orbit');
   assert.equal(ctx.needsRender, true);
-
 });
 
 test('the workbench canvas reserves plain horizontal arrows for preset transport', () => {
@@ -1852,7 +1850,6 @@ test('shifted horizontal arrows orbit while paused', () => {
   const beforeStep = ctx.camera.position.clone();
   assert.deepEqual(keydown('ArrowRight', true), { prevented: true, stopped: true });
   assert.ok(ctx.camera.position.x > beforeStep.x);
-
 });
 
 test('vertical arrow keys move the orbit polar angle', () => {
@@ -1864,7 +1861,6 @@ test('vertical arrow keys move the orbit polar angle', () => {
   const beforeDown = spherical();
   assert.deepEqual(keydown('ArrowDown'), { prevented: true, stopped: true });
   assert.ok(spherical().phi > beforeDown.phi);
-
 });
 
 test('plus and minus variants dolly the orbit', () => {
@@ -1884,7 +1880,6 @@ test('plus and minus variants dolly the orbit', () => {
   const beforeUnderscore = spherical().radius;
   assert.deepEqual(keydown('_'), { prevented: true, stopped: true });
   assert.ok(spherical().radius > beforeUnderscore);
-
 });
 
 test('keyboard orbit respects polar and distance clamps', () => {
@@ -1904,7 +1899,6 @@ test('keyboard orbit respects polar and distance clamps', () => {
     assert.ok(Math.abs(spherical().radius - expectedRadius) < 1e-12);
     assert.ok(Math.abs(spherical().phi - expectedPhi) < 1e-12);
   }
-
 });
 
 test('keyboard orbit leaves browser chords and unowned keys untouched', () => {
@@ -2296,7 +2290,6 @@ test('updateCullUniforms gap-fills columns for a persisting effect', () => {
   ctx.W = 192;
   Daydream.prototype.updateCullUniforms.call(ctx);
   assert.ok(Math.abs(ctx.cullUniforms.uColumnFillArc.value - arc / 2) < 1e-9);
-
 });
 
 test('the view toggle overrides both persisting and strobed effect defaults', () => {

@@ -659,7 +659,6 @@ test('the panel offers the pause toggle whenever canPausePresets allows it', () 
   const singlePreset = makeHarness({ presetCount: 1 });
   singlePreset.panel.build();
   assert.ok(singlePreset.gui().ctrl('pause'));
-
 });
 
 test('a missing-effect preset index is not synchronized or displayed as a selection', () => {

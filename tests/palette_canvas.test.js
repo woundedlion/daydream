@@ -67,6 +67,7 @@ test('the strip bakes its gradient once and reuses it for later frames', () => {
   assert.equal(palette.getCalls, 8, 'redrawing must not re-evaluate the palette');
   assert.equal(created.length, 1, 'the cache canvas is reused');
 });
+
 test('invalidate forces the next draw to re-evaluate the palette', () => {
   const { painter, palette, created } = stripSetup(8, 4);
   painter.draw(palette);
@@ -219,7 +220,6 @@ test('the wave graph paints its opaque background first', () => {
 
   assert.deepEqual(ctx.ops.filter(([name]) => name !== 'setTransform')[0], ['fillRect', 0, 0, 16, 100],
     'the opaque background is the first paint; nothing clears ahead of it');
-
 });
 
 test('the wave graph marks band edges and clamp reference lines', () => {
@@ -236,7 +236,6 @@ test('the wave graph marks band edges and clamp reference lines', () => {
     assert.ok(moves.some(([x, y]) => x === 0 && y === toY(value)));
     assert.ok(ctx.ops.some(([n, x, y]) => n === 'lineTo' && x === 16 && y === toY(value)));
   }
-
 });
 
 test('the wave graph strokes channels in RGB order', () => {
@@ -253,7 +252,6 @@ test('the wave graph strokes channels in RGB order', () => {
   });
   assert.ok(channels.every(([, width]) => width === channels[0][1]),
     'the three curves share one stroke width');
-
 });
 
 test('the wave graph fills only its uniform background', () => {
