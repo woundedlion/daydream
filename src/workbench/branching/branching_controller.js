@@ -424,6 +424,7 @@ export function createBranchingController(sim, deps) {
     const inertForks = fixedNonRelay && !hasMidpoint;
     const noForks = p.forkDepth === 0 || p.midpointForkChance === 0;
     const noSideForks = fixedNonRelay && (!hasMidpoint || noForks);
+    const inertField = inertForks || (noSideForks && p.jaggedness === 0);
     const noSplits = noSideForks || (p.maxDepth === 1 && noForks);
     const noBranching = noSplits && p.growthMode !== 'relay';
     const tipSplits = !isFixedEdgeSeed && p.maxDepth > 1;
@@ -436,7 +437,7 @@ export function createBranchingController(sim, deps) {
     const modulationUnread = !tipSplits
       && (!hasMidpoint || (p.jaggedness === 0 && noForks));
     const noiseUnread = p.colorMode !== 'noise'
-      && (inertForks || (p.noiseStrength === 0
+      && (inertField || (p.noiseStrength === 0
         && (p.steeringMode !== 'modulated' || modulationUnread)));
 
     const plotted = p.stroke === 'plot';
@@ -449,7 +450,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('spawnRate', !isContinuous);
 
     setSliderDisabled('noiseSpeed', !p.animateNoise || !anyNoise || noiseUnread, !anyNoise);
-    setSliderDisabled('noiseStrength', !anyNoise || inertForks, !anyNoise);
+    setSliderDisabled('noiseStrength', !anyNoise || inertField, !anyNoise);
     setSliderDisabled('noiseDrift',
       !p.animateNoise || !anyNoise || noiseUnread || p.noiseSpeed === 0, !anyNoise);
     setSliderDisabled('noiseScale', !anyNoise || noiseUnread, !anyNoise);
@@ -481,7 +482,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('maxDepth', noSideForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
-    if (steeringSelect) steeringSelect.disabled = inertForks;
+    if (steeringSelect) steeringSelect.disabled = inertField;
   };
 
   const modeNoteEl = doc.getElementById('modeNote');

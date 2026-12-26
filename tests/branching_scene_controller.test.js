@@ -617,6 +617,23 @@ test('fixed edges with midpoint subdivisions disable unused side-fork controls',
   }
 });
 
+test('undisplaced fixed edges without forks read noise only for color', (t) => {
+  const { byId, slider, select, set } = branchingFixture(t);
+  select(byId.rootLayoutSelect, 'loop');
+  select(byId.growthModeSelect, 'burst');
+  set('subdivisions', '2');
+  set('forkDepth', '0');
+  set('jaggedness', '0');
+  for (const mode of ['age', 'noise']) {
+    select(byId.colorModeSelect, mode);
+    assert.equal(byId.steeringModeSelect.disabled, true);
+    assert.equal(slider('noiseStrength').disabled, true);
+    for (const key of ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain']) {
+      assert.equal(slider(key).disabled, mode !== 'noise', key);
+    }
+  }
+});
+
 test('Koch and Flowsnake fixed edges use span jitter only for side forks', (t) => {
   const { byId, select } = branchingFixture(t);
   const jitter = byId.intervalJitter_container.querySelector('input');
