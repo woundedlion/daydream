@@ -6,7 +6,8 @@
 import {declarationFromCatalogField, FIXED_TESSELLATION_OPERATOR, isCatalogFieldLive,
   PLANAR_SOURCE_OPERATOR as PLANAR_SOURCE, planarSourceFamily as sourceFamily}
   from '../../../generated/shader/shader_workbench.mjs';
-import {addParameter, refusal, rewriteDeclarations} from './chain_document_edits.js';
+import {addParameter, rewriteDeclarations} from './chain_document_edits.js';
+import {refusal} from './chain_document_history.js';
 import {SPIRAL_OPERATOR} from './chain_presentation.js';
 
 export {PLANAR_SOURCE, sourceFamily};

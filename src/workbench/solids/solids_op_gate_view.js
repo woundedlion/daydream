@@ -3,6 +3,8 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import {describeBy} from '../../shared/aria_description.js';
+
 /** @typedef {{showGateMsg: (text: string, options?: {persist?: boolean}) => void,
  * setOpBlocked: (btn: HTMLElement, reason: string|null) => void,
  * openOpGate: (reason: string) => void, refreshOpGating: () => Promise<void>}} SolidsOpGateView */
@@ -26,15 +28,12 @@ export function createSolidsOpGateView(page, actions, dependencies = {}) {
 
   /** Updates one add-op button's availability. @param {HTMLElement} btn @param {string|null} reason @returns {void} */
   function setOpBlocked(btn, reason) {
-    btn.dataset.authoredDescription ??= btn.getAttribute('aria-describedby') ?? '';
+    describeBy(btn, 'opBlockedReason', Boolean(reason));
     if (reason) {
       btn.setAttribute('aria-disabled', 'true');
       btn.title = reason;
-      btn.setAttribute('aria-describedby', [btn.dataset.authoredDescription, 'opBlockedReason'].filter(Boolean).join(' '));
     } else {
       btn.removeAttribute('aria-disabled');
-      if (btn.dataset.authoredDescription) btn.setAttribute('aria-describedby', btn.dataset.authoredDescription);
-      else btn.removeAttribute('aria-describedby');
       btn.removeAttribute('title');
     }
   }

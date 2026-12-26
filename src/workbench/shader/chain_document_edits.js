@@ -7,8 +7,6 @@ import {refusal} from './chain_document_history.js';
 import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from './chain_presentation.js';
 import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
-export {refusal};
-
 /** @typedef {import('./chain_document_store.js').CatalogOperator} CatalogOperator */
 /** @typedef {import('./chain_document_store.js').ChainEntry} ChainEntry */
 /** @typedef {import('./chain_document_store.js').ChainEdit} ChainEdit */

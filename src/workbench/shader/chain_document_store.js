@@ -5,11 +5,11 @@
 
 import { LABEL_PATTERN, declarationFromCatalogField as parameterFromField }
   from '../../../generated/shader/shader_workbench.mjs';
-import {createChainHistory} from './chain_document_history.js';
+import {createChainHistory, refusal} from './chain_document_history.js';
 import {createChainLegality} from './chain_document_legality.js';
 import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_planar_source.js';
 import {createPresetBankEdits, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
-import {createChainDocumentEdits, refusal} from './chain_document_edits.js';
+import {createChainDocumentEdits} from './chain_document_edits.js';
 import { supportedSnapshotSchema } from './shader_deeplink.js';
 import { MODULATION_OPERATOR, PALETTE_OPERATOR, SPIRAL_OPERATOR } from './chain_presentation.js';
 

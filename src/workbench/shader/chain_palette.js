@@ -188,10 +188,10 @@ export function createChainPalette({doc, el, store, presentation, commit, report
         anchor.focus();
         return;
       }
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('.chain-palette-entry') : null;
       if (key === 'ArrowDown' || key === 'ArrowUp') {
         event.preventDefault();
-        const target = event.target && typeof event.target.closest === 'function'
-          ? event.target.closest('.chain-palette-entry') : null;
         const at = options.indexOf(target);
         const next = options[at + (key === 'ArrowDown' ? 1 : -1)];
         if (next) focusOption(next);
@@ -204,8 +204,6 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       }
       if (key === 'Enter' || key === ' ') {
         event.preventDefault();
-        const target = event.target && typeof event.target.closest === 'function'
-          ? event.target.closest('.chain-palette-entry') : null;
         if (target) activate(target);
       }
     });
