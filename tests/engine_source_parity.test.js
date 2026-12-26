@@ -126,8 +126,7 @@ test('glslProjectionFunctions constants match core/math/stereographic.h', { skip
   const glsl = MB.glslProjectionFunctions;
   const { values } = glslConstants(glsl);
   for (const [name, value] of Object.entries(stereoConstants())) {
-    const m = glsl.match(new RegExp(`const float ${name}\\s*=\\s*([^;]+);`));
-    assert.ok(m, `glslProjectionFunctions does not declare ${name}`);
+    assert.ok(Object.hasOwn(values, name), `glslProjectionFunctions does not declare ${name}`);
     assert.equal(values[name], value,
       `the shader's ${name} drifted from the engine`);
   }

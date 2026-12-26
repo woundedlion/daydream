@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { RETRY_WAITS_MS, checkCdnIntegrity } from '../scripts/check-cdn-integrity.mjs';
+import { importMapText } from './helpers/site_pages.js';
 
 const bytes = 'export const x = 1;';
 const hash = `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
@@ -17,7 +18,7 @@ const installed = async (url) => new Response(readFileSync(
   new URL(url.replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\/([^@]+)@[\d.]+\//, '../node_modules/$1/'), import.meta.url)));
 
 test('the committed page map verifies against the installed packages', async () => {
-  const map = JSON.parse(COMMITTED.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
+  const map = JSON.parse(importMapText(COMMITTED));
   const urls = Object.keys(map.integrity);
   assert.equal(await checkCdnIntegrity(COMMITTED, installed), urls.length);
   for (const url of urls) {

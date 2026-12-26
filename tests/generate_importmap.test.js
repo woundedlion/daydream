@@ -13,6 +13,7 @@ import {
   expectFailure,
   isolatedGitEnv,
 } from './helpers/fixture_repo.js';
+import { importMapText } from './helpers/site_pages.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT_SRC = resolve(HERE, '../scripts/generate-importmap.mjs');
@@ -51,15 +52,12 @@ const THREE = `${CDN}/three@0.183.1`;
 const LIL_GUI = `${CDN}/lil-gui@0.21.0/dist/lil-gui.esm.min.js`;
 const addonUrl = (path) => `${THREE}/examples/jsm/${path}`;
 
-/** Reads the import-map text of a generated page. */
-const mapText = (page) => page.match(/<script type="importmap">([^<]+)<\/script>/)[1];
-
 /** Runs the tracked script against the fixture with the given args and returns the page's import map. */
 const run = (...args) => {
   writeFileSync(join(root, 'index.html'), PAGE);
   execFileSync(process.execPath, [SCRIPT_SRC, '--root', root, ...args],
     { env });
-  return JSON.parse(mapText(readFileSync(join(root, 'index.html'), 'utf8')));
+  return JSON.parse(importMapText(readFileSync(join(root, 'index.html'), 'utf8')));
 };
 
 /** Runs the tracked script against the fixture expecting failure and returns its stderr. */
@@ -193,7 +191,7 @@ test('--pages-root redirects the output without touching the tracked page', () =
   const pages = join(root, 'pages.out');
   mkdirSync(pages);
   run('--pages-root', pages);
-  assert.equal(JSON.parse(mapText(readFileSync(join(pages, 'index.html'), 'utf8'))).imports['lil-gui'], LIL_GUI);
+  assert.equal(JSON.parse(importMapText(readFileSync(join(pages, 'index.html'), 'utf8'))).imports['lil-gui'], LIL_GUI);
   assert.equal(readFileSync(join(root, 'index.html'), 'utf8'), PAGE);
 });
 
@@ -280,7 +278,7 @@ test('static page regeneration updates the import map and its CSP package source
   installModules();
   run();
   const output = readFileSync(join(root, 'index.html'), 'utf8');
-  const body = mapText(output);
+  const body = importMapText(output);
   assert.equal(JSON.parse(body).imports.three,
     'https://cdn.jsdelivr.net/npm/three@0.183.1/build/three.module.js');
   assert.deepEqual(output.match(/script-src ([^"]+)"/)[1].split(' '), [
@@ -293,7 +291,7 @@ test('static page regeneration updates the import map and its CSP package source
   vendorLocal();
   run('--local');
   const local = readFileSync(join(root, 'index.html'), 'utf8');
-  const localBody = mapText(local);
+  const localBody = importMapText(local);
   assert.equal(JSON.parse(localBody).imports.three, './three.js/build/three.module.js');
   assert.deepEqual(local.match(/script-src ([^"]+)"/)[1].split(' '), [
     "'self'",

@@ -1,4 +1,4 @@
-import { singlePatternCatalog, paramRow, ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, promotedDocument, handlerOf, onChange, withoutEmbeddedModulation, CHAIN_STUDY, editorWorkbench, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
+import { ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, onChange, CHAIN_STUDY, editorWorkbench, exportedValues, interceptRestoreSnapshot } from "../helpers/shader_document_harness.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,9 +7,8 @@ import { applyChainDocument } from "../../src/workbench/shader/chain_apply.js";
 import { callWorkbenchBinding } from "../../src/engine/workbench_bindings.js";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
-import { FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
+import { FakeChainEngine, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
-import { BAKED_MODULATION_SCALE_MAX } from "../../src/shared/shader_parameter_rules.js";
 
 test('a chain snapshot restores its program and accepted parameters into the editor', async () => {
   const engine = new FakeChainEngine();
@@ -227,141 +226,6 @@ test('abandoning a refused link reports its release once', async () => {
   assert.equal(releases, 1);
 });
 
-test('the descriptor digest button uses the injected clipboard writer', async () => {
-  const copied = [];
-  let accepted = true;
-  const harness = await editorWorkbench({copyText: async (text) => {
-    copied.push(text);
-    return accepted;
-  }});
-  const button = harness.elements.get('shader-document-digest');
-  const status = harness.elements.get('shader-document-status');
-  assert.equal(button.disabled, false);
-  const digest = button.dataset.digest;
-  assert.ok(digest.length > button.textContent.length);
-  const onClick = handlerOf(button, 'click');
-  await onClick();
-  assert.deepEqual(copied, [digest]);
-  assert.equal(status.textContent, `Copied the descriptor digest ${digest}.`);
-  accepted = false;
-  await onClick();
-  assert.equal(status.textContent, 'The descriptor digest could not be copied.');
-});
-
-test('compiled lattice edits keep the authored fallback period and reapply', async () => {
-  const source = withoutEmbeddedModulation(JSON.stringify(promotedDocument('grid_space.shader.json')));
-  const harness = await editorWorkbench({ source, sourceFiles: {'grid_space.shader.json': source}, patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space') });
-  const original = await exportedValues(harness);
-  const toggle = harness.elements.get('shader-parity-toggle');
-  assert.equal(toggle.disabled, false);
-  toggle.dispatch('click');
-  const edit = stageEditor(harness, 'sample');
-  edit('sample.cell-scale', 2.7);
-  edit('sample.cell-scale', 3.1);
-  const values = await exportedValues(harness);
-  assert.equal(Math.fround(values['sample.cell-scale']), Math.fround(3.1));
-  assert.equal(values['warp1.lattice-period'], original['warp1.lattice-period']);
-  const period = displayedParameter(harness, 'warp1', 'warp1.lattice-period');
-  assert.equal(Math.fround(Number(period)), values['warp1.lattice-period']);
-  await onChange(harness.elements.get('shader-preset-select'))();
-  assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
-  undo(harness);
-  assert.deepEqual(await exportedValues(harness), original);
-  redo(harness);
-  assert.deepEqual(await exportedValues(harness), values);
-  toggle.dispatch('click');
-  assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
-});
-
-test('an affine fallback period stays editable beside a lattice source', async () => {
-  const harness = await editorWorkbench({ source: affineLatticeStudy() });
-  assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
-  const batches = recordParameterBatches(harness.engine);
-  stageEditor(harness, 'sample')('sample.cell-scale', 2.7);
-  assert.ok(batches.flatMap(({writes}) => writes).every(({ name }) => name !== 'warp.lattice-period'));
-  assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
-  stageEditor(harness, 'warp')('warp.lattice-period', 0.75);
-  assert.equal((await exportedValues(harness))['warp.lattice-period'], 0.75);
-  const row = paramRow(harness, 'warp', 'warp.lattice-period');
-  assert.equal(row.querySelector('.chain-param-control').disabled, false);
-});
-
-test('editing a compiled bank returns its authored camera and affine controls to interpreter preview', async () => {
-  const source = JSON.stringify(scratchChainDocument(JSON.parse(ENGINE_CATALOG),
-    promotedDocument('grid_space.shader.json').descriptor.chain.filter((entry) => entry.operator !== 'color.modulate.v1')));
-  const harness = await editorWorkbench({source, sourceFiles: {'grid_space.shader.json': source},
-    patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space')});
-  const definitions = harness.compiledEngine.getParameterDefinitions();
-  definitions.push({name: 'camera.Wander'}, {name: 'camera.Spin Speed'},
-    {name: 'outer_warp.Lattice Period'},
-    {name: 'coverage-mode', options: ['None', 'Weight', 'Weight Squared', 'Edge Fade']});
-  harness.elements.get('shader-parity-toggle').dispatch('click');
-  harness.compiledEngine.writes.length = 0;
-  stageEditor(harness, 'camera')('camera.wander', 0.4);
-  stageEditor(harness, 'camera')('camera.spin-speed', 0.03);
-  stageEditor(harness, 'warp1')('warp1.lattice-period', 0.413);
-  stageEditor(harness, 'sample')('sample.cell-scale', 3.1);
-  stageEditor(harness, 'sample')('sample.coverage-mode', 'edge-fade');
-  assert.deepEqual(harness.compiledEngine.writes, [['camera.Wander', 0.4]]);
-  assert.equal(harness.elements.get('shader-parity-toggle').disabled, true);
-  const saved = await exportedValues(harness);
-  assert.equal(saved['warp1.lattice-period'], Math.fround(0.413));
-  assert.equal(saved['camera.spin-speed'], Math.fround(0.03));
-  assert.equal(saved['sample.coverage-mode'], 'edge-fade');
-});
-
-test('authored compiled modulation edits replay coupled sampling and amount writes after admission dependencies', async () => {
-  const authored = promotedDocument('grid_space.shader.json');
-  Object.assign(authored.preset_bank.presets[0].values, {
-    'modulation.modulation-evaluation': 'direct', 'modulation.pattern-scale': 32});
-  const source = JSON.stringify(authored);
-  const harness = await editorWorkbench({source, sourceFiles: {'grid_space.shader.json': source},
-    patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space')});
-  const definitions = harness.compiledEngine.getParameterDefinitions();
-  const modulation = JSON.parse(ENGINE_CATALOG).operators.find((entry) => entry.id === 'color.modulate.v1');
-  for (const field of modulation.params.filter((field) => field.topology))
-    definitions.push({name: field.id, options: field.values});
-  harness.elements.get('shader-parity-toggle').dispatch('click');
-  assert.equal(harness.elements.get('shader-parity-toggle').getAttribute('aria-pressed'), 'true');
-  const native = {'modulation-source': 0, 'modulation-evaluation': 0, 'Pattern Scale': 32,
-    'modulation-mechanic': 0, 'Modulation Amount': 2};
-  const attempts = [];
-  harness.compiledEngine.setParameter = (name, value) => {
-    attempts.push([name, value]);
-    if (name === 'modulation-evaluation' && value !== 0
-        && native['Pattern Scale'] > BAKED_MODULATION_SCALE_MAX)
-      return ParamSetResult.INADMISSIBLE;
-    if (name === 'modulation-mechanic' && value !== 0 && native['Modulation Amount'] > 1)
-      return ParamSetResult.INADMISSIBLE;
-    native[name] = value;
-    return ParamSetResult.APPLIED;
-  };
-  const edit = stageEditor(harness, 'modulation');
-  edit('modulation.modulation-evaluation', 'baked-cube');
-  assert.deepEqual(attempts, [
-    ['modulation-evaluation', 1], ['Pattern Scale', BAKED_MODULATION_SCALE_MAX], ['modulation-evaluation', 1],
-  ]);
-  const changedSampling = await exportedValues(harness);
-  assert.equal(changedSampling['modulation.modulation-evaluation'], 'baked-cube');
-  assert.equal(changedSampling['modulation.pattern-scale'], BAKED_MODULATION_SCALE_MAX);
-
-  undo(harness);
-  const toggle = harness.elements.get('shader-parity-toggle');
-  assert.equal(toggle.disabled, false);
-  toggle.dispatch('click');
-  const authoredAmount = JSON.parse(source).preset_bank.presets[0].values['modulation.modulation-amount'];
-  native['Modulation Amount'] = 2;
-  attempts.length = 0;
-  edit('modulation.modulation-mechanic', 'positive-lightness-lift');
-  assert.deepEqual(attempts, [
-    ['modulation-mechanic', 1], ['Modulation Amount', Math.fround(authoredAmount)], ['modulation-mechanic', 1],
-  ]);
-  const saved = await exportedValues(harness);
-  assert.equal(saved['modulation.modulation-mechanic'], 'positive-lightness-lift');
-  assert.equal(saved['modulation.modulation-amount'], Math.fround(authoredAmount));
-  assert.equal(native['modulation-mechanic'], 1);
-});
-
 for (const failure of ['editor', 'runtime']) {
   test(`a ${failure} adoption failure restores the document, strip and program`, async () => {
     let refuseEditor = false;
@@ -445,60 +309,4 @@ test('a failed link write stays reported after a chain snapshot import', async (
   assert.equal(imported.elements.get('shader-document-select').value, '__loaded-document__');
   assert.equal(status.dataset.status, 'error');
   assert.match(status.textContent, /shader link could not be updated: Error: compression refused/);
-});
-
-test('an untouched linked scratch chain keeps its source and saved baseline', async () => {
-  const hash = await encodeShaderStateHash({ document: SCRATCH,
-    preset: SCRATCH.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
-  const h = await editorWorkbench({ source: null, hash });
-  const source = h.elements.get('shader-document-select');
-  assert.equal(source.value, '');
-  h.win.confirm = () => { throw new Error('unexpected discard prompt'); };
-  source.value = '';
-  await onChange(source)();
-  assert.equal(await h.controller.exportShader(), true);
-  assert.equal(JSON.parse(h.copied.at(-1)).document_id, SCRATCH.document_id);
-});
-
-test('hash navigation loads a new shader and disposal removes its listener', async () => {
-  const h = await editorWorkbench({ source: null });
-  assert.equal(h.win.listenerCount('hashchange'), 1);
-  const document = structuredClone(SCRATCH);
-  document.preset_bank.presets[0].values['sample.pattern-freq'] = 3.5;
-  h.win.location.hash = await encodeShaderStateHash({ document,
-    preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
-  await handlerOf(h.win, 'hashchange')();
-  await h.controller.exportShader();
-  assert.equal(JSON.parse(h.copied.at(-1)).preset_bank.presets[0]
-    .values['sample.pattern-freq'], 3.5);
-  await h.controller.dispose();
-  ownedEditors.delete(h.controller);
-  assert.equal(h.win.listenerCount('hashchange'), 0);
-});
-
-test('declined hash navigation restores the kept edits in the session link', async () => {
-  const h = await editorWorkbench();
-  stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
-  await h.controller.flushDeepLink();
-  const keptHash = h.win.location.hash;
-  let confirmations = 0;
-  h.win.confirm = () => { confirmations += 1; return false; };
-  const document = structuredClone(SCRATCH);
-  h.win.location.hash = await encodeShaderStateHash({document,
-    preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false});
-  assert.notEqual(h.win.location.hash, keptHash);
-  await handlerOf(h.win, 'hashchange')();
-  await h.controller.flushDeepLink();
-  assert.equal(confirmations, 1);
-  assert.equal(h.win.location.hash, keptHash);
-});
-
-test('a refused navigation keeps its original hash even with a pending editor write', async () => {
-  const h = await editorWorkbench();
-  stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
-  h.win.location.hash = '#shader=invalid';
-  await handlerOf(h.win, 'hashchange')();
-  await h.controller.flushDeepLink();
-  assert.equal(h.win.location.hash, '#shader=invalid');
-  assert.equal(h.controller.preservesOriginalLink(), true);
 });

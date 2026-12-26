@@ -46,7 +46,7 @@ export const measureNewHeights = (h, height) => {
   };
 };
 
-export const rect = (top, height = 30, left = 10, width = 200) => ({
+const rect = (top, height = 30, left = 10, width = 200) => ({
   top, bottom: top + height, left, right: left + width, width, height,
 });
 

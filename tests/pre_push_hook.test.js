@@ -29,6 +29,18 @@ function writeTool(root, name, body) {
   chmodSync(path, 0o755);
 }
 
+/** @param {string} root @returns {string} Log path for the npm stub. */
+function writeInstallingNpm(root) {
+  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
+if [ "$1" = ci ]; then
+  mkdir node_modules || exit 1
+  echo snapshot > node_modules/.package-lock.json
+fi
+` + SNAPSHOT_NPM_STEPS);
+  return calls;
+}
+
 /** @param {string} root @param {NodeJS.ProcessEnv} env @param {string} input @returns {Object} Spawn result. */
 function runSnapshotHook(root, env, input) {
   assert.ok(SH, MISSING_SH);
@@ -228,13 +240,7 @@ for (const manifest of ['package.json', 'package-lock.json']) {
   test(`pre-push installs snapshot dependencies when ${manifest} differs`, { skip: SKIP }, (t) => {
     const { root, env, sha } = snapshotFixture(t);
     writeFileSync(join(root, manifest), '{"name":"local"}');
-    const calls = join(root, 'tool-calls').replace(/\\/g, '/');
-    writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
-if [ "$1" = ci ]; then
-  mkdir node_modules || exit 1
-  echo snapshot > node_modules/.package-lock.json
-fi
-` + SNAPSHOT_NPM_STEPS);
+    const calls = writeInstallingNpm(root);
 
     const result = runSnapshotHook(root, env,
       `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
@@ -254,13 +260,7 @@ for (const [state, version] of [['reuses current', '2.0.0'], ['replaces stale', 
     const { root, env, sha } = snapshotFixture(t, { lockfile });
     const installed = JSON.stringify({ packages: { 'node_modules/linter': { version } } });
     writeFileSync(join(root, 'node_modules/.package-lock.json'), installed);
-    const calls = join(root, 'tool-calls').replace(/\\/g, '/');
-    writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
-if [ "$1" = ci ]; then
-  mkdir node_modules || exit 1
-  echo snapshot > node_modules/.package-lock.json
-fi
-` + SNAPSHOT_NPM_STEPS);
+    const calls = writeInstallingNpm(root);
 
     const result = runSnapshotHook(root, env,
       `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
@@ -276,13 +276,7 @@ test('pre-push installs snapshot dependencies when a required package is missing
     '': { name: 'fixture' }, ...linter, 'node_modules/parser': { version: '1.0.0' },
   } }) });
   writeFileSync(join(root, 'node_modules/.package-lock.json'), JSON.stringify({ packages: linter }));
-  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
-  writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
-if [ "$1" = ci ]; then
-  mkdir node_modules || exit 1
-  echo snapshot > node_modules/.package-lock.json
-fi
-` + SNAPSHOT_NPM_STEPS);
+  const calls = writeInstallingNpm(root);
 
   const result = runSnapshotHook(root, env,
     `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);

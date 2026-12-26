@@ -187,13 +187,12 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
   assert.equal(noForkSim.maxGenerationReached, 0, 'forkDepth=0 suppresses midpoint side-bolts');
   assert.ok(noForkSim.segmentTotal >= 32, 'main bolt emits at least its 2^5 plan segments');
 
-  const shallowForkSim = new GrowthProbe({
+  const forkConfig = {
     growthMode: 'burst',
     rootLayout: 'single',
     rootCount: 1,
     maxDepth: 1,
     subdivisions: 5,
-    forkDepth: 1,
     midpointMode: 'lightning',
     noiseType: 'none',
     steeringMode: 'deflect',
@@ -204,26 +203,10 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
     growthSpeed: 4.0,
     fadeDuration: 6.0,
     depthFadeScale: 0.9,
-  });
+  };
+  const shallowForkSim = new GrowthProbe({ ...forkConfig, forkDepth: 1 });
   t.after(() => shallowForkSim.dispose());
-  const deepForkSim = new GrowthProbe({
-    growthMode: 'burst',
-    rootLayout: 'single',
-    rootCount: 1,
-    maxDepth: 1,
-    subdivisions: 5,
-    forkDepth: 4,
-    midpointMode: 'lightning',
-    noiseType: 'none',
-    steeringMode: 'deflect',
-    midpointForkChance: 1.0,
-    terminationChance: 0,
-    splitInterval: 1.4,
-    lengthDecay: 0.78,
-    growthSpeed: 4.0,
-    fadeDuration: 6.0,
-    depthFadeScale: 0.9,
-  });
+  const deepForkSim = new GrowthProbe({ ...forkConfig, forkDepth: 4 });
   t.after(() => deepForkSim.dispose());
   for (let i = 0; i < 60; i++) {
     shallowForkSim.step(0.05);

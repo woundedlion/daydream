@@ -92,7 +92,8 @@ test('coordinate and face choices follow source edits and worker selectors', () 
   const h = build('Knotwork');
   choose(h, 'coordinate.read', 'identity');
   choose(h, 'output', 'cell-glow');
-  assert.deepEqual(h.gui().ctrl('coordinate.read').args[0].depth, 3);
+  const read = h.state.params.find(p => p.name === 'coordinate.read');
+  assert.equal(h.gui().ctrl('coordinate.read').args[0].depth, read.options.indexOf('depth'));
   assert.ok(!Object.hasOwn(h.gui().ctrl('coordinate.read').args[0], 'segment'));
   choose(h, 'coordinate.read', 'depth');
   assert.equal(h.gui().ctrl('coordinate.Repeats').args[2], 1);
@@ -152,14 +153,16 @@ test('single noise requires simplex and zero contrast on its layer', () => {
   h.state.engineValues = engine.getParamValues();
   h.state.generation++;
   h.panel.sync();
-  const choices = () => ({...h.gui().ctrl('modulate.pattern-noise-variant').args[0]});
-  assert.deepEqual(choices(), {'octave-contour': 1});
+  const variant = 'modulate.pattern-noise-variant';
+  const {options} = h.state.params.find(p => p.name === variant);
+  const choices = () => ({...h.gui().ctrl(variant).args[0]});
+  assert.deepEqual(choices(), {'octave-contour': options.indexOf('octave-contour')});
   h.gui().ctrl('modulate.pattern-contrast').setValue(0);
-  assert.equal(choices()['configured-single'], 0);
+  assert.equal(choices()['configured-single'], options.indexOf('configured-single'));
   choose(h, 'modulate.pattern-noise-basis', 'fbm3');
-  assert.deepEqual(choices(), {'octave-contour': 1});
+  assert.deepEqual(choices(), {'octave-contour': options.indexOf('octave-contour')});
   choose(h, 'modulate.pattern-noise-basis', 'simplex');
-  assert.equal(choices()['configured-single'], 0);
+  assert.equal(choices()['configured-single'], options.indexOf('configured-single'));
 });
 
 test('every promoted preset presents usable selectors and keeps inactive rows out of view', () => {

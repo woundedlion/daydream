@@ -1,4 +1,4 @@
-import { singlePatternCatalog, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, exportedValues } from "../helpers/shader_document_harness.js";
+import { singlePatternCatalog, promotedDocument, withoutEmbeddedModulation, ENGINE_CATALOG, SCRATCH, onChange, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, clickPlaneBandEntry, stripChips, stripChip, paramControl, paramRow, displayedParameter, stageEditor, undo, redo, exportedValues, affineLatticeStudy, recordParameterBatches } from "../helpers/shader_document_harness.js";
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import { engineControlNames, compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
+import { BAKED_MODULATION_SCALE_MAX } from "../../src/shared/shader_parameter_rules.js";
 
 test('a dynamic document builds the strip, and edits re-apply through the engine', async () => {
   const harness = await editorWorkbench();
@@ -310,4 +311,118 @@ test('a refused compiled coupled edit restores the unchanged document preset', a
   assert.equal(engine.selected.length, selectionCount + 1);
   assert.match(harness.elements.get('shader-document-status').textContent, /was refused/);
   assert.deepEqual(await exportedValues(harness), before);
+});
+
+test('compiled lattice edits keep the authored fallback period and reapply', async () => {
+  const source = withoutEmbeddedModulation(JSON.stringify(promotedDocument('grid_space.shader.json')));
+  const harness = await editorWorkbench({ source, sourceFiles: {'grid_space.shader.json': source}, patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space') });
+  const original = await exportedValues(harness);
+  const toggle = harness.elements.get('shader-parity-toggle');
+  assert.equal(toggle.disabled, false);
+  toggle.dispatch('click');
+  const edit = stageEditor(harness, 'sample');
+  edit('sample.cell-scale', 2.7);
+  edit('sample.cell-scale', 3.1);
+  const values = await exportedValues(harness);
+  assert.equal(Math.fround(values['sample.cell-scale']), Math.fround(3.1));
+  assert.equal(values['warp1.lattice-period'], original['warp1.lattice-period']);
+  const period = displayedParameter(harness, 'warp1', 'warp1.lattice-period');
+  assert.equal(Math.fround(Number(period)), values['warp1.lattice-period']);
+  await onChange(harness.elements.get('shader-preset-select'))();
+  assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
+  undo(harness);
+  assert.deepEqual(await exportedValues(harness), original);
+  redo(harness);
+  assert.deepEqual(await exportedValues(harness), values);
+  toggle.dispatch('click');
+  assert.equal(harness.elements.get('shader-document-status').dataset.status, 'ok');
+});
+
+test('an affine fallback period stays editable beside a lattice source', async () => {
+  const harness = await editorWorkbench({ source: affineLatticeStudy() });
+  assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
+  const batches = recordParameterBatches(harness.engine);
+  stageEditor(harness, 'sample')('sample.cell-scale', 2.7);
+  assert.ok(batches.flatMap(({writes}) => writes).every(({ name }) => name !== 'warp.lattice-period'));
+  assert.equal((await exportedValues(harness))['warp.lattice-period'], 1);
+  stageEditor(harness, 'warp')('warp.lattice-period', 0.75);
+  assert.equal((await exportedValues(harness))['warp.lattice-period'], 0.75);
+  const row = paramRow(harness, 'warp', 'warp.lattice-period');
+  assert.equal(row.querySelector('.chain-param-control').disabled, false);
+});
+
+test('editing a compiled bank returns its authored camera and affine controls to interpreter preview', async () => {
+  const source = JSON.stringify(scratchChainDocument(JSON.parse(ENGINE_CATALOG),
+    promotedDocument('grid_space.shader.json').descriptor.chain.filter((entry) => entry.operator !== 'color.modulate.v1')));
+  const harness = await editorWorkbench({source, sourceFiles: {'grid_space.shader.json': source},
+    patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space')});
+  const definitions = harness.compiledEngine.getParameterDefinitions();
+  definitions.push({name: 'camera.Wander'}, {name: 'camera.Spin Speed'},
+    {name: 'outer_warp.Lattice Period'},
+    {name: 'coverage-mode', options: ['None', 'Weight', 'Weight Squared', 'Edge Fade']});
+  harness.elements.get('shader-parity-toggle').dispatch('click');
+  harness.compiledEngine.writes.length = 0;
+  stageEditor(harness, 'camera')('camera.wander', 0.4);
+  stageEditor(harness, 'camera')('camera.spin-speed', 0.03);
+  stageEditor(harness, 'warp1')('warp1.lattice-period', 0.413);
+  stageEditor(harness, 'sample')('sample.cell-scale', 3.1);
+  stageEditor(harness, 'sample')('sample.coverage-mode', 'edge-fade');
+  assert.deepEqual(harness.compiledEngine.writes, [['camera.Wander', 0.4]]);
+  assert.equal(harness.elements.get('shader-parity-toggle').disabled, true);
+  const saved = await exportedValues(harness);
+  assert.equal(saved['warp1.lattice-period'], Math.fround(0.413));
+  assert.equal(saved['camera.spin-speed'], Math.fround(0.03));
+  assert.equal(saved['sample.coverage-mode'], 'edge-fade');
+});
+
+test('authored compiled modulation edits replay coupled sampling and amount writes after admission dependencies', async () => {
+  const authored = promotedDocument('grid_space.shader.json');
+  Object.assign(authored.preset_bank.presets[0].values, {
+    'modulation.modulation-evaluation': 'direct', 'modulation.pattern-scale': 32});
+  const source = JSON.stringify(authored);
+  const harness = await editorWorkbench({source, sourceFiles: {'grid_space.shader.json': source},
+    patternCatalog: singlePatternCatalog('grid-space', 'grid_space.shader.json', 'Grid Space')});
+  const definitions = harness.compiledEngine.getParameterDefinitions();
+  const modulation = JSON.parse(ENGINE_CATALOG).operators.find((entry) => entry.id === 'color.modulate.v1');
+  for (const field of modulation.params.filter((field) => field.topology))
+    definitions.push({name: field.id, options: field.values});
+  harness.elements.get('shader-parity-toggle').dispatch('click');
+  assert.equal(harness.elements.get('shader-parity-toggle').getAttribute('aria-pressed'), 'true');
+  const native = {'modulation-source': 0, 'modulation-evaluation': 0, 'Pattern Scale': 32,
+    'modulation-mechanic': 0, 'Modulation Amount': 2};
+  const attempts = [];
+  harness.compiledEngine.setParameter = (name, value) => {
+    attempts.push([name, value]);
+    if (name === 'modulation-evaluation' && value !== 0
+        && native['Pattern Scale'] > BAKED_MODULATION_SCALE_MAX)
+      return ParamSetResult.INADMISSIBLE;
+    if (name === 'modulation-mechanic' && value !== 0 && native['Modulation Amount'] > 1)
+      return ParamSetResult.INADMISSIBLE;
+    native[name] = value;
+    return ParamSetResult.APPLIED;
+  };
+  const edit = stageEditor(harness, 'modulation');
+  edit('modulation.modulation-evaluation', 'baked-cube');
+  assert.deepEqual(attempts, [
+    ['modulation-evaluation', 1], ['Pattern Scale', BAKED_MODULATION_SCALE_MAX], ['modulation-evaluation', 1],
+  ]);
+  const changedSampling = await exportedValues(harness);
+  assert.equal(changedSampling['modulation.modulation-evaluation'], 'baked-cube');
+  assert.equal(changedSampling['modulation.pattern-scale'], BAKED_MODULATION_SCALE_MAX);
+
+  undo(harness);
+  const toggle = harness.elements.get('shader-parity-toggle');
+  assert.equal(toggle.disabled, false);
+  toggle.dispatch('click');
+  const authoredAmount = JSON.parse(source).preset_bank.presets[0].values['modulation.modulation-amount'];
+  native['Modulation Amount'] = 2;
+  attempts.length = 0;
+  edit('modulation.modulation-mechanic', 'positive-lightness-lift');
+  assert.deepEqual(attempts, [
+    ['modulation-mechanic', 1], ['Modulation Amount', Math.fround(authoredAmount)], ['modulation-mechanic', 1],
+  ]);
+  const saved = await exportedValues(harness);
+  assert.equal(saved['modulation.modulation-mechanic'], 'positive-lightness-lift');
+  assert.equal(saved['modulation.modulation-amount'], Math.fround(authoredAmount));
+  assert.equal(native['modulation-mechanic'], 1);
 });

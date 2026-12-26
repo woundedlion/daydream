@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { moduleSpecifiers, reachableModules } from './helpers/module_graph.js';
-import { servedPages } from './helpers/site_pages.js';
+import { importMapText, servedPages } from './helpers/site_pages.js';
 import { isolatedGitEnv } from './helpers/fixture_repo.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,7 +44,7 @@ generateLocalPages();
  * @returns {Object} The parsed import map.
  */
 const pageMap = (root, page) =>
-  JSON.parse(readFileSync(join(root, page), 'utf8').match(/<script type="importmap">([^<]+)<\/script>/)[1]);
+  JSON.parse(importMapText(readFileSync(join(root, page), 'utf8')));
 
 test('cdn variant maps three and lil-gui to the jsDelivr CDN', () => {
   const { imports } = pageMap(REPO, PAGE);

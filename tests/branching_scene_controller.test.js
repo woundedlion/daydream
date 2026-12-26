@@ -40,6 +40,7 @@ const selectOptions = new Map(Array.from(
   ([, id, options]) => [id, Array.from(options.matchAll(/<option\b[^>]*\bvalue="([^"]*)"[^>]*>([^<]*)<\/option>/g),
     ([, value, label]) => ({ value, label }))],
 ));
+const NOISE_SLIDERS = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
 const sliderContainers = Array.from(branchingHtml.matchAll(/\bid="(\w+)_container"/g), ([, key]) => key);
 
 test('the branching page holds one container per slider', () => {
@@ -268,36 +269,31 @@ function branchingFixture(t, { split = false } = {}) {
     slider(key).dispatch('input');
   };
 
-  if (split) {
-    byId.compareNoiseSelect.value = 'simplex';
-    byId.compareNoiseSelect.dispatch('change');
-  }
+  if (split) select(byId.compareNoiseSelect, 'simplex');
   return { byId, doc, winHost, sim, compareSim, mockStorage, backingStore,
     controller, expectSync, slider, select, set, cameraResets: () => cameraResets };
 }
 
 test('No Noise disables noise controls until a comparison pane requires them', (t) => {
-  const { byId, sim, compareSim, expectSync } = branchingFixture(t);
+  const { byId, sim, compareSim, expectSync, slider, select } = branchingFixture(t);
   assert.equal(byId.splitDivider.hidden, true);
   assert.equal(byId.splitLabels.hidden, true);
   assert.ok(byId.modeNote.textContent.length > 15);
   assert.ok(byId.forkDepth_container.title.length > 10);
-  assert.equal(byId.forkDepth_container.querySelector('input').title, byId.forkDepth_container.title);
+  assert.equal(slider('forkDepth').title, byId.forkDepth_container.title);
 
-  const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
-  byId.noiseTypeSelect.value = 'none';
-  expectSync(() => byId.noiseTypeSelect.dispatch('change'));
-  assert.equal(byId.noiseStrength_container.querySelector('input').disabled, true);
-  assert.equal(byId.noiseScale_container.querySelector('input').disabled, true);
+  const noiseDriftInput = slider('noiseDrift');
+  expectSync(() => select(byId.noiseTypeSelect, 'none'));
+  assert.equal(slider('noiseStrength').disabled, true);
+  assert.equal(slider('noiseScale').disabled, true);
   assert.equal(noiseDriftInput.disabled, true);
-  assert.equal(byId.octaves_container.querySelector('input').disabled, true);
+  assert.equal(slider('octaves').disabled, true);
   assert.equal(byId.noiseScale_container.querySelector('.slider-label').textContent, '—');
 
-  byId.compareNoiseSelect.value = 'simplex';
-  byId.compareNoiseSelect.dispatch('change');
+  select(byId.compareNoiseSelect, 'simplex');
   assert.equal(sim.params.compareNoise, 'simplex');
   assert.equal(compareSim.params.noiseType, 'simplex');
-  assert.equal(byId.octaves_container.querySelector('input').disabled, false);
+  assert.equal(slider('octaves').disabled, false);
   assert.equal(noiseDriftInput.disabled, false);
   assert.equal(byId.splitDivider.hidden, false);
   assert.equal(byId.splitLabels.hidden, false);
@@ -312,25 +308,20 @@ test('No Noise disables noise controls until a comparison pane requires them', (
 });
 
 test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
-  const { byId } = branchingFixture(t);
-  const gain = byId.gain_container.querySelector('input');
-  const lacunarity = byId.lacunarity_container.querySelector('input');
-  const roughness = byId.roughness_container.querySelector('input');
-  const octaves = byId.octaves_container.querySelector('input');
-  const subdivisions = byId.subdivisions_container.querySelector('input');
-  octaves.value = '1';
-  octaves.dispatch('input');
+  const { byId, slider, set } = branchingFixture(t);
+  const gain = slider('gain');
+  const lacunarity = slider('lacunarity');
+  const roughness = slider('roughness');
+  set('octaves', '1');
   assert.equal(gain.disabled, true);
   assert.notEqual(byId.gain_container.querySelector('.slider-label').textContent, '—');
   for (const levels of [2, 1, 0]) {
-    subdivisions.value = String(levels);
-    subdivisions.dispatch('input');
+    set('subdivisions', String(levels));
     assert.equal(lacunarity.disabled, levels < 2);
     assert.equal(roughness.disabled, levels < 2);
     assert.notEqual(byId.lacunarity_container.querySelector('.slider-label').textContent, '—');
   }
-  octaves.value = '2';
-  octaves.dispatch('input');
+  set('octaves', '2');
   assert.equal(gain.disabled, false);
   assert.equal(lacunarity.disabled, false);
   assert.equal(roughness.disabled, true);
@@ -338,15 +329,14 @@ test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
 
 test('zero warp disables the noise sliders unless steering or color reads the noise', (t) => {
   const { byId, slider, select, set } = branchingFixture(t);
-  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
-  const disabled = () => noiseControls.filter((key) => slider(key).disabled);
+  const disabled = () => NOISE_SLIDERS.filter((key) => slider(key).disabled);
   select(byId.colorModeSelect, 'age');
   for (const steering of ['deflect', 'align']) {
     select(byId.steeringModeSelect, steering);
     const warp = slider('noiseStrength').value;
     assert.deepEqual(disabled(), [], steering);
     set('noiseStrength', '0');
-    assert.deepEqual(disabled(), noiseControls, steering);
+    assert.deepEqual(disabled(), NOISE_SLIDERS, steering);
     assert.equal(slider('noiseStrength').disabled, false);
 
     select(byId.colorModeSelect, 'noise');
@@ -355,7 +345,7 @@ test('zero warp disables the noise sliders unless steering or color reads the no
     select(byId.steeringModeSelect, 'modulated');
     assert.deepEqual(disabled(), [], 'modulated');
     select(byId.steeringModeSelect, steering);
-    assert.deepEqual(disabled(), noiseControls, steering);
+    assert.deepEqual(disabled(), NOISE_SLIDERS, steering);
 
     set('noiseStrength', warp);
     assert.deepEqual(disabled(), [], steering);
@@ -364,8 +354,7 @@ test('zero warp disables the noise sliders unless steering or color reads the no
 
 test('modulated steering at zero warp disables noise sliders that nothing modulates', (t) => {
   const { byId, slider, select, set } = branchingFixture(t);
-  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
-  const enabled = () => noiseControls.filter((key) => !slider(key).disabled);
+  const enabled = () => NOISE_SLIDERS.filter((key) => !slider(key).disabled);
   const enabledWith = (key, value) => {
     const resting = slider(key).value;
     set(key, value);
@@ -377,18 +366,18 @@ test('modulated steering at zero warp disables noise sliders that nothing modula
   select(byId.steeringModeSelect, 'modulated');
   select(byId.colorModeSelect, 'age');
   set('octaves', '2');
-  assert.deepEqual(enabled(), noiseControls, 'warp steers by the noise');
+  assert.deepEqual(enabled(), NOISE_SLIDERS, 'warp steers by the noise');
   set('noiseStrength', '0');
   assert.deepEqual(enabled(), [], 'smooth chains');
-  assert.deepEqual(enabledWith('maxDepth', '2'), noiseControls, 'tip splits');
+  assert.deepEqual(enabledWith('maxDepth', '2'), NOISE_SLIDERS, 'tip splits');
 
   set('subdivisions', '2');
   set('forkDepth', '0');
-  assert.deepEqual(enabled(), noiseControls, 'midpoint displacement');
+  assert.deepEqual(enabled(), NOISE_SLIDERS, 'midpoint displacement');
   set('jaggedness', '0');
   assert.deepEqual(enabled(), [], 'no displacement or forks');
   set('forkDepth', '1');
-  assert.deepEqual(enabled(), noiseControls, 'midpoint forks');
+  assert.deepEqual(enabled(), NOISE_SLIDERS, 'midpoint forks');
 });
 
 test('zero midpoint displacement disables roughness and inertia', (t) => {
@@ -407,20 +396,18 @@ test('zero midpoint displacement disables roughness and inertia', (t) => {
 });
 
 test('changing primary noise regrows both panes', (t) => {
-  const { byId, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
+  const { byId, sim, compareSim, expectSync, select } = branchingFixture(t, { split: true });
   const beforeNoise = [sim.generation, compareSim.generation];
-  byId.noiseTypeSelect.value = 'ridged';
-  expectSync(() => byId.noiseTypeSelect.dispatch('change'));
+  expectSync(() => select(byId.noiseTypeSelect, 'ridged'));
   assert.equal(sim.params.noiseType, 'ridged');
   assert.ok(sim.generation > beforeNoise[0], 'primary regrows');
   assert.ok(compareSim.generation > beforeNoise[1], 'compare pane regrows');
 });
 
 test('Animate Noise clears the saved preset and disables drift', (t) => {
-  const { byId, sim, mockStorage, expectSync } = branchingFixture(t);
-  const noiseDriftInput = byId.noiseDrift_container.querySelector('input');
-  byId.presetSelect.value = 'storm';
-  expectSync(() => byId.presetSelect.dispatch('change'));
+  const { byId, sim, mockStorage, expectSync, slider, select } = branchingFixture(t);
+  const noiseDriftInput = slider('noiseDrift');
+  expectSync(() => select(byId.presetSelect, 'storm'));
   assert.equal(sim.params.palette, 'plasma');
 
   const stormBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'storm');
@@ -440,44 +427,37 @@ test('Regrow refreshes the scene', (t) => {
 });
 
 test('fork depth gates midpoint fork chance', (t) => {
-  const { byId, expectSync } = branchingFixture(t);
-  byId.presetSelect.value = 'storm';
-  expectSync(() => byId.presetSelect.dispatch('change'));
-  const forkDepthInput = byId.forkDepth_container.querySelector('input');
-  forkDepthInput.value = '0';
-  expectSync(() => forkDepthInput.dispatch('input'));
-  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, true);
-  forkDepthInput.value = '2';
-  expectSync(() => forkDepthInput.dispatch('input'));
-  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
+  const { byId, expectSync, slider, select, set } = branchingFixture(t);
+  expectSync(() => select(byId.presetSelect, 'storm'));
+  expectSync(() => set('forkDepth', '0'));
+  assert.equal(slider('midpointForkChance').disabled, true);
+  expectSync(() => set('forkDepth', '2'));
+  assert.equal(slider('midpointForkChance').disabled, false);
 });
 
 test('a motif promotes zero subdivisions and controls midpoint bias', (t) => {
-  const { byId, sim } = branchingFixture(t, { split: true });
+  const { byId, sim, slider, select } = branchingFixture(t, { split: true });
   const tendrilsBtn = byId.presetGrid.children.find((b) => b.dataset.preset === 'tendrils');
   assert.ok(tendrilsBtn);
   tendrilsBtn.dispatch('click');
   assert.equal(sim.params.subdivisions, 0);
   assert.equal(sim.params.compareNoise, 'simplex', 'preset switch keeps compare pane active');
-  assert.equal(byId.jaggedness_container.querySelector('input').disabled, true);
-  assert.equal(byId.midpointForkChance_container.querySelector('input').disabled, false);
+  assert.equal(slider('jaggedness').disabled, true);
+  assert.equal(slider('midpointForkChance').disabled, false);
 
-  byId.midpointModeSelect.value = 'dragon';
-  byId.midpointModeSelect.dispatch('change');
+  select(byId.midpointModeSelect, 'dragon');
   assert.equal(sim.params.subdivisions, 4);
-  assert.equal(byId.jaggedness_container.querySelector('input').disabled, false);
+  assert.equal(slider('jaggedness').disabled, false);
 
-  const midBiasInput = byId.midpointBias_container.querySelector('input');
-  byId.midpointModeSelect.value = 'flowsnake';
-  byId.midpointModeSelect.dispatch('change');
+  const midBiasInput = slider('midpointBias');
+  select(byId.midpointModeSelect, 'flowsnake');
   assert.equal(midBiasInput.disabled, true);
-  byId.midpointModeSelect.value = 'koch';
-  byId.midpointModeSelect.dispatch('change');
+  select(byId.midpointModeSelect, 'koch');
   assert.equal(midBiasInput.disabled, false);
 });
 
 test('seed edits normalize on commit without redundant regrowth', (t) => {
-  const { byId, doc, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
+  const { byId, doc, sim, compareSim, expectSync, select } = branchingFixture(t, { split: true });
   doc.activeElement = byId.seedInput;
   byId.seedInput.value = '007';
   expectSync(() => byId.seedInput.dispatch('input'));
@@ -494,20 +474,17 @@ test('seed edits normalize on commit without redundant regrowth', (t) => {
 
   const regrowths = () => [sim.generation, compareSim.generation];
   const afterInput = regrowths();
-  byId.seedInput.value = '000';
-  byId.seedInput.dispatch('change');
+  select(byId.seedInput, '000');
   assert.deepEqual(regrowths(), afterInput);
   assert.equal(byId.seedInput.value, '0');
   assert.equal(byId.seedStatus.textContent, 'Seed 0');
 
-  byId.seedInput.value = '4000000000';
-  byId.seedInput.dispatch('change');
+  select(byId.seedInput, '4000000000');
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedStatus.textContent, 'Seed 4000000000');
 
   const afterChange = regrowths();
-  byId.seedInput.value = '';
-  byId.seedInput.dispatch('change');
+  select(byId.seedInput, '');
   assert.equal(sim.params.seed, 4000000000);
   assert.equal(byId.seedInput.value, '4000000000');
   assert.deepEqual(regrowths(), afterChange);
@@ -527,46 +504,39 @@ test('Reseed persists the shared seed and comparison mode', (t) => {
 });
 
 test('fixed edges gate fork and noise controls by growth mode, subdivision and color mode', (t) => {
-  const { byId, sim } = branchingFixture(t, { split: true });
-  const spanArc = byId.splitInterval_container.querySelector('input');
-  const levels = byId.subdivisions_container.querySelector('input');
+  const { byId, sim, slider, select, set } = branchingFixture(t, { split: true });
+  const spanArc = slider('splitInterval');
   const splitShape = ['childCount', 'lateralChance', 'angleJitter', 'terminationChance', 'intervalJitter'];
   const forkControls = [
     'maxDepth', 'forkDepth', 'midpointForkChance', 'branchAngle', 'branchAsymmetry',
     'lengthDecay', 'speedDecay', 'depthFadeScale', 'spiral', 'smoothing', 'noiseStrength',
   ];
-  const noiseControls = ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain'];
   for (const layout of ['loop', 'cage']) {
-    byId.rootLayoutSelect.value = layout;
-    byId.rootLayoutSelect.dispatch('change');
+    select(byId.rootLayoutSelect, layout);
     for (const mode of ['continuous', 'burst', 'relay']) {
-      byId.growthModeSelect.value = mode;
-      byId.growthModeSelect.dispatch('change');
+      select(byId.growthModeSelect, mode);
       assert.equal(sim.params.growthMode, mode);
       assert.equal(spanArc.disabled, mode !== 'relay');
-      levels.value = '0';
-      levels.dispatch('input');
+      set('subdivisions', '0');
       assert.equal(byId.steeringModeSelect.disabled, mode !== 'relay');
-      assert.equal(byId.tropism_container.querySelector('input').disabled, layout === 'cage' && mode !== 'relay');
+      assert.equal(slider('tropism').disabled, layout === 'cage' && mode !== 'relay');
       for (const [colorMode, unread] of [['noise', false], ['age', mode !== 'relay']]) {
-        byId.colorModeSelect.value = colorMode;
-        byId.colorModeSelect.dispatch('change');
-        for (const key of noiseControls) {
-          assert.equal(byId[key + '_container'].querySelector('input').disabled, unread, `${colorMode} ${key}`);
+        select(byId.colorModeSelect, colorMode);
+        for (const key of NOISE_SLIDERS) {
+          assert.equal(slider(key).disabled, unread, `${colorMode} ${key}`);
         }
       }
       for (const key of forkControls) {
-        assert.equal(byId[key + '_container'].querySelector('input').disabled, mode !== 'relay', key);
+        assert.equal(slider(key).disabled, mode !== 'relay', key);
       }
       for (const key of splitShape) {
-        assert.equal(byId[key + '_container'].querySelector('input').disabled, true, key);
+        assert.equal(slider(key).disabled, true, key);
       }
-      levels.value = '2';
-      levels.dispatch('input');
+      set('subdivisions', '2');
       assert.equal(byId.steeringModeSelect.disabled, false);
-      assert.equal(byId.tropism_container.querySelector('input').disabled, false);
-      for (const key of [...forkControls, ...splitShape, ...noiseControls]) {
-        assert.equal(byId[key + '_container'].querySelector('input').disabled, false, key);
+      assert.equal(slider('tropism').disabled, false);
+      for (const key of [...forkControls, ...splitShape, ...NOISE_SLIDERS]) {
+        assert.equal(slider(key).disabled, false, key);
       }
     }
   }
@@ -615,11 +585,9 @@ test('one child disables Leader and Prune unless midpoint forks use them', (t) =
 });
 
 test('fixed edges with midpoint subdivisions disable unused side-fork controls', (t) => {
-  const { byId, slider, set } = branchingFixture(t);
-  byId.rootLayoutSelect.value = 'cage';
-  byId.rootLayoutSelect.dispatch('change');
-  byId.growthModeSelect.value = 'continuous';
-  byId.growthModeSelect.dispatch('change');
+  const { byId, slider, select, set } = branchingFixture(t);
+  select(byId.rootLayoutSelect, 'cage');
+  select(byId.growthModeSelect, 'continuous');
   set('subdivisions', '2');
 
   for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
@@ -648,32 +616,27 @@ test('undisplaced fixed edges without forks read noise only for color', (t) => {
     select(byId.colorModeSelect, mode);
     assert.equal(byId.steeringModeSelect.disabled, true);
     assert.equal(slider('noiseStrength').disabled, true);
-    for (const key of ['noiseSpeed', 'noiseDrift', 'noiseScale', 'octaves', 'lacunarity', 'gain']) {
+    for (const key of NOISE_SLIDERS) {
       assert.equal(slider(key).disabled, mode !== 'noise', key);
     }
   }
 });
 
 test('Koch and Flowsnake fixed edges use span jitter only for side forks', (t) => {
-  const { byId, select } = branchingFixture(t);
-  const jitter = byId.intervalJitter_container.querySelector('input');
-  const depth = byId.forkDepth_container.querySelector('input');
+  const { byId, slider, select, set } = branchingFixture(t);
+  const jitter = slider('intervalJitter');
   select(byId.rootLayoutSelect, 'loop');
   for (const mode of ['koch', 'flowsnake']) {
     select(byId.midpointModeSelect, mode);
     select(byId.growthModeSelect, 'burst');
-    depth.value = '0';
-    depth.dispatch('input');
+    set('forkDepth', '0');
     assert.equal(jitter.disabled, true, mode);
-    depth.value = '1';
-    depth.dispatch('input');
+    set('forkDepth', '1');
     assert.equal(jitter.disabled, false, mode);
-    depth.value = '0';
-    depth.dispatch('input');
+    set('forkDepth', '0');
     select(byId.growthModeSelect, 'relay');
     assert.equal(jitter.disabled, true, mode);
-    depth.value = '1';
-    depth.dispatch('input');
+    set('forkDepth', '1');
     assert.equal(jitter.disabled, false, mode);
   }
 });
@@ -700,14 +663,12 @@ test('fixed-edge relays without forks disable the sliders that only shape forks'
 });
 
 test('open layouts disable branch controls when neither tips nor sides can fork', (t) => {
-  const { byId, slider, set } = branchingFixture(t);
+  const { byId, slider, select, set } = branchingFixture(t);
   set('maxDepth', '1');
   for (const layout of ['single', 'bipolar']) {
-    byId.rootLayoutSelect.value = layout;
-    byId.rootLayoutSelect.dispatch('change');
+    select(byId.rootLayoutSelect, layout);
     for (const mode of ['continuous', 'burst', 'relay']) {
-      byId.growthModeSelect.value = mode;
-      byId.growthModeSelect.dispatch('change');
+      select(byId.growthModeSelect, mode);
       for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
         set(key, '0');
         for (const fork of ['childCount', 'lateralChance',
@@ -741,7 +702,7 @@ test('stepping while paused advances both panes', (t) => {
 });
 
 test('keyboard shortcuts respect focus and key repeat', (t) => {
-  const { byId, controller, doc, winHost, sim } = branchingFixture(t);
+  const { byId, controller, doc, winHost, sim, slider } = branchingFixture(t);
   byId.playPauseBtn.dispatch('click');
   const beforePeriod = sim.getStats().simTimeSec;
   winHost.dispatch('keydown', { key: '.', target: doc.body, repeat: true });
@@ -753,7 +714,7 @@ test('keyboard shortcuts respect focus and key repeat', (t) => {
   assert.equal(controller.isPaused(), true);
   winHost.dispatch('keydown', { key: ' ', target: byId.playPauseBtn });
   assert.equal(controller.isPaused(), true);
-  const range = byId.growthSpeed_container.querySelector('input');
+  const range = slider('growthSpeed');
   assert.equal(range.type, 'range');
   const beforeRight = sim.getStats().simTimeSec;
   const right = winHost.dispatch('keydown', { key: 'ArrowRight', target: byId.threeCanvas });
@@ -780,8 +741,8 @@ test('modified R shortcuts leave the forest and browser action alone', (t) => {
 });
 
 test('R regrows both panes once per press from a slider or button', (t) => {
-  const { byId, controller, winHost, sim, compareSim, expectSync } = branchingFixture(t, { split: true });
-  const range = byId.growthSpeed_container.querySelector('input');
+  const { byId, controller, winHost, sim, compareSim, expectSync, slider } = branchingFixture(t, { split: true });
+  const range = slider('growthSpeed');
   for (const target of [range, byId.playPauseBtn]) {
     sim.drawFrame();
     controller.tick();
@@ -879,7 +840,10 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   assert.equal(loadSavedBranchingState(resolved), null);
   map.set(BRANCHING_STORAGE_KEY, '[1,2,3]');
   assert.equal(loadSavedBranchingState(resolved), null);
-  map.set(BRANCHING_STORAGE_KEY, 'x'.repeat(20000));
+  const saved = JSON.stringify({ params: BRANCHING_DEFAULTS, activePresetId: 'storm' });
+  map.set(BRANCHING_STORAGE_KEY, saved);
+  assert.equal(loadSavedBranchingState(resolved).activePresetId, 'storm');
+  map.set(BRANCHING_STORAGE_KEY, saved + ' '.repeat(20000));
   assert.equal(loadSavedBranchingState(resolved), null);
 
   const throwingStore = {

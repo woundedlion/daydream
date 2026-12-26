@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 import { serveStagedSite, stageProbeSite } from '../scripts/vendor-stage.mjs';
-import { manifestEntries } from './helpers/site_pages.js';
+import { importMapText, manifestEntries } from './helpers/site_pages.js';
 import { request } from './helpers/http_request.js';
 
 const staged = stageProbeSite();
@@ -20,14 +20,14 @@ const committedPage = () => readFileSync(new URL('../index.html', import.meta.ur
 const stagedFile = (path) => readFileSync(join(staged.root, path), 'utf8');
 
 test('the staged import map resolves both libraries locally', () => {
-  const map = stagedFile('index.html').match(/<script type="importmap">([^<]+)<\/script>/)[1];
+  const map = importMapText(stagedFile('index.html'));
   assert.equal(JSON.parse(map).imports.three, './three.js/build/three.module.js');
   assert.doesNotMatch(map, /jsdelivr/,
     'the staged map still names the CDN');
 });
 
 test('the committed import map is untouched by staging', () => {
-  const { imports } = JSON.parse(committedPage().match(/<script type="importmap">([^<]+)<\/script>/)[1]);
+  const { imports } = JSON.parse(importMapText(committedPage()));
   for (const [name, url] of Object.entries(imports))
     assert.match(url, /^https:\/\/cdn\.jsdelivr\.net\/npm\//, name);
 });
@@ -161,7 +161,7 @@ test('a server bind failure removes its staged tree and preserves other sites', 
 
 test('staged tool maps resolve from their own page and retain exact CSP hashes', () => {
   const page = stagedFile('tools/mobius.html');
-  const body = page.match(/<script type="importmap">([^<]+)<\/script>/)[1];
+  const body = importMapText(page);
   assert.equal(JSON.parse(body).imports.three, '../three.js/build/three.module.js');
   const policy = page.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   const scripts = policy.split(';').find(value => value.trim().startsWith('script-src '));

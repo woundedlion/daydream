@@ -39,7 +39,7 @@ const EXPECTED_CONSOLE_MESSAGES = {
     /^\[Segmented\] shared WASM compile failed/,
     /^\[Segmented\] seg \d+ module failed to load \(attempt \d+\/\d+\); rebuilding pool$/,
     /^\[Segmented\] additional worker fault \(seg -?\d+\): /,
-    /^\[Segmented\] pool faulted on \d+ consecutive effect-switch rebuilds; /,
+    /^\[Segmented\] pool faulted on \d+ consecutive effect-switch rebuilds\. /,
   ],
   error: [
     /^\[Segmented\] Worker seg \d+ error:/,

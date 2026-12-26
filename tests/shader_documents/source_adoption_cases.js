@@ -12,6 +12,16 @@ test('the workbench route carries the requested shader document', () => {
     shaderWorkbenchUrl('https://example.test/daydream/index.html?effect=alien-brain', 'alien-brain'),
     '/daydream/tools/shader.html?effect=alien-brain',
   );
+
+  const location = 'https://example.test/daydream/index.html?effect=ShaderChain&view=simulator'
+    + '&fx.__chainSnapshot=%7B%7D&view.poleLod=1.5#shader=v3.x';
+  const url = new URL(shaderWorkbenchUrl(location), location);
+  assert.equal(url.pathname, '/daydream/tools/shader.html');
+  assert.equal(url.searchParams.get('effect'), 'shader-chain');
+  assert.equal(url.searchParams.has('view'), false);
+  assert.equal(url.searchParams.get('fx.__chainSnapshot'), '{}');
+  assert.equal(url.searchParams.get('view.poleLod'), '1.5');
+  assert.equal(url.hash, '#shader=v3.x');
 });
 
 // A canonical document id without view=simulator opens in the workbench.
@@ -388,4 +398,38 @@ test('noncatalog shader links have their own source option', async () => {
   assert.equal(source.selectedOptions[0].textContent, 'Linked: linked.shader.json');
   assert.equal(source.selectedOptions[0].disabled, true);
   assert.notEqual(source.value, '');
+});
+
+test('the descriptor digest button uses the injected clipboard writer', async () => {
+  const copied = [];
+  let accepted = true;
+  const harness = await editorWorkbench({copyText: async (text) => {
+    copied.push(text);
+    return accepted;
+  }});
+  const button = harness.elements.get('shader-document-digest');
+  const status = harness.elements.get('shader-document-status');
+  assert.equal(button.disabled, false);
+  const digest = button.dataset.digest;
+  assert.ok(digest.length > button.textContent.length);
+  const onClick = handlerOf(button, 'click');
+  await onClick();
+  assert.deepEqual(copied, [digest]);
+  assert.equal(status.textContent, `Copied the descriptor digest ${digest}.`);
+  accepted = false;
+  await onClick();
+  assert.equal(status.textContent, 'The descriptor digest could not be copied.');
+});
+
+test('an untouched linked scratch chain keeps its source and saved baseline', async () => {
+  const hash = await encodeShaderStateHash({ document: SCRATCH,
+    preset: SCRATCH.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
+  const h = await editorWorkbench({ source: null, hash });
+  const source = h.elements.get('shader-document-select');
+  assert.equal(source.value, '');
+  h.win.confirm = () => { throw new Error('unexpected discard prompt'); };
+  source.value = '';
+  await onChange(source)();
+  assert.equal(await h.controller.exportShader(), true);
+  assert.equal(JSON.parse(h.copied.at(-1)).document_id, SCRATCH.document_id);
 });

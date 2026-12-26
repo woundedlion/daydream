@@ -1,4 +1,4 @@
-import { paramRow, SCRATCH, workbench, handlerOf, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, interceptDepartureParameters, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
+import { paramRow, SCRATCH, ownedEditors, stageEditor, workbench, handlerOf, onChange, chooseCatalogSource, CHAIN_STUDY, KALEIDOSCOPE_STAINED_GLASS, STUDY_PATTERN_CATALOG, editorWorkbench, interceptDepartureParameters, clickPlaneBandEntry, stripChips, stripChip, sampleFrequencySlider, linkState } from "../helpers/shader_document_harness.js";
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -575,4 +575,47 @@ test('a malformed shader state link falls back to an editable scratch chain', as
     SCRATCH.descriptor.chain.map((entry) => entry.operator));
   assert.match(harness.elements.get('shader-document-status').textContent,
     /shader link could not be restored: Error: invalid shader link payload/i);
+});
+
+test('hash navigation loads a new shader and disposal removes its listener', async () => {
+  const h = await editorWorkbench({ source: null });
+  assert.equal(h.win.listenerCount('hashchange'), 1);
+  const document = structuredClone(SCRATCH);
+  document.preset_bank.presets[0].values['sample.pattern-freq'] = 3.5;
+  h.win.location.hash = await encodeShaderStateHash({ document,
+    preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
+  await handlerOf(h.win, 'hashchange')();
+  await h.controller.exportShader();
+  assert.equal(JSON.parse(h.copied.at(-1)).preset_bank.presets[0]
+    .values['sample.pattern-freq'], 3.5);
+  await h.controller.dispose();
+  ownedEditors.delete(h.controller);
+  assert.equal(h.win.listenerCount('hashchange'), 0);
+});
+
+test('declined hash navigation restores the kept edits in the session link', async () => {
+  const h = await editorWorkbench();
+  stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
+  await h.controller.flushDeepLink();
+  const keptHash = h.win.location.hash;
+  let confirmations = 0;
+  h.win.confirm = () => { confirmations += 1; return false; };
+  const document = structuredClone(SCRATCH);
+  h.win.location.hash = await encodeShaderStateHash({document,
+    preset: document.preset_bank.presets[0].preset_id, bypassed: [], paused: false});
+  assert.notEqual(h.win.location.hash, keptHash);
+  await handlerOf(h.win, 'hashchange')();
+  await h.controller.flushDeepLink();
+  assert.equal(confirmations, 1);
+  assert.equal(h.win.location.hash, keptHash);
+});
+
+test('a refused navigation keeps its original hash even with a pending editor write', async () => {
+  const h = await editorWorkbench();
+  stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
+  h.win.location.hash = '#shader=invalid';
+  await handlerOf(h.win, 'hashchange')();
+  await h.controller.flushDeepLink();
+  assert.equal(h.win.location.hash, '#shader=invalid');
+  assert.equal(h.controller.preservesOriginalLink(), true);
 });

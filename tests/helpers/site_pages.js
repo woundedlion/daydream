@@ -9,3 +9,10 @@ export function assertIdsInMarkup(html, ids, label) {
     assert.match(html, attribute, label ? `${label}: ${id}` : id);
   }
 }
+
+/** @param {string} html @returns {string} Generated import-map body. */
+export function importMapText(html) {
+  const match = html.match(/<script type="importmap">([^<]+)<\/script>/);
+  assert.ok(match, 'expected a generated import-map script');
+  return match[1];
+}

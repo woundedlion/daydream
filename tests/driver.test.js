@@ -101,7 +101,7 @@ function sizeCtx(width, height) {
   camera.position.set(0, 0, Daydream.CAMERA_Z);
   const sized = [];
   const sentinel = () => ({ x: -1, y: -1, width: -1, height: -1 });
-  return {
+  const ctx = {
     sized,
     win: { devicePixelRatio: 1 },
     canvasParent: { clientWidth: width, clientHeight: height },
@@ -113,11 +113,8 @@ function sizeCtx(width, height) {
     camera,
     pipCamera: new THREE.PerspectiveCamera(
       Daydream.CAMERA_FOV, 3, Daydream.CAMERA_NEAR, Daydream.CAMERA_FAR),
-    controls: {
-      target: new THREE.Vector3(),
-      minDistance: Daydream.MIN_ORBIT_CLEARANCE + Daydream.SPHERE_RADIUS + Daydream.DEFAULT_DOT_SIZE + 0.01,
-      maxDistance: Daydream.CAMERA_FAR - Daydream.SPHERE_RADIUS - Daydream.DEFAULT_DOT_SIZE - 0.01,
-    },
+    DOT_SIZE: Daydream.DEFAULT_DOT_SIZE,
+    controls: { target: new THREE.Vector3(), update() {} },
     renderer: {
       pixelRatio: null,
       setPixelRatio(r) { this.pixelRatio = r; },
@@ -125,6 +122,8 @@ function sizeCtx(width, height) {
     },
     labelRenderer: { setSize: (w, h) => sized.push(`labels:${w}x${h}`) },
   };
+  Daydream.prototype.updateOrbitLimits.call(ctx);
+  return ctx;
 }
 
 /** Resizes the container and re-runs the layout.
