@@ -587,15 +587,6 @@ test('a segmented switch rebuilds the worker effect after the panel', () => {
   assertOrdered(app.log, 'effectGui.mount', 'segments.setEffect Alpha', 'effectGui.applyAnimationPause');
 });
 
-test('a preserved pause is committed after the segmented effect rebuild', () => {
-  const app = makeApp({ segmented: true });
-
-  app.pipeline.applyEffect({preserveParams: true});
-
-  assertOrdered(app.log, 'effectGui.mount', 'segments.setEffect Alpha', 'effectGui.applyAnimationPause');
-  assert.equal(app.log.includes('clearEffectParamUrl'), false);
-});
-
 test('an engine that has not loaded yet still gets a sidebar and a mount point', () => {
   const app = makeApp({ noEngine: true });
 

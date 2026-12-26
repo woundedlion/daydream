@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
-import { captureConsole } from './helpers/fake_console.js';
+import { captureWarnings } from './helpers/fake_console.js';
 
 import { SLOW_FRAME_MS } from '../src/renderer/frame_constants.js';
 import { GlobalStatsView, STATS_CELL_IDS } from '../src/ui/global_stats_view.js';
@@ -88,13 +88,6 @@ function metrics(over = {}) {
     ...over,
   };
 }
-
-/**
- * Runs `body` with console.error and console.warn captured.
- * @param {Function} body - Code to run under the capture.
- * @returns {Array<string>} One joined message per call.
- */
-const captureWarnings = (body) => captureConsole(body).messages;
 
 test('update writes the frame duration into both perf cells', () => {
   const { doc, byId } = makeDoc();

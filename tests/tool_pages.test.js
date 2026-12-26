@@ -827,6 +827,13 @@ const backgroundState = ([selector, declarations]) =>
   /(?:^|;)\s*background(?:-color)?\s*:/.test(declarations) && !declaresColor(declarations)
   && /:(?:hover|focus(?:-visible|-within)?|active|disabled|checked)\b|\.(?:active|selected|is-[\w-]+)\b|\[(?:aria|data)-[^\]]+\]/.test(selector);
 
+// Tailwind's control reset makes the Profiler's row buttons inherit the body colour.
+function measuredContrast(css, sheet, selector, fills, scope) {
+  const inherits = sheet === 'profiler.css' && selector === 'button'
+    && color(css, selector, 'color', scope) === 'inherit';
+  return contrast(css, inherits ? 'body' : selector, fills, scope);
+}
+
 function assertScopedContrast(css, selector, fills) {
   for (const scope of contrastScopes(css, [selector, ...fills])) {
     const ratio = contrast(css, selector, fills, scope);
@@ -910,6 +917,21 @@ test('CSS contrast measures base and conditional colours separately', () => {
   assert.ok(contrast(css, '.text', '.panel', [narrow, reduced]) < AA_CONTRAST);
 });
 
+test('CSS contrast includes grouped conditional fills and keeps nested commas intact', () => {
+  const narrow = '@media (width <= 900px)';
+  const group = ':is(.one, .nested, .two), .panel, [data-test="x], .other, y"]';
+  const css = `
+    .text { color: #fff; }
+    .panel { background: #111; }
+    ${narrow} { ${group} { background: #eee; } }
+  `;
+  assert.deepEqual([...contrastScopes(css, ['.text', '.panel'])], [[], [narrow]]);
+  assert.ok(contrast(css, '.text', '.panel') >= AA_CONTRAST);
+  assert.ok(contrast(css, '.text', '.panel', [narrow]) < AA_CONTRAST);
+  assert.equal(fill(css, group, [narrow]), '#eee');
+  assert.deepEqual([...contrastScopes(css, ['.nested', '.other'])], [[]]);
+});
+
 /**
  * Sweeps simulator and tool text colours against the WCAG AA floor,
  * each in the cascade its page builds.
@@ -941,7 +963,7 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
             if (!declaresColor(declarationsFor(cascade, selector, scope))) continue;
             const scoped = carrier
               ? `${cascade} :root {${ruleBody(cascade, carrierRule, scope)}}` : cascade;
-            const ratio = contrast(scoped, selector, fills, scope);
+            const ratio = measuredContrast(scoped, name, selector, fills, scope);
             const label = [name, selector, carrier || fills.join(', '), ...scope].join(' ');
             assert.ok(ratio >= AA_CONTRAST,
               `${label} measures ${ratio.toFixed(2)}:1, under the ${AA_CONTRAST}:1 AA floor`);
@@ -977,7 +999,7 @@ test('background-only states retain AA contrast with their inherited text', () =
         for (const [text, surfaces] of listed[selector]) {
           for (const scope of contrastScopes(cascade, [selector, text].concat(surfaces))) {
             if (!backgroundState([selector, declarationsFor(cascade, selector, scope)])) continue;
-            const ratio = contrast(cascade, text, surfaces, scope);
+            const ratio = measuredContrast(cascade, name, text, surfaces, scope);
             const label = [name, text, 'in', selector, ...scope].join(' ');
             assert.ok(ratio >= AA_CONTRAST, `${label} measures ${ratio.toFixed(2)}:1`);
             measured++;

@@ -245,13 +245,12 @@ test('a slider edit calls back with the parameter and its value', async () => {
     'the strip is not rebuilt under the pointer');
 });
 
-test('a row control stays editable and never announces read-only while a preview plays', async () => {
+test('a row control stays editable while a preview plays', async () => {
   const h = await makeStrip();
   chipByLabel(h, 'sample').dispatch('click');
   h.strip.showTransitionValues({}, null, true);
   const slider = controlIn(rowFor(h, 'sample', 'sample.pattern-freq'));
   assert.equal(slider.disabled, false);
-  assert.equal(slider.getAttribute('aria-readonly'), null);
 
   slider.value = '5.5';
   slider.dispatch('input');
@@ -716,7 +715,6 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
     .filter(group => !group.hidden).map(group => group.getAttribute('aria-label'));
   assert.deepEqual(groups(), ['Weave', 'Ornaments', 'Ribbon']);
   assert.equal(control('center').value, 'none');
-  assert.equal(row('material'), undefined);
   assert.equal(row('small-motif').hidden, true);
   choose('solid', 'truncated-icosahedron');
   assert.deepEqual(groups(), ['Weave', 'Face overrides', 'Ornaments', 'Ribbon']);

@@ -40,13 +40,36 @@ export const rules = (css) => {
 /** Whether a declaration block sets `color` itself, not `background-color`. */
 export const declaresColor = (declarations) => /(?:^|;)\s*color\s*:/.test(declarations);
 
+const matchesSelector = (group, selector) => {
+  if (group === selector) return true;
+  if (!group.includes(',')) return false;
+  let start = 0;
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < group.length; i++) {
+    const ch = group[i];
+    if (ch === '\\') i++;
+    else if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    else if (ch === ',' && depth === 0) {
+      if (group.slice(start, i).trim() === selector) return true;
+      start = i + 1;
+    }
+  }
+  return group.slice(start).trim() === selector;
+};
+
 const withinScope = (ruleScope, scope) => ruleScope.every((rule, index) => rule === scope[index]);
 
 /** The base cascade and each conditional cascade affecting these selectors. */
 export function contrastScopes(css, selectors) {
   const scopes = new Map([['[]', []]]);
-  for (const [selector, , scope] of rules(css)) {
-    if (selector === ':root' || selectors.includes(selector)) {
+  const targets = [':root', ...selectors];
+  for (const [group, , scope] of rules(css)) {
+    if (targets.some((selector) => matchesSelector(group, selector))) {
       scopes.set(JSON.stringify(scope), scope);
     }
   }
@@ -55,14 +78,14 @@ export function contrastScopes(css, selectors) {
 
 export function declarationsFor(css, selector, scope) {
   return rules(css)
-    .filter(([name, , ruleScope]) => name === selector && withinScope(ruleScope, scope))
+    .filter(([name, , ruleScope]) => matchesSelector(name, selector) && withinScope(ruleScope, scope))
     .map(([, body]) => body).join(';');
 }
 
 /**
  * Declarations for one selector in the base cascade and any active enclosing at-rules.
  * @param {string} css - Stylesheet text.
- * @param {string} selector - The rule's selector, exactly as written.
+ * @param {string} selector - A whole selector list or one of its members.
  * @param {string[]} [scope] - Active at-rules, outermost first.
  * @returns {string} Declarations in source order.
  */

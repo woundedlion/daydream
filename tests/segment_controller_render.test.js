@@ -226,14 +226,7 @@ test('composite() marks both the internal split and the x=0 wrap seam', () => {
 
   const c = readyController(2);
   c.showBoundaries = true;
-  const bandL = new Uint16Array(2 * 2 * 3).fill(111);
-  const bandR = new Uint16Array(2 * 2 * 3).fill(222);
-  const staged = [
-    { pixels: bandL, x0: 0, x1: 2, y0: 0, y1: 2 },
-    { pixels: bandR, x0: 2, x1: 4, y0: 0, y1: 2 },
-  ];
-
-  c.composite(staged);
+  c.composite(gridHalves(111, 222));
 
   assert.ok(isCyan(2, 0) && isCyan(2, 1), 'internal arm split at x=2 marked');
   assert.ok(isCyan(0, 0) && isCyan(0, 1), 'wrap-seam boundary at x=0 marked');
@@ -247,10 +240,7 @@ test('a generation published while paused composites without another tick', asyn
   c.active = true;
   driver.paused = true;
   const version = driver.dotMesh.instanceColor.version;
-  await publishGeneration(c, [
-    { pixels: new Uint16Array(12).fill(111), x0: 0, x1: 2, y0: 0, y1: 2 },
-    { pixels: new Uint16Array(12).fill(222), x0: 2, x1: 4, y0: 0, y1: 2 },
-  ]);
+  await publishGeneration(c, gridHalves(111, 222));
   assert.equal(driver.pixels[idx(1, 0, 4)], 111);
   assert.equal(driver.pixels[idx(3, 0, 4)], 222);
   assert.equal(driver.invalidations, 1);
@@ -283,12 +273,7 @@ test('the boundary setter re-composites and invalidates a paused held generation
   const c = readyController(2);
   c.active = true; // the setter checks it
   driver.paused = true;
-  const bandL = new Uint16Array(2 * 2 * 3).fill(111);
-  const bandR = new Uint16Array(2 * 2 * 3).fill(222);
-  await publishGeneration(c, [
-    { pixels: bandL, x0: 0, x1: 2, y0: 0, y1: 2 },
-    { pixels: bandR, x0: 2, x1: 4, y0: 0, y1: 2 },
-  ]);
+  await publishGeneration(c, gridHalves(111, 222));
   const posted = c.workers.map((worker) => worker.posted.length);
   const uploads = driver.dotMesh.instanceColor.version;
   const invalidations = driver.invalidations;
@@ -324,9 +309,7 @@ test('disabling segmented POV while paused restores the held frame without bound
   const c = readyController(2);
   c.active = true;
   driver.paused = true;
-  const bands = gridHalves(111);
-  bands[1].pixels.fill(222);
-  await publishGeneration(c, bands);
+  await publishGeneration(c, gridHalves(111, 222));
   const held = driver.pixels.slice();
   c.showBoundaries = true;
   assert.ok(isCyan(0, 0) && isCyan(2, 0));
@@ -353,10 +336,7 @@ test('the boundary setter composites nothing when the pool owns no display', asy
   // Inactive controller: the single main-thread engine owns the display buffer.
   const c = readyController(2);
 
-  await publishGeneration(c, [
-    { pixels: new Uint16Array(12).fill(111), x0: 0, x1: 2, y0: 0, y1: 2 },
-    { pixels: new Uint16Array(12).fill(222), x0: 2, x1: 4, y0: 0, y1: 2 },
-  ]);
+  await publishGeneration(c, gridHalves(111, 222));
   assert.equal(c.hasPublishedFrame(), true);
   assert.equal(c.active, false);
   c.showBoundaries = true;
@@ -373,10 +353,7 @@ test('the boundary setter composites nothing over a latched pool', async () => {
 
   const c = readyController(2);
   c.active = true;
-  await publishGeneration(c, [
-    { pixels: new Uint16Array(2 * 2 * 3).fill(111), x0: 0, x1: 2, y0: 0, y1: 2 },
-    { pixels: new Uint16Array(2 * 2 * 3).fill(222), x0: 2, x1: 4, y0: 0, y1: 2 },
-  ]);
+  await publishGeneration(c, gridHalves(111, 222));
   c.onWorkerFault(0, 'boom');
   const invalidations = driver.invalidations;
 
@@ -791,7 +768,7 @@ test('tick() holds the assembled generation when the display buffer is missing',
   setDisplayGrid(4, 2);
 
   const c = readyController(2);
-  await publishGeneration(c, [gridHalves(111)[0], gridHalves(222)[1]]);
+  await publishGeneration(c, gridHalves(111, 222));
   assert.equal(c.frameState.pendingFrame, true);
 
   c.compositor.getMemoryView = () => null;

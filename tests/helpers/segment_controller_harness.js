@@ -222,14 +222,14 @@ export async function deliverGeneration(controller, bands = controller.workers.m
 
 /**
  * Per-segment frame overrides covering a 4x2 display grid as two 2x2 bands.
- * @param {number} [fill] - Value filling each band's pixels; omitted, each band
- *   leaves deliverFrame's zeroed default.
+ * @param {number} [left] - Left band fill, zero by default.
+ * @param {number} [right] - Right band fill, defaults to the left fill.
  * @returns {Array<Object>} The two bands, left then right.
  */
-export function gridHalves(fill) {
-  return [0, 2].map((x0) => ({
+export function gridHalves(left, right = left) {
+  return [left, right].map((fill, index) => ({
     ...(fill === undefined ? {} : { pixels: new Uint16Array(2 * 2 * 3).fill(fill) }),
-    x0, x1: x0 + 2, y0: 0, y1: 2,
+    x0: index * 2, x1: index * 2 + 2, y0: 0, y1: 2,
   }));
 }
 

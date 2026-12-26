@@ -16,7 +16,7 @@ import {
   restoreEffectControlState,
 } from '../src/effects/effect_sequencing.js';
 import { fakeElement, installRecordingWindow, installWindow, restoreWindowAfterEach } from './helpers/fake_dom.js';
-import { captureConsole } from './helpers/fake_console.js';
+import { captureWarnings } from './helpers/fake_console.js';
 
 // Roots created by a test; destroy() cancels the URL_FLUSH_DEBOUNCE_MS URL-write
 // debounce so no timer survives the teardown that drops the window stub.
@@ -164,14 +164,6 @@ function installWindowAt(search) {
 }
 
 const RES = ['Holosphere (96x20)', 'Phantasm (288x144)'];
-
-/**
- * Runs `body` with console.error and console.warn captured so a rejection
- * path's diagnostic is asserted instead of printed into the suite output.
- * @param {Function} body - Code to run under the capture.
- * @returns {Array<string>} One joined message per captured call.
- */
-const captureWarnings = (body) => captureConsole(body).messages;
 
 test('rollback restores an unflushed control value to runtime sinks and URL', () => {
   const recorded = installRecordingWindow({search: '?Speed=0.1'});

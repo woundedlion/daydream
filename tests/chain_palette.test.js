@@ -58,7 +58,7 @@ test('palette insertion reports refusals and commits the accepted operator', () 
   assert.equal(h.palette.anchor(), null);
 });
 
-test('palette dismissal preserves its anchor focus and ignores inside presses', () => {
+test('palette dismissal preserves its anchor focus and ignores anchor presses', () => {
   const h = paletteFixture();
   h.palette.open({kind: 'insert', index: 0, anchor: h.anchor});
   h.palette.pointerDown({target: h.anchor});

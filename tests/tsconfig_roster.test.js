@@ -174,6 +174,7 @@ const SOURCE_EXEMPTIONS = {
   'scripts/palettes-probe.mjs': 'Browser probe callbacks require DOM element narrowing.',
   'scripts/panel-probe.mjs': 'Browser probe callbacks require DOM element narrowing.',
   'scripts/probe_harness.mjs': 'Shared browser probe harness needs Puppeteer callback types.',
+  'scripts/profiler-probe.mjs': 'Browser probe callbacks require DOM element narrowing.',
   'scripts/record-module-loads.mjs': 'Node loader hook checked through test discovery integration.',
   'scripts/require-tests.mjs': 'Test-discovery bootstrap outside deployment staging.',
   'scripts/run-tests.mjs': 'Test runner wrapper outside deployment staging.',

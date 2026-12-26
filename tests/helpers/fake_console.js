@@ -38,3 +38,9 @@ export function captureConsole(body) {
   }
   return captured;
 }
+
+/**
+ * @param {Function} body - Code to run under console capture.
+ * @returns {string[]} One message per error or warning.
+ */
+export const captureWarnings = (body) => captureConsole(body).messages;

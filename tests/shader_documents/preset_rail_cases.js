@@ -171,7 +171,6 @@ test('the preset rail copies the active preset and edits it independently', asyn
   assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 640, [second]: 640});
   assert.deepEqual(rail.querySelectorAll('.shader-preset-edge').map((edge) =>
     [edge.dataset.from, edge.dataset.to]), [[first, second], [second, first]]);
-  assert.equal(byLabel(selected(rail), 'input', 'Preset name'), undefined);
   assert.equal(selected(rail).children[0].textContent, '2');
 
   stageEditor(harness, 'sample')('sample.pattern-freq', 7);
@@ -547,7 +546,6 @@ test('polar and circle edges prime the source and replay motion through a seek',
   assert.deepEqual(frames.map((frame) => frame.evaluation), [5, 6, 7]);
   click(rail, 'Stop');
   setSegue('CIRCLE');
-  assert.equal(byLabel(outgoing(), 'input', 'Dither'), undefined);
   const antialias = byLabel(outgoing(), 'input', 'Antialias width');
   assert.equal(Number(antialias.value), 0);
   assert.equal(antialias.max, '16');

@@ -17,6 +17,7 @@ import {
   probeStageNames, probeTelemetry, probeTouchSlider, probeWarningNote,
 } from '../scripts/panel-probe.mjs';
 import { probeChain, probeNumericInputs } from '../scripts/solids-probe.mjs';
+import { probeProfiler } from '../scripts/profiler-probe.mjs';
 import { probePad } from '../scripts/mobius-probe.mjs';
 import { scratchDir } from './helpers/fixture_repo.js';
 import { stashGlobals } from './helpers/fake_dom.js';
@@ -69,6 +70,7 @@ const PROBES = [
   ['solids-probe.mjs', 'probeChain', probeChain],
   ['solids-probe.mjs', 'probeNumericInputs', probeNumericInputs],
   ['palettes-probe.mjs', 'probeColorStrip', probeColorStrip],
+  ['profiler-probe.mjs', 'probeProfiler', probeProfiler],
   ['mobius-probe.mjs', 'probePad', probePad],
   ['lissajous-probe.mjs', 'probeRationalLock', probeRationalLock],
 ];

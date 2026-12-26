@@ -43,6 +43,8 @@ function stepScript(workflowName, stepName) {
 }
 
 const workflow = workflowText('ci.yml');
+const shell = findBash();
+const requiresBash = { skip: shell ? false : 'Bash is unavailable' };
 
 test('package engines pins exactly the .nvmrc version', () => {
   assert.equal(packageJson().engines.node, readFileSync(resolve(REPO, '.nvmrc'), 'utf8').trim());
@@ -180,9 +182,7 @@ test('engine lookup and download can use the workflow token', () => {
   ]);
 });
 
-test('engine selection rejects missing credentials before reading the pin', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
+test('engine selection rejects missing credentials before reading the pin', requiresBash, () => {
   const body = stepScript('engine-bundle.yml', 'Resolve engine pin');
   const result = spawnSync(shell, ['-e', '-s'], {
     encoding: 'utf8',
@@ -194,12 +194,10 @@ test('engine selection rejects missing credentials before reading the pin', (t) 
   assert.doesNotMatch(result.stdout, /unexpected API call/);
 });
 
-test('engine selection snapshots current master and preserves an explicit pair', (t) => {
+test('engine selection snapshots current master and preserves an explicit pair', requiresBash, (t) => {
   const body = stepScript('engine-bundle.yml', 'Resolve engine pin');
   const current = 'a'.repeat(40);
   const selected = 'b'.repeat(40);
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
   const scratch = scratchDir(t, 'daydream-engine-selection-');
   for (const pin of ['', selected]) {
     const output = join(scratch, pin || 'master');
@@ -228,9 +226,7 @@ function retryAttempts(body, name) {
 const resolvePin = stepScript('engine-bundle.yml', 'Resolve engine pin');
 const resolvePinAttempts = retryAttempts(resolvePin);
 for (const failures of [resolvePinAttempts - 1, resolvePinAttempts]) {
-  test(`engine selection handles ${failures} consecutive API failures`, (t) => {
-    const shell = findBash();
-    if (!shell) { t.skip('Bash is unavailable'); return; }
+  test(`engine selection handles ${failures} consecutive API failures`, requiresBash, (t) => {
     const scratch = scratchDir(t, 'daydream-engine-selection-retries-');
     const output = join(scratch, 'output');
     const attempts = join(scratch, 'attempts');
@@ -295,12 +291,14 @@ test('the CI gate CLI rejects an ungated job before evaluating results', (t) => 
   assert.doesNotMatch(result.stderr, /required-job results/);
 });
 
-test('engine bundle polling retries transient queries and artifact calls', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
-  const root = scratchDir(t, 'engine-retries-');
-  const body = stepScript('engine-bundle.yml', 'Download the verified engine bundle')
+function bundleStep() {
+  return stepScript('engine-bundle.yml', 'Download the verified engine bundle')
     .replaceAll('/tmp/engine-bundle.zip', '"$FIXTURE_ROOT/bundle.zip"');
+}
+
+test('engine bundle polling retries transient queries and artifact calls', requiresBash, (t) => {
+  const root = scratchDir(t, 'engine-retries-');
+  const body = bundleStep();
   const stubs = `
     sleep() { :; }
     fail_api() { printf '{"message":"temporary API failure"}'; return 1; }
@@ -354,12 +352,9 @@ test('engine bundle polling retries transient queries and artifact calls', (t) =
   }
 });
 
-test('the engine bundle poll recovers after exhausting metadata or ZIP retries', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
+test('the engine bundle poll recovers after exhausting metadata or ZIP retries', requiresBash, (t) => {
   const root = scratchDir(t, 'engine-poll-');
-  const body = stepScript('engine-bundle.yml', 'Download the verified engine bundle')
-    .replaceAll('/tmp/engine-bundle.zip', '"$FIXTURE_ROOT/bundle.zip"');
+  const body = bundleStep();
   const stubs = `
     sleep() { :; }
     python3() {
@@ -425,12 +420,8 @@ test('the engine bundle poll recovers after exhausting metadata or ZIP retries',
   }
 });
 
-test('the engine bundle poll fails at once on an outcome waiting cannot change', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
-  const body = stepScript('engine-bundle.yml', 'Download the verified engine bundle')
-    .replaceAll('/tmp/engine-bundle.zip', '"$FIXTURE_ROOT/bundle.zip"')
-    .replace('SECONDS + 3300', 'SECONDS + 5');
+test('the engine bundle poll fails at once on an outcome waiting cannot change', requiresBash, (t) => {
+  const body = bundleStep().replace('SECONDS + 3300', 'SECONDS + 5');
   const stubs = `
     sleep() { :; }
     python3() { return 42; }
@@ -488,9 +479,7 @@ test('deployment pair recovery uses retained resolve outputs and engine packages
   assert.match(publish, /actions\/deploy-pages@.*\s+with:\s+artifact_name: \$\{\{ env\.PAGES_ARTIFACT \}\}/);
 });
 
-test('the final deployment head check retries failures and stops on success', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
+test('the final deployment head check retries failures and stops on success', requiresBash, () => {
   const body = stepScript('deploy.yml', 'Require current master heads');
   const stubs = `calls=0
 node() {
@@ -519,9 +508,7 @@ test('deployment MIME and presence checks cover every published engine module', 
   assert.deepEqual([...new Set(assets[1].trim().split(/\s+/))].sort(), expected.sort());
 });
 
-test('deployment checks complete module MIME types and allows JavaScript parameters', (t) => {
-  const shell = findBash();
-  if (!shell) { t.skip('Bash is unavailable'); return; }
+test('deployment checks complete module MIME types and allows JavaScript parameters', requiresBash, () => {
   const body = stepScript('deploy.yml', 'Verify published engine MIME types');
   for (const [asset, mime, status] of [
     ['a.js', ' Text/JavaScript ; charset=UTF-8', 0],
@@ -565,7 +552,6 @@ test('the browser suite isolates panel and workbench probes and reports tool fai
   assert.equal([...source.matchAll(/node scripts\/panel-probe\.mjs\b/g)].length, 1);
   assert.match(source, /name: Drive the workbench probe group\n {8}if: matrix\.suite != 'general' && matrix\.suite != 'panel'\n {8}env:\n {10}WORKBENCH_GROUP: \$\{\{ matrix\.suite \}\}\n {8}run: timeout -k \d+s \d+s node scripts\/workbench-probe\.mjs "\$WORKBENCH_GROUP"$/m);
   assert.equal([...source.matchAll(/node scripts\/workbench-probe\.mjs\b/g)].length, 1);
-  const shell = findBash();
   if (!shell) { t.skip('Bash is unavailable'); return; }
   const body = stepScript(name, 'Drive the tool browser probes');
   const expected = readdirSync(resolve(REPO, 'scripts'))

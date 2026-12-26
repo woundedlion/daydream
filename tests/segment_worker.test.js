@@ -256,6 +256,11 @@ async function dispatch(msg) {
   await fakeSelf.onmessage({ data: msg });
 }
 
+const initWorker = (overrides = {}) => dispatch({
+  type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma', ...overrides,
+});
+const postedOf = (type) => posted.find((entry) => entry.msg.type === type);
+
 /**
  * Yield turns until `probe` answers with something truthy. For work whose
  * settle point the host schedules rather than the microtask queue, where a
@@ -298,7 +303,7 @@ test('worker posts booted at module load', () => {
 
 test('init reports rejected display caps before configuring the engine', async () => {
   nextCapsRejected = true;
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   assert.deepEqual(posted.map(({ msg }) => msg),
     [{ type: 'engineRejected', reason: 'setDisplayCaps(0, 0) rejected' }]);
   assert.deepEqual(engineInstance.calls, [['setDisplayCaps', 0, 0]]);
@@ -318,10 +323,10 @@ test('init faults on a protocol version mismatch', async () => {
                    segId: 2, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
 
   assert.equal(engineInstance, null, 'no engine constructed on version mismatch');
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /protocol version/);
-  assert.equal(posted.find((p) => p.msg.type === 'ready'), undefined, 'no ready posted');
+  assert.equal(postedOf('ready'), undefined, 'no ready posted');
 });
 
 test('render before a completed init faults instead of dropping the reply', async () => {
@@ -356,8 +361,7 @@ test('state-changing messages before init explicitly reject instead of disappear
 
 test('init instantiates a controller-supplied module through the glue hook', async () => {
   const compiled = await WebAssembly.compile(EMPTY_WASM);
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-                   effectName: 'Plasma', wasmModule: compiled });
+  await initWorker({ wasmModule: compiled });
 
   const instantiate = moduleOptions.instantiateWasm;
   assert.ok(instantiate, 'the glue is handed an instantiate hook');
@@ -382,7 +386,7 @@ test('only segment zero keeps default engine logging and all segments keep error
 });
 
 test('init without a supplied module leaves the glue its own load path', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   assert.equal(moduleOptions.instantiateWasm, undefined,
     'no hook installed, so the glue fetches and compiles the binary itself');
 });
@@ -400,13 +404,12 @@ test('a failed instantiate of a supplied module reports instead of hanging', asy
     2, 7, 1, 1, 0x61, 1, 0x62, 0, 0));
   exerciseInstantiation = true;
   try {
-    await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-                     effectName: 'Plasma', wasmModule: needsImport });
+    await initWorker({ wasmModule: needsImport });
   } finally {
     exerciseInstantiation = false;
   }
   assert.equal(posted.some((entry) => entry.msg.type === 'ready'), false);
-  const failed = await until(() => posted.find((p) => p.msg.type === 'engineRejected'));
+  const failed = await until(() => postedOf('engineRejected'));
   assert.equal(posted.filter((p) => p.msg.type === 'engineRejected').length, 1,
     'one rejection, not one per import the module leaves unsatisfied');
   assert.match(failed.msg.reason, /shared module instantiate failed/);
@@ -436,11 +439,11 @@ test('a version-mismatched init latches no segment identity', async () => {
   await dispatch({ type: 'init', version: PROTOCOL_VERSION + 1,
                    segId: 0, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
   assert.equal(engineInstance, built, 'no second engine constructed');
-  assert.match(posted.find((p) => p.msg.type === 'engineRejected').msg.reason, /protocol version/);
+  assert.match(postedOf('engineRejected').msg.reason, /protocol version/);
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.equal(frame.segId, 3, 'frame still tagged with the original segment');
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [4, 8, 2, 4]);
 
@@ -449,7 +452,7 @@ test('a version-mismatched init latches no segment identity', async () => {
   await dispatch({ type: 'setResolution', w: 16, h: 8 });
   await dispatch({ type: 'setEffect', name: 'Plasma' });
   await dispatch({ type: 'render' });
-  const resized = posted.find((p) => p.msg.type === 'frame').msg;
+  const resized = postedOf('frame').msg;
   assert.deepEqual([resized.x0, resized.x1, resized.y0, resized.y1], [8, 16, 4, 8]);
 });
 
@@ -478,20 +481,19 @@ test('init applies the segment clip and posts ready', async () => {
 
 test('init with a rejected resolution posts engineRejected, not ready', async () => {
   nextResolutionOk = false;
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
 
   assert.ok(engineInstance, 'engine constructed');
   assert.deepEqual(engineInstance.calls.find(([method]) => method === 'setResolution'), ['setResolution', 8, 4], 'setResolution attempted');
   assert.ok(!posted.some((p) => p.msg.type === 'ready'), 'no ready for a rejected resolution');
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /setResolution\(8, 4\) rejected/);
 });
 
 test('init with a rejected effect posts engineRejected, not ready', async () => {
   nextEffectOk = false;
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma',
-                   params: [{ name: 'Speed', value: 0.5 }] });
+  await initWorker({ params: [{ name: 'Speed', value: 0.5 }] });
 
   assert.ok(engineInstance, 'engine constructed');
   assert.deepEqual(engineInstance.calls.at(-1), ['setEffect', 'Plasma'], 'setEffect attempted');
@@ -499,24 +501,24 @@ test('init with a rejected effect posts engineRejected, not ready', async () => 
   assert.deepEqual(engineInstance.params, [], 'carried params are not applied to a dead engine');
   assert.equal(engineInstance.clip, null, 'no clip applied');
   assert.ok(!posted.some((p) => p.msg.type === 'ready'), 'no ready for a rejected effect');
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /setEffect\(Plasma\) rejected/);
 });
 
 test('init with a rejected clip posts engineRejected, not ready', async () => {
   nextClipOk = false;
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
 
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /setClip\(0, 4, 0, 4\) rejected/);
-  assert.equal(posted.find((p) => p.msg.type === 'ready'), undefined,
+  assert.equal(postedOf('ready'), undefined,
     'a worker rendering no geometry must not report itself ready');
 });
 
 test('duplicate init is refused before creating another module', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   const firstEngine = engineInstance;
   const firstModule = wasmModuleInstance;
   assert.deepEqual(posted.map(({ msg }) => msg), [{ type: 'ready' }]);
@@ -545,7 +547,7 @@ test('render extracts only this segment quadrant from the canvas buffer', async 
   await dispatch({ type: 'render' });
 
   // Pixels ride the transfer list, so the delivered copy is the controller's.
-  const frame = posted.find((p) => p.msg.type === 'frame').received;
+  const frame = postedOf('frame').received;
   // Quadrant is the bottom-right 4x2 block: x in [4,8), y in [2,4).
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [4, 8, 2, 4]);
 
@@ -575,7 +577,7 @@ test('render refills a recycled buffer and allocates on a size mismatch', async 
   const STALE = 0xbeef;
   recycle.fill(STALE);
   await dispatch({ type: 'render', recycle });
-  const reused = posted.find((p) => p.msg.type === 'frame');
+  const reused = postedOf('frame');
   assert.equal(reused.msg.pixels, recycle, 'the returned buffer was refilled, not replaced');
   assert.deepEqual(reused.transfer, [recycle.buffer], 'and transferred straight back');
   assert.equal(reused.received.pixels.indexOf(STALE), -1,
@@ -585,22 +587,22 @@ test('render refills a recycled buffer and allocates on a size mismatch', async 
   posted.length = 0;
   const wrongSize = new Uint16Array(4);
   await dispatch({ type: 'render', recycle: wrongSize });
-  const fresh = posted.find((p) => p.msg.type === 'frame');
+  const fresh = postedOf('frame');
   assert.notEqual(fresh.msg.pixels, wrongSize, 'a size mismatch falls back to allocation');
   assert.equal(fresh.received.pixels.length, 4 * 2 * 3);
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const none = posted.find((p) => p.msg.type === 'frame').received;
+  const none = postedOf('frame').received;
   assert.equal(none.pixels.length, 4 * 2 * 3, 'a render with no recycle still allocates');
 });
 
 test('render marshals arena metrics into a plain object', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   posted.length = 0;
   await dispatch({ type: 'render' });
 
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.deepEqual(frame.arenaMetrics, {
     scratch_arena_a: { usage: 1, high_water_mark: 2, capacity: 3 },
     scratch_arena_b: { usage: 4, high_water_mark: 5, capacity: 6 },
@@ -609,13 +611,13 @@ test('render marshals arena metrics into a plain object', async () => {
 });
 
 test('recoverable arena metrics failures keep rendering and warn once per configuration', async (t) => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   engineInstance.metricsThrows = true;
   posted.length = 0;
   const warn = t.mock.method(console, 'warn', () => {});
   await dispatch({ type: 'render' });
 
-  const frame = posted.find((p) => p.msg.type === 'frame');
+  const frame = postedOf('frame');
   assert.ok(frame, 'frame still posted');
   assert.equal(frame.msg.arenaMetrics, null);
   assert.equal(warn.mock.callCount(), 1);
@@ -638,7 +640,7 @@ test('recoverable arena metrics failures keep rendering and warn once per config
 });
 
 test('render faults when getArenaMetrics traps the module', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   engineInstance.metricsThrows = true;
   wasmModuleInstance.HS_MODULE_DEAD = true;
   posted.length = 0;
@@ -646,7 +648,7 @@ test('render faults when getArenaMetrics traps the module', async () => {
     await dispatch({ type: 'render' });
   });
 
-  assert.equal(posted.find((p) => p.msg.type === 'frame'), undefined,
+  assert.equal(postedOf('frame'), undefined,
     'pixels from a trapped module must not reach the composite');
   assert.equal(captured.length, 1, 'one rethrow task scheduled');
   assert.throws(() => captured[0](), /binding gone/);
@@ -659,7 +661,7 @@ test('render faults when getArenaMetrics traps the module', async () => {
 });
 
 test('render faults on a pixel buffer of the wrong length', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   engineInstance.getPixels = () => new Uint16Array(8 * 4 * 3 - 3); // one pixel short
   const captured = await captureTimeouts(async () => {
     await dispatch({ type: 'render' });
@@ -689,7 +691,7 @@ test('render streams param values from segment 0 only', async () => {
   });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame0 = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame0 = postedOf('frame').msg;
   assert.ok(Array.isArray(frame0.paramValues), 'paramValues is a detached plain array');
   assert.deepEqual(frame0.paramValues, [5, 15, 25], 'segment 0 carries params');
   assert.equal(frame0.paramRevision, 11, 'the frame carries its applied write revision');
@@ -698,7 +700,7 @@ test('render streams param values from segment 0 only', async () => {
   await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame1 = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame1 = postedOf('frame').msg;
   assert.equal(frame1.paramValues, null, 'non-zero segments omit params');
 });
 
@@ -736,13 +738,13 @@ test('a rejected setResolution leaves segRange and clip untouched', async () => 
   assert.deepEqual(engineInstance.calls.find((c) => c[0] === 'setResolution' && c[1] === 16),
     ['setResolution', 16, 8]);
   assert.deepEqual(engineInstance.clip, clipBefore);
-  const rejection = posted.find(({msg}) => msg.type === 'engineRejected');
+  const rejection = postedOf('engineRejected');
   assert.ok(rejection);
   assert.match(rejection.msg.reason, /setResolution\(16, 8\) rejected/);
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [4, 8, 2, 4]);
 });
 
@@ -751,7 +753,7 @@ test('an accepted setResolution defers the clip until setEffect', async () => {
   posted.length = 0;
   await dispatch({ type: 'setResolution', w: 16, h: 8 });
   assert.equal(engineInstance.clip, null, 'the effectless engine is not clipped');
-  assert.equal(posted.find((p) => p.msg.type === 'engineRejected'), undefined);
+  assert.equal(postedOf('engineRejected'), undefined);
 
   await dispatch({ type: 'setEffect', name: 'Plasma' });
   // segId 3 of 4 over 16x8 → arm B (x0=8), bottom band (y0=4): clip {4,8,8,16}.
@@ -759,7 +761,7 @@ test('an accepted setResolution defers the clip until setEffect', async () => {
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [8, 16, 4, 8]);
 });
 
@@ -775,9 +777,9 @@ test('a render after a resize with no setEffect faults instead of zero-filling',
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame'), undefined,
+  assert.equal(postedOf('frame'), undefined,
     'no frame posted for an effectless engine');
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /no effect/);
   assert.deepEqual(engineInstance.calls.filter((c) => c[0] === 'drawFrame'), [],
@@ -792,9 +794,9 @@ test('a render after a resize with no setEffect faults instead of zero-filling',
   posted.length = 0;
   await dispatch({ type: 'setEffect', name: 'Plasma' });
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'engineRejected'), undefined,
+  assert.equal(postedOf('engineRejected'), undefined,
     'the reinstalled effect clears the latch');
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [8, 16, 4, 8]);
 });
 
@@ -811,9 +813,9 @@ test('a same-size setResolution keeps rendering without a setEffect', async () =
   assert.equal(engineInstance.effect, 'Plasma', 'nothing torn down');
 
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'engineRejected'), undefined,
+  assert.equal(postedOf('engineRejected'), undefined,
     'no fault for a resize that dropped nothing');
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.deepEqual([frame.x0, frame.x1, frame.y0, frame.y1], [4, 8, 2, 4]);
 });
 
@@ -832,7 +834,7 @@ test('worker reports inbound message deserialization failures', (t) => {
 test('init rejects a missing or empty effect before creating an engine', async () => {
   for (const effectName of [undefined, '', ' ']) {
     posted.length = 0;
-    await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName });
+    await initWorker({ effectName });
     assert.equal(engineInstance, null);
     assert.ok(posted.some((p) => p.msg.type === 'engineRejected'
       && p.msg.reason === 'init requires an effect name'));
@@ -841,13 +843,13 @@ test('init rejects a missing or empty effect before creating an engine', async (
 });
 
 test('a rejected clip posts engineRejected', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   posted.length = 0;
   engineInstance.clipOk = false;
 
   await dispatch({ type: 'setEffect', name: 'Waves' });
 
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed);
   assert.match(failed.msg.reason, /setClip\(0, 4, 0, 4\) rejected/);
 });
@@ -857,13 +859,13 @@ test('a rejected clip posts engineRejected', async () => {
  * renders the whole canvas in every worker and the pool must keep running.
  */
 test('a full-frame-kept clip does not fault the pool', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   posted.length = 0;
   engineInstance.fullFrame = true;
 
   await dispatch({ type: 'setEffect', name: 'MeshFeedback' });
 
-  assert.equal(posted.find((p) => p.msg.type === 'engineRejected'), undefined,
+  assert.equal(postedOf('engineRejected'), undefined,
     'FULL_FRAME_KEPT must not post engineRejected');
 });
 
@@ -981,8 +983,7 @@ function assertReplayOrder(calls, parameter, paused) {
 }
 
 for (const paused of [false, true]) test(`init restores pause=${paused} after parameter replay`, async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma', params: [{ name: 'Speed', value: 0.5 }], paused });
+  await initWorker({ params: [{ name: 'Speed', value: 0.5 }], paused });
   assert.equal(engineInstance.paused, paused);
   assertReplayOrder(engineInstance.calls, ['setParameter', 'Speed', 0.5], paused);
 });
@@ -993,19 +994,18 @@ for (const paused of [false, true]) test(`init restores pause=${paused} after pa
  * different LOD from the value the slider claims.
  */
 test('init seeds the worker engine with the carried pole LOD', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-                   effectName: 'Plasma', poleLod: 1.25 });
+  await initWorker({ poleLod: 1.25 });
   assert.equal(engineInstance.poleLod, 1.25);
 });
 
 test('init without a pole LOD leaves the engine default in place', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   assert.deepEqual(engineInstance.calls.filter(([method]) => method === 'setPoleLod'), [],
     'the engine keeps the decimation default it was built with');
 });
 
 test('setPoleLod handler forwards the value to the engine', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   await dispatch({ type: 'setPoleLod', value: 0.75 });
   assert.equal(engineInstance.poleLod, 0.75);
   assert.deepEqual(engineInstance.calls.at(-1), ['setPoleLod', 0.75]);
@@ -1034,7 +1034,7 @@ test('a rejected live setDisplayCaps posts engineRejected', async () => {
 });
 
 test('setEffect handler rebuilds, then re-applies the carried param snapshot', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   posted.length = 0;
   await dispatch({
     type: 'setEffect', name: 'Waves',
@@ -1046,12 +1046,11 @@ test('setEffect handler rebuilds, then re-applies the carried param snapshot', a
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.paramRevision, 9);
+  assert.equal(postedOf('frame').msg.paramRevision, 9);
 });
 
 test('setEffect restores ShaderChain snapshot after rebuilding', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma' });
+  await initWorker();
   const snapshot = currentChainSnapshot({
     parameters: [{name: 'sample.pattern-freq', value: 1}],
     animationsPaused: true,
@@ -1068,7 +1067,7 @@ test('setEffect restores ShaderChain snapshot after rebuilding', async () => {
 });
 
 test('rebuild retries a coupled write after its prerequisite without reporting divergence', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   const calls = [];
   let ready = false;
   engineInstance.setParameter = (name, value) => {
@@ -1089,12 +1088,12 @@ test('rebuild retries a coupled write after its prerequisite without reporting d
     assert.deepEqual(capture.messages, []);
     posted.length = 0;
     await dispatch({ type: 'render' });
-    assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined);
+    assert.deepEqual(postedOf('frame').msg.warnings, undefined);
   } finally { capture.restore(); }
 });
 
 test('rebuild restores a knob unlocked by a later source selector without a warning', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   const applied = {};
   engineInstance.setParameter = (name, value) => {
     if (name === 'Frequency' && !applied.Source) return ParamSetResult.READONLY;
@@ -1110,12 +1109,12 @@ test('rebuild restores a knob unlocked by a later source selector without a warn
     assert.deepEqual(capture.messages, []);
     posted.length = 0;
     await dispatch({ type: 'render' });
-    assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined);
+    assert.equal(postedOf('frame').msg.warnings, undefined);
   } finally { capture.restore(); }
 });
 
 test('a successful pending replay clears a refused accepted-value warning', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   engineInstance.setParameter = (name, value) => value === 1
     ? ParamSetResult.INADMISSIBLE : ParamSetResult.APPLIED;
   const capture = installConsoleCapture('error');
@@ -1126,12 +1125,12 @@ test('a successful pending replay clears a refused accepted-value warning', asyn
     assert.equal(capture.messages.length, 1);
     posted.length = 0;
     await dispatch({type: 'render'});
-    assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined);
+    assert.equal(postedOf('frame').msg.warnings, undefined);
   } finally { capture.restore(); }
 });
 
 for (const paused of [false, true]) test(`setEffect restores pause=${paused} after parameter replay`, async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   await dispatch({
     type: 'setEffect', name: 'Waves', paused,
     params: [{ name: 'Freq', value: 0.25 }],
@@ -1144,7 +1143,7 @@ for (const paused of [false, true]) test(`setEffect restores pause=${paused} aft
 });
 
 test('setEffect with no params just rebuilds, leaving defaults', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   posted.length = 0;
   await dispatch({ type: 'setEffect', name: 'Waves' });
   assert.equal(engineInstance.effect, 'Waves');
@@ -1170,13 +1169,13 @@ test('a rejected setEffect posts engineRejected and re-applies nothing', async (
   assert.equal(engineInstance.effect, 'Plasma', 'the running effect is kept');
   assert.deepEqual(engineInstance.params, [['Speed', 0.5]], 'no params re-applied');
   assert.deepEqual(engineInstance.clip, clipBefore, 'the clip is untouched');
-  const failed = posted.find((p) => p.msg.type === 'engineRejected');
+  const failed = postedOf('engineRejected');
   assert.ok(failed, 'engineRejected posted');
   assert.match(failed.msg.reason, /setEffect\(Waves\) rejected/);
 });
 
 test('setParameter handler forwards name/value and advances the frame revision', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   await dispatch({
     type: 'setParameter', name: 'Speed', value: 0.9, paramRevision: 12,
   });
@@ -1184,7 +1183,7 @@ test('setParameter handler forwards name/value and advances the frame revision',
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.paramRevision, 12);
+  assert.equal(postedOf('frame').msg.paramRevision, 12);
 });
 
 test('a consecutive rejected setParameter repeat is logged once', async () => {
@@ -1243,7 +1242,7 @@ test('an applied setParameter logs nothing', async () => {
 });
 
 test('setAnimationsPaused handler forwards the flag (both directions) to the engine', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   await dispatch({ type: 'setAnimationsPaused', paused: true });
   assert.equal(engineInstance.paused, true);
   await dispatch({ type: 'setAnimationsPaused', paused: false });
@@ -1251,14 +1250,13 @@ test('setAnimationsPaused handler forwards the flag (both directions) to the eng
 });
 
 test('selectPreset forwards the index and publishes preset state', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma' });
+  await initWorker();
   await dispatch({ type: 'selectPreset', index: 2, paramRevision: 13 });
   assert.equal(engineInstance.presetIndex, 2);
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  const frame = posted.find((p) => p.msg.type === 'frame').msg;
+  const frame = postedOf('frame').msg;
   assert.equal(frame.presetCount, 3);
   assert.equal(frame.presetIndex, 2);
   assert.equal(frame.paramRevision, 13);
@@ -1303,7 +1301,7 @@ test('the index a presetless effect refuses is not logged', async () => {
   assert.equal(engineInstance.calls.some(([method]) => method === 'synchronizePreset'), false,
     'no synchronizePreset for the already-active carried index');
   assert.ok(engineInstance.calls.some(([method, index]) => method === 'selectPreset' && index === 0));
-  assert.equal(posted.find((entry) => entry.msg.type === 'frame').msg.warnings, undefined);
+  assert.equal(postedOf('frame').msg.warnings, undefined);
 });
 
 // The page receives divergence warnings in frames and cannot read worker logs.
@@ -1312,7 +1310,7 @@ test('a refused parameter marks frames until a successful write or effect change
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined,
+  assert.equal(postedOf('frame').msg.warnings, undefined,
     'a converged worker sends no warnings field');
 
   engineInstance.paramResult = ParamSetResult.UNKNOWN_PARAM;
@@ -1339,7 +1337,7 @@ test('a refused parameter marks frames until a successful write or effect change
   await dispatch({ type: 'setParameter', name: 'Ghost', value: 0.7 });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined,
+  assert.equal(postedOf('frame').msg.warnings, undefined,
     'a successful write retires the parameter notice');
   engineInstance.paramResult = ParamSetResult.UNKNOWN_PARAM;
   const recapture = installConsoleCapture('error');
@@ -1348,13 +1346,13 @@ test('a refused parameter marks frames until a successful write or effect change
   } finally { recapture.restore(); }
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings,
+  assert.deepEqual(postedOf('frame').msg.warnings,
     ['setParameter(Ghost) rejected: UNKNOWN_PARAM']);
   engineInstance.paramResult = ParamSetResult.APPLIED;
   await dispatch({ type: 'setEffect', name: 'Waves', paramRevision: 3 });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined,
+  assert.equal(postedOf('frame').msg.warnings, undefined,
     'the rebuilt effect starts converged');
 });
 
@@ -1378,7 +1376,7 @@ test('an applied preset clears refusals only for the parameters it carries', asy
   await dispatch({ type: 'selectPreset', index: 0 });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings, [
+  assert.deepEqual(postedOf('frame').msg.warnings, [
     'setParameter(Preset control) rejected: READONLY',
     'setParameter(Live control) rejected: READONLY',
   ]);
@@ -1387,7 +1385,7 @@ test('an applied preset clears refusals only for the parameters it carries', asy
   await dispatch({ type: 'selectPreset', index: 1 });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings, [
+  assert.deepEqual(postedOf('frame').msg.warnings, [
     'setParameter(Live control) rejected: READONLY',
   ]);
 });
@@ -1405,17 +1403,17 @@ test('a refused preset index reaches the frame as a warning', async () => {
 
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.deepEqual(posted.find((p) => p.msg.type === 'frame').msg.warnings,
+  assert.deepEqual(postedOf('frame').msg.warnings,
     ['selectPreset(9) rejected: 3 presets, still on 0']);
   await dispatch({ type: 'selectPreset', index: 2, paramRevision: 15 });
   posted.length = 0;
   await dispatch({ type: 'render' });
-  assert.equal(posted.find((p) => p.msg.type === 'frame').msg.warnings, undefined);
+  assert.equal(postedOf('frame').msg.warnings, undefined);
 });
 
 test('render after rejected init faults on the missing segment range', async () => {
   nextCapsRejected = true;
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker();
   assert.ok(engineInstance);
   posted.length = 0;
   const captured = await captureTimeouts(async () => { await dispatch({ type: 'render' }); });
@@ -1426,8 +1424,7 @@ test('render after rejected init faults on the missing segment range', async () 
 
 
 test('worker sampling follows init and live changes before rendering', async () => {
-  await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma', temporalSampling: true });
+  await initWorker({ temporalSampling: true });
   assert.equal(engineInstance.temporalSampling, true);
   assert.ok(engineInstance.calls.findIndex(([name]) => name === 'setTemporalSampling')
     < engineInstance.calls.findIndex(([name]) => name === 'setEffect'));
