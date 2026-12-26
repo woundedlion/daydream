@@ -83,9 +83,7 @@ test('composite() blits each segment rectangle to its display-buffer offset', ()
 });
 
 test('composite() faults when the display buffer is not the driver grid', () => {
-  // The driver moved to 4x2 while the display buffer is still the 2x2 one the
-  // engine's active resolution allocated: every rect below is measured against
-  // the driver grid, so the blit would run off the end of the view.
+  // 2x2 buffer under a 4x2 driver grid
   driver.W = 4; driver.H = 2;
   driver.pixels = new Uint16Array(2 * 2 * 3);
 
@@ -118,8 +116,6 @@ test('composite() faults on a rectangle that overflows the current display buffe
 });
 
 test('composite() faults atomically when a non-leading segment overflows', () => {
-  // The bounds pre-pass validates every result before any blit, so a good
-  // segment ahead of the overflowing one is never composited — no partial frame.
   setDisplayGrid(4, 2);
 
   const c = readyController(2);
@@ -167,9 +163,7 @@ test('composite() faults on a pixel buffer whose length disagrees with its rect'
 });
 
 test('composite() faults on a rect that is not that segment\'s band of the layout', () => {
-  // A worker that missed a resolution change answers under the current generation
-  // with a rect that is in bounds and matches its own buffer, so only re-deriving
-  // the band catches it before it blits into another segment's rows.
+  // In bounds and self-consistent, but another segment's band
   setDisplayGrid(4, 4);
 
   const c = readyController(4);

@@ -11,8 +11,7 @@ unmodified downloads from the official URLs recorded with SHA-256 digests in
 `sources.json`.
 
 The fonts total 261,656 bytes across 13 files. The Latin pair is 69,424 bytes;
-the browser loads other subsets only for matching text. Local hosting preserves
-the requested font payload and removes the external stylesheet connection.
+the browser loads other subsets only for matching text.
 
 Copyright notices and the SIL Open Font License 1.1 are included in `fonts.css`
 and the published `LICENSE.txt`. Official license sources:
