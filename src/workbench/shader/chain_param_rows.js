@@ -280,11 +280,11 @@ export function createChainParamRows({
   };
 
   /**
-   * Applies an inline edit and refreshes row visibility when topology changes.
-   * The caller writes the document.
+   * Applies an inline edit through `onEditParameter`, which writes the document,
+   * then refreshes the parameter rows.
    * @param {string} parameterId - The edited parameter.
    * @param {number|string} value - The document value.
-   * @returns {boolean}
+   * @returns {boolean} False if the edit was refused.
    */
   const editParameter = (parameterId, value) => {
     beforeEditParameter();
