@@ -292,10 +292,15 @@ export class SegmentController {
     const next = Boolean(show);
     if (next === this.#showBoundaries) return;
     this.#showBoundaries = next;
+    this.#repaintBoundaries(next);
+  }
+
+  /** @param {boolean} show - Whether to draw seams on the held frame. */
+  #repaintBoundaries(show) {
     // Outside segmented mode the pool owns no display buffer. A latched pool
     // keeps `ready`, so `faulted` is checked separately.
     if (this.active && this.#ready && !this.faulted && this.hasPublishedFrame()) {
-      this.composite(this.#results);
+      this.compositor.composite(this.#results, this.count, show);
       // No simulation tick stands behind this composite; Three re-uploads the
       // instance colours only on a version bump.
       this.#flagDisplayUpload();
@@ -325,6 +330,9 @@ export class SegmentController {
     if (typeof on !== 'boolean') {
       throw new TypeError('SegmentController.active must be a boolean, got '
         + `${typeof on}`);
+    }
+    if (this.#active && !on && this.driver.paused && this.#showBoundaries) {
+      this.#repaintBoundaries(false);
     }
     this.#active = on;
     if (!on) this.faultedRebuilds = 0;

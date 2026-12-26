@@ -319,6 +319,32 @@ test('the boundary setter re-composites and invalidates a paused held generation
     'each visible change flags one upload');
 });
 
+test('disabling segmented POV while paused restores the held frame without boundaries', async () => {
+  setDisplayGrid(4, 2);
+  const c = readyController(2);
+  c.active = true;
+  driver.paused = true;
+  const bands = gridHalves(111);
+  bands[1].pixels.fill(222);
+  await publishGeneration(c, bands);
+  const held = driver.pixels.slice();
+  c.showBoundaries = true;
+  assert.ok(isCyan(0, 0) && isCyan(2, 0));
+  const uploads = driver.dotMesh.instanceColor.version;
+  const invalidations = driver.invalidations;
+  let displayed;
+  driver.resetPovNow = () => { displayed = driver.pixels.slice(); };
+
+  c.active = false;
+  c.destroy();
+
+  assert.deepEqual(driver.pixels, held);
+  assert.deepEqual(displayed, held);
+  assert.equal(driver.dotMesh.instanceColor.version, uploads + 1);
+  assert.equal(driver.invalidations, invalidations + 1);
+  assert.equal(c.showBoundaries, true);
+});
+
 test('the boundary setter composites nothing when the pool owns no display', async () => {
   assert.equal(driver.resetPovNow, undefined);
   driver.W = 4; driver.H = 2;
