@@ -87,6 +87,7 @@ export class FakeMediaRecorder {
   static constructError = null;
   static startError = null;
   static startData = null;
+  static deferStart = false;
   static defaultMimeType = 'video/webm';
   static stopData = null;
   // Stream of the most recent construction attempt, including one that threw:
@@ -116,13 +117,14 @@ export class FakeMediaRecorder {
     this.timesliceMs = timesliceMs;
     if (FakeMediaRecorder.startError) throw FakeMediaRecorder.startError;
     this.state = 'recording';
-    queueMicrotask(() => {
-      this.mimeType ||= FakeMediaRecorder.defaultMimeType;
-      this.onstart?.();
-    });
+    if (!FakeMediaRecorder.deferStart) this.fireStart();
     if (FakeMediaRecorder.startData) {
       this.ondataavailable({ data: FakeMediaRecorder.startData });
     }
+  }
+  fireStart() {
+    this.mimeType ||= FakeMediaRecorder.defaultMimeType;
+    this.onstart?.();
   }
   pause() {
     if (this.state !== 'recording') throw new Error(`pause() while ${this.state}`);
@@ -157,6 +159,7 @@ export const installRecorderEnv = () => {
   FakeMediaRecorder.lastStream = null;
   FakeMediaRecorder.startError = null;
   FakeMediaRecorder.startData = null;
+  FakeMediaRecorder.deferStart = false;
   FakeMediaRecorder.defaultMimeType = 'video/webm';
   FakeMediaRecorder.stopData = null;
   FakeMediaRecorder.isTypeSupported = () => true;

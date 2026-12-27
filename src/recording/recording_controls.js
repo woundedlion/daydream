@@ -143,7 +143,6 @@ export function createRecordingControls({
       saveFallbackNotice = '';
     }
     const isRecording = recorder.toggle(getEffect());
-    startPending = isRecording && recorder.starting;
     // A start that never began a session has already reported why through onError;
     // there was no session to stop, and the same owner tag would overwrite it.
     if (!wasRecording && !isRecording) return;
@@ -158,10 +157,7 @@ export function createRecordingControls({
       showNotice('Finishing recording\u2026');
       return;
     }
-    if (isRecording && recorder.starting) {
-      startNotice = 'Choose a file to start recording.';
-      showNotice(startNotice);
-    } else if (!isRecording) showNotice('Recording stopped.');
+    if (!isRecording) showNotice('Recording stopped.');
     showRecording(isRecording);
   }};
 
@@ -184,6 +180,12 @@ export function createRecordingControls({
      */
     attach(recorder) {
       recordingSettings.replay();
+      recorder.onStarting = (stage) => {
+        startPending = true;
+        startNotice = stage === 'picker' ? 'Choose a file to start recording.'
+          : driver.paused ? 'Resume playback to start recording.' : 'Starting video encoder\u2026';
+        showNotice(startNotice);
+      };
       recorder.onStarted = announceStarted;
       recorder.onFormatFallback = (extension) => {
         const label = Object.keys(REC_FORMATS)

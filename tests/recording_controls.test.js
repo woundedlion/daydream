@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {VideoRecorder} from '../src/recording/recorder.js';
-import {FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
+import {drainSink, FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
 import {installConsoleCapture} from './helpers/fake_console.js';
 import {fakeElement} from './helpers/fake_dom.js';
 import {fakeGui} from './helpers/fake_gui.js';
@@ -28,6 +28,7 @@ function fakeRecorder(refusedAs = null, deferStart = false) {
       this.starting = this.isRecording && deferStart;
       if (this.isRecording && !this.starting) this.onStarted();
       if (this.isRecording && refusedAs) queueMicrotask(() => this.onFormatFallback(refusedAs));
+      if (this.starting) this.onStarting('picker');
       return this.isRecording;
     },
   };
@@ -176,22 +177,50 @@ for (const state of ['inactive', 'paused']) {
   test(`queued format fallback respects an encoder that is already ${state}`, async (t) => {
     t.after(installRecorderEnv());
     t.after(installConsoleCapture('warn').restore);
+    FakeMediaRecorder.deferStart = true;
     FakeMediaRecorder.isTypeSupported = () => false;
     FakeMediaRecorder.defaultMimeType = 'video/webm';
     const rig = recordingRig();
     rig.settings.recFormat = 'MP4';
     const rec = rig.attach(new VideoRecorder(recordableCanvas()));
     rig.button.object.record();
+    const encoder = rec.mediaRecorder;
+    assert.equal(rig.notices.at(-1), 'Starting video encoder\u2026');
     if (state === 'inactive') rig.button.object.record();
-    else rec.mediaRecorder.pause();
+    else encoder.pause();
     await Promise.resolve();
-    if (state === 'inactive') assert.equal(rig.notices.at(-1), 'Recording stopped.');
+    encoder.fireStart();
+    if (state === 'inactive') assert.match(rig.notices.at(-1), /encoder had not started.*nothing was saved/);
     else assert.match(rig.notices.at(-1), /MP4 is unsupported/);
     rec.dispose();
   });
 }
 
-test('the record toggle keeps focus and refuses a restart until the cold encoder stops', (t) => {
+test('stopping during encoder startup leaves the selected file untouched', async (t) => {
+  t.after(installRecorderEnv());
+  FakeMediaRecorder.deferStart = true;
+  FakeMediaRecorder.stopData = { size: 7 };
+  let opened = false;
+  globalThis.showSaveFilePicker = async () => ({
+    createWritable() { opened = true; },
+  });
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rig.button.object.record();
+  assert.equal(rig.notices.at(-1), 'Choose a file to start recording.');
+  await drainSink();
+  assert.equal(rig.notices.at(-1), 'Starting video encoder\u2026');
+  const encoder = rec.mediaRecorder;
+  rec.captureFrame();
+  rig.button.object.record();
+  encoder.onstop();
+  await drainSink();
+  assert.equal(opened, false);
+  assert.match(rig.notices.at(-1), /encoder had not started.*nothing was saved/);
+  assert.equal(rig.canvasEl.classList.contains('recording'), false);
+});
+
+test('the record toggle keeps focus and refuses a restart until the encoder flushes', (t) => {
   t.after(installRecorderEnv());
   const rig = recordingRig();
   const button = rig.button.$button;

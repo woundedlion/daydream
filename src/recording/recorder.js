@@ -21,7 +21,6 @@ import { downloadBlob } from "../shared/download_file.js";
 
 // Chunk-delivery interval for MediaRecorder.start(); bounds encoder buffering.
 const RECORDER_TIMESLICE_MS = 1000;
-const ENCODER_START_WAIT_MS = 8_000;
 const FIRST_CHUNK_WAIT_MS = 2_000;
 
 // Encoder bitrate a session falls back to when the host leaves bitrateMbps unset
@@ -137,7 +136,7 @@ export class VideoRecorder {
         recorder.pause();
       } else if (!this.doc.hidden && recorder.state === 'paused') {
         recorder.resume();
-        this.recordingStartedAtMs = this.now();
+        if (!this.starting) this.recordingStartedAtMs = this.now();
       }
     };
     this.doc?.addEventListener?.('visibilitychange', this.visibilityChanged);
@@ -155,7 +154,6 @@ export class VideoRecorder {
     this.now = now;
     this.recordingStartedAtMs = null;
     this.starting = false;
-    this.encoderStarted = false;
     this.capturedFrame = false;
     this.receivedData = false;
     /** @type {ReturnType<typeof setTimeout>|null} */
@@ -180,6 +178,8 @@ export class VideoRecorder {
     this.onEmptySession = null;
     /** @type {(() => void)|null} */
     this.onStopped = null;
+    /** @type {((stage: 'picker'|'encoder') => void)|null} */
+    this.onStarting = null;
     /** @type {(() => void)|null} */
     this.onStarted = null;
     /** @type {((err: Error, filename: string) => void)|null} Save failure for a completed session. */
@@ -204,7 +204,7 @@ export class VideoRecorder {
   }
 
   /**
-   * Whether a session exists: starting (Save dialog open), recording, or
+   * Whether a session exists: starting (Save dialog or encoder), recording, or
    * paused in a background tab.
    * @returns {boolean} True while starting, recording, or paused.
    */
@@ -386,6 +386,7 @@ export class VideoRecorder {
     const chunks = [];
     /** @type {VideoSink|null} */
     let sink = null;
+    let started = false;
     let ended = false;
 
     // Releases the capture tracks and finalizes the output; runs once per session
@@ -406,23 +407,24 @@ export class VideoRecorder {
         }
       } finally {
         // Last, so a save failure is reported after the stop.
-        sink?.finish();
+        if (started) sink?.finish();
       }
     };
 
     this.capturedFrame = false;
     this.receivedData = false;
-    this.encoderStarted = false;
     this.mediaRecorder = recorder;
     this.lastRecorder = recorder;
     this.stream = stream;
     this.track = track;
 
     recorder.onstart = () => {
-      if (ended || this.mediaRecorder !== recorder || recorder.state === 'inactive') return;
-      this.encoderStarted = true;
-      if (this.finishing) this.armStopTimer(recorder);
-      else if (notifyFallback) this.onFormatFallback?.(this.extension(recorder));
+      if (started || ended || this.mediaRecorder !== recorder || recorder.state === 'inactive') return;
+      started = true;
+      this.starting = false;
+      if (recorder.state === 'recording') this.recordingStartedAtMs = this.now();
+      notifyHost(() => this.onStarted?.());
+      if (notifyFallback) this.onFormatFallback?.(this.extension(recorder));
     };
     recorder.onstop = endSession;
 
@@ -451,7 +453,7 @@ export class VideoRecorder {
     }
 
     recorder.ondataavailable = (e) => {
-      if (!e.data.size) return;
+      if (!started || !e.data.size) return;
       if (this.mediaRecorder === recorder) this.receivedData = true;
       sink.write(e.data);
       if (this.mediaRecorder === recorder && this.finishing && recorder.state !== 'inactive') {
@@ -472,16 +474,14 @@ export class VideoRecorder {
         this.reportFailure('MediaRecorder start failed.', err);
         return;
       }
-      this.starting = false;
-      this.elapsedSeconds = 0;
-      this.recordingStartedAtMs = this.now();
       this.visibilityChanged();
-      notifyHost(() => this.onStarted?.());
+      if (this.starting) notifyHost(() => this.onStarting?.('encoder'));
     };
 
+    this.starting = true;
+    this.elapsedSeconds = 0;
     if (sink.ready) {
-      this.starting = true;
-      this.elapsedSeconds = 0;
+      notifyHost(() => this.onStarting?.('picker'));
       sink.ready.then(begin);
     } else {
       begin();
@@ -490,19 +490,23 @@ export class VideoRecorder {
 
   /**
    * Stops the active session; download and cleanup happen in the onstop handler.
-   * A session still waiting on the Save dialog is cancelled synchronously;
-   * nothing is saved.
-   * @param {boolean} [waitForData] - Allow a cold encoder to deliver its first chunk.
+   * A session still waiting on the Save dialog or encoder is discarded.
+   * @param {boolean} [waitForData] - Allow a running encoder to deliver its first chunk.
    * @returns {void}
    */
   stop(waitForData = true) {
+    const recorder = this.mediaRecorder;
+    if (!recorder) return;
     if (this.starting) {
-      this.starting = false;
+      const warmingUp = recorder.state !== 'inactive';
+      if (warmingUp) recorder.stop();
       this.cleanup();
+      if (warmingUp && waitForData) {
+        notifyHost(() => this.onError?.(new Error('the encoder had not started, so nothing was saved.')));
+      }
       return;
     }
-    const recorder = this.mediaRecorder;
-    if (!recorder || recorder.state === 'inactive') return;
+    if (recorder.state === 'inactive') return;
     this.freezeElapsed();
     if (waitForData && this.capturedFrame && !this.receivedData) {
       if (this.finishing) return;
@@ -513,12 +517,11 @@ export class VideoRecorder {
     recorder.stop();
   }
 
-  /** @param {MediaRecorder} recorder - Encoder awaiting startup or its first chunk. */
+  /** @param {MediaRecorder} recorder - Encoder awaiting its first chunk. */
   armStopTimer(recorder) {
-    if (this.stopTimer !== null) clearTimeout(this.stopTimer);
     this.stopTimer = setTimeout(() => {
       if (this.mediaRecorder === recorder && recorder.state !== 'inactive') recorder.stop();
-    }, this.encoderStarted ? FIRST_CHUNK_WAIT_MS : ENCODER_START_WAIT_MS);
+    }, FIRST_CHUNK_WAIT_MS);
   }
 
   /** @param {MediaRecorder} recorder @returns {boolean} Whether the session owned the recorder. */

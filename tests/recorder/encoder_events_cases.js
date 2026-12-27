@@ -73,40 +73,54 @@ test('a started encoder without data stops after two seconds despite repeated st
   assert.equal(rec.finishing, false);
 });
 
-test('a cold encoder gets two seconds to flush after its delayed start', (t) => {
+test('stopping before the encoder starts discards its final frame and reports the loss', (t) => {
   t.after(installRecorderEnv());
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const rec = new VideoRecorder(recordableCanvas());
-  const downloads = [];
-  rec.download = (_, chunks) => downloads.push(chunks);
+  FakeMediaRecorder.deferStart = true;
   FakeMediaRecorder.stopData = { size: 7 };
+  const rec = new VideoRecorder(recordableCanvas());
+  const events = [];
+  rec.download = () => events.push('download');
+  rec.onStarted = () => events.push('started');
+  rec.onEmptySession = () => events.push('empty');
+  rec.onError = (err) => events.push(err.message);
   rec.start();
-  const recorder = rec.mediaRecorder;
+  const encoder = rec.mediaRecorder;
   rec.captureFrame();
   rec.stop();
-  t.mock.timers.tick(7_000);
-  recorder.onstart();
-  t.mock.timers.tick(1_999);
-  assert.equal(recorder.state, 'recording');
-  t.mock.timers.tick(1);
-  assert.equal(recorder.state, 'inactive');
-  recorder.onstop();
-  assert.deepEqual(downloads, [[{ size: 7 }]]);
+  assert.equal(encoder.state, 'inactive');
+  assert.equal(rec.finishing, false);
+  assert.equal(rec.isRecording, false);
+  assert.equal(encoder.stream.track.stopped, true);
+  encoder.fireStart();
+  encoder.onstop();
+  assert.deepEqual(events, ['the encoder had not started, so nothing was saved.']);
 });
 
-test('an encoder that never starts cannot block stop indefinitely', (t) => {
+test('frames feed the encoder during startup but elapsed time begins at the start event', (t) => {
   t.after(installRecorderEnv());
-  t.after(installConsoleCapture('warn').restore);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const rec = new VideoRecorder(recordableCanvas());
+  FakeMediaRecorder.deferStart = true;
+  let now = 1000;
+  const rec = new VideoRecorder(recordableCanvas(), { now: () => now });
+  const started = [];
+  rec.onStarted = () => started.push(now);
   rec.start();
-  const recorder = rec.mediaRecorder;
+  const encoder = rec.mediaRecorder;
+  let frames = 0;
+  rec.track.requestFrame = () => { frames++; };
   rec.captureFrame();
-  rec.stop();
-  t.mock.timers.tick(8_000);
-  assert.equal(recorder.state, 'inactive');
-  recorder.onstop();
-  assert.equal(rec.finishing, false);
+  now += 5000;
+  rec.captureFrame();
+  assert.equal(frames, 2);
+  assert.equal(rec.starting, true);
+  assert.equal(rec.isRecording, true);
+  assert.equal(rec.elapsedSeconds, 0);
+  assert.deepEqual(started, []);
+  encoder.fireStart();
+  assert.equal(rec.starting, false);
+  assert.deepEqual(started, [6000]);
+  now += 1500;
+  assert.equal(rec.elapsedSeconds, 1.5);
+  rec.dispose();
 });
 
 test('a buffered session that captured nothing is reported', (t) => {
