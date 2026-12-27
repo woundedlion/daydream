@@ -302,6 +302,31 @@ test('pre-push validates the pushed commit when it differs from HEAD', { skip: S
   assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
 });
 
+test('pre-push checks both live tips even when npm ci reads stdin', { skip: SKIP }, (t) => {
+  const { root, env, git, sha } = snapshotFixture(t, { marker: true });
+  writeFileSync(join(root, 'marker'), 'bad\n');
+  git('add', 'marker');
+  git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'bad second tip');
+  const second = git('rev-parse', 'HEAD').trim();
+  writeFileSync(join(root, 'package-lock.json'), '{"name":"local"}');
+  writeTool(root, 'npm', `if [ "$1" = ci ]; then
+  cat >/dev/null
+  mkdir node_modules || exit 1
+  echo snapshot > node_modules/.package-lock.json
+  echo "install $(cat marker)"
+elif [ "$2" = lint ]; then
+  echo "lint $(cat marker)"
+  [ "$(cat marker)" = committed ] || exit 23
+fi
+` + SNAPSHOT_NPM_STEPS);
+
+  const zero = '0'.repeat(40);
+  const result = runSnapshotHook(root, env, `refs/heads/first ${sha} refs/heads/first ${zero}\n`
+    + `refs/heads/second ${second} refs/heads/second ${zero}\n`);
+  assert.notEqual(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /install committed.*lint committed.*lint bad/s);
+});
+
 test('pre-push checks nothing when no ref is pushed', { skip: SKIP }, (t) => {
   const root = withInstalledModules(t);
   const refuse = 'echo unexpected-check >&2; exit 1';
