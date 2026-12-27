@@ -28,9 +28,7 @@ export function stageGrouping(params) {
 }
 
 /**
- * Drops the stage-name prefix from a control label, or Projection under
- * Projection Frame and Mirror under Planar Warp. Other names have their
- * dotted, kebab-case parts title-cased.
+ * Formats a control label in the context of its pipeline stage.
  * @param {string} stage - The pipeline stage the control was grouped under.
  * @param {string} name - Engine parameter name.
  * @returns {string} The control's displayed name.
@@ -40,6 +38,9 @@ export function stageControlLabel(stage, name) {
   if (stage === 'Projection Frame' && name.startsWith('Projection ')) {
     return name.slice('Projection '.length);
   }
-  if (stage.startsWith('Planar Warp ') && name.startsWith('Mirror ')) return name.slice('Mirror '.length);
+  if (stage.startsWith('Planar Warp ')) {
+    if (name === 'Planar Warp Speed') return 'Affine Speed';
+    if (name.startsWith('Mirror ')) return name.slice('Mirror '.length);
+  }
   return name.split('.').map(titleCase).join(' ');
 }

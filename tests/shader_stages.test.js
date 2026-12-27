@@ -30,6 +30,12 @@ test('stageGrouping does not infer a group from a familiar label', () => {
   assert.equal(stageGrouping([]), null);
 });
 
+test('a shared planar warp stage identifies the affine speed separately', () => {
+  assert.equal(stageControlLabel('Planar Warp 2', 'Planar Warp 2 Speed'), 'Speed');
+  assert.equal(stageControlLabel('Planar Warp 2', 'Planar Warp Speed'), 'Affine Speed');
+  assert.equal(stageControlLabel('Function', 'Planar Warp Speed'), 'Planar Warp Speed');
+});
+
 test('stage labels present raw field ids without merging resource names', () => {
   assert.equal(stageControlLabel('Function', 'weight-mode'), 'Weight Mode');
   assert.equal(stageControlLabel('Colorize', 'modulation.pattern-scale'), 'Modulation Pattern Scale');
