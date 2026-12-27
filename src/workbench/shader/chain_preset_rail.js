@@ -183,14 +183,14 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   toolbar.append(previous, nextButton, playback, stopButton, scrubber, progress);
 
   function sync() {
-    const {active, selected, showing, playing} = transport.view();
+    const {active, selected, canAdvance, showing, playing} = transport.view();
     const frame = active?.frame ?? 0;
     const total = selected?.segue === 'SNAP' ? 0 : selected?.duration ?? 0;
     scrubber.max = String(total);
     scrubber.value = String(frame);
     scrubber.disabled = total === 0;
     progress.textContent = total === 0 ? '' : Math.round(frame * 100 / total) + '%';
-    nextButton.disabled = selected === null;
+    nextButton.disabled = !canAdvance;
     stopButton.disabled = !active && !showing;
     const playingState = String(playing);
     if (playback.dataset.playing !== playingState) {

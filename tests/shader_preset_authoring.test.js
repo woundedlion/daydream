@@ -452,31 +452,35 @@ test('sparse preset banks retain missing edges across independent edits', async 
   assert.deepEqual(edges(store), [[first, second, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN']]);
 });
 
-test('manual moves honor the manual missing-edge policy independently of Show', () => {
-  for (const manual of ['REJECT', 'SNAP']) {
-    const automatic = manual === 'SNAP' ? 'REJECT' : 'SNAP';
-    const bank = {edges: [], choreography: {generated_order: ['a', 'b']},
-      absent_edge_fallback: {manual, automatic}};
-    let current = 'a';
-    let requested = false;
-    const notices = [];
-    const transport = createPresetTransport({
-      bank: () => bank, preset: () => current,
-      snap(id) { current = id; return true; },
-      update() {}, requestFrame() { requested = true; },
-      announce(message, title) { notices.push([message, title]); },
-    });
-    transport.move(1);
-    if (manual === 'SNAP') {
-      assert.equal(current, 'b');
-      assert.ok(requested);
-      assert.deepEqual(notices, []);
-    } else {
-      assert.equal(current, 'a');
-      assert.deepEqual(notices, [['Transition from Preset 1 to Preset 2 was refused because the edge is missing.', 'a → b']]);
+for (const action of ['move', 'next']) {
+  test(`${action} honors the manual missing-edge policy independently of Show`, () => {
+    for (const manual of ['REJECT', 'SNAP']) {
+      const automatic = manual === 'SNAP' ? 'REJECT' : 'SNAP';
+      const bank = {edges: [], choreography: {generated_order: ['a', 'b']},
+        absent_edge_fallback: {manual, automatic}};
+      let current = 'a';
+      let requested = false;
+      const notices = [];
+      const transport = createPresetTransport({
+        bank: () => bank, preset: () => current,
+        snap(id) { current = id; return true; },
+        update() {}, requestFrame() { requested = true; },
+        announce(message, title) { notices.push([message, title]); },
+      });
+      const {move, next} = transport;
+      if (action === 'move') move(1);
+      else next();
+      if (manual === 'SNAP') {
+        assert.equal(current, 'b');
+        assert.ok(requested);
+        assert.deepEqual(notices, []);
+      } else {
+        assert.equal(current, 'a');
+        assert.deepEqual(notices, [['Transition from Preset 1 to Preset 2 was refused because the edge is missing.', 'a → b']]);
+      }
     }
-  }
-});
+  });
+}
 
 test('show honors missing-edge policy after dwell', () => {
   for (const policy of ['REJECT', 'SNAP']) {

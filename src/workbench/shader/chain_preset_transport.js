@@ -198,6 +198,30 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     requestFrame();
   }
 
+  /** @param {number} delta */
+  function move(delta) {
+    const current = bank();
+    const from = preset();
+    if (!current || from === null) return false;
+    const order = current.choreography.generated_order;
+    const index = order.indexOf(from);
+    if (index < 0 || order.length < 2) return false;
+    const to = order[(index + delta + order.length) % order.length];
+    if (active?.playing && active.edge.from === from && active.edge.to === to) return true;
+    const edge = current.edges.find((edge) => edge.from === from && edge.to === to);
+    if (edge) play(edge);
+    else if (current.absent_edge_fallback.manual === 'SNAP') {
+      clear();
+      if (snap(to)) {
+        update(null);
+        requestFrame();
+      }
+    } else {
+      announceMissingEdge(order, from, to);
+    }
+    return true;
+  }
+
   const playing = () => !paused && (showing || (active?.playing ?? false));
 
   return {
@@ -207,30 +231,9 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     next() {
       const edge = selected ?? nextEdge(preset());
       if (edge) play(edge);
+      else move(1);
     },
-    /** @param {number} delta */
-    move(delta) {
-      const current = bank();
-      const from = preset();
-      if (!current || from === null) return false;
-      const order = current.choreography.generated_order;
-      const index = order.indexOf(from);
-      if (index < 0 || order.length < 2) return false;
-      const to = order[(index + delta + order.length) % order.length];
-      if (active?.playing && active.edge.from === from && active.edge.to === to) return true;
-      const edge = current.edges.find((edge) => edge.from === from && edge.to === to);
-      if (edge) play(edge);
-      else if (current.absent_edge_fallback.manual === 'SNAP') {
-        clear();
-        if (snap(to)) {
-          update(null);
-          requestFrame();
-        }
-      } else {
-        announceMissingEdge(order, from, to);
-      }
-      return true;
-    },
+    move,
     show,
     togglePlayback() {
       if (replayTarget !== null || (!paused && !playing())) {
@@ -288,6 +291,10 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
       clear();
       if (id !== null) snap(id);
     },
-    view: () => ({active, selected: selected ?? nextEdge(preset()), showing, playing: playing()}),
+    view() {
+      const edge = selected ?? nextEdge(preset());
+      const canAdvance = edge !== null || (bank()?.choreography.generated_order.length ?? 0) > 1;
+      return {active, selected: edge, canAdvance, showing, playing: playing()};
+    },
   };
 }

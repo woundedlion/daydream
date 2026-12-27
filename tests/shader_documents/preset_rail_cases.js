@@ -151,6 +151,18 @@ test('preset drag scrolls by elapsed time and stops on cancellation', async (t) 
   assert.equal(track.scrollTop, beforeCancel);
 });
 
+test('Next stays available without a segue while the scrubber stays disabled', async () => {
+  const document = JSON.parse(CHAIN_STUDY);
+  document.preset_bank.edges = [];
+  document.preset_bank.absent_edge_fallback.manual = 'SNAP';
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true});
+  const rail = harness.elements.get('shader-preset-rail');
+  assert.equal(byLabel(rail, 'button', 'Next').disabled, false);
+  assert.equal(byLabel(rail, 'input', 'Transition frame').disabled, true);
+  click(rail, 'Next');
+  assert.equal(selected(rail).dataset.preset, document.preset_bank.choreography.generated_order[1]);
+});
+
 test('the preset rail copies the active preset and edits it independently', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');
