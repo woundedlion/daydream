@@ -57,7 +57,6 @@ canvas {display:block; width:100%; height:clamp(185px,27vh,335px); touch-action:
 #scope small {margin-left:10px; font-size:11px}
 footer,details {margin:14px 0 0}
 summary {cursor:pointer; color:#c8dce4}
-[hidden] {display:none}
 @media(max-width:1000px) {
   .workspace {display:block}
   nav {position:static; margin-bottom:12px}
@@ -69,6 +68,7 @@ summary {cursor:pointer; color:#c8dce4}
   .stats strong {font-size:16px}
   td,th {padding:6px 4px}
 }
+[hidden] {display:none}
 #file {display:none}
 #open {padding:7px 14px; border-radius:6px; border:1px solid var(--mint)}
 #failure {margin-bottom:12px}
