@@ -374,9 +374,5 @@ Parameter keys remain in the `fx` namespace.
 
 ## Module inventory additions
 
-| Module | Responsibility |
-| --- | --- |
-| `src/effects/shader_controls.js` | Composed shader panel control order, grouping, visibility and selector choices |
-| `src/shared/shader_parameter_rules.js` | Shader parameter groups, visibility, limits and numeric conversions |
-| `src/shared/wasm_build_badge.js` | Displays the installed WASM build ID and timestamp on the simulator and every tool page except the Profiler |
-| `src/workbench/shader/chain_planar_controls.js` | Planar variant and per-preset source controls |
+All current source modules appear in the daydream tree in
+[Holosphere README §9.2](https://github.com/woundedlion/pov/blob/master/README.md#92-daydream-web-simulator).
