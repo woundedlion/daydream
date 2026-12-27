@@ -97,6 +97,9 @@ export function appendPresetSourceKinds({header, entry, op, el, store, activePre
   simplify.type = 'button';
   simplify.textContent = 'Simplify source';
   simplify.disabled = usedKinds.size !== 1;
+  simplify.title = simplify.disabled
+    ? 'Choose the same source kind for every preset'
+    : 'Replace the planar source with the shared source operator';
   simplify.addEventListener('click', (event) => {
     event.stopPropagation();
     const result = store.simplifySource(entry.label);

@@ -51,6 +51,16 @@ test('the source kind strip names each preset and follows the active preset', as
   assert.deepEqual(currentItems(), [null, 'true']);
 });
 
+test('Simplify source explains why mixed source kinds disable it', async () => {
+  const harness = await editorWorkbench();
+  const source = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+  source.value = 'planar:spiral';
+  source.dispatch('change');
+  const button = stripChip(harness, 'sample').querySelector('.chain-source-simplify');
+  assert.equal(button.disabled, true);
+  assert.match(button.title, /same source kind.*preset/i);
+});
+
 async function gridPresets() {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
@@ -65,6 +75,7 @@ test('Simplify source reapplies the shared grid operator and focuses its selecto
   fakeElement('section', {connected: true}).appendChild(harness.elements.get('chain-strip'));
   const button = stripChip(harness, 'sample').querySelector('.chain-source-simplify');
   assert.equal(button.disabled, false);
+  assert.match(button.title, /shared source/i);
   const preview = () => harness.engine.chainCalls.at(-1).find((entry) => entry.instance === 'sample');
   assert.equal(preview().operator, 'sample.planar.v1');
   button.focus();
