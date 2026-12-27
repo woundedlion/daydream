@@ -181,9 +181,10 @@ test('base hue rounding wraps the full turn without changing slider precision', 
   assert.equal(Number(input.value), 359.9999);
 });
 
-test('recipe sliders expose the formatted visual readout as their accessible value', () => {
+function recipeSliderRig() {
   const elements = new Map();
   const context = {
+    engineHalted: false,
     document: { getElementById: (id) => {
       if (!elements.has(id)) elements.set(id, fakeElement());
       return elements.get(id);
@@ -197,6 +198,25 @@ test('recipe sliders expose the formatted visual readout as their accessible val
       window: { offset: 0.23456, span: 0.45678 },
     },
   };
+  context.setRecipeFieldEnabled = handler('setRecipeFieldEnabled', context);
+  return { elements, context };
+}
+
+test('offset is available only when the engine is running and the window can move', () => {
+  const { elements, context } = recipeSliderRig();
+  const render = handler('renderRecipeWindow', context);
+  for (const [span, halted, disabled] of [[1, false, true], [0.5, false, false], [0.5, true, true]]) {
+    context.recipeModel.window = { offset: 0, span };
+    context.engineHalted = halted;
+    render();
+    assert.equal(elements.get('offset').disabled, disabled);
+    assert.equal(elements.get('gen_offset_field').classList.contains('is-disabled'), disabled);
+    assert.equal(elements.get('gen_offset_field').getAttribute('aria-disabled'), String(disabled));
+  }
+});
+
+test('recipe sliders expose the formatted visual readout as their accessible value', () => {
+  const { elements, context } = recipeSliderRig();
   handler('renderRecipeSliders', context)();
   handler('renderRecipeWindow', context)();
 

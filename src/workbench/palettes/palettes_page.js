@@ -99,6 +99,15 @@ const generativeRecipe = () => palette instanceof GenerativePalette ? palette.ca
 /** @param {Event} event @returns {string} The form control value. */
 const targetValue = (event) => (/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)).value;
 
+/** @param {string} fieldId @param {HTMLInputElement|HTMLSelectElement} control @param {boolean} enabled */
+function setRecipeFieldEnabled(fieldId, control, enabled) {
+  const field = byId(fieldId, HTMLElement);
+  field.classList.toggle('is-disabled', !enabled);
+  field.setAttribute('role', 'group');
+  field.setAttribute('aria-disabled', String(!enabled));
+  control.disabled = !enabled;
+}
+
 function renderRecipeWindow() {
   const offsetSlider = byId(PALETTE_CONTROL_IDS.offset, HTMLInputElement);
   const spanSlider = byId(PALETTE_CONTROL_IDS.span, HTMLInputElement);
@@ -106,6 +115,7 @@ function renderRecipeWindow() {
   spanSlider.value = String(span);
   offsetSlider.max = String(1 - span);
   offsetSlider.value = String(offset);
+  setRecipeFieldEnabled('gen_offset_field', offsetSlider, !engineHalted && span < 1);
   const offsetText = offset.toFixed(3);
   const spanText = span.toFixed(3);
   offsetSlider.setAttribute('aria-valuetext', offsetText);
@@ -257,13 +267,9 @@ function renderRecipeAvailability() {
   ];
 
   for (const [fieldId, controlId, enabled] of controls) {
-    const field = byId(fieldId, HTMLElement);
     const control = byId(controlId, HTMLElement).tagName === 'SELECT'
       ? byId(controlId, HTMLSelectElement) : byId(controlId, HTMLInputElement);
-    field.classList.toggle('is-disabled', !enabled);
-    field.setAttribute('role', 'group');
-    field.setAttribute('aria-disabled', String(!enabled));
-    control.disabled = !enabled;
+    setRecipeFieldEnabled(fieldId, control, enabled);
   }
 }
 
