@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {VideoRecorder} from '../src/recording/recorder.js';
+import {MEMORY_BUFFER_LIMIT_BYTES, VideoRecorder} from '../src/recording/recorder.js';
 import {drainSink, FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
 import {installConsoleCapture} from './helpers/fake_console.js';
 import {fakeElement} from './helpers/fake_dom.js';
@@ -469,6 +469,22 @@ test('repeated edits to a recording setting keep the live-region text stable unt
   assert.equal(text.textContent, bitrateNotice);
   rig.settings.recFormat = 'MP4';
   assert.match(text.textContent, /format change applies to the next recording/);
+});
+
+test('deferred start notices use the bitrate and format selected at Record', () => {
+  const rig = recordingRig();
+  const recorder = rig.attach(fakeRecorder(null, true));
+  rig.settings.recQuality = 10;
+  rig.settings.recFormat = 'MP4';
+  rig.button.object.record();
+  rig.settings.recQuality = 2;
+  rig.settings.recFormat = 'Auto';
+
+  recorder.onStarted();
+  const seconds = Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / 10_000_000);
+  assert.ok(rig.notices.at(-1).includes(`about ${seconds} seconds`));
+  recorder.onFormatFallback('webm');
+  assert.match(rig.notices.at(-1), /MP4 is unsupported in this browser/);
 });
 
 test('recording memory notices follow the selected bitrate', () => {

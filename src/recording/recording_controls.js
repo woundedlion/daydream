@@ -77,6 +77,8 @@ export function createRecordingControls({
 
   let startNotice = '';
   let saveFallbackNotice = '';
+  let sessionQuality = DEFAULT_BITRATE_MBPS;
+  let sessionFormat = 'Auto';
   let sessionError = false;
   let sessionEmpty = false;
 
@@ -107,7 +109,7 @@ export function createRecordingControls({
 
   const memoryLimitNotice = () =>
     ` This browser saves up to ${MEMORY_BUFFER_LIMIT_BYTES / 1_000_000} MB per recording`
-    + ` (about ${Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / (recSettings.recQuality * 1_000_000))} seconds at this quality).`;
+    + ` (about ${Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / (sessionQuality * 1_000_000))} seconds at this quality).`;
 
   const announceStarted = () => {
     startPending = false;
@@ -138,6 +140,8 @@ export function createRecordingControls({
     const wasRecording = recordingShown;
     stopRequested = wasRecording;
     if (!wasRecording) {
+      sessionQuality = recSettings.recQuality;
+      sessionFormat = recSettings.recFormat;
       sessionError = false;
       sessionEmpty = false;
       saveFallbackNotice = '';
@@ -192,7 +196,7 @@ export function createRecordingControls({
           .find(key => REC_FORMATS[key] === extension) ?? extension.toUpperCase();
         const filenameNote = typeof globalThis.showSaveFilePicker === 'function'
           ? ` If the saved filename ends in .video, rename it to .${extension}.` : '';
-        showNotice(`${startNotice} ${recSettings.recFormat} is unsupported in this`
+        showNotice(`${startNotice} ${sessionFormat} is unsupported in this`
           + ` browser; recording as ${label}.${filenameNote}`);
       };
       recorder.onStopped = () => {
