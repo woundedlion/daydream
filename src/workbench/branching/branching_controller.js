@@ -232,6 +232,19 @@ export function createBranchingController(sim, deps) {
 
   const sliderHandles = /** @type {Partial<Record<BranchSliderKey, ReturnType<typeof createSlider>>>} */ ({});
 
+  for (const id of ['noiseTypeSelect', 'compareNoiseSelect']) {
+    const select = /** @type {HTMLSelectElement|null} */ (doc.getElementById(id));
+    if (!select) continue;
+    const existing = new Set(Array.from(select.options, option => option.value));
+    for (const [value, label] of Object.entries(NOISE_LABELS)) {
+      if (existing.has(value)) continue;
+      const option = doc.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    }
+  }
+
   const paletteSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('paletteSelect'));
   if (paletteSelect && paletteSelect.children.length === 0) {
     for (const [id, entry] of Object.entries(PALETTES)) {

@@ -84,23 +84,12 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label for="noiseTypeSelect" class="block text-xs font-medium text-gray-200 mb-1">Noise Basis</label>
-          <select id="noiseTypeSelect" class="branch-select" title="Primary noise field driving branch curvature and midpoint kinks">
-            <option value="none">No Noise</option>
-            <option value="simplex">Gradient FBM</option>
-            <option value="curl">Curl Flow</option>
-            <option value="ridged">Ridged Multifractal</option>
-            <option value="warped">Domain Warped</option>
-          </select>
+          <select id="noiseTypeSelect" class="branch-select" title="Primary noise field driving branch curvature and midpoint kinks"></select>
         </div>
         <div>
           <label for="compareNoiseSelect" class="block text-xs font-medium text-gray-200 mb-1">Compare With</label>
           <select id="compareNoiseSelect" class="branch-select" title="Compare two noise fields with the same seed and clock. In Noise-Gated Forking mode, the fields can produce different forks.">
             <option value="off">Single View</option>
-            <option value="none">No Noise</option>
-            <option value="simplex">Gradient FBM</option>
-            <option value="curl">Curl Flow</option>
-            <option value="ridged">Ridged Multifractal</option>
-            <option value="warped">Domain Warped</option>
           </select>
         </div>
       </div>

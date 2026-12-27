@@ -20,6 +20,7 @@ import {
   sanitizeBranchingParams,
 } from '../src/workbench/branching/branching_params.js';
 import { BranchingSimulator } from '../src/workbench/branching/branching_sim.js';
+import { NOISE_LABELS } from '../src/workbench/branching/branching_noise.js';
 import createModule from '../generated/holosphere_wasm.js';
 import {
   BRANCHING_STORAGE_KEY,
@@ -47,14 +48,17 @@ test('the branching page holds one container per slider', () => {
   assert.deepEqual(sliderContainers.toSorted(), Object.keys(SLIDER_SPECS).sort());
 });
 
-test('branching selects offer accepted modes and include every authored preset mode', () => {
+test('branching selects offer accepted modes and include every authored preset mode', (t) => {
+  const { byId } = branchingFixture(t);
   for (const [key, defaultValue] of Object.entries(BRANCHING_DEFAULTS)) {
     if (typeof defaultValue !== 'string' || key === 'palette') continue;
     const id = `${key}Select`;
-    const options = selectOptions.get(id);
+    const options = byId[id]?.options;
     assert.ok(options?.length, `${id} must carry options`);
     const fallback = { ...BRANCHING_DEFAULTS, [key]: null };
-    const values = options.map(({ value }) => value);
+    const values = Array.from(options, ({ value }) => value);
+    if (key === 'noiseType') assert.deepEqual(values, Object.keys(NOISE_LABELS));
+    if (key === 'compareNoise') assert.deepEqual(values, ['off', ...Object.keys(NOISE_LABELS)]);
     for (const value of values) {
       assert.equal(sanitizeBranchingParams(fallback, { [key]: value })[key], value,
         `${id} must accept ${value}`);
