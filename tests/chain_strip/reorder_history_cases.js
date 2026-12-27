@@ -45,10 +45,20 @@ test('undo and redo revert and reapply whole edits through the same apply path',
   }
 });
 
-test('keyboard undo and redo keep focus on the edited enum', async () => {
+for (const [name, label, selector] of [
+  ['enum', 'lens', null],
+  ['palette type', 'colorize', '.chain-palette-type'],
+  ['planar shape', 'sample', '.chain-planar-kind'],
+]) test(`keyboard undo and redo keep focus on the edited ${name}`, async () => {
   const h = await makeStrip({writeThrough: true});
-  chipByLabel(h, 'lens').dispatch('click');
-  const select = () => controlIn(rowFor(h, 'lens', 'lens.symmetry'));
+  if (label === 'lens') chipByLabel(h, label).dispatch('click');
+  if (label === 'sample') {
+    const source = chipByLabel(h, label).querySelector('.chain-chip-replace');
+    source.value = 'planar:tessellation';
+    source.dispatch('change');
+  }
+  const select = () => selector ? chipByLabel(h, label).querySelector(selector)
+    : controlIn(rowFor(h, label, 'lens.symmetry'));
   const initial = select().value;
   const chosen = select().options.find((option) => option.value !== initial).value;
   select().focus();
@@ -132,6 +142,20 @@ test('keyboard bypass retains chip focus for repeated toggles and arrow navigati
     assert.equal(chipByLabel(h, 'lens').querySelector(selector).getAttribute('aria-keyshortcuts'), null);
   h.doc.activeElement.dispatch('keydown', {key: 'ArrowRight'});
   assert.equal(h.doc.activeElement === chipByLabel(h, 'project'), true);
+});
+
+test('implicit rebuilds keep focus on Bypass until it becomes disabled', async () => {
+  let live = true;
+  const h = await makeStrip({parameterLive: () => live});
+  const chip = () => chipByLabel(h, 'modulation');
+  const toggle = () => chip().querySelector('.chain-chip-bypass');
+  toggle().focus();
+  h.strip.render();
+  assert.ok(h.doc.activeElement === toggle());
+  live = false;
+  h.strip.render();
+  assert.ok(toggle().disabled);
+  assert.ok(h.doc.activeElement === chip());
 });
 
 test('a bypass unavailable to the render is disabled, with the reason in text', async () => {

@@ -18,6 +18,12 @@ import {createStripCommands} from './chain_strip_commands.js';
 import {createChipElements, chipLabel} from './chain_chip_element.js';
 import {createStripHistory} from './chain_strip_history.js';
 
+const ROW_CONTROLS = ['.chain-param-value', '.chain-param-control'];
+const CHIP_CONTROLS = [
+  '.chain-chip-replace', '.chain-chip-bypass', '.chain-chip-reset',
+  '.chain-planar-kind', '.chain-planar-fill', '.chain-planar-basis',
+];
+
 /**
  * The pipeline strip: the document's operator chain in execution order as chips
  * grouped into one band per editable carrier family, with carrier crossings as
@@ -214,7 +220,7 @@ export function createChainStrip({
 
   /**
    * Rebuilds the whole strip from the store. Keyboard focus is restored to the
-   * named chip or control, the focused parameter control, or the strip's
+   * named chip or control, the focused chip control, or the strip's
    * roving-tabindex chip.
    * @param {RenderOptions} [options]
    * @returns {void}
@@ -228,8 +234,8 @@ export function createChainStrip({
     const activeRow = /** @type {HTMLElement|null} */ (
       activeChip ? active?.closest('.chain-param') : null);
     const parameterId = activeRow?.dataset.parameter;
-    const parameterControl = active?.classList.contains('chain-param-value') ? '.chain-param-value'
-      : active?.classList.contains('chain-param-control') ? '.chain-param-control' : null;
+    const activeControl = activeChip && (activeRow ? ROW_CONTROLS : CHIP_CONTROLS)
+      .find((selector) => active?.matches(selector));
     // A rebuild that names no chip keeps the reader's scroll offset.
     const implicit = focusLabel === null;
     const requestedLabel = focusLabel ?? activeChip?.dataset.label ?? null;
@@ -311,11 +317,13 @@ export function createChainStrip({
         (control ?? target).focus();
         return;
       }
-      if (parameterId && parameterControl !== null) {
-        const row = [.../** @type {NodeListOf<HTMLElement>} */ (target.querySelectorAll('.chain-param'))]
-          .find((item) => item.dataset.parameter === parameterId);
-        const control = /** @type {HTMLInputElement|HTMLSelectElement|null|undefined} */ (
-          row?.querySelector(parameterControl));
+      if (activeControl) {
+        const scope = activeRow
+          ? [.../** @type {NodeListOf<HTMLElement>} */ (target.querySelectorAll('.chain-param'))]
+            .find((item) => item.dataset.parameter === parameterId)
+          : target;
+        const control = /** @type {HTMLInputElement|HTMLSelectElement|HTMLButtonElement|null|undefined} */ (
+          scope?.querySelector(activeControl));
         if (control && !control.disabled && !control.closest('[hidden]')) {
           control.focus({preventScroll: true});
           return;
