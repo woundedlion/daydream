@@ -60,7 +60,6 @@ export class LabelPool {
     }
 
     labelObj.position.copy(position).multiplyScalar(this.radius);
-    labelObj.visible = true;
 
     if (labelObj.element.textContent !== content) {
       labelObj.element.textContent = content;

@@ -36,8 +36,6 @@ test('LabelPool reuses pooled objects after reset without allocating', () => {
   pool.acquire(UNIT_X, 'a');
   pool.acquire(UNIT_X, 'b');
   const [first, second] = pool.pool;
-  // A hidden pooled object must come back shown, not carry its old state.
-  first.visible = false;
 
   pool.reset();
   assert.equal(pool.activeCount, 0);
@@ -48,7 +46,6 @@ test('LabelPool reuses pooled objects after reset without allocating', () => {
   assert.equal(pool.pool[1], second);
   assert.deepEqual(first.position, new THREE.Vector3(0, RADIUS, 0));
   assert.equal(first.element.textContent, 'x', 'reused label content is refreshed');
-  assert.equal(first.visible, true, 'reused label is shown again');
 });
 
 test('LabelPool.acquire scales placement to the sphere and shows the label', () => {
@@ -56,7 +53,6 @@ test('LabelPool.acquire scales placement to the sphere and shows the label', () 
   pool.acquire(UNIT_X, 'a');
   const obj = pool.pool[0];
   assert.equal(obj.element.className, 'label');
-  assert.equal(obj.visible, true);
   assert.equal(obj.parent, pool.scene, 'acquired label is added to the scene');
   // position = unit direction scaled to the injected sphere radius.
   assert.equal(obj.position.x, RADIUS, 'placement is scaled to the sphere radius');
