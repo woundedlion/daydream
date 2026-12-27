@@ -224,7 +224,7 @@ const PALETTE_V4_ENUM_FIELDS = Object.freeze({
   colorPath: 3, domain: 1, easing: 2,
 });
 
-// Persisted spellings and ordinals: deep links and saved recipes store them.
+// Ordinals cross the WASM bridge. The C++ export emits the member names.
 const PALETTE_V4_ENUM_ROSTER = Object.freeze({
   hueMode: [['HARMONY', 0], ['SWEEP', 1], ['CUSTOM', 2]],
   harmony: [['MONOCHROMATIC', 0], ['ANALOGOUS', 1], ['ACCENTED_ANALOGOUS', 2],

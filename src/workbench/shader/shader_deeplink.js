@@ -26,7 +26,7 @@ export const supportedSnapshotSchema = (version) =>
  * Coalesces URL writes, rejecting stale encodes after the state is superseded.
  * @param {object} options
  * @param {() => boolean} options.canWrite - Whether a preview is active.
- * @param {() => *} options.readState - Current link state, or null when no preview is active.
+ * @param {() => *} options.readState - Current link state, read only when `canWrite` returns true.
  * @param {(hash: string) => void} options.replace - Writes the hash.
  * @param {(error: unknown) => void} options.onError - Reports a current encoding failure.
  * @param {() => void} options.onOriginalLinkReleased - Reports when a refused link may be replaced.

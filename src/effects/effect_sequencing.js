@@ -25,6 +25,8 @@ import { resolveActiveEffect } from "./effect_roster.js";
 
 /** @typedef {{paramValues: Array<[string, any]>, animationsPaused: boolean, presetIndex?: number, chainSnapshot?: *}} EffectControlSnapshot */
 
+/** @typedef {{preserveParams?: boolean, chainSnapshot?: *, presetIndex?: number|undefined}} ApplyOptions */
+
 /** @typedef {{applied: boolean, failure: any, recoveryFailure: any,
  *   moduleDead?: boolean}} SwitchOutcome */
 
@@ -182,10 +184,10 @@ export function switchFailureReport(label, result) {
  *   deps.appState - The state to subscribe to and roll back.
  * @param {() => EffectControlRecord|null} deps.getActiveEffect - Reads the live effect control record;
  *   called again after each rollback apply, which rebuilds it.
- * @param {(options?: {preserveParams?: boolean, chainSnapshot?: *, presetIndex?: number|undefined}) => string} deps.applyEffect - Applies the
- *   state's effect, returning an ApplyResult.
- * @param {(options?: {preserveParams?: boolean, chainSnapshot?: *, presetIndex?: number|undefined}) => string} deps.applyResolution - Applies
- *   the state's resolution, returning an ApplyResult.
+ * @param {(options?: ApplyOptions) => string} deps.applyEffect - Applies the state's
+ *   effect, returning an ApplyResult.
+ * @param {(options?: ApplyOptions) => string} deps.applyResolution - Applies the state's
+ *   resolution, returning an ApplyResult.
  * @param {() => string} deps.currentUrl - Snapshots the URL to restore.
  * @param {(url: string) => void} deps.restoreUrl - Puts a snapshotted URL back.
  * @param {(resolution: string) => void} deps.showResolution - Points the
@@ -337,8 +339,8 @@ export function createSwitchCoordinator({
  * @param {(error?: *) => boolean} [deps.moduleDead] - Reads whether the engine module
  *   trapped; a sidebar query that trapped is re-thrown.
  * @param {() => void} [deps.onColumnDefault] - Called after applying the effect's column layout.
- * @returns {{applyEffect: (options?: {preserveParams?: boolean, broadcast?: boolean, chainSnapshot?: *, presetIndex?: number|undefined}) => string,
- *   applyResolution: (options?: {preserveParams?: boolean, chainSnapshot?: *, presetIndex?: number|undefined}) => string}}
+ * @returns {{applyEffect: (options?: ApplyOptions & {broadcast?: boolean}) => string,
+ *   applyResolution: (options?: ApplyOptions) => string}}
  */
 export function createApplyPipeline({
   appState,

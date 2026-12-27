@@ -216,7 +216,7 @@ export function createChainStrip({
    * Rebuilds the whole strip from the store. Keyboard focus is restored to the
    * named chip or control, the focused parameter control, or the strip's
    * roving-tabindex chip.
-   * @param {{focusLabel?: string|null, focusControl?: string|null, focusAction?: string|null}} [options]
+   * @param {RenderOptions} [options]
    * @returns {void}
    */
   const render = ({ focusLabel = null, focusControl = null, focusAction = null } = {}) => {
