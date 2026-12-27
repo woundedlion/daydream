@@ -202,9 +202,7 @@ const SIZE = `(?:${LENGTH}|(?:calc|min|max|clamp)\\(.+\\))`;
 const TRACK = `(?:auto|min-content|max-content|${LENGTH}|${CSS_NUMBER}fr)`;
 const TRACK_SIZE = `(?:${TRACK}|minmax\\(\\s*${TRACK}\\s*,\\s*${TRACK}\\s*\\))`;
 const TRACKS = `(?:${TRACK_SIZE}(?:\\s+${TRACK_SIZE})*)`;
-// A track list, `repeat()` included. The repetition count is a positive
-// integer: repeat(0, …) is the shape a row that counted no children emits, and
-// a browser drops the whole declaration rather than laying out one column.
+// A track list, including `repeat()` with a positive integer count.
 const TRACK_LIST = new RegExp(
   `^(?:|none|${TRACKS}|repeat\\(\\s*[1-9]\\d*\\s*,\\s*${TRACKS}\\s*\\))$`);
 

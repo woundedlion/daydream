@@ -88,7 +88,7 @@ const installModules = ({ threeVersion = '0.183.1', lilGuiVersion = '0.21.0' } =
   execFileSync('git', ['add', 'src/renderer/driver.js'], { cwd: root, env });
 };
 
-/** Places the vendored entry points the --local probes require under ROOT. */
+/** Places the vendored entry points the --local probes require under `root`. */
 const vendorLocal = () => {
   mkdirSync(join(root, 'three.js', 'build'), { recursive: true });
   writeFileSync(join(root, 'three.js', 'build', 'three.module.js'), '');

@@ -92,8 +92,7 @@ export function installSegmentControllerHarness() {
     // A fresh attribute per test: the length invariant binds at first upload and
     // the suites composite at different grid sizes.
     driver.dotMesh.instanceColor = fakeColorAttribute(null);
-    // destroy() keeps the compilation, so a default-warmer spawn in a later
-    // test would carry the module this one warmed.
+    // Isolate the page warmer between tests.
     pageWarmer.discard();
     FakeWorker.reset();
   });
@@ -194,9 +193,7 @@ export function readyController(n = 2, opts = {}) {
 export const flush = () => new Promise((r) => setImmediate(r));
 
 /**
- * Publish one whole generation through the render loop, leaving it where a
- * completed frame does: the controller's own results, which only its own
- * scratch swap ever writes.
+ * Tick and deliver one whole generation.
  * @param {SegmentController} controller - A ready controller.
  * @param {Array<Object>} [bands] - Per-segment frame overrides, in segment
  *   order; defaults to one default frame per worker.
