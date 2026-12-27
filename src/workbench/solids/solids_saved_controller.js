@@ -79,7 +79,27 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
   function reloadSavedSolids(event) {
     if (page.doc.savedStore.notice || (event.key !== env.SAVED_SOLIDS_KEY && event.key !== null)) return;
     refreshSavedSolids(env.loadSavedSolids(page.doc.savedStore.storage));
+    renderRemoteChanges();
+  }
+
+  /** @param {Element} button */
+  function savedControlKind(button) {
+    return button.getAttribute('data-copy')
+      ?? ['.saved-restore', '.del-btn', '.saved-clash-btn'].find(selector => button.matches(selector));
+  }
+
+  /** Preserves the focused card action across a cross-tab update. */
+  function renderRemoteChanges() {
+    const active = env.document?.activeElement;
+    const list = env.document?.getElementById('savedList');
+    if (!active || !list?.contains(active)) return actions.renderSavedList();
+    const kind = savedControlKind(active);
+    const index = Array.from(list.children).reverse().findIndex(row => row.contains(active));
     actions.renderSavedList();
+    if (!kind || index < 0) return;
+    const row = list.children[Math.max(0, list.children.length - 1 - index)];
+    const target = row && Array.from(row.querySelectorAll('button')).find(button => savedControlKind(button) === kind);
+    (target ?? env.document.getElementById('saveBtn'))?.focus();
   }
 
   /** @param {ReturnType<typeof loadSavedSolids>} loaded */
@@ -103,7 +123,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
         refreshSavedSolids(env.loadSavedSolids({getItem: () => raw}));
       }
       if (expected !== null && expected !== JSON.stringify(page.doc.savedSolids)) {
-        actions.renderSavedList();
+        renderRemoteChanges();
         actions.showGateMsg('The saved list changed in another tab. Review it and retry the deletion.');
         return;
       }

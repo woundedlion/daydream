@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChainValidator, MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
 import { OP_DEFS } from '../src/workbench/solids/solid_op_params.js';
-import { fakeElement } from './helpers/fake_dom.js';
+import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
 import { fakeModule } from './helpers/fake_meshops.js';
 
 import {createSolidsEngine} from '../src/workbench/solids/solids_engine.js';
@@ -294,6 +294,61 @@ test('storage changes reload saved solids without restoring removed cards', () =
   reload({key: null});
   assert.equal(savedSolids.length, 0);
   assert.equal(renders, 2);
+});
+
+function savedFocusRig(t) {
+  t.after(stashGlobals('document'));
+  const list = fakeElement('div', {connected: true});
+  const save = fakeElement('button', {connected: true});
+  const doc = installDocument({
+    body: fakeElement('body', {connected: true}), createElement: fakeElement,
+    getElementById: id => ({savedList: list, saveBtn: save})[id],
+  });
+  const entries = [{title: 'A'}];
+  const controller = saved({document: doc, wasmModule: {}, savedFuncName: () => null,
+    savedSolids: [...entries], savedStorage: {rejected: []}, showGateMsg() {},
+    savedStore: {storage: {getItem: () => null}, locks: {request: async (key, fn) => fn()}},
+    loadSavedSolids: () => ({entries, rejected: []})});
+  controller.renderSavedList();
+  const reload = () => controller.reloadSavedSolids({key: SAVED_SOLIDS_KEY});
+  return {doc, list, save, entries, controller, reload};
+}
+
+test('a cross-tab append keeps focus on the same card and copy action', t => {
+  const {doc, list, entries, reload} = savedFocusRig(t);
+  list.querySelectorAll('[data-copy]')[1].focus();
+  entries.push({title: 'B'});
+  reload();
+  assert.equal(doc.activeElement, list.children[1].querySelectorAll('[data-copy]')[1]);
+});
+
+test('a cross-tab update leaves focus outside the saved list alone', t => {
+  const {doc, save, reload} = savedFocusRig(t);
+  save.focus();
+  reload();
+  assert.equal(doc.activeElement, save);
+  assert.equal(save.focusCalls, 1);
+});
+
+test('removing the focused card in another tab clamps restore focus to the last saved index', t => {
+  const {doc, list, entries, reload} = savedFocusRig(t);
+  entries.push({title: 'B'}, {title: 'C'});
+  reload();
+  list.children[0].querySelector('.saved-restore').focus();
+  entries.pop();
+  reload();
+  assert.equal(doc.activeElement, list.children[0].querySelector('.saved-restore'));
+});
+
+test('stale deletion keeps focus on delete until a cross-tab clear returns it to save', async t => {
+  const {doc, list, save, entries, controller, reload} = savedFocusRig(t);
+  list.querySelector('.del-btn').focus();
+  entries.push({title: 'B'});
+  await controller.deleteSolid(0);
+  assert.equal(doc.activeElement, list.children[1].querySelector('.del-btn'));
+  entries.length = 0;
+  reload();
+  assert.equal(doc.activeElement, save);
 });
 
 test('star thumbnails are load buttons while base solids retain radio selection', () => {
