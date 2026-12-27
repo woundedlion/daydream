@@ -416,12 +416,24 @@ export function createChainParamRows({
       if (!event.repeat) store.endValueRun();
       keyed = true;
     });
-    slider.addEventListener('keyup', endKeyedRun);
-    slider.addEventListener('blur', endKeyedRun);
-    slider.addEventListener('change', () => {
+    const finish = () => {
+      if (editingSlider !== declaration.id) return;
       commitSliderEdit();
       if (!keyed) store.endValueRun();
       commitParameter(keyed);
+    };
+    // Returning to the starting value can suppress `change`.
+    const release = () => {
+      if (editingSlider === declaration.id) setTimeout(finish, 0);
+    };
+    slider.addEventListener('keyup', endKeyedRun);
+    slider.addEventListener('change', finish);
+    slider.addEventListener('pointerup', release);
+    slider.addEventListener('pointercancel', release);
+    slider.addEventListener('blur', () => {
+      keyed = false;
+      if (editingSlider === declaration.id) finish();
+      else store.endValueRun();
     });
     return slider;
   };
@@ -607,6 +619,7 @@ export function createChainParamRows({
     destroy() {
       scheduleSliderEdit.cancel();
       pendingSliderEdit = null;
+      editingSlider = null;
     },
   };
 }

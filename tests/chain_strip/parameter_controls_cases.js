@@ -587,14 +587,60 @@ test('fragment read options follow the preceding source output', async () => {
   }
 });
 
-test('fragment coordinate repeats use whole bands on the slider and keyboard', async () => {
+function knotworkStrip() {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
     { label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1' },
     { label: 'color', operator: 'colorize.generated-palette.v4' },
   ]);
   source.preset_bank.presets[0].values['coordinate.read'] = 'progress';
-  const h = await makeStrip({ source, writeThrough: true });
+  return makeStrip({ source, writeThrough: true });
+}
+
+for (const release of ['pointerup', 'pointercancel', 'blur']) {
+  test(`a slider returned to its initial value commits once on ${release} without change`, async () => {
+    const h = await knotworkStrip();
+    const slider = controlIn(rowFor(h, 'coordinate', 'coordinate.repeats'));
+    const initial = slider.value;
+    slider.value = '3';
+    slider.dispatch('input');
+    runFrame();
+    slider.value = initial;
+    slider.dispatch('input');
+    slider.dispatch(release);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(h.edits, [['coordinate.repeats', 3], ['coordinate.repeats', Number(initial)]]);
+    assert.deepEqual(h.commits, [2]);
+  });
+}
+
+test('slider change commits before the pointer release fallback', async () => {
+  const h = await knotworkStrip();
+  const slider = controlIn(rowFor(h, 'coordinate', 'coordinate.repeats'));
+  slider.value = '3';
+  slider.dispatch('input');
+  slider.dispatch('pointerup');
+  assert.deepEqual(h.commits, []);
+  slider.dispatch('change');
+  assert.deepEqual(h.commits, [1]);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(h.commits, [1]);
+});
+
+test('destroy drops a pending slider release', async () => {
+  const h = await knotworkStrip();
+  const slider = controlIn(rowFor(h, 'coordinate', 'coordinate.repeats'));
+  slider.value = '3';
+  slider.dispatch('input');
+  slider.dispatch('pointerup');
+  h.strip.destroy();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(h.commits, []);
+  assert.deepEqual(h.edits, []);
+});
+
+test('fragment coordinate repeats use whole bands on the slider and keyboard', async () => {
+  const h = await knotworkStrip();
   const row = rowFor(h, 'coordinate', 'coordinate.repeats');
   const slider = controlIn(row);
   assert.equal(slider.step, '1');
@@ -604,13 +650,7 @@ test('fragment coordinate repeats use whole bands on the slider and keyboard', a
 });
 
 test('color mapping repeats snap to whole numbers on periodic fragment coordinates and stay continuous otherwise', async () => {
-  const source = scratchChainDocument(CATALOG, [
-    { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
-    { label: 'coordinate', operator: 'field.transfer.fragment-coordinate.v1' },
-    { label: 'color', operator: 'colorize.generated-palette.v4' },
-  ]);
-  source.preset_bank.presets[0].values['coordinate.read'] = 'progress';
-  const h = await makeStrip({ source, writeThrough: true });
+  const h = await knotworkStrip();
   const row = rowFor(h, 'color', 'color.mapping-frequency');
   const slider = controlIn(row);
   const readout = row.querySelector('.chain-param-value');
