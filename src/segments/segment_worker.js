@@ -528,8 +528,7 @@ function createSegmentWorkerSession() {
         if (engineHalted(err, wasmModule)) engineDead = true;
         setTimeout(() => { throw err; });
       });
-    // Ignored by the DOM; awaitable as the queue's settle point.
-
+    // The DOM ignores the return value. Callers can await it for this message to settle.
     return messageQueue;
   };
 

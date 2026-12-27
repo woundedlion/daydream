@@ -247,12 +247,10 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
   }
 
   /**
-   * Whether the engine's parameter warnings have moved off the ones the panel
-   * was built from; a refused write changes them without a schema generation
-   * bump. Deferred while a pointer or keyboard edit is in flight.
+   * A refused write can change parameter warnings without changing the schema generation.
    * @param {EffectRecord} fx - The active effect record.
-   * @param {ParameterDefinition[]|undefined} params - A pending warnings snapshot.
-   * @returns {boolean} True when the panel must be rebuilt to show them.
+   * @param {ParameterDefinition[]|undefined} params - Current definitions, or undefined when no re-read is due.
+   * @returns {boolean} True when the panel must be rebuilt to show changed warnings.
    */
   function paramWarningsStale(fx, params) {
     if (!params) return false;
