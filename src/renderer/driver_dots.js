@@ -29,7 +29,6 @@ export function setupDots(driver) {
   ));
 
   driver.dotMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  driver.dotMesh.count = totalPixels;
   driver.dotMesh.frustumCulled = false;
   driver.scene.add(driver.dotMesh);
 }
