@@ -34,7 +34,7 @@ const SLIDER_TOOLTIPS = {
   maxActiveTips: 'Upper cap on simultaneously advancing branch tips',
   fadeDuration: 'Seconds each emitted segment takes to fade out',
   depthFadeScale: 'Lifetime multiplier per branch/fork generation (< 1 fades fine twigs faster)',
-  rootCount: 'Independent starting structures grown under the current seed',
+  rootCount: 'Independent starting structures grown under the current seed. A Polygon Loop uses at least three seeds.',
   maxDepth: 'Generations including the trunk. Depth 1 has no apical splits',
   splitInterval: 'Arc length of each primary span before splitting or relaying',
   lengthDecay: 'Child or side-bolt length relative to its parent span',
