@@ -197,7 +197,6 @@ export function drawWaveGraph({ canvas, ctx, palette, range }) {
   ctx.stroke();
 
   const yCenter = toY(0.5);
-  ctx.strokeStyle = '#475569';
   ctx.setLineDash([5, 5]);
   ctx.beginPath();
   ctx.moveTo(0, yCenter);

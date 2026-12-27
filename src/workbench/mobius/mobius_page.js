@@ -112,7 +112,7 @@ const fragmentShader = `
     }
   `;
 
-const updateMobiusUniforms = () => {
+const refreshTransform = () => {
   updateDegenerateWarning();
   updateCodeSnippet();
   if (!sphereMesh) return;
@@ -160,7 +160,7 @@ const applyConfig = (newVals) => {
   if (newVals.C) { config.C.re = newVals.C.re; config.C.im = newVals.C.im; }
   if (newVals.D) { config.D.re = newVals.D.re; config.D.im = newVals.D.im; }
   Object.values(uiUpdaters).forEach(u => u());
-  updateMobiusUniforms();
+  refreshTransform();
 };
 
 /** @type {Preset[]} */
@@ -471,8 +471,7 @@ const initThree = () => {
   });
   scene = result.scene;
 
-  // Each struct uniform keeps its own stable value object; updateMobiusUniforms
-  // mutates these in place.
+  // `refreshTransform` updates each uniform value in place.
   const uniforms = {
     u_a: { value: { re: config.A.re, im: config.A.im } },
     u_b: { value: { re: config.B.re, im: config.B.im } },
@@ -491,7 +490,7 @@ const initThree = () => {
   sphereMesh = new THREE.Mesh(geometry, material);
   scene.add(sphereMesh);
 
-  updateMobiusUniforms();
+  refreshTransform();
   return () => {
     if (sphereMesh) {
       sphereMesh.geometry.dispose();
@@ -531,13 +530,11 @@ const init = () => {
     else stopAnimation();
   });
 
-  const onParamChange = () => updateMobiusUniforms();
-
   const controlTeardowns = [
-    createComplexPlaneControl('A', config.A, config.MAX_EXTENT, onParamChange),
-    createComplexPlaneControl('B', config.B, config.MAX_EXTENT, onParamChange),
-    createComplexPlaneControl('C', config.C, config.MAX_EXTENT, onParamChange),
-    createComplexPlaneControl('D', config.D, config.MAX_EXTENT, onParamChange),
+    createComplexPlaneControl('A', config.A, config.MAX_EXTENT, refreshTransform),
+    createComplexPlaneControl('B', config.B, config.MAX_EXTENT, refreshTransform),
+    createComplexPlaneControl('C', config.C, config.MAX_EXTENT, refreshTransform),
+    createComplexPlaneControl('D', config.D, config.MAX_EXTENT, refreshTransform),
   ];
 
   /** @type {HTMLElement} */ (document.getElementById('resetBtn')).addEventListener('click', () => {

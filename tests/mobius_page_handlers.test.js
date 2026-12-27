@@ -47,7 +47,7 @@ test('identity reset copies fresh coefficients into the pad-owned objects', () =
   config.A.re = 7;
   const reset = identity();
   assert.equal(reset.A.re, 1);
-  handler('applyConfig', {config, uiUpdaters: {}, updateMobiusUniforms() {}})(reset);
+  handler('applyConfig', {config, uiUpdaters: {}, refreshTransform() {}})(reset);
   assert.equal(config.A.re, 1);
   Object.values(config).forEach((value, i) => assert.equal(value, refs[i]));
 });

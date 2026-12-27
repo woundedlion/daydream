@@ -17,6 +17,7 @@ import { float32Decimal } from './cpp_format.js';
 /** @typedef {{name: string, fields: string[], source?: string, term?: number}} ParameterGroup */
 
 const READOUT_STEPS = 1000;
+const MAPPING_REPEATS_MAX = 32;
 
 export const PALETTE_OPERATOR = 'colorize.generated-palette.v4';
 export const MODULATION_OPERATOR = 'color.modulate.v1';
@@ -282,14 +283,12 @@ export function mappingRepeatsWholeNumber(chain, valueOf) {
 }
 
 /**
- * Snaps a repeat count to an integer within `[min, max]`.
+ * Snaps a mapping repeat count to a whole number in the catalog range.
  * @param {number} value
- * @param {number} [min]
- * @param {number} [max]
  * @returns {number}
  */
-export const snapWholeMappingRepeats = (value, min = 1, max = 32) =>
-  Math.min(max, Math.max(min, Math.round(value)));
+export const snapWholeMappingRepeats = (value) =>
+  Math.min(MAPPING_REPEATS_MAX, Math.max(1, Math.round(value)));
 
 /**
  * Snaps edited repeats or a newly periodic read in the same batch.
@@ -319,7 +318,7 @@ export function reconcileMappingRepeats(chain, edits, previousValue) {
 export function effectiveNumericDeclaration(declaration, wholeNumber) {
   if (!declaration || !wholeNumber) return declaration;
   const minimum = Math.max(1, Math.ceil(Number(declaration.domain?.minimum ?? 1)));
-  const maximum = Math.max(minimum, Math.floor(Number(declaration.domain?.maximum ?? 32)));
+  const maximum = Math.max(minimum, Math.floor(Number(declaration.domain?.maximum ?? MAPPING_REPEATS_MAX)));
   return {
     ...declaration,
     unit: 'count',
