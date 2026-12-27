@@ -331,6 +331,22 @@ test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
   assert.equal(roughness.disabled, true);
 });
 
+test('undisplaced midpoints use single-octave lacunarity only for modulated forks', (t) => {
+  const { byId, slider, select, set } = branchingFixture(t);
+  set('octaves', '1');
+  set('subdivisions', '2');
+  set('jaggedness', '0');
+  set('forkDepth', '1');
+  for (const mode of ['deflect', 'align', 'modulated']) {
+    select(byId.steeringModeSelect, mode);
+    assert.equal(slider('lacunarity').disabled, mode !== 'modulated', mode);
+  }
+  set('forkDepth', '0');
+  assert.equal(slider('lacunarity').disabled, true);
+  set('octaves', '2');
+  assert.equal(slider('lacunarity').disabled, false);
+});
+
 test('zero warp disables the noise sliders unless steering or color reads the noise', (t) => {
   const { byId, slider, select, set } = branchingFixture(t);
   const disabled = () => NOISE_SLIDERS.filter((key) => slider(key).disabled);
@@ -380,7 +396,12 @@ test('modulated steering at zero warp disables noise sliders that nothing modula
   assert.deepEqual(enabled(), NOISE_SLIDERS, 'midpoint displacement');
   set('jaggedness', '0');
   assert.deepEqual(enabled(), [], 'no displacement or forks');
+  assert.equal(byId.steeringModeSelect.disabled, true);
+  set('maxDepth', '2');
+  assert.equal(byId.steeringModeSelect.disabled, false, 'tip splits');
+  set('maxDepth', '1');
   set('forkDepth', '1');
+  assert.equal(byId.steeringModeSelect.disabled, false, 'midpoint forks');
   assert.deepEqual(enabled(), NOISE_SLIDERS, 'midpoint forks');
 });
 
@@ -649,6 +670,7 @@ test('fixed-edge relays without forks disable the sliders that only shape forks'
   const { byId, slider, select, set } = branchingFixture(t);
   const forkOnly = ['childCount', 'lateralChance', 'terminationChance', 'angleJitter', 'depthFadeScale'];
   select(byId.growthModeSelect, 'relay');
+  set('jaggedness', '0');
   for (const layout of ['loop', 'cage']) {
     select(byId.rootLayoutSelect, layout);
     for (const levels of ['0', '2']) {
@@ -656,6 +678,7 @@ test('fixed-edge relays without forks disable the sliders that only shape forks'
       for (const [key, restored] of [['forkDepth', '3'], ['midpointForkChance', '58']]) {
         set(key, '0');
         assert.deepEqual(forkOnly.filter((fork) => !slider(fork).disabled), [], `${layout} ${levels} ${key}`);
+        assert.equal(byId.steeringModeSelect.disabled, levels !== '0');
         for (const active of ['maxDepth', 'lengthDecay', 'speedDecay', 'branchAngle', 'branchAsymmetry']) {
           assert.equal(slider(active).disabled, false, active);
         }

@@ -449,6 +449,8 @@ export function createBranchingController(sim, deps) {
     const anyNoise = activeKinds.some(usesAnyNoise);
     const modulationUnread = !tipSplits
       && (!hasMidpoint || (p.jaggedness === 0 && noForks));
+    const scalesMidpoints = p.subdivisions >= 2
+      && (p.jaggedness > 0 || (midForks && p.steeringMode === 'modulated'));
     const noiseUnread = p.colorMode !== 'noise'
       && (inertField || (p.noiseStrength === 0
         && (p.steeringMode !== 'modulated' || modulationUnread)));
@@ -469,7 +471,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('noiseScale', !anyNoise || noiseUnread, !anyNoise);
     setSliderDisabled('octaves', !anyNoise || noiseUnread, !anyNoise);
     setSliderDisabled('lacunarity',
-      !anyNoise || noiseUnread || (p.octaves === 1 && p.subdivisions < 2), !anyNoise);
+      !anyNoise || noiseUnread || (p.octaves === 1 && !scalesMidpoints), !anyNoise);
     setSliderDisabled('gain', !anyNoise || noiseUnread || p.octaves === 1, !anyNoise);
 
     setSliderDisabled('jaggedness', !hasMidpoint);
@@ -498,7 +500,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('maxDepth', noSideForks);
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
-    if (steeringSelect) steeringSelect.disabled = inertField;
+    if (steeringSelect) steeringSelect.disabled = inertField || (hasMidpoint && modulationUnread);
   };
 
   const modeNoteEl = doc.getElementById('modeNote');
