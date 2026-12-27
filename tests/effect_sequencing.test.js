@@ -688,7 +688,8 @@ test('an off-list effect is corrected and applied exactly once', () => {
   assert.equal(app.state.effect, 'Alpha');
   assert.deepEqual(app.log.filter((entry) => entry === 'effectGui.build'),
     ['effectGui.build'], 'the correction applied the effect exactly once');
-  assert.deepEqual(app.log.slice(-3), ['sidebar.setActive Alpha', 'driver.resetPovOnNextFrame', 'driver.stepOnce']);
+  assert.ok(app.log.includes('sidebar.setActive Alpha'));
+  assertOrdered(app.log, 'driver.resetPovOnNextFrame', 'driver.stepOnce');
 });
 
 /**

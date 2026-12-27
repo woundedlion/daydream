@@ -29,9 +29,24 @@ function writeTool(root, name, body) {
   chmodSync(path, 0o755);
 }
 
+/** @param {string} sha @param {string} [ref] @param {string} [remote] @returns {string} Pre-push input. */
+function newBranchRecord(sha, ref = 'refs/heads/master', remote = ref) {
+  return `${ref} ${sha} ${remote} ${'0'.repeat(40)}\n`;
+}
+
+/** @param {string} root @returns {string} Shell path to the tool log. */
+function callLog(root) {
+  return join(root, 'tool-calls').replace(/\\/g, '/');
+}
+
+/** @param {string} root @param {string} [prefix] @returns {void} */
+function writeNodePassthrough(root, prefix = '') {
+  writeTool(root, 'node', `${prefix}exec '${process.execPath.replace(/\\/g, '/')}' "$@"`);
+}
+
 /** @param {string} root @returns {string} Log path for the npm stub. */
 function writeInstallingNpm(root) {
-  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  const calls = callLog(root);
   writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'
 if [ "$1" = ci ]; then
   mkdir node_modules || exit 1
@@ -214,8 +229,8 @@ test('pre-push refuses import-map generation that writes no pages', { skip: SKIP
 for (const failure of ['none', 'lint', 'suite']) {
   test(`pre-push checks the committed snapshot and propagates ${failure} failures`, { skip: SKIP }, (t) => {
     const { root, env, sha } = snapshotFixture(t, { marker: true, suiteFailure: failure === 'suite' });
-    const calls = join(root, 'tool-calls').replace(/\\/g, '/');
-    writeTool(root, 'node', `printf '%s\\n' "node $*" >> '${calls}'\nexec '${process.execPath.replace(/\\/g, '/')}' "$@"\n`);
+    const calls = callLog(root);
+    writeNodePassthrough(root, `printf '%s\\n' "node $*" >> '${calls}'\n`);
 
     writeTool(root, 'npm', `printf '%s\\n' "npm $*" >> '${calls}'\n` + '[ "$(cat marker)" = committed ] || exit 23\n'
       + (failure === 'lint' ? '[ "$2" = lint ] && exit 31\n' : '')
@@ -224,7 +239,7 @@ for (const failure of ['none', 'lint', 'suite']) {
 
     writeFileSync(join(root, 'marker'), 'working-tree-only\n');
 
-    const result = runSnapshotHook(root, env, `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    const result = runSnapshotHook(root, env, newBranchRecord(sha));
     if (failure === 'none') assert.equal(result.status, 0, result.stdout + result.stderr);
     else assert.notEqual(result.status, 0, result.stdout + result.stderr);
     const logged = readFileSync(calls, 'utf8');
@@ -242,8 +257,7 @@ for (const manifest of ['package.json', 'package-lock.json']) {
     writeFileSync(join(root, manifest), '{"name":"local"}');
     const calls = writeInstallingNpm(root);
 
-    const result = runSnapshotHook(root, env,
-      `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    const result = runSnapshotHook(root, env, newBranchRecord(sha));
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(readFileSync(calls, 'utf8'), /^npm ci --ignore-scripts$/m);
     assert.equal(readFileSync(join(root, 'node_modules/.package-lock.json'), 'utf8'), '{}');
@@ -262,8 +276,7 @@ for (const [state, version] of [['reuses current', '2.0.0'], ['replaces stale', 
     writeFileSync(join(root, 'node_modules/.package-lock.json'), installed);
     const calls = writeInstallingNpm(root);
 
-    const result = runSnapshotHook(root, env,
-      `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    const result = runSnapshotHook(root, env, newBranchRecord(sha));
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(/^npm ci --ignore-scripts$/m.test(readFileSync(calls, 'utf8')), version === '1.0.0');
     assert.equal(readFileSync(join(root, 'node_modules/.package-lock.json'), 'utf8'), installed);
@@ -278,8 +291,7 @@ test('pre-push installs snapshot dependencies when a required package is missing
   writeFileSync(join(root, 'node_modules/.package-lock.json'), JSON.stringify({ packages: linter }));
   const calls = writeInstallingNpm(root);
 
-  const result = runSnapshotHook(root, env,
-    `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+  const result = runSnapshotHook(root, env, newBranchRecord(sha));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(readFileSync(calls, 'utf8'), /^npm ci --ignore-scripts$/m);
 });
@@ -291,12 +303,12 @@ test('pre-push validates the pushed commit when it differs from HEAD', { skip: S
   git('add', 'marker');
   git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'advance HEAD');
   writeFileSync(marker, 'working-tree-only\n');
-  writeTool(root, 'node', `exec '${process.execPath.replace(/\\/g, '/')}' "$@"`);
-  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  writeNodePassthrough(root);
+  const calls = callLog(root);
   writeTool(root, 'npm', `printf '%s\\n' "npm $* $(cat marker)" >> '${calls}'\n`
     + '[ "$(cat marker)" = committed ] || exit 23\n' + SNAPSHOT_NPM_STEPS);
 
-  const result = runSnapshotHook(root, env, `refs/heads/feature ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+  const result = runSnapshotHook(root, env, newBranchRecord(sha, 'refs/heads/feature', 'refs/heads/master'));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(readFileSync(calls, 'utf8'), /^npm run lint committed$/m);
   assert.equal(readFileSync(marker, 'utf8'), 'working-tree-only\n');
@@ -320,9 +332,8 @@ elif [ "$2" = lint ]; then
 fi
 ` + SNAPSHOT_NPM_STEPS);
 
-  const zero = '0'.repeat(40);
-  const result = runSnapshotHook(root, env, `refs/heads/first ${sha} refs/heads/first ${zero}\n`
-    + `refs/heads/second ${second} refs/heads/second ${zero}\n`);
+  const result = runSnapshotHook(root, env,
+    newBranchRecord(sha, 'refs/heads/first') + newBranchRecord(second, 'refs/heads/second'));
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /install committed.*lint committed.*lint bad/s);
 });
@@ -347,14 +358,14 @@ test('pre-push requires installed modules for a live tip after a deletion', { sk
   const zero = '0'.repeat(40);
   const sha = 'a'.repeat(40);
   const result = runWithTools(root, { git: 'exit 0', node: 'exit 1', npm: 'exit 1' },
-    `(delete) ${zero} refs/heads/feature ${sha}\nrefs/heads/main ${sha} refs/heads/main ${zero}\n`);
+    `(delete) ${zero} refs/heads/feature ${sha}\n` + newBranchRecord(sha, 'refs/heads/main'));
   assert.equal(result.status, 1);
   assert.match(result.stderr, /node_modules is missing/);
 });
 
 test('pre-push skips validation for branch deletions', { skip: SKIP }, (t) => {
   const { root, env, sha } = snapshotFixture(t);
-  const calls = join(root, 'tool-calls').replace(/\\/g, '/');
+  const calls = callLog(root);
   for (const tool of ['node', 'npm']) writeTool(root, tool, `touch '${calls}'\nexit 1`);
 
   const result = runSnapshotHook(root, env, `(delete) ${'0'.repeat(40)} refs/heads/feature ${sha}\n`);
@@ -365,10 +376,9 @@ test('pre-push skips validation for branch deletions', { skip: SKIP }, (t) => {
 for (const page of ['index.html', 'tools/shader.html']) {
   test(`pre-push refuses a committed stale import map in ${page}`, { skip: SKIP }, (t) => {
     const { root, env, sha } = snapshotFixture(t, { stalePage: page });
-    writeTool(root, 'node', `exec '${process.execPath.replace(/\\/g, '/')}' "$@"`);
+    writeNodePassthrough(root);
     writeTool(root, 'npm', SNAPSHOT_NPM_STEPS);
-    const result = runSnapshotHook(root, env,
-      `refs/heads/master ${sha} refs/heads/master ${'0'.repeat(40)}\n`);
+    const result = runSnapshotHook(root, env, newBranchRecord(sha));
     assert.notEqual(result.status, 0, result.stdout + result.stderr);
     assert.ok(result.stderr.includes(`${page} import map or CSP is stale`), result.stderr);
     assert.equal(readFileSync(join(root, page), 'utf8'), 'stale-page\n');

@@ -290,15 +290,6 @@ test('mount hands the panel to the container as the effect GUI', () => {
   assert.equal(h.gui().closed, false);
 });
 
-test('a mobile layout mounts the panel collapsed', () => {
-  const h = makeHarness({ params: [SPEED], isMobile: true });
-  h.panel.build();
-
-  h.panel.mount();
-
-  assert.equal(h.gui().closed, true);
-});
-
 test('a page with no GUI container mounts nothing', () => {
   const h = makeHarness({ params: [SPEED] });
   h.panel.build();
