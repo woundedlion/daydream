@@ -143,13 +143,17 @@ export function persistSavedSolids(storage, savedSolids, savedStorage, onWriteFa
         } catch {
           previous = [];
         }
-        const backup = [...(Array.isArray(previous) ? previous : []), ...savedStorage.rejected]
-          .slice(-REJECTED_BACKUP_ENTRIES).map((entry) => {
-            if (!entry || typeof entry !== 'object') return String(entry).slice(0, REJECTED_BACKUP_ENTRY_CHARS);
-            const data = { ...entry };
-            delete data.thumb;
-            return JSON.stringify(data).length <= REJECTED_BACKUP_ENTRY_CHARS ? data : { truncated: true };
-          });
+        const normalize = (/** @type {any} */ entry) => {
+          if (!entry || typeof entry !== 'object') return String(entry).slice(0, REJECTED_BACKUP_ENTRY_CHARS);
+          const data = { ...entry };
+          delete data.thumb;
+          return JSON.stringify(data).length <= REJECTED_BACKUP_ENTRY_CHARS ? data : { truncated: true };
+        };
+        const incoming = savedStorage.rejected.slice(-REJECTED_BACKUP_ENTRIES).map(normalize);
+        const keys = new Set(incoming.map((entry) => JSON.stringify(entry)));
+        const retained = (Array.isArray(previous) ? previous : []).slice(-REJECTED_BACKUP_ENTRIES)
+          .map(normalize).filter((entry) => !keys.has(JSON.stringify(entry)));
+        const backup = [...retained, ...incoming].slice(-REJECTED_BACKUP_ENTRIES);
         storage.setItem(REJECTED_SOLIDS_KEY, JSON.stringify(backup));
         savedStorage.rejected.length = 0;
         backupNotice = savedStorage.backupNotice = 'Rejected entries were backed up. '

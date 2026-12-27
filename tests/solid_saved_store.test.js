@@ -190,6 +190,29 @@ test('stale card backup failure cannot block the primary save', () => {
   assert.deepEqual(JSON.parse(storage.get(REJECTED_SOLIDS_KEY)), [{older: true}, stale], 'later writes do not duplicate the backup');
 });
 
+test('a retry after a refused primary save preserves distinct rejected cards', () => {
+  const older = Array.from({length: REJECTED_BACKUP_ENTRIES - 1}, (_, id) => ({id}));
+  const stale = {base: 'retired', ops: []};
+  const primary = JSON.stringify([{...stale, thumb: 'data:image/png;base64,thumbnail'}]);
+  const values = new Map([[SAVED_SOLIDS_KEY, primary], [REJECTED_SOLIDS_KEY, JSON.stringify(older)]]);
+  let refusingPrimary = true;
+  const storage = {getItem: key => values.get(key), setItem(key, value) {
+    if (key === SAVED_SOLIDS_KEY && refusingPrimary) throw new Error('quota');
+    values.set(key, value);
+  }};
+
+  const loaded = loadSavedSolids(storage);
+  assert.match(persistSavedSolids(storage, loaded.entries, loaded), /session only/);
+  assert.equal(values.get(SAVED_SOLIDS_KEY), primary);
+  assert.deepEqual(JSON.parse(values.get(REJECTED_SOLIDS_KEY)), [...older, stale]);
+
+  refusingPrimary = false;
+  const reloaded = loadSavedSolids(storage);
+  persistSavedSolids(storage, reloaded.entries, reloaded);
+  assert.deepEqual(JSON.parse(values.get(SAVED_SOLIDS_KEY)), []);
+  assert.deepEqual(JSON.parse(values.get(REJECTED_SOLIDS_KEY)), [...older, stale]);
+});
+
 test('a fully valid saved list needs no recovery notice or rejected backup', () => {
   const localStorage = {getItem: () => '[{"base":"cube","ops":[{"op":"dual","params":{}}]}]'};
   const loaded = loadSavedSolids(localStorage);
