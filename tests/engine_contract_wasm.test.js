@@ -20,6 +20,7 @@ import { paletteAdjustmentSummary } from '../src/workbench/palettes/palette_math
 import { stageGrouping } from '../src/effects/shader_stages.js';
 import { DEFAULT_CHAIN } from './helpers/fake_engine.js';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
+import { resolutionAccepted } from './helpers/wasm_resolution.js';
 
 const SYMMETRIC_CHAIN = [
   { instance: 'field', operator: 'sphere.displace.symmetric.v2' },
@@ -41,8 +42,7 @@ assert.equal(M.HolosphereEngine.isLive(), true);
 const initialDisplayAngles = [engine.getDisplayNorthPhi(), engine.getDisplaySouthPhi()];
 const initialPoleLod = engine.getPoleLod();
 
-const resolutionOk = (r) => r === M.ResolutionSetResult.RESIZED
-  || r === M.ResolutionSetResult.ALREADY_ACTIVE;
+const resolutionOk = (result) => resolutionAccepted(M, result);
 
 const SIMULATOR_EFFECTS = EFFECT_IDENTITIES.map(({ display_name }) => display_name)
   .filter((name) => name !== 'ShaderChain');
@@ -907,7 +907,7 @@ test('heap growth detaches a held pixel view and the re-fetch is live and identi
   const M = await createHolosphereModule({ print: sink, printErr: sink });
   const engine = new M.HolosphereEngine();
   try {
-    assert.ok([M.ResolutionSetResult.RESIZED, M.ResolutionSetResult.ALREADY_ACTIVE].includes(engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
+    assert.ok(resolutionAccepted(M, engine.setResolution(W, H)), `${W}x${H} must stay buildable`);
     assert.equal(engine.setEffect(FIXTURE_EFFECT), M.EffectSetResult.INSTALLED,
       'setEffect must succeed for a registered effect');
     engine.setClip(0, W, 0, H);
@@ -1204,13 +1204,9 @@ test('the glue honours instantiateWasm, and shared-module instances stay isolate
 
   const engines = [new a.HolosphereEngine(), new b.HolosphereEngine()];
   try {
-    // Each instance carries its own enum objects, so a result is only ever
-    // compared against the module it came from.
     const frames = [a, b].map((mod, i) => {
       const e = engines[i];
-      const resized = e.setResolution(W, H);
-      assert.ok(resized === mod.ResolutionSetResult.RESIZED
-        || resized === mod.ResolutionSetResult.ALREADY_ACTIVE);
+      assert.ok(resolutionAccepted(mod, e.setResolution(W, H)));
       assert.equal(e.setEffect(FIXTURE_EFFECT), mod.EffectSetResult.INSTALLED);
       e.drawFrame();
       return e.getPixels();

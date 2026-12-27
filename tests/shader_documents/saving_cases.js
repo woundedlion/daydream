@@ -58,7 +58,7 @@ test('Save As opens the picker immediately and writes to the chosen file', async
   assert.equal(harness.elements.get('shader-document-status').textContent, 'Saved study.json.');
 });
 
-test('cancelling Save As leaves the document and copy number unchanged', async () => {
+test('cancelling Save As or entering a blank filename preserves the document and copy number', async () => {
   const harness = await editorWorkbench();
   const status = harness.elements.get('shader-document-status').textContent;
   harness.win.prompt = () => null;
@@ -69,6 +69,11 @@ test('cancelling Save As leaves the document and copy number unchanged', async (
   assert.deepEqual(harness.downloads, []);
 
   delete harness.win.showSaveFilePicker;
+  harness.win.prompt = () => '  ';
+  assert.equal(await harness.controller.saveAs(), false);
+  assert.deepEqual(harness.downloads, []);
+  assert.equal(harness.elements.get('shader-document-status').dataset.status, 'error');
+
   harness.win.prompt = () => 'Renamed study';
   assert.equal(await harness.controller.saveAs(), true);
   const [filename, source] = harness.downloads.at(-1);

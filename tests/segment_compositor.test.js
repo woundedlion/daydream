@@ -44,8 +44,19 @@ test('overlay changes reuse the published pixels and layout cache', () => {
   assert.equal(compositor.composite(frame, 2, false), 2);
   assert.deepEqual(pixels, plain);
   assert.equal(compositor.segmentBands(2, 4, 4), bands);
-  assert.notEqual(compositor.segmentBands(2, 8, 4), bands);
   assert.deepEqual(faults, []);
+});
+
+test('the band table is reused until the layout changes', () => {
+  const { compositor } = fixture();
+  const bands = compositor.segmentBands(2, 4, 4);
+  compositor.reset();
+  assert.equal(compositor.segmentBands(2, 4, 4), bands);
+
+  const resized = compositor.segmentBands(2, 8, 4);
+  assert.notEqual(resized, bands);
+  assert.equal(resized[1].x0, 4);
+  assert.notEqual(compositor.segmentBands(4, 8, 4), resized);
 });
 
 test('the overlay adds and removes row seams when the segment count changes', () => {

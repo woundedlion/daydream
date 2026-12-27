@@ -15,6 +15,7 @@ import {
 
 import {chainSnapshot} from './helpers/effect_gui_harness.js';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
+import { resolutionAccepted } from './helpers/wasm_resolution.js';
 import {
   DEFAULT_CHAIN, FakeChainEngine, ChainSnapshotRestoreResult, ChainStatus,
   PALETTE_FADE_FRAMES, PALETTE_HUE_STEP, PALETTE_MAX_SNAPSHOT_SEQUENCE,
@@ -24,8 +25,7 @@ const sink = () => {};
 const M = await createHolosphereModule({print: sink, printErr: sink});
 const {w: W, h: H} = resolutionPresets['Holosphere (96x20)'];
 const engine = new M.HolosphereEngine();
-// Both non-rejections leave the requested size active; only RESIZED tears the effect down.
-const resolutionOk = r => r === M.ResolutionSetResult.RESIZED || r === M.ResolutionSetResult.ALREADY_ACTIVE;
+const resolutionOk = (result) => resolutionAccepted(M, result);
 const chainCall = (target, method, payload) => callWorkbenchBinding(target, method, [payload]);
 
 test('chain numeric ranges expose finite bounds without changing the live snapshot', () => {

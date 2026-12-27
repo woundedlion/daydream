@@ -195,24 +195,6 @@ test('composite() faults when the layout admits no band for a segment', () => {
   assert.ok(driver.pixels.every((v) => v === 0), 'nothing is blitted when no band can be derived');
 });
 
-// The pre-pass's band table is derived once per layout.
-test('the band table is reused until the layout moves', () => {
-  const c = makeController();
-  const first = c.compositor.segmentBands(2, 4, 4);
-  assert.equal(c.compositor.segmentBands(2, 4, 4), first, 'an unchanged layout reuses the table');
-
-  c.destroy();
-  const afterGen = c.compositor.segmentBands(2, 4, 4);
-  assert.equal(afterGen, first, 'a new generation preserves unchanged geometry');
-
-  const resized = c.compositor.segmentBands(2, 8, 4);
-  assert.notEqual(resized, afterGen, 'a resize rebuilds the table');
-  assert.equal(resized[1].x0, 4, 'the rebuilt table describes the new width');
-
-  const recounted = c.compositor.segmentBands(4, 8, 4);
-  assert.notEqual(recounted, resized, 'a segment-count change rebuilds the table');
-});
-
 test('composite() marks both the internal split and the x=0 wrap seam', () => {
   // On the wrapped cylinder a 2-arm split has two boundaries: the internal split
   // at x=2 and the wrap seam at x=0 where arm 1 meets arm 0.

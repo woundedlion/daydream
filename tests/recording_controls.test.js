@@ -22,8 +22,7 @@ function fakeRecorder(refusedAs = null, deferStart = false) {
     starting: false,
     elapsedSeconds: 0,
     elapsedFormatted: '0:00',
-    toggle(effect) {
-      this.effect = effect;
+    toggle() {
       this.isRecording = !this.isRecording;
       this.starting = this.isRecording && deferStart;
       if (this.isRecording && !this.starting) this.onStarted();
@@ -48,7 +47,7 @@ function recordingRig({ labelAxes = false, showNotice } = {}) {
   };
   const gui = fakeGui('view');
   const driver = {
-    frameInterval: 1 / 16, labelAxes, recorder: null, invalidations: 0, steps: 0,
+    labelAxes, recorder: null, invalidations: 0, steps: 0,
     invalidate() { this.invalidations += 1; },
     stepOnce() { this.steps += 1; },
   };

@@ -304,6 +304,22 @@ test('a binary the engine refuses is reported, not left to the spawn to discover
     'the rejection is carried, so the operator sees why it failed');
 });
 
+test('a failed WASM compile allows an immediate retry at the same URL', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const warmer = new ModuleWarmer();
+  const warm = (binary) => warmer.warm({
+    baseUrl: 'https://daydream.test/src/segments/segment_controller.js',
+    minIntervalMs: WARM_INTERVAL_MS,
+    now: () => 0,
+    fetch: async () => ({ arrayBuffer: async () => binary.buffer }),
+  });
+
+  await warm(EMPTY_WASM.slice(0, 4));
+  assert.equal(warmer.module, null);
+  await warm(EMPTY_WASM);
+  assert.ok(warmer.module instanceof WebAssembly.Module);
+});
+
 test('superseding a warm aborts stale fetches without reopening the fresh dedupe window', async (t) => {
   const warmer = new ModuleWarmer();
   const warnings = [];

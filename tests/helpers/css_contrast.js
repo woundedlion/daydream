@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 
+/** WCAG 2.1 SC 1.4.3 contrast floor for normal-size text. */
+export const AA_CONTRAST = 4.5;
+
 const cssRuleCache = new Map();
 
 /**

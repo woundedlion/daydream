@@ -253,19 +253,15 @@ test('stereo and projectDiv match their engine projection and Mobius headers', {
 });
 
 /**
- * The enumerators of an `enum class` whose members may carry explicit values,
- * keyed by the value each one is pinned to. A trailing unvalued COUNT is the
- * roster's size rather than a member of it.
+ * Reads explicitly and implicitly valued enumerators, excluding a trailing COUNT.
  * @param {string} source - Engine header text.
  * @param {string} name - The enum's C++ name.
- * @returns {{roster: Map<number, string>, count: ?number}} Value -> enumerator
- *   name, and the COUNT sentinel's value when the enum declares one.
+ * @returns {Map<number, string>} Enumerator names keyed by value.
  */
 function engineValuedEnumerators(source, name) {
   const m = source.match(new RegExp(`enum class ${name}\\s*:\\s*uint8_t\\s*\\{([^}]*)\\}`));
   assert.ok(m, `enum class ${name} not found - the reader is out of date`);
   const roster = new Map();
-  let count = null;
   let next = 0;
   const members = m[1].replace(/\/\/[^\n]*/g, '').split(',').map((s) => s.trim()).filter(Boolean);
   for (const [at, member] of members.entries()) {
@@ -274,14 +270,13 @@ function engineValuedEnumerators(source, name) {
     if (parsed[1] === 'COUNT') {
       assert.ok(parsed[2] === undefined && at === members.length - 1,
         `${name}::COUNT is not a trailing unvalued sentinel, so it does not give the size`);
-      count = next;
       break;
     }
     next = parsed[2] === undefined ? next : Number(parsed[2]);
     roster.set(next, parsed[1]);
     next += 1;
   }
-  return { roster, count };
+  return roster;
 }
 
 /**
@@ -358,7 +353,7 @@ function engineNameTable(binding, decode, field, key, type) {
 }
 
 test('branching palette choices follow the engine enum order', { skip: engineSkip }, () => {
-  const { roster } = engineValuedEnumerators(branchingLayout(), 'BranchPalette');
+  const roster = engineValuedEnumerators(branchingLayout(), 'BranchPalette');
   assert.deepEqual(Object.keys(PALETTES), Array.from(roster.values(), (name) => name.toLowerCase()));
 });
 
@@ -426,7 +421,7 @@ test('branchingCodeString follows the engine field order and enum declarations',
     }
     assert.deepEqual(engineNameTable(binding, decode, field, key, type),
       new Map(options.map((option) => [option, option.toUpperCase()])), key);
-    const { roster } = engineValuedEnumerators(cpp, type);
+    const roster = engineValuedEnumerators(cpp, type);
     for (const option of options) {
       const value = option.toUpperCase();
       assert.ok([...roster.values()].includes(value), `${type} does not declare ${value}`);
@@ -482,7 +477,7 @@ test('generativePaletteCpp assigns the fields core/color/palette_recipe.h declar
     if (new RegExp(`enum class ${type}\\s*:`).test(cpp)) {
       const enumerator = value.match(new RegExp(`^${type}::([A-Z0-9_]+)$`));
       assert.ok(enumerator, `recipe.${path} is a ${type} but the paste assigns "${value}"`);
-      const { roster } = engineValuedEnumerators(cpp, type);
+      const roster = engineValuedEnumerators(cpp, type);
       if (type === 'AxisCurve') {
         const curve = path === 'chroma.axis.curve' ? recipe.chroma.curve : recipe.lightness.curve;
         assert.equal(enumerator[1], roster.get(curve), path);

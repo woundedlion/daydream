@@ -87,20 +87,20 @@ test('a failing frame reporter preserves the recovery message', () => {
   assert.deepEqual(cleared, [attempted]);
 });
 
-test('a loop that recovers reports its next failure again', () => {
+test('only consecutive clean frames re-arm failure reporting', () => {
   let boom = true;
   const { guarded, reported, logged } = makeFrameGuard(() => {
     if (boom) throw new Error('view detached');
   });
 
   guarded();
-  boom = false;
-  for (let i = 0; i < FRAME_GUARD_REARM_FRAMES - 1; i++) guarded();
-  boom = true;
-  guarded();
-  assert.equal(reported.length, 1,
-    'a clean run short of the re-arm keeps the latch, so an intermittent throw '
-    + 'cannot report at display rate');
+  for (let run = 0; run < 2; run++) {
+    boom = false;
+    for (let i = 0; i < FRAME_GUARD_REARM_FRAMES - 1; i++) guarded();
+    boom = true;
+    guarded();
+    assert.equal(reported.length, 1, 'interrupted clean runs must not accumulate');
+  }
 
   boom = false;
   for (let i = 0; i < FRAME_GUARD_REARM_FRAMES; i++) guarded();
