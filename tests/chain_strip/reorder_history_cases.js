@@ -33,17 +33,34 @@ test('undo and redo revert and reapply whole edits through the same apply path',
   assert.equal(labels(h).length, 7);
   chipByLabel(h, 'camera').dispatch('keydown', { key: 'z', ctrlKey: true, shiftKey: true });
   assert.equal(labels(h).length, 8);
-  const selector = h.doc.createElement('select');
   const textArea = h.doc.createElement('textarea');
   const number = h.doc.createElement('input');
   number.type = 'number';
   const text = h.doc.createElement('input');
   text.type = 'text';
-  for (const control of [selector, textArea, number, text]) {
+  for (const control of [textArea, number, text]) {
     h.container.appendChild(control);
     control.dispatch('keydown', { key: 'z', ctrlKey: true });
     assert.equal(labels(h).length, 8);
   }
+});
+
+test('keyboard undo and redo keep focus on the edited enum', async () => {
+  const h = await makeStrip({writeThrough: true});
+  chipByLabel(h, 'lens').dispatch('click');
+  const select = () => controlIn(rowFor(h, 'lens', 'lens.symmetry'));
+  const initial = select().value;
+  const chosen = select().options.find((option) => option.value !== initial).value;
+  select().focus();
+  select().value = chosen;
+  select().dispatch('change');
+
+  h.doc.activeElement.dispatch('keydown', {key: 'z', ctrlKey: true});
+  assert.equal(select().value, initial);
+  assert.ok(h.doc.activeElement === select());
+  h.doc.activeElement.dispatch('keydown', {key: 'y', ctrlKey: true});
+  assert.equal(select().value, chosen);
+  assert.ok(h.doc.activeElement === select());
 });
 
 test('history shortcuts work from sliders and checkboxes', async () => {

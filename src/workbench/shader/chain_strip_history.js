@@ -50,7 +50,7 @@ export function createStripHistory({el, store, undo, redo, bypassAvailable}) {
     const target = event.target;
     if (target?.isContentEditable ||
         (target?.tagName === 'INPUT' && !['range', 'checkbox'].includes(target.type)) ||
-        ['SELECT', 'TEXTAREA'].includes(target?.tagName)) return;
+        target?.tagName === 'TEXTAREA') return;
     if (!(event.ctrlKey || event.metaKey)) return;
     const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
     if (key === 'z' && !event.shiftKey) {
