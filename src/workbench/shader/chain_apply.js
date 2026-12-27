@@ -54,10 +54,10 @@ export function resolveParameterWrite(definitions, name, value) {
 
 /**
  * @param {ParameterDefinition[]} definitions - Active parameter definitions.
- * @param {SourceMorph['from']} values - Authored endpoint values.
+ * @param {Record<string, number|string>} values - Authored endpoint values.
  * @returns {Record<string, number>|string} The encoded endpoint or a refusal.
  */
-function resolveSourceEndpoint(definitions, values) {
+function resolveEndpoint(definitions, values) {
   /** @type {Array<[string, number]>} */
   const entries = [];
   for (const [id, value] of Object.entries(values)) {
@@ -70,13 +70,13 @@ function resolveSourceEndpoint(definitions, values) {
 
 /**
  * @param {ParameterDefinition[]} definitions
- * @param {SourceMorph|ModulationMorph} morph
+ * @param {SourceMorph|ModulationMorph|PaletteMorph} morph
  * @returns {object|string} Encoded endpoints or a parameter refusal.
  */
 function resolveMorph(definitions, morph) {
-  const from = resolveSourceEndpoint(definitions, morph.from);
+  const from = resolveEndpoint(definitions, morph.from);
   if (typeof from === 'string') return from;
-  const to = resolveSourceEndpoint(definitions, morph.to);
+  const to = resolveEndpoint(definitions, morph.to);
   if (typeof to === 'string') return to;
   return {...morph, from, to};
 }

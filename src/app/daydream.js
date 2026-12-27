@@ -62,6 +62,11 @@ function workbenchRedirectEffect(requested, view) {
   return SHADER_DOCUMENT_EFFECTS.includes(canonical) ? canonical : null;
 }
 
+/** @param {Document} doc @returns {boolean} Whether the page hosts the shader workbench. */
+function isShaderWorkbench(doc) {
+  return doc.documentElement?.dataset.daydreamMode === 'shader-workbench';
+}
+
 /** @typedef {import('./app_teardown.js').AppTeardown & {ready: Promise<unknown>}} AppHandle */
 
 /**
@@ -80,15 +85,18 @@ export function start({
   doc = globalThis.document,
   win = /** @type {Window & typeof globalThis} */ (globalThis),
   nav = globalThis.navigator,
-  createDriver = () => new Daydream({
-    doc, win, nav, statsView: new GlobalStatsView(doc),
-    pipOnRight: doc.documentElement?.dataset.daydreamMode === 'shader-workbench',
-    presetArrowKeys: doc.documentElement?.dataset.daydreamMode === 'shader-workbench',
-  }),
+  createDriver = () => {
+    const shaderWorkbench = isShaderWorkbench(doc);
+    return new Daydream({
+      doc, win, nav, statsView: new GlobalStatsView(doc),
+      pipOnRight: shaderWorkbench,
+      presetArrowKeys: shaderWorkbench,
+    });
+  },
   createGui = (options, namespace) => new GUI(options, namespace, null, win),
   loadModule = createHolosphereModule,
 } = {}) {
-  const shaderWorkbench = doc.documentElement?.dataset.daydreamMode === 'shader-workbench';
+  const shaderWorkbench = isShaderWorkbench(doc);
   const routeParams = new URLSearchParams(win.location?.search ?? '');
   const requestedEffect = routeParams.get('effect');
   const workbenchEffect = workbenchRedirectEffect(requestedEffect, routeParams.get('view'));

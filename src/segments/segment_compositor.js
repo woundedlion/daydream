@@ -143,7 +143,7 @@ export class SegmentCompositor {
 
     // Markers are baked into the recorded buffer; skipped on a fully fenced frame.
     if (showBoundaries && blitted > 0) {
-      if (this.#boundaryBands !== bands) this.rebuildBoundaries(bands);
+      if (this.#boundaryBands !== bands) this.#rebuildBoundaries(bands);
       stampBoundaries(dst, w, h, this.#boundaryXs, this.#boundaryYs);
     }
 
@@ -187,7 +187,7 @@ export class SegmentCompositor {
    * @param {import('./segment_layout.js').SegRange[]} bands - The current layout.
    * @returns {void}
    */
-  rebuildBoundaries(bands) {
+  #rebuildBoundaries(bands) {
     const yBounds = new Set();
     const xBounds = new Set();
     for (const band of bands) {
@@ -200,5 +200,4 @@ export class SegmentCompositor {
     this.#boundaryXs = [...xBounds];
     this.#boundaryBands = bands;
   }
-
 }

@@ -5,9 +5,9 @@
 
 import {paramControlKind, selectorControlValue, acceptedParamValue, engineParamValue,
   enumChoices, replayParameterWrites} from '../effects/param_sync.js';
-import {shaderControls, controlVisible, controlChoices, knotworkFaceLabel, knotworkMotif,
-  modulationValueLimits} from '../effects/shader_controls.js';
+import {shaderControls, controlVisible, controlChoices} from '../effects/shader_controls.js';
 import {stageGrouping} from '../effects/shader_stages.js';
+import {knotworkFaceLabel, knotworkMotif, modulationValueLimits} from '../shared/shader_parameter_rules.js';
 import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyParam,
   updateParamRange} from './effect_param_controls.js';
 
