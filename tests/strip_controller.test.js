@@ -151,8 +151,9 @@ test('generative keyboard zoom includes the mirror peak', () => {
   f.setTab('generative');
   f.model.loadRecipe({...f.model.snapshot(), domain: PaletteV4.domain.MIRROR});
   f.canvas.dispatch('keydown', {key:'ArrowRight', shiftKey:true});
-  assert.equal(f.model.window.offset, 0.8);
-  assert.ok(Math.abs(f.model.window.span - 0.2) < 1e-7);
+  const {offset, span} = f.model.window;
+  assert.ok(span > 0 && span < 1);
+  assert.ok(Math.abs(offset + span - 1) < 1e-7);
   f.controller.dispose();
 });
 

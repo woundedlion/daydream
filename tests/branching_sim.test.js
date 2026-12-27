@@ -168,7 +168,7 @@ test('coarse surface plan chords stay near the sphere in continuous growth', (t)
   }
 });
 
-test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime', (t) => {
+test('forkDepth limits the number of side-bolt orders', (t) => {
   const noForkSim = new GrowthProbe({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -215,7 +215,9 @@ test('multi-tier forkDepth governs side-bolt orders and per-generation lifetime'
   assert.equal(shallowForkSim.maxGenerationReached, 1);
   assert.ok(deepForkSim.maxGenerationReached >= 3, 'higher forkDepth unlocks multi-tier side bolts');
   assert.ok(deepForkSim.segmentTotal > shallowForkSim.segmentTotal);
+});
 
+test('depthFadeScale shortens segment lifetimes by generation', (t) => {
   const progressive = new GrowthProbe({
     growthMode: 'burst',
     rootLayout: 'single',
@@ -312,7 +314,7 @@ test('smooth flow tendrils bud lateral side-shoots when forkDepth > 0 and midpoi
   assert.ok(branched.segmentTotal > unbranched.segmentTotal);
 });
 
-test('continuous apical branching and burst wave cycles spawn and recover cleanly', (t) => {
+test('continuous apical branching sustains active tips across generations', (t) => {
   const sim = new GrowthProbe({
     growthMode: 'continuous',
     rootLayout: 'bipolar',
@@ -338,7 +340,9 @@ test('continuous apical branching and burst wave cycles spawn and recover cleanl
 
   sim.step(0.06);
   assert.ok(sim.tipCount > 0);
+});
 
+test('burst growth starts a new wave after a quiet interval', (t) => {
   const burst = new GrowthProbe({
     growthMode: 'burst',
     rootLayout: 'symmetric',
@@ -427,7 +431,7 @@ test('workbench presets fit the growth pools in both strokes', () => {
   }
 });
 
-test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-end', (t) => {
+test('presets render while preserving the active comparison', (t) => {
   const sim = new BranchingSimulator(wasm, { compareNoise: 'none' });
   t.after(() => sim.dispose());
   assert.ok(BRANCHING_PRESETS.length > 0);
@@ -441,7 +445,9 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
     assert.match(note, /comparing .* vs No Noise/);
   }
   assert.equal(sim.applyPreset('missing-preset'), false);
+});
 
+test('describeBranchingMode distinguishes tendrils, fixed edges and relay forks', () => {
   const noteTendril = describeBranchingMode({
     ...BRANCHING_DEFAULTS,
     subdivisions: 0,
@@ -476,12 +482,21 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
     assert.doesNotMatch(describeBranchingMode({ ...relay, forkDepth: 0 }), /side-shoots/);
     assert.doesNotMatch(describeBranchingMode({ ...relay, midpointForkChance: 0 }), /side-shoots/);
   }
+});
 
+test('reseed accepts zero and unsigned 32-bit seeds', (t) => {
+  const sim = new BranchingSimulator(wasm);
+  t.after(() => sim.dispose());
   assert.equal(sim.reseed(0), 0);
   assert.equal(sim.params.seed, 0);
   const bigSeed = 3054198960;
   assert.equal(sim.reseed(bigSeed), bigSeed);
+});
 
+test('C++ export includes the current seed and stroke', (t) => {
+  const bigSeed = 3054198960;
+  const sim = new BranchingSimulator(wasm, { seed: bigSeed, stroke: 'scan' });
+  t.after(() => sim.dispose());
   const code = branchingCodeString(sim.params);
   assert.match(code, /^Animation::BranchingParams\{/);
   assert.match(code, /\.fork_depth = /);
@@ -492,6 +507,13 @@ test('presets, describeBranchingMode, 32-bit reseed, and C++ export work end-to-
   assert.equal(sim.params.seed, 777);
   sim.setParams({ stroke: 'plot' });
   assert.match(branchingCodeString(sim.params), /\.stroke = Animation::BranchStroke::PLOT,/);
+});
+
+test('disposing the simulator releases the pixel view', (t) => {
+  const sim = new BranchingSimulator(wasm);
+  t.after(() => sim.dispose());
+  sim.drawFrame();
+  assert.ok(sim.host.view());
   sim.dispose();
   assert.equal(sim.host.view(), null);
 });

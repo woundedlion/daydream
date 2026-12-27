@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { Vector3, Quaternion } from 'three';
 import { fakeGui } from './helpers/fake_gui.js';
 import { fakeDriver } from './helpers/fake_app.js';
@@ -817,7 +817,7 @@ test('saved palette arrays fall back to the default in the branching export', ()
   assert.ok(branchingCodeString(saved.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
 });
 
-test('storage helpers and sparse/throwing environments degrade safely without throwing', (t) => {
+test('resolveBranchingStorage returns storage only when the probe succeeds', () => {
   assert.equal(resolveBranchingStorage(null), null);
   assert.equal(resolveBranchingStorage({
     get localStorage() { throw new Error('SecurityError'); },
@@ -834,26 +834,35 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   };
   const resolved = resolveBranchingStorage(workingWin);
   assert.equal(resolved, workingWin.localStorage);
+});
 
+test('saved branching state must be a valid object within the size limit', () => {
+  const map = new Map();
+  const storage = { getItem: (key) => map.get(key) ?? null };
   assert.equal(loadSavedBranchingState(null), null);
   map.set(BRANCHING_STORAGE_KEY, '{bad json');
-  assert.equal(loadSavedBranchingState(resolved), null);
+  assert.equal(loadSavedBranchingState(storage), null);
   map.set(BRANCHING_STORAGE_KEY, '[1,2,3]');
-  assert.equal(loadSavedBranchingState(resolved), null);
+  assert.equal(loadSavedBranchingState(storage), null);
   const saved = JSON.stringify({ params: BRANCHING_DEFAULTS, activePresetId: 'storm' });
   map.set(BRANCHING_STORAGE_KEY, saved);
-  assert.equal(loadSavedBranchingState(resolved).activePresetId, 'storm');
+  assert.equal(loadSavedBranchingState(storage).activePresetId, 'storm');
   map.set(BRANCHING_STORAGE_KEY, saved + ' '.repeat(20000));
-  assert.equal(loadSavedBranchingState(resolved), null);
+  assert.equal(loadSavedBranchingState(storage), null);
+});
 
-  const throwingStore = {
-    getItem() { throw new Error('Denied'); },
-    setItem() { throw new Error('QuotaExceededError'); },
-    removeItem() { throw new Error('Denied'); },
-  };
+const throwingStore = {
+  getItem() { throw new Error('Denied'); },
+  setItem() { throw new Error('QuotaExceededError'); },
+  removeItem() { throw new Error('Denied'); },
+};
+
+test('branching persistence tolerates denied reads and writes', () => {
   assert.equal(loadSavedBranchingState(throwingStore), null);
   saveBranchingState(throwingStore, BRANCHING_DEFAULTS, 'storm');
+});
 
+test('reseed and reset work in both panes when storage is denied', (t) => {
   const sim = new BranchingSimulator(primary, { compareNoise: 'curl' });
   t.after(() => sim.dispose());
   const compareSim = new BranchingSimulator(secondary, { noiseType: 'curl' });
@@ -878,8 +887,9 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   throwById.resetDefaultsBtn.dispatch('click');
   assert.equal(sim.params.seed, BRANCHING_DEFAULTS.seed);
   assert.equal(sim.params.compareNoise, 'off');
-  throwingController.dispose();
+});
 
+test('a branching controller with no page elements starts paused under reduced motion', (t) => {
   const emptyDoc = installDocument({
     body: fakeElement('body', { connected: true }),
     getElementById: () => null,
@@ -905,44 +915,49 @@ test('storage helpers and sparse/throwing environments degrade safely without th
   assert.equal(minimal.isPaused(), true);
 });
 
-test('branching views render in sync and stop both panes after an engine trap', async (t) => {
-  const { byId, doc, win } = buildFakeBranchingDom();
-  const drivers = [];
-  const gui = fakeGui('view');
-  class Driver {
-    constructor() {
-      const driver = Object.assign(fakeDriver(), {
-        canvasParent: { hidden: drivers.length === 1 },
-        camera: { position: new Vector3(), quaternion: new Quaternion() },
-        controls: Object.assign(new EventTarget(), { target: new Vector3(), update() {} }),
-        setCanvasSize() {},
-        clock: { reset() {}, getDelta: () => 1 / 16 },
-      });
-      drivers.push(driver);
-      return driver;
-    }
+let drivers;
+let gui;
+class Driver {
+  constructor() {
+    const driver = Object.assign(fakeDriver(), {
+      canvasParent: { hidden: drivers.length === 1 },
+      camera: { position: new Vector3(), quaternion: new Quaternion() },
+      controls: Object.assign(new EventTarget(), { target: new Vector3(), update() {} }),
+      setCanvasSize() {},
+      clock: { reset() {}, getDelta: () => 1 / 16 },
+    });
+    drivers.push(driver);
+    return driver;
   }
-  t.mock.module('../src/renderer/driver.js', { namedExports: { Daydream: Driver } });
-  t.mock.module('../src/ui/gui.js', { namedExports: { GUI: class { constructor() { return gui; } } } });
-  const { createBranchingScene } = await import('../src/workbench/branching/branching_scene.js');
+}
+mock.module('../src/renderer/driver.js', { namedExports: { Daydream: Driver } });
+mock.module('../src/ui/gui.js', { namedExports: { GUI: class { constructor() { return gui; } } } });
+const { createBranchingScene } = await import('../src/workbench/branching/branching_scene.js');
+
+function sceneFixture(t, peerModule, isPaused = () => false) {
+  const { byId, doc, win } = buildFakeBranchingDom();
+  drivers = [];
+  gui = fakeGui('view');
   const sim = new BranchingSimulator(primary, {compareNoise: 'curl'});
-  const peer = new BranchingSimulator(secondary, {noiseType: 'curl'});
+  const peer = new BranchingSimulator(peerModule, {noiseType: 'curl'});
   const scene = createBranchingScene(sim, peer);
-  t.after(() => {
-    scene.dispose();
-    sim.dispose();
-    peer.dispose();
-    assert.ok(drivers.every((driver) => driver.disposed));
-  });
   const controller = createBranchingController(sim, {
     compareSim: peer, syncScene: scene.sync, resetCamera: scene.resetCamera,
     stepFrame: scene.stepFrame, doc, win, storage: null,
   });
-  let paused = false;
-  const logError = t.mock.method(console, 'error', () => {});
-  scene.start({ ...controller, isPaused: () => paused });
+  t.after(() => {
+    scene.dispose();
+    controller.dispose();
+    assert.ok(drivers.every((driver) => driver.disposed));
+  });
+  scene.start({ ...controller, isPaused });
   const [main, other] = drivers;
-  const frame = main.renderer.frame;
+  return { byId, doc, sim, peer, scene, main, other, frame: main.renderer.frame };
+}
+
+test('branching views keep their cameras, display controls and simulation times in sync', (t) => {
+  let paused = false;
+  const { sim, peer, scene, main, other, frame } = sceneFixture(t, secondary, () => paused);
   frame();
   assert.equal(other.canvasParent.hidden, false);
   assert.equal(main.pixels, sim.host.view());
@@ -994,8 +1009,12 @@ test('branching views render in sync and stop both panes after an engine trap', 
     frame();
     assert.equal(sim.getStats().simTimeSec, peer.getStats().simTimeSec);
   }
+});
 
-  paused = false;
+test('a comparison engine trap stops both branching panes and disables controls', async (t) => {
+  const peerModule = await createModule();
+  const logError = t.mock.method(console, 'error', () => {});
+  const { byId, doc, sim, peer, frame } = sceneFixture(t, peerModule);
   const draw = t.mock.method(peer.engine, 'drawFrame', () => {
     throw new WebAssembly.RuntimeError('trapped');
   });
@@ -1018,7 +1037,7 @@ test('branching views render in sync and stop both panes after an engine trap', 
   byId.regrowBtn.dispatch('click');
   byId.reseedBtn.dispatch('click');
   byId.stepBtn.dispatch('click');
-  gui.ctrl('povFidelity').setValue(false);
+  gui.ctrl('povFidelity').setValue(true);
   gui.ctrl('resolution').setValue('Holosphere (144x40)');
   frame();
   assert.equal(draw.mock.callCount(), 1);

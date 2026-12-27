@@ -227,7 +227,7 @@ test('abandoning a refused link reports its release once', async () => {
 });
 
 for (const failure of ['editor', 'runtime']) {
-  test(`a ${failure} adoption failure restores the document, strip and program`, async () => {
+  test(`${failure} adoption failure restores the document, strip, program and runtime`, async () => {
     let refuseEditor = false;
     const compiler = await import("../../generated/shader/shader_workbench.mjs");
     const harness = await editorWorkbench({ importCompiler: async () => ({ ...compiler,
@@ -238,6 +238,10 @@ for (const failure of ['editor', 'runtime']) {
     }) });
     const previous = await exportedValues(harness);
     const strip = harness.elements.get('chain-strip').children[0];
+    const seeded = callWorkbenchBinding(harness.engine, 'getSnapshot', []);
+    seeded.runtime.find(({instance}) => instance === 'camera').state.spinPhase = 0.375;
+    assert.equal(callWorkbenchBinding(harness.engine, 'restoreSnapshot', [seeded]),
+      ChainSnapshotRestoreResult.APPLIED);
     const snapshot = callWorkbenchBinding(harness.engine, 'getSnapshot', []);
     const document = JSON.parse(CHAIN_STUDY);
     let session;

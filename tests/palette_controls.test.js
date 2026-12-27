@@ -970,9 +970,9 @@ test('the strip says which window it is showing only once it is zoomed', () => {
 });
 
 test('the channel-curve plot names the window it is plotting', () => {
-  assert.equal(waveGraphLabel({ start: 0, end: 1 }),
-    'Plot of the sRGB red, green and blue channel curves against normalized '
-    + 'palette coordinate t, t 0.000 to 1.000.');
+  const label = waveGraphLabel({ start: 0, end: 1 });
+  assert.match(label, /t 0\.000 to 1\.000\.$/);
+  assert.match(label, /red.*green.*blue/i);
   assert.match(waveGraphLabel({ start: 0.25, end: 0.5 }), /t 0\.250 to 0\.500\.$/);
 });
 

@@ -131,6 +131,15 @@ test('hue key hit testing ignores blank wheel space', () => {
   assert.equal(hitTestHueKeyMarker(50, 50, points, 12), null);
 });
 
+test('overlapping hue keys pick the closest marker and break ties in favor of the later key', () => {
+  const points = [{ x: 20, y: 20 }, { x: 30, y: 20 }];
+
+  assert.equal(hitTestHueKeyMarker(23, 20, points, 12), 0);
+  assert.equal(hitTestHueKeyMarker(27, 20, points, 12), 1);
+  assert.equal(hitTestHueKeyMarker(25, 20, points, 12), 1);
+  assert.equal(hitTestHueKeyMarker(20, 20, [points[0], points[0]], 12), 1);
+});
+
 test('key hues are reported in whole degrees, wrapped past the seam', () => {
   assert.deepEqual(
     hueKeyDegrees({ baseTurns: 0.98, offsets: [0, 0.04, -0.25] }),
