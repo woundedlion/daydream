@@ -47,18 +47,12 @@ test('numeric readouts retain the shortest binary32 spelling across scales', () 
   }
 });
 
-test('palette families reveal their own controls and keep mapping brightness and opacity common', () => {
-  const owned = {
-    'cycling-generated': ['palette-mode'],
-    generated: ['palette-harmony', 'palette-lightness-curve'],
-    procedural: ['palette-name'],
-    gradient: [],
-    mutating: ['palette-name', 'palette-name-b'],
-  };
-  for (const [type, fields] of Object.entries(owned)) {
+test('cycling controls depend on the family while mapping, brightness and opacity stay common', () => {
+  const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
+  for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
     const value = (field) => field === 'palette-type' ? type : undefined;
-    for (const field of Object.values(owned).flat())
-      assert.equal(colorParameterHidden(field, value), !fields.includes(field), `${type}: ${field}`);
+    for (const field of ['palette-mode', 'palette-diversity', 'palette-contrast'])
+      assert.equal(colorParameterHidden(field, value), type !== 'cycling-generated', `${type}: ${field}`);
     for (const field of ['palette-type', 'palette-chroma', 'palette-mapping', 'mapping-frequency',
       'mapping-gap', 'mapping-gap-mode', 'mapping-gap-profile', 'brightness-envelope',
       'value-opacity-low', 'value-opacity-high'])
@@ -80,10 +74,11 @@ test('generated palettes hide unused spread and lightness range controls', () =>
   assert.equal(colorParameterHidden('palette-lightness-range', value), false);
 });
 
-test('catalog palette gates own numeric family visibility', () => {
+test('catalog palette gates own selector and numeric family visibility', () => {
   const operator = CATALOG.operators.find(({id}) => id === PALETTE_OPERATOR);
   const gated = operator.params.filter(parameter => parameter.gated_by?.field === 'palette-type');
-  assert.ok(gated.length > 0);
+  for (const id of ['palette-harmony', 'palette-lightness-curve', 'palette-name', 'palette-name-b'])
+    assert.ok(gated.some(parameter => parameter.id === id), id);
   const declarations = gated.map(({id}) => ({id: `color.${id}`}));
   for (const type of operator.params.find(({id}) => id === 'palette-type').values) {
     const off = deactivatedParameterIds(declarations, {'color.palette-type': type},
