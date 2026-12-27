@@ -45,7 +45,7 @@ export class GlobalStatsView {
    * Repaint both stat bars from one frame's measurements.
    * @param {number} duration - Frame draw time in milliseconds.
    * @param {?ArenaMetrics} metrics - Null marks all arena and stack rows
-   *   `Unavailable`. Otherwise, rows missing from the frame's metrics keep their last text.
+   *   `Unavailable`.
    * @returns {void}
    */
   update(duration, metrics) {
@@ -66,8 +66,6 @@ export class GlobalStatsView {
       return;
     }
 
-    /** @param {ArenaUsage} x */
-    const fmt = (x) => `${formatKB(x.usage)}|${formatKB(x.high_water_mark)}|${formatKB(x.capacity, 0)}`;
     /**
      * @param {Array<HTMLElement|null>} row
      * @param {string} text
@@ -77,19 +75,18 @@ export class GlobalStatsView {
     };
     /**
      * @param {Array<HTMLElement|null>} row
-     * @param {?ArenaUsage} usage
+     * @param {ArenaUsage} arena
      */
-    const updateArena = (row, usage) => {
-      if (usage) updateRow(row, fmt(usage));
+    const updateArena = (row, arena) => {
+      updateRow(row,
+        `${formatKB(arena.usage)}|${formatKB(arena.high_water_mark)}|${formatKB(arena.capacity, 0)}`);
     };
 
     updateArena(cells.scratchA, metrics.scratch_arena_a);
     updateArena(cells.scratchB, metrics.scratch_arena_b);
     updateArena(cells.persist, metrics.persistent_arena);
-    if (metrics.stack) {
-      updateRow(cells.stack,
-        `${formatKB(metrics.stack.high_water_mark)}|${formatKB(metrics.stack.capacity, 0)}`);
-    }
+    updateRow(cells.stack,
+      `${formatKB(metrics.stack.high_water_mark)}|${formatKB(metrics.stack.capacity, 0)}`);
   }
 
   /**

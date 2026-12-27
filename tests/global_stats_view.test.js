@@ -76,16 +76,14 @@ function makeDoc(absent = []) {
 /**
  * Arena metrics whose every field is distinct, so a value written into a
  * neighbouring row is visible.
- * @param {Object} [over] - Fields to override.
  * @returns {Object} Metrics for update().
  */
-function metrics(over = {}) {
+function metrics() {
   return {
     scratch_arena_a: { usage: 1024, high_water_mark: 2048, capacity: 4096 },
     scratch_arena_b: { usage: 3072, high_water_mark: 5120, capacity: 8192 },
     persistent_arena: { usage: 6144, high_water_mark: 7168, capacity: 16384 },
     stack: { high_water_mark: 9216, capacity: 32768 },
-    ...over,
   };
 }
 
@@ -180,25 +178,6 @@ test('update marks arena rows unavailable when the effect reports none', () => {
   for (const row of ['scratchA', 'scratchB', 'persist', 'stack'])
     for (const id of STATS_CELL_IDS[row])
       assert.equal(byId[id].textContent, 'Unavailable', id);
-});
-
-test('update omits the stack row when the metrics carry no stack', () => {
-  const { doc, byId } = makeDoc();
-  new GlobalStatsView(doc).update(1, metrics({ stack: undefined }));
-
-  assert.equal(byId['stat-stack'].textContent, '');
-  assert.equal(byId['stat-persistent'].textContent, '6.0|7.0|16');
-});
-
-test('update omits an arena row the metrics do not carry', () => {
-  const { doc, byId } = makeDoc();
-  const view = new GlobalStatsView(doc);
-  view.update(1, metrics());
-
-  assert.doesNotThrow(() => view.update(2, metrics({ scratch_arena_b: undefined })));
-  assert.equal(byId['stat-scratch-b'].textContent, '3.0|5.0|8',
-    'a partial metrics object blanked the last known arena usage');
-  assert.equal(byId['stat-persistent'].textContent, '6.0|7.0|16');
 });
 
 test('a fully resolved panel is looked up once, not every frame', () => {
