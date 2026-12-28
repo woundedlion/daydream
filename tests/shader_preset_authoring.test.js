@@ -23,9 +23,9 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   const store = await open();
   assert.equal(store.deletePreset(first).ok, false);
   assert.equal(store.canUndo(), false);
-  const a = store.duplicatePreset(first);
+  const a = store.appendPreset(first);
   assert.equal(a.ok, true);
-  const b = store.duplicatePreset(a.presetId);
+  const b = store.appendPreset(a.presetId);
   assert.equal(b.ok, true);
   const {presetId: second} = a;
   const {presetId: third} = b;
@@ -106,17 +106,12 @@ test('reordering keeps each outgoing transition shorter than its Knotwork hold',
   assert.deepEqual(bank(store), original);
   assert.equal(store.redo(), true);
   assert.deepEqual(bank(store).choreography.generated_order, order);
-  const {presetId} = store.duplicatePreset(girih);
-  const outgoing = bank(store).edges.find((edge) => edge.from === girih);
-  assert.equal(outgoing.to, presetId);
-  assert.deepEqual(bank(store).edges.find((edge) => edge.from === presetId),
-    {...outgoing, from: presetId, to: order[3]});
 });
 
 test('off-rail edges remain available to review after dwell and bank edits', async () => {
   const seed = await open();
-  const second = seed.duplicatePreset(first).presetId;
-  const third = seed.duplicatePreset(second).presetId;
+  const second = seed.appendPreset(first).presetId;
+  const third = seed.appendPreset(second).presetId;
   const document = seed.document();
   document.preset_bank.edges.push({from: first, to: third, duration: 91, easing: 'LINEAR', path_policy: 'parallel'});
   const store = await open(document);
@@ -133,7 +128,7 @@ test('off-rail edges remain available to review after dwell and bank edits', asy
 
 test('active preset writes coalesce and a rejected batch leaves the bank intact', async () => {
   const store = await open();
-  const second = store.duplicatePreset(first).presetId;
+  const second = store.appendPreset(first).presetId;
   assert.equal(store.setPresetValues(first, {'paint.pattern-freq': 3}).ok, true);
   const before = store.document();
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 2}).ok, true);
@@ -147,7 +142,7 @@ test('active preset writes coalesce and a rejected batch leaves the bank intact'
 
 test('a planar upgrade preserves independent values and a simplify restores the legacy digests', async () => {
   const store = await createChainDocumentStore({document: fixture(), catalog});
-  const second = store.duplicatePreset(first).presetId;
+  const second = store.appendPreset(first).presetId;
   assert.equal(store.setPresetValues(first, {'paint.pattern-freq': 2}).ok, true);
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 3}).ok, true);
   const original = store.compile();
@@ -462,7 +457,7 @@ test('scrubbing during a show dwell previews the next edge', () => {
 
 test('sparse preset banks retain missing edges across independent edits', async () => {
   const initial = await open();
-  const second = initial.duplicatePreset(first).presetId;
+  const second = initial.appendPreset(first).presetId;
   const document = initial.document();
   document.preset_bank.absent_edge_fallback.automatic = 'SNAP';
   document.preset_bank.edges = [];

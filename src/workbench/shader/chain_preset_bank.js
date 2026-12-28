@@ -85,8 +85,8 @@ export function createPresetBankEdits({document, commit}) {
     return commit(candidate);
   }
 
-  /** @param {string} id @param {boolean} append */
-  function duplicatePreset(id, append) {
+  /** @param {string} id */
+  function appendPreset(id) {
     let presetId = id + '-copy';
     const result = edit(id, (bank, preset) => {
       const {generated_order: order, dwell} = bank.choreography;
@@ -95,24 +95,20 @@ export function createPresetBankEdits({document, commit}) {
       const copy = structuredClone(preset);
       copy.preset_id = presetId;
       const afterSource = order.indexOf(id) + 1;
-      const insertion = append ? order.length : afterSource;
       const departure = bank.edges.find((edge) => edge.from === id && edge.to === order[afterSource % order.length]);
       if (departure) {
-        bank.edges.push({...departure, from: presetId, to: order[insertion % order.length]});
-        if (insertion === afterSource) departure.to = presetId;
+        bank.edges.push({...departure, from: presetId, to: order[0]});
+        if (afterSource === order.length) departure.to = presetId;
       }
-      bank.presets.splice(append ? bank.presets.length : bank.presets.indexOf(preset) + 1, 0, copy);
-      order.splice(insertion, 0, presetId);
+      bank.presets.push(copy);
+      order.push(presetId);
       if (dwell) dwell[presetId] = dwell[id];
     });
     return result.ok ? {...result, presetId} : result;
   }
 
   return {
-    /** @param {string} id */
-    appendPreset: (id) => duplicatePreset(id, true),
-    /** @param {string} id */
-    duplicatePreset: (id) => duplicatePreset(id, false),
+    appendPreset,
     /** @param {string} id */
     deletePreset(id) {
       if (document().preset_bank.presets.length === 1)
