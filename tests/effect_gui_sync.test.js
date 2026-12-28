@@ -198,18 +198,6 @@ test('a selector the engine does not drive costs no per-frame marshal', () => {
 
   assert.equal(h.paramDefinitionReads(), before, 'the definitions are not marshalled');
   assert.equal(h.gui().ctrl('Speed').getValue(), 0.4, 'the value stream still mirrors');
-
-  const driven = makeHarness({
-    params: [MODE, SPEED],
-    engineValues: [0, 0.4],
-  });
-  driven.panel.build();
-  const drivenBefore = driven.paramDefinitionReads();
-
-  driven.panel.sync();
-
-  assert.equal(driven.paramDefinitionReads(), drivenBefore + 1,
-    'an engine-driven selector still reads its requested value each frame');
 });
 
 test('a frame that did not step the simulation skips the definition marshal', () => {

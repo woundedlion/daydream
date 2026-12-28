@@ -610,6 +610,21 @@ test('render marshals arena metrics into a plain object', async () => {
   });
 });
 
+test('a frame reports the draw time without pixel extraction', async (t) => {
+  await initWorker();
+  let now = 100;
+  t.mock.method(performance, 'now', () => now);
+  const spend = (method, ms) => {
+    const run = engineInstance[method].bind(engineInstance);
+    engineInstance[method] = (...args) => { now += ms; return run(...args); };
+  };
+  spend('drawFrame', 7);
+  spend('getPixels', 40);
+  await dispatch({ type: 'render' });
+  assert.equal(postedOf('frame').msg.elapsed, 7);
+  assert.ok(now >= 147, 'the extraction read the pixels');
+});
+
 test('recoverable arena metrics failures keep rendering and warn once per configuration', async (t) => {
   await initWorker();
   engineInstance.metricsThrows = true;

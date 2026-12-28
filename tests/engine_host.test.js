@@ -115,13 +115,13 @@ test('refresh() re-fetches when the held view no longer spans the engine buffer'
   assert.equal(notified, fresh);
 });
 
-test('paramGeneration() reports the engine\'s effect-load counter', () => {
+test('paramGeneration() reports the engine\'s effect and schema generation', () => {
   const host = new EngineHost();
-  let loads = 3;
-  host.engine = { getParamGeneration: () => loads };
+  let generation = 3;
+  host.engine = { getParamGeneration: () => generation };
 
   assert.equal(host.paramGeneration(), 3);
-  loads = 4;
+  generation = 4;
   assert.equal(host.paramGeneration(), 4);
 });
 
