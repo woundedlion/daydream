@@ -696,7 +696,7 @@ for (const [field, ms, boots, message] of [
   ['bootWatchdog', BOOT_WATCHDOG_MS, false, /module load timed out/],
   ['initWatchdog', INIT_WATCHDOG_MS, true, /init timed out/],
 ]) {
-  /** Spawns a pool whose `field` deadline is the one left pending. */
+  /** Spawns a pool and advances the clock well past the `field` deadline to simulate page suspension. */
   const suspendedPool = (t) => {
     t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
     const c = makeController();

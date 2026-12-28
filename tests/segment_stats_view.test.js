@@ -38,8 +38,8 @@ const pageElement = (tag) => fakeElement(tag, { connected: true });
 const alertTexts = (box) => box.childNodes.map((c) => typeof c === 'string' ? c : c.textContent);
 
 /**
- * Overlay document stand-in: the stats container plus the two global stat bars
- * the overlay hides. Every element it creates throws on a non-empty innerHTML write.
+ * Provides the stats container, the spawn status region, and the global stat bars the overlay hides.
+ * Every element it creates throws on a non-empty innerHTML write.
  * @returns {{doc: Object, stats: Object, spawnStatus: Object, desktop: Object, mobile: Object}} Document and its elements.
  */
 function makeDoc() {

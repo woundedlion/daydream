@@ -769,7 +769,7 @@ export function describeBranchingMode(p) {
   const lifecycleSummary = p.growthMode === 'relay'
     ? 'grafting new runs onto dominant terminal tips while older trails fade'
     : p.growthMode === 'burst'
-      ? 'firing synchronized waves that fade before respawning'
+      ? 'firing synchronized waves, each starting just before the previous wave fades out'
       : 'spawning fresh roots continuously against fading trails';
 
   const compareSuffix = p.compareNoise !== 'off'

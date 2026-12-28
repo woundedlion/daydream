@@ -7,7 +7,7 @@ import { createRenderAdapter } from '../src/app/render_adapter.js';
 
 /**
  * Build a render adapter over doubles for the host, driver, and worker pool.
- * @param {Object} [options] - Pool state and the view the host publishes.
+ * @param {Object} [options] - Pool state, arena metrics, and whether to install a before-frame hook.
  * @returns {Object} The adapter plus its doubles and sinks.
  */
 function makeAdapter({ ownsDisplay = false, active = false,

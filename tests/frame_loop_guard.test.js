@@ -11,7 +11,7 @@ import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
  * Guard under test over a frame body the test drives, plus the sinks it writes to.
  * @param {() => void} frame - The per-frame body.
  * @param {Object} [deps] - Death-latch collaborators, defaulted off.
- * @param {() => boolean} [deps.moduleDead] - Reads the module's death flag.
+ * @param {(error?: *) => boolean} [deps.moduleDead] - Checks the module or caught error for a trap.
  * @param {() => void} [deps.onModuleDead] - Releases the app on a dead module.
  * @returns {Object} The guarded callback, the reported messages, and the console lines.
  */

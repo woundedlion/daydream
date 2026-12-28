@@ -341,6 +341,7 @@ const STUDY_PATTERN_CATALOG = singlePatternCatalog('ChainStudy', 'chain_study.sh
  * The promoted build's engine surface: its own reference presets and the
  * alias-named controls derived from the supplied fixture. This orchestration
  * double does not model the compiled engine's control set.
+ * @param {string} [source=CHAIN_STUDY] - Shader document JSON text.
  * @returns {Object} The engine.
  */
 function compiledBuildEngine(source = CHAIN_STUDY) {
