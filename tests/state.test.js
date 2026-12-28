@@ -918,6 +918,16 @@ test('roundUrlNumber resolves narrow sliders near zero and one', () => {
   assert.equal(roundUrlNumber(0.999437), 0.999437);
 });
 
+test('roundUrlNumber preserves float32 slider values at the smooth-grid frequency limit', () => {
+  const step = (2 - 0.400093) / 1000;
+  for (let k = 0; k <= 1000; k++) {
+    const frequency = k * step;
+    for (const value of [frequency, 2 - frequency]) {
+      assert.equal(Math.fround(roundUrlNumber(value)), Math.fround(value), `step ${k}, value ${value}`);
+    }
+  }
+});
+
 test('roundUrlNumber is a fixed point under re-serialization', () => {
   for (const v of [1.23456, 0.000012345, 5e-5, 1234.5678, 0.30000000000000004, 0, 2000]) {
     const once = roundUrlNumber(v);

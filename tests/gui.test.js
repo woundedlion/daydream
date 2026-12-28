@@ -631,10 +631,6 @@ test('makeUrlParamWriter preserves location.hash in the fallback commit', () => 
   assert.equal(new URL(url.written(), 'http://x').searchParams.get('a'), 'one');
 });
 
-/**
- * The fallback commit serializes exactly as URLSync does: numbers rounded to
- * significant digits, and a value with no URL form dropping its param.
- */
 test('makeUrlParamWriter serializes numbers and deletions like URLSync', () => {
   const url = installRecordingWindow({search: '?keep=1&stale=9&gone=1'});
   const write = makeUrlParamWriter();
@@ -649,7 +645,7 @@ test('makeUrlParamWriter serializes numbers and deletions like URLSync', () => {
     mock.timers.reset();
   }
   const q = new URL(url.written(), 'http://x').searchParams;
-  assert.equal(q.get('speed'), '1.234568', 'a float is cut to 7 significant digits');
+  assert.equal(q.get('speed'), '1.2345679', 'a short decimal retains float32 precision');
   assert.equal(q.get('count'), '42', 'an integer keeps no decimal tail');
   assert.equal(q.has('stale'), false, 'a non-finite number drops the param');
   assert.equal(q.has('gone'), false, 'null removes the param');

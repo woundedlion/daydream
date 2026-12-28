@@ -3,23 +3,19 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
+import { float32Decimal } from '../shared/cpp_format.js';
 import { replaceUrl, urlWithParams } from '../shared/url.js';
 
 /** @typedef {(key: string, value: *, old: *) => void} StateListener */
 
-// Significant digits kept by roundUrlNumber.
-const URL_SIGNIFICANT_DIGITS = 7;
-
 /**
- * Round a numeric URL-param value to URL_SIGNIFICANT_DIGITS significant digits,
- * dropping trailing-zero noise. Number() re-parses the rounded string so 0.50000
- * collapses back to 0.5.
+ * Preserve the engine's float32 value in a short URL decimal.
  * @param {number} value - The numeric value to serialize.
  * @returns {number|null} The rounded value, or null for a non-finite input.
  */
 export function roundUrlNumber(value) {
   if (!Number.isFinite(value)) return null;
-  return Number(value.toPrecision(URL_SIGNIFICANT_DIGITS));
+  return float32Decimal(value);
 }
 
 /**
@@ -403,7 +399,7 @@ export class URLSync {
    *   buffered.
    * @param {string} key - The URL param name to write.
    * @param {*} value - The value to set; null/undefined records a deletion marker.
-   *   Numbers are rounded to URL_SIGNIFICANT_DIGITS significant digits.
+   *   Numbers retain float32 precision.
    * @returns {void}
    */
   setParam(key, value) {
