@@ -321,7 +321,7 @@ test('a segment-0 frame publishes rendered param values for the GUI', async () =
     presetCount: 6, presetIndex: 4 });
   assert.deepEqual(c.getParamValues(), [0.25, 1],
     'segment 0 mirrors its post-frame params into the controller');
-  assert.equal(c.getPresetCount(), 6);
+  assert.equal(c.presetCount, 6);
   assert.equal(c.getPresetIndex(), 4);
 
   deliverFrame(c, 1);
@@ -340,7 +340,7 @@ test('refreshPresetState replaces outgoing preset metadata from the main engine'
 
   c.refreshPresetState();
 
-  assert.equal(c.getPresetCount(), 8);
+  assert.equal(c.presetCount, 8);
   assert.equal(c.getPresetIndex(), 0);
 });
 
@@ -348,7 +348,7 @@ test('preset metadata preserves the no-effect sentinel from the main engine and 
   const c = makeController();
   c.getWasmEngine = () => fakeEngine([], 0, -1);
   c.refreshPresetState();
-  assert.equal(c.getPresetCount(), 0);
+  assert.equal(c.presetCount, 0);
   assert.equal(c.getPresetIndex(), -1);
   c.create(2);
   const done = c.renderParallel();
