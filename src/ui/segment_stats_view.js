@@ -155,7 +155,7 @@ export class SegmentStatsView {
       box.appendChild(this.doc.createElement('br'));
       const hint = this.doc.createElement('span');
       hint.className = 'seg-detail';
-      hint.textContent = 'Change resolution or toggle segmented mode to restart.';
+      hint.textContent = 'Change the resolution or segment count, or toggle segmented mode, to restart.';
       box.appendChild(hint);
       el.replaceChildren(box);
       this.statsTable = null; // force a rebuild on recovery

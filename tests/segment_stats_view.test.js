@@ -549,7 +549,7 @@ test('each fault code names its own source in the headline', () => {
     const texts = alertTexts(box);
     assert.ok(texts.includes(`⚠ Segment ${who} faulted — segmented render halted.`), texts.join('|'));
     assert.ok(texts.includes(faultInfo ? 'boom' : 'see console'), texts.join('|'));
-    assert.ok(texts.includes('Change resolution or toggle segmented mode to restart.'),
+    assert.ok(texts.includes('Change the resolution or segment count, or toggle segmented mode, to restart.'),
       texts.join('|'));
   }
 });
