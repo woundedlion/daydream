@@ -343,6 +343,34 @@ test('a geometry change re-seeks a playing interpreter edge before its next step
   }
 });
 
+for (const looping of [false, true]) {
+  test(`Next leaves a playing transition alone ${looping ? 'during a show' : 'on its own'}`, () => {
+    const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 5};
+    let starts = 0;
+    const transport = transportFixture({
+      bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b'], dwell: {a: 1}}}),
+      preset: () => 'a',
+      start: () => { starts++; return true; },
+    });
+    if (looping) transport.show();
+    else transport.next();
+    transport.tick();
+    transport.tick();
+    assert.equal(transport.view().active.frame, 2);
+    transport.next();
+    assert.equal(transport.view().active.frame, 2);
+    transport.tick();
+    assert.equal(transport.view().active.frame, 3);
+    assert.equal(transport.view().showing, looping);
+    assert.equal(starts, 1);
+
+    transport.seek(4);
+    transport.next();
+    assert.equal(transport.view().active.frame, 0);
+    assert.equal(starts, 2);
+  });
+}
+
 test('Play after a scrub starts the looping show on both preview backends', () => {
   const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 3};
   for (const compiled of [false, true]) {

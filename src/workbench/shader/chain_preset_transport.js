@@ -229,6 +229,7 @@ export function createPresetTransport({bank, preset, snap, adopt, start, evaluat
     clear,
     inProgress: () => active !== null || showing,
     next() {
+      if (active?.playing) return;
       const edge = selected ?? nextEdge(preset());
       if (edge) play(edge);
       else move(1);
