@@ -149,9 +149,14 @@ export function createPresetBankEdits({document, commit}) {
         delete edge.viscosity;
         delete edge.antialias;
         if (settings.segue === 'SNAP') delete edge.freeze_outgoing;
-        if (polarSegue(settings.segue) && !polarSegue(edge.segue)) {
+        const wasPolar = polarSegue(edge.segue);
+        const polar = polarSegue(settings.segue);
+        if (polar && !wasPolar) {
           edge.duration = DEFAULT_POLAR_TRANSITION_DURATION;
           edge.easing = 'LINEAR';
+        } else if (!polar && wasPolar && edge.duration === DEFAULT_POLAR_TRANSITION_DURATION && edge.easing === 'LINEAR') {
+          edge.duration = DEFAULT_TRANSITION_DURATION;
+          edge.easing = 'EASE_IN_OUT_SIN';
         }
       }
       Object.assign(edge, settings);

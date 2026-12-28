@@ -49,6 +49,27 @@ test('bank edits preserve surviving edges and undo and redo the ring atomically'
   assert.deepEqual(validateShaderDocument(store.exportDocument(), {catalog}), []);
 });
 
+test('leaving a polar segue resets only an untouched timing pair', async () => {
+  const store = await open();
+  const second = store.appendPreset(first).presetId;
+  const set = (settings) => assert.equal(store.setPresetEdge(first, second, settings).ok, true);
+  set({segue: 'FADE'});
+  set({segue: 'CRUMBLE'});
+  assert.deepEqual(edges(store)[0], [first, second, 42, 'LINEAR']);
+  set({segue: 'MELT'});
+  assert.deepEqual(edges(store)[0], [first, second, 42, 'LINEAR']);
+  set({segue: 'FADE'});
+  assert.deepEqual(edges(store)[0], [first, second, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN']);
+  set({segue: 'CRUMBLE'});
+  set({duration: 51});
+  set({segue: 'CIRCLE'});
+  assert.deepEqual(edges(store)[0], [first, second, 51, 'LINEAR']);
+  set({segue: 'MELT'});
+  set({easing: 'EASE_OUT_EXPO'});
+  set({segue: 'FADE'});
+  assert.deepEqual(edges(store)[0], [first, second, 42, 'EASE_OUT_EXPO']);
+});
+
 test('editing a lerp uses a parallel path without changing other imported edges', async () => {
   const seed = await open();
   const second = seed.appendPreset(first).presetId;
