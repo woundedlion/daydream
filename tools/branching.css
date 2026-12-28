@@ -117,6 +117,12 @@
   pointer-events: none;
 }
 
+@media (forced-colors: active) {
+  .branch-split-divider {
+    border-left: 1px solid CanvasText;
+  }
+}
+
 .branch-split-labels {
   position: absolute;
   bottom: 0.875rem;
