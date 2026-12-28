@@ -198,7 +198,7 @@ for (const state of ['inactive', 'paused']) {
   });
 }
 
-test('stopping during encoder startup leaves the selected file untouched', async (t) => {
+test('stopping during encoder startup warns about the selected file without opening it', async (t) => {
   t.after(installRecorderEnv());
   FakeMediaRecorder.deferStart = true;
   FakeMediaRecorder.stopData = { size: 7 };
@@ -218,8 +218,29 @@ test('stopping during encoder startup leaves the selected file untouched', async
   encoder.onstop();
   await drainSink();
   assert.equal(opened, false);
-  assert.match(rig.notices.at(-1), /encoder had not started.*nothing was saved/);
+  assert.match(rig.notices.at(-1), /encoder had not started.*nothing was saved\. The selected file may be empty\.$/);
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
+});
+
+for (const selected of [true, false]) test('aborting encoder startup '
+  + (selected ? 'warns about the selected file' : 'omits the file warning after Downloads fallback'), async (t) => {
+  t.after(installRecorderEnv());
+  t.after(installConsoleCapture('error').restore);
+  FakeMediaRecorder.deferStart = true;
+  globalThis.showSaveFilePicker = async () => {
+    if (!selected) throw new Error('picker unavailable');
+    return {};
+  };
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rig.button.object.record();
+  await drainSink();
+  const encoder = rec.mediaRecorder;
+  rec.abort('WebGL context lost.');
+  encoder.onstop();
+  await drainSink();
+  assert.equal(rig.notices.at(-1), 'Recording failed to start: WebGL context lost.'
+    + (selected ? ' The selected file may be empty.' : ''));
 });
 
 test('the unload prompt lasts through recording and encoder flush', () => {

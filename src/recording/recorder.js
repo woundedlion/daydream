@@ -90,6 +90,7 @@ export function selectMimeType(
  *   write: (data: Blob) => void,
  *   finish: (reportEmpty?: boolean) => (void|Promise<void>),
  *   ready?: Promise<void>,
+ *   holdsFile?: () => boolean,
  * }} VideoSink
  */
 
@@ -142,6 +143,8 @@ export class VideoRecorder {
     this.doc?.addEventListener?.('visibilitychange', this.visibilityChanged);
     /** @type {MediaRecorder|null} */
     this.mediaRecorder = null;
+    /** @type {VideoSink|null} */
+    this.sink = null;
     /** @type {MediaRecorder|null} */
     this.lastRecorder = null;
     /** @type {WeakSet<MediaRecorder>} */
@@ -466,6 +469,7 @@ export class VideoRecorder {
 
     try {
       sink = this.openSink(recorder, effectName, chunks, bitrateMbps);
+      this.sink = sink;
     } catch (err) {
       recorder.onstop = null;
       recorder.onerror = null;
@@ -510,6 +514,11 @@ export class VideoRecorder {
     }
   }
 
+  /** Warning for a file selected before the encoder starts. */
+  get startupFileWarning() {
+    return this.starting && this.sink?.holdsFile?.() ? ' The selected file may be empty.' : '';
+  }
+
   /**
    * Stops the active session; download and cleanup happen in the onstop handler.
    * A session still waiting on the Save dialog or encoder is discarded.
@@ -521,10 +530,11 @@ export class VideoRecorder {
     if (!recorder) return;
     if (this.starting) {
       const warmingUp = recorder.state !== 'inactive';
+      const warning = this.startupFileWarning;
       if (warmingUp) recorder.stop();
       this.cleanup();
       if (warmingUp && waitForData) {
-        notifyHost(() => this.onError?.(new Error('the encoder had not started, so nothing was saved.')));
+        notifyHost(() => this.onError?.(new Error('the encoder had not started, so nothing was saved.' + warning)));
       }
       return;
     }
@@ -568,8 +578,9 @@ export class VideoRecorder {
    */
   abort(message) {
     if (!this.isRecording) return;
+    const warning = this.startupFileWarning;
     this.stop(false);
-    this.reportFailure(message);
+    this.reportFailure(message + warning);
   }
 
   /**
@@ -784,6 +795,7 @@ export class VideoRecorder {
   streamingSink(recorder, effectName, chunks, bitrateMbps) {
     const session = this.openStreamingSession(recorder, effectName, chunks, bitrateMbps);
     return {ready: session.opened,
+      holdsFile: () => session.handle !== null,
       write: (data) => this.writeStreamingChunk(session, data),
       finish: (reportEmpty) => this.finishStreamingSession(session, reportEmpty)};
   }
@@ -987,6 +999,7 @@ export class VideoRecorder {
     this.freezeElapsed();
     this.starting = false;
     this.mediaRecorder = null;
+    this.sink = null;
     if (this.stream) {
       this.stream.getTracks().forEach(t => t.stop());
       this.stream = null;
