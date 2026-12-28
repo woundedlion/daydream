@@ -263,10 +263,10 @@ export function generateRecipeCpp(item, baseNamespace) {
     ? ` (V=${vCount}, F=${fCount}, I=${iCount})`
     : '';
   const doc = doxygenCpp([
-    `@brief Builds the ${funcName} star pattern${counts}.`,
+    `@brief Builds the ${funcName} solid${counts}.`,
     '@param a First arena in the alternating construction pair.',
     '@param b Second arena; the result may borrow storage from either arena.',
-    '@return The resulting star-pattern mesh.',
+    '@return The resulting mesh.',
   ]);
   return `${doc}\n${signatureCpp(funcName)}\n${returnRecipeCpp(recipe)}\n}`;
 }

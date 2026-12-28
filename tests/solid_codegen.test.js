@@ -129,10 +129,10 @@ test('generateRecipeCpp wraps the recipe in an HS_FLASH_INLINE function with V/F
   const cpp = generateRecipeCpp(item, 'Archimedean');
   const expected =
     '/**\n' +
-    ' * @brief Builds the tetrahedron_kis star pattern (V=8, F=12, I=4).\n' +
+    ' * @brief Builds the tetrahedron_kis solid (V=8, F=12, I=4).\n' +
     ' * @param a First arena in the alternating construction pair.\n' +
     ' * @param b Second arena; the result may borrow storage from either arena.\n' +
-    ' * @return The resulting star-pattern mesh.\n' +
+    ' * @return The resulting mesh.\n' +
     ' */\n' +
     'HS_FLASH_INLINE inline PolyMesh tetrahedron_kis(Arena &a, Arena &b) {\n' +
     '  return SolidBuilder(Archimedean::tetrahedron(a, b), a, b).kis().build();\n' +
@@ -231,7 +231,7 @@ test('generateRecipeCpp wraps at the column limit, not one column early or late'
 
 test('generateRecipeCpp omits mesh counts if any count is missing', () => {
   const cpp = generateRecipeCpp({ base: 'cube', ops: ['dual'], vCount: 8, fCount: 12 }, 'Archimedean');
-  assert.ok(cpp.includes('star pattern.'));
+  assert.ok(cpp.includes('solid.'));
   assert.doesNotMatch(cpp, /V=/);
 });
 
@@ -251,11 +251,11 @@ test('generateRecipeCpp renders counts as non-negative integer comment text', ()
   }, 'Archimedean');
   assert.equal(spliced.split('\n').length, 9);
   assert.ok(!spliced.includes('evil'));
-  assert.ok(spliced.includes('star pattern.'));
+  assert.ok(spliced.includes('solid.'));
 
   for (const [count, shown] of [[-3, 0], [1.9, 1], ['24', 24]]) {
     const cpp = generateRecipeCpp({ base: 'cube', ops: ['dual'], vCount: count, fCount: 12, iCount: 0 }, 'Archimedean');
-    assert.ok(cpp.includes(`star pattern (V=${shown}, F=12, I=0).`),
+    assert.ok(cpp.includes(`solid (V=${shown}, F=12, I=0).`),
       `count ${String(count)} rendered wrong`);
   }
   for (const count of [NaN, Infinity, null, {}, '', false, '*/ evil() /*']) {
