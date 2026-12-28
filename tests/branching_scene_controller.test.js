@@ -1038,6 +1038,19 @@ test('branching views keep their cameras, display controls and simulation times 
   }
 });
 
+test('enabling POV fidelity while paused keeps the comparison pane lit without advancing it', (t) => {
+  const { peer, other, frame } = sceneFixture(t, secondary, () => true);
+  frame();
+  const at = peer.getStats().simTimeSec;
+  let painted;
+  other.renderMainView = () => { painted = other.dotMesh.instanceColor.array.slice(); };
+  gui.ctrl('povFidelity').setValue(true);
+  frame();
+  assert.equal(peer.getStats().simTimeSec, at);
+  assert.ok(other.povFidelity);
+  assert.ok(painted?.some(value => value > 0));
+});
+
 test('a comparison engine trap stops both branching panes and disables controls', async (t) => {
   const peerModule = await createModule();
   const logError = t.mock.method(console, 'error', () => {});

@@ -188,6 +188,7 @@ export function createBranchingScene(sim, compareSim) {
           'noBlackColumns', 'povFidelity', 'showSweepBoundary'])) {
           if (peer[key] !== driver[key]) {
             peer[key] = driver[key];
+            if (key === 'povFidelity' && peer.paused && peer.povFidelity) peer.resetPovNow();
             peer.invalidate();
           }
         }
