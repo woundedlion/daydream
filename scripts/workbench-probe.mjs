@@ -707,6 +707,7 @@ export async function probeStrip(tab) {
   const capped = await tab.$eval('.chain-palette', (node) => ({
     overflow: getComputedStyle(node).overflowY,
     scrollable: node.scrollHeight > node.clientHeight,
+    scrollbarCenter: (node.offsetWidth + node.clientWidth) / 2,
   }));
   check(shortPalette.y + shortPalette.height <= SHORT_HEIGHT - 8 + 1
       && shortPalette.y >= 8
@@ -716,6 +717,13 @@ export async function probeStrip(tab) {
     + 'above a short viewport');
   check(capped.overflow === 'auto' && capped.scrollable,
     'the capped palette scrolls to its remaining entries');
+  const x = shortPalette.x + capped.scrollbarCenter;
+  await dragBetween(tab, { x, y: shortPalette.y + shortPalette.height / 4 },
+    { x, y: shortPalette.y + shortPalette.height / 2 });
+  check(await tab.evaluate(() => {
+    const palette = document.querySelector('.chain-palette');
+    return palette?.scrollTop > 0 && palette.contains(document.activeElement);
+  }), 'dragging the scrollbar scrolls the palette and keeps focus inside it');
   await tab.keyboard.press('Escape');
   await resizeViewport(tab, VIEWPORT);
   return failures;
@@ -1399,7 +1407,7 @@ const WORKBENCH_SECTIONS = [
   ['controls', probeSphericalSources],
 ];
 export const WORKBENCH_GROUPS = new Map([
-  ['strip', 78],
+  ['strip', 79],
   ['documents', 27],
   ['controls', 29],
 ].map(([name, minimumChecks]) => [name, {
@@ -1458,11 +1466,12 @@ export async function runWorkbenchSections(open, sections = ALL_SECTIONS) {
 }
 
 function workbenchProbe(groupName) {
-  const group = groupName === undefined ? { minimumChecks: 134, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
+  const group = groupName === undefined ? { minimumChecks: 135, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
   if (!group) throw new Error(`Unknown workbench group "${groupName}". Choose ${[...WORKBENCH_GROUPS.keys()].join(', ')}.`);
   return {
     name: groupName === undefined ? 'workbench-probe' : `workbench-probe (${groupName})`,
     minimumChecks: group.minimumChecks,
+    ignoreDefaultArgs: group.sections.includes(probeStrip) ? ['--hide-scrollbars'] : [],
     page: PAGE,
     timeoutMs: TIMEOUT_MS,
     success: 'every selected pipeline control behaved.',

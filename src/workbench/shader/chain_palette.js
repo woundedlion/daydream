@@ -209,6 +209,10 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       }
     });
 
+    element.addEventListener('mousedown', (/** @type {*} */ event) => {
+      if (event.target === element) event.preventDefault();
+    });
+
     element.addEventListener('focusout', (/** @type {*} */ event) => {
       if (!palette || palette.element !== element) return;
       const next = event.relatedTarget ?? null;

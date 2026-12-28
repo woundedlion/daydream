@@ -274,6 +274,7 @@ export function collectProblems(tab, origin, problems) {
  * @param {string} probe.page - Repo-relative page the probe opens by default.
  * @param {number} probe.timeoutMs - Ceiling every wait and navigation is held to.
  * @param {string[]} [probe.args] - Browser flags; the shared set by default.
+ * @param {string[]} [probe.ignoreDefaultArgs] - Puppeteer flags to omit.
  * @param {number} probe.minimumChecks - Minimum number of executed checks.
  * @param {string} probe.success - What the run proved, printed when nothing failed.
  * @param {(context: {origin: string, open: (options?: {viewport?: Object,
@@ -282,7 +283,7 @@ export function collectProblems(tab, origin, problems) {
  *   Drives the page and returns one entry per failed check.
  * @returns {Promise<void>} Resolves only on a clean run; a failed one exits 1.
  */
-export async function runProbe({ name, page, timeoutMs, args = BROWSER_ARGS, success, minimumChecks, run }) {
+export async function runProbe({ name, page, timeoutMs, args = BROWSER_ARGS, ignoreDefaultArgs, success, minimumChecks, run }) {
   let executablePath;
   try {
     executablePath = resolveBrowser();
@@ -297,7 +298,7 @@ export async function runProbe({ name, page, timeoutMs, args = BROWSER_ARGS, suc
   const failures = [];
   try {
     site = await serveStagedSite();
-    browser = await puppeteer.launch({ executablePath, headless: true, args });
+    browser = await puppeteer.launch({ executablePath, headless: true, args, ignoreDefaultArgs });
     const origin = site.origin;
     const open = async ({ viewport, page: path = page, prepare } = {}) => {
       const tab = await browser.newPage();
