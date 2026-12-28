@@ -124,30 +124,3 @@ export const makeUrlParamWriter = (win = null) => {
   writer.cancel = cancel;
   return writer;
 };
-
-/**
- * Removes deep-link URL params, preserving the given keys. Delegates to the
- * app's URLSync when present, else rewrites the query string directly.
- * @param {Array<string>} [excludedKeys=[]] - Param keys to preserve.
- * @param {Window} [win] - The window whose query string is rewritten.
- * @returns {void}
- */
-export const resetGUI = (excludedKeys = [], win = window) => {
-  const sync = getActiveURLSync();
-  if (sync) {
-    sync.reset(excludedKeys);
-    return;
-  }
-  const params = getUrlParams(win);
-  for (const key of Array.from(params.keys())) {
-    if (!excludedKeys.includes(key)) {
-      params.delete(key);
-    }
-  }
-  for (const writer of fallbackWriters.get(win) ?? []) {
-    for (const key of writer.pending.keys()) {
-      if (!excludedKeys.includes(key)) writer.forget(key);
-    }
-  }
-  writeUrl(params, win);
-};

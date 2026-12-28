@@ -115,7 +115,7 @@ class StubGUI {
 
 mock.module('lil-gui', { namedExports: { GUI: StubGUI } });
 
-const { GUI: BaseGUI, makeUrlParamWriter, resetGUI } = await import('../src/ui/gui.js');
+const { GUI: BaseGUI, makeUrlParamWriter } = await import('../src/ui/gui.js');
 const { getUrlParams } = await import('../src/ui/url_params.js');
 
 // GUI root that registers itself for teardown in afterEach.
@@ -693,28 +693,11 @@ test('destroying the root cancels its pending URL write', () => {
   }
 });
 
-test('resetGUI clears deep-link params except the excluded ones on a tool page', () => {
-  const url = installRecordingWindow({search: '?Speed=0.5&Sides=7&keep=1', hash: '#tool'});
-  resetGUI(['keep']);
-
-  const q = new URL(url.written(), 'http://x').searchParams;
-  assert.equal(q.get('keep'), '1');
-  assert.equal(q.get('Speed'), null);
-  assert.equal(q.get('Sides'), null);
-  assert.match(url.written(), /#tool$/, 'the fragment survives the reset');
-});
-
-test('resetGUI with no exclusions leaves a bare path on a tool page', () => {
-  const url = installRecordingWindow({search: '?Speed=0.5', hash: '#tool'});
-  resetGUI();
-  assert.equal(url.written(), '/#tool');
-});
-
-test('resetGUI routes through the active URLSync', () => {
+test('URLSync reset preserves excluded keys, tracked state and the fragment', () => {
   const url = installRecordingWindow({search: '?Speed=0.5&keep=1&effect=Old', hash: '#tool'});
   new URLSync(new AppState({ effect: 'Old' }), ['effect']);
 
-  resetGUI(['keep']);
+  getActiveURLSync().reset(['keep']);
   getActiveURLSync().flush();
 
   const q = new URL(url.written(), 'http://x').searchParams;
@@ -733,7 +716,7 @@ test('a control added inside a scheduled reset ignores the params it drops', () 
   installRecordingWindow({search: '?fx.Alpha=0.75&view.poleLod=1.5&effect=Old'});
   new URLSync(new AppState({ effect: 'Old' }), ['effect']);
 
-  resetGUI(['effect', 'view.poleLod']);
+  getActiveURLSync().reset(['effect', 'view.poleLod']);
 
   const incoming = { Alpha: 0.2 };
   new DeepLinkGUI({ autoPlace: false }, 'fx').add(incoming, 'Alpha', 0, 1);
@@ -753,7 +736,7 @@ test('cap controls hydrate bounded percentages and retain their URL keys through
   gui.add(binding.state, 'bottomCap', 0, 25, 0.1).onChange(binding.apply);
   assert.deepEqual(binding.state, { topCap: 2, bottomCap: 25 });
   assert.deepEqual(gui.collectUrlKeys(), ['view.topCap', 'view.bottomCap']);
-  resetGUI(gui.collectUrlKeys());
+  getActiveURLSync().reset(gui.collectUrlKeys());
   assert.equal(gui.urlParams().get('view.topCap'), '2');
   assert.equal(gui.urlParams().get('view.bottomCap'), '25');
   assert.equal(gui.urlParams().has('fx.Alpha'), false);
@@ -875,20 +858,19 @@ test('sparse enum deep links hydrate numeric IDs and reject ordinal gaps', (t) =
   }
 });
 
-test('fallback readers see pending writes and a reset cancels cleared keys', () => {
+test('fallback readers see writes from both buffers before and after the flush', () => {
   const url = installRecordingWindow({search: '?old=1'});
   const first = makeUrlParamWriter();
   const second = makeUrlParamWriter();
   mock.timers.enable({apis: ['setTimeout']});
   try {
-    first('kept', 'value');
+    first('name', 'value');
     second('old', null);
-    second('cleared', 3);
-    assert.equal(getUrlParams().toString(), 'kept=value&cleared=3');
-    resetGUI(['kept']);
+    second('count', 3);
+    assert.equal(getUrlParams().toString(), 'name=value&count=3');
     mock.timers.tick(URL_FLUSH_DEBOUNCE_MS);
-    assert.equal(getUrlParams().toString(), 'kept=value');
-    assert.equal(new URL(url.written(), 'http://x').searchParams.toString(), 'kept=value');
+    assert.equal(getUrlParams().toString(), 'name=value&count=3');
+    assert.equal(new URL(url.written(), 'http://x').searchParams.toString(), 'name=value&count=3');
   } finally {
     first.cancel();
     second.cancel();

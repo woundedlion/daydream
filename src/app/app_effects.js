@@ -10,7 +10,6 @@ import {MOBILE_MEDIA_QUERY} from '../shared/layout.js';
 import {copyToClipboard} from '../shared/copy_text.js';
 import {urlWithParams} from '../shared/url.js';
 import {showFatalError} from '../shared/banner.js';
-import {resetGUI} from '../ui/gui.js';
 import {getUrlParams} from '../ui/url_params.js';
 import {resolutionPresets} from '../effects/effect_roster.js';
 const EXPORT_NOTICE = 'export';
@@ -27,8 +26,8 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
   let columnDefaultsReady = () => false;
   const {guiInstance, sidebar} = shell;
   const {setEngineParam, setAnimationsPaused, usesChainSnapshot} = engineControls;
-  const clearEffectParamUrl = () => resetGUI(
-    ['resolution', 'effect', 'view', ...guiInstance.collectUrlKeys()], win);
+  const clearEffectParamUrl = () => urlSync.reset(
+    ['resolution', 'effect', 'view', ...guiInstance.collectUrlKeys()]);
 
   const snapshotChain = () => getChainSnapshot(host.engine);
   const restoreChain = (/** @type {*} */ snapshot) => restoreChainSnapshot(host.engine, loaded.module, snapshot);

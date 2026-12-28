@@ -9,7 +9,7 @@ import { getUrlParams, makeUrlParamWriter } from './url_params.js';
 import { hydrate as hydrateValue, optionValues, hydrationWarnings } from './url_hydration.js';
 import { KeyPath } from './deep_link_keys.js';
 import { isClosed } from './lil_gui_adapter.js';
-export { makeUrlParamWriter, resetGUI } from './url_params.js';
+export { makeUrlParamWriter } from './url_params.js';
 
 /** @typedef {import('lil-gui').Controller & {acceptUrlValue?: (value: unknown) => import('lil-gui').Controller}} UrlController */
 /** @typedef {import('./url_params.js').UrlWriter} UrlWriter */
