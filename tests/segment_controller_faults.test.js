@@ -897,6 +897,18 @@ test('toggling mode restores the rebuild budget before a new pool reaches ready'
   assert.equal(FakeWorker.constructionCount - spawnedBefore, 2);
 });
 
+test('changing segment count restores the rebuild budget before the new pool reaches ready', () => {
+  expectSegmentDiagnostics([...budgetExhaustedDiagnostics(), ["error", "[Segmented] Worker seg 0 error: x"]]);
+  const c = makeController();
+  spendRebuildBudget(c);
+  c.create(4);
+  faultSegZero(c);
+  const spawnedBefore = FakeWorker.constructionCount;
+  c.setEffect('AfterCountChange');
+  assert.equal(c.faulted, false);
+  assert.equal(FakeWorker.constructionCount - spawnedBefore, 4);
+});
+
 test('a pool that reaches ready restores the faulted effect-switch budget', () => {
   expectSegmentDiagnostics([...budgetExhaustedDiagnostics(), ["error", "[Segmented] Worker seg 0 error: x"]]);
   const c = makeController();

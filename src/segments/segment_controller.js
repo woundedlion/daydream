@@ -41,7 +41,7 @@ const WATCHDOG_LATE_MS = 1000;
 export const MAX_BOOT_RETRIES = 3;
 export const BOOT_RETRY_DELAY_MS = 250;
 
-// The effect-switch rebuild budget resets when the pool reaches ready.
+// Maximum effect-switch rebuilds before the pool recovers or the user restarts it.
 export const MAX_FAULTED_REBUILDS = 2;
 
 /**
@@ -213,8 +213,7 @@ export class SegmentController {
     this.faulted = false;
     /** @type {{ segId: number, message: string } | null} */
     this.faultInfo = null;     // first fault since the pool was (re)built
-    // Effect-switch rebuilds of a faulted pool since the last pool reached ready.
-    // Survives destroy(), which every create() runs first.
+    // Automatic retries preserve the count across destroy().
     this.faultedRebuilds = 0;
 
     /** @type {ReturnType<typeof setTimeout> | null} */
@@ -407,7 +406,7 @@ export class SegmentController {
     this.destroy();
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
-      if (this.active) this.create(this.count, next);
+      if (this.active) this.#buildPool(this.count, next);
     }, BOOT_RETRY_DELAY_MS);
     unrefTimer(this.retryTimer);
   }
@@ -423,6 +422,12 @@ export class SegmentController {
    * @param {number} [bootAttempt] - Retry index; 0 for a user-driven spawn.
    */
   create(numSegments, bootAttempt = 0) {
+    this.faultedRebuilds = 0;
+    this.#buildPool(numSegments, bootAttempt);
+  }
+
+  /** @param {number} numSegments @param {number} bootAttempt */
+  #buildPool(numSegments, bootAttempt) {
     this.destroy();
     this.bootAttempt = bootAttempt;
 
@@ -890,7 +895,7 @@ export class SegmentController {
         }
         return;
       }
-      this.create(this.count);
+      this.#buildPool(this.count, 0);
       return;
     }
     // Fence unpublished old-effect frames.
