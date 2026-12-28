@@ -159,9 +159,8 @@ test('the vertex and normal toggles add their own objects with their own materia
 
   const normals = scene.children.find((o) => o.material === materials.normal);
   assert.equal(normals.constructor.name, 'LineSegments');
-  // One two-point segment per face, colored green at both ends.
   assert.equal(normals.geometry.points.length, 8);
-  assert.equal(normals.geometry.attributes.color.array.length, 4 * 6);
+  assert.equal(normals.geometry.attributes.color, undefined);
 });
 
 test('geodesic mode starts each normal on the unit sphere the faces are drawn on', () => {

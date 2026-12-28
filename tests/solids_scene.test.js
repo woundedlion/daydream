@@ -79,6 +79,8 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
   assert.equal(materials.face.side, injected.DoubleSide);
   assert.equal(materials.face.polygonOffset, true);
   assert.equal(materials.faceColorize.vertexColors, true);
+  assert.equal(materials.normal.vertexColors, false);
+  assert.equal(materials.normal.color.getHex(), 0x00ff00);
   options.onAfterResize();
   assert.equal(page.scene.labelsNeedReproject, true);
   reducedMotionChanged();

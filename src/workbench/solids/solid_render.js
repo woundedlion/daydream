@@ -284,16 +284,12 @@ export function createMeshRenderer({ THREE, scene, materials, labelsContainer, d
     if (view.showNormals) {
       /** @type {any[]} */
       const normalPoints = [];
-      /** @type {number[]} */
-      const colors = [];
       faceCenters.forEach((c, i) => {
         const n = faceNormals[i];
         const p2 = c.clone().add(n.multiplyScalar(0.15));
         normalPoints.push(c, p2);
-        colors.push(0, 1, 0, 0, 1, 0);
       });
       const normGeo = new THREE.BufferGeometry().setFromPoints(normalPoints);
-      normGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       normalLines = new THREE.LineSegments(normGeo, materials.normal);
       scene.add(normalLines);
     }
