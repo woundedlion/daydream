@@ -25,7 +25,7 @@ export const optionValues = (options) => {
  * @param {unknown[]} args - Controller min, max and step arguments.
  * @returns {{value: number, rewrite: boolean}} Corrected value and rewrite flag.
  */
-export function clampSnap(raw, args) {
+function clampSnap(raw, args) {
   let numeric = raw;
   const min = args[0], max = args[1], step = args[2];
   if (typeof min === 'number' && numeric < min) numeric = min;
@@ -47,7 +47,7 @@ export function clampSnap(raw, args) {
  * @param {unknown[]} allowed - Allowed enum values.
  * @returns {{index: number, duplicate: boolean}} Match index and duplicate warning flag.
  */
-export function resolveEnum(value, allowed) {
+function resolveEnum(value, allowed) {
   const duplicate = new Set(allowed.map(String)).size !== allowed.length;
   let index = allowed.indexOf(value);
   if (index < 0) index = allowed.findIndex(opt => String(opt) === String(value));

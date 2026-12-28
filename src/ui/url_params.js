@@ -63,7 +63,7 @@ export const getUrlParams = (win = window) => {
  * @returns {UrlWriter}
  *   A writer; `value` null/undefined deletes the key.
  */
-const makeUrlParamWriter = (win = null) => {
+export const makeUrlParamWriter = (win = null) => {
   /** @type {number|undefined} */
   let urlTimer;
   /** @type {Window|null} */
@@ -124,8 +124,6 @@ const makeUrlParamWriter = (win = null) => {
   writer.cancel = cancel;
   return writer;
 };
-
-export { makeUrlParamWriter };
 
 /**
  * Removes deep-link URL params, preserving the given keys. Delegates to the
