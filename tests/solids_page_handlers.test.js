@@ -1514,7 +1514,7 @@ test('off-band operation sliders retain their rendered range across edits', () =
   const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.87266463}}]};
   const slider = {min: '0', max: '0.8727', value: ''};
   const input = {value: ''};
-  const row = {dataset: {key: 't'}, contains: () => false,
+  const row = {dataset: {key: 't'},
     querySelector: selector => selector.includes('range') ? slider : input};
   const item = {querySelectorAll: () => [row]};
   const edit = ops({state, opsRevision: 1,

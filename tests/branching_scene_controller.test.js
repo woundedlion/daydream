@@ -429,7 +429,7 @@ test('changing primary noise regrows both panes', (t) => {
   assert.ok(compareSim.generation > beforeNoise[1], 'compare pane regrows');
 });
 
-test('Animate Noise clears the saved preset and disables drift', (t) => {
+test('Animate Noise clears the saved preset and disables speed and drift', (t) => {
   const { byId, sim, mockStorage, expectSync, slider, select } = branchingFixture(t);
   const noiseDriftInput = slider('noiseDrift');
   expectSync(() => select(byId.presetSelect, 'storm'));
@@ -440,10 +440,20 @@ test('Animate Noise clears the saved preset and disables drift', (t) => {
 
   expectSync(() => byId.toggleAnimateNoise.dispatch('click'));
   assert.equal(sim.params.animateNoise, false);
+  assert.equal(slider('noiseSpeed').disabled, true);
   assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.presetSelect.value, '');
   assert.equal(stormBtn.getAttribute('aria-pressed'), 'false');
   assert.equal(loadSavedBranchingState(mockStorage).activePresetId, '');
+});
+
+test('zero noise speed disables drift but leaves speed editable', (t) => {
+  const { slider, set } = branchingFixture(t);
+  set('noiseSpeed', '0');
+  assert.equal(slider('noiseDrift').disabled, true);
+  assert.equal(slider('noiseSpeed').disabled, false);
+  set('noiseSpeed', '100');
+  assert.equal(slider('noiseDrift').disabled, false);
 });
 
 test('Regrow refreshes the scene', (t) => {
@@ -542,6 +552,8 @@ test('fixed edges gate fork and noise controls by growth mode, subdivision and c
       select(byId.growthModeSelect, mode);
       assert.equal(sim.params.growthMode, mode);
       assert.equal(spanArc.disabled, mode !== 'relay');
+      assert.equal(slider('spawnRate').disabled, mode !== 'continuous');
+      assert.equal(slider('rootCount').disabled, layout === 'cage');
       set('subdivisions', '0');
       assert.equal(byId.steeringModeSelect.disabled, mode !== 'relay');
       assert.equal(slider('tropism').disabled, layout === 'cage' && mode !== 'relay');

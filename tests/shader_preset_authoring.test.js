@@ -194,19 +194,31 @@ for (const [operator, selected, values] of [
   });
 }
 
+function transportFixture(overrides) {
+  return createPresetTransport({
+    snap: () => true,
+    start: () => true,
+    evaluate: () => true,
+    adopt: assert.fail,
+    update() {},
+    requestFrame() {},
+    announce: assert.fail,
+    ...overrides,
+  });
+}
+
 test('Next evaluates one frame at a time and adopts the destination after its final frame', () => {
   let preset = 'a';
   const events = [];
   const ab = {from: 'a', to: 'b', duration: 3, easing: 'LINEAR', path_policy: 'parallel'};
   const ba = {...ab, from: 'b', to: 'a'};
   const bank = {edges: [ab, ba], choreography: {generated_order: ['a', 'b'], dwell: {a: 3, b: 4}}};
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => bank, preset: () => preset,
     snap: (id) => { preset = id; return true; },
     adopt: (id) => { preset = id; events.push(['adopt', id]); },
     start: (edge) => { events.push(['start', edge.from, edge.to]); return true; },
     evaluate: (edge, frame, seek) => { events.push([edge.from, frame, seek]); return true; },
-    update: () => {}, requestFrame: () => {},
   });
   transport.next();
   for (let frame = 1; frame <= 3; frame++) {
@@ -231,16 +243,11 @@ test('Next plays the selected edge outside the neighbour rail', () => {
   const ab = {from: 'a', to: 'b', duration: 3, easing: 'LINEAR', path_policy: 'parallel'};
   const ac = {...ab, to: 'c'};
   const calls = [];
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => ({edges: [ab, ac], choreography: {generated_order: ['a', 'b', 'c']}}),
     preset: () => 'a',
-    snap: () => true,
-    adopt: assert.fail,
     start: (edge) => { calls.push(['start', edge]); return true; },
     evaluate: (edge, frame, seek) => { calls.push(['evaluate', edge, frame, seek]); return true; },
-    update() {},
-    requestFrame() {},
-    announce: assert.fail,
   });
   transport.selectEdge(ac);
   transport.next();
@@ -253,11 +260,10 @@ test('Show waits for authored dwell and loops the neighbour rail', () => {
   const frames = [];
   const bank = {edges: [{from: 'a', to: 'b', duration: 1}, {from: 'b', to: 'a', duration: 1}],
     choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 3}}};
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => bank, preset: () => preset,
-    snap: () => true, adopt: (id) => { preset = id; }, start: () => true,
+    adopt: (id) => { preset = id; },
     evaluate: (edge) => { frames.push(edge.from); return true; },
-    update: () => {}, requestFrame: () => {},
   });
   transport.show();
   transport.tick();
@@ -280,12 +286,10 @@ test('Pause preserves dwell and allows one held seek before playback resumes', (
   const bank = {edges: [edge], choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 3}}};
   const frames = [];
   const pauses = [];
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => bank, preset: () => 'a',
-    snap: () => true, adopt: assert.fail, start: () => true,
     evaluate: (_, frame, seek) => { frames.push([frame, seek]); return true; },
     setTransitionPaused: (paused) => { pauses.push(paused); },
-    update() {}, requestFrame() {}, announce: assert.fail,
   });
 
   assert.equal(transport.view().playing, false);
@@ -322,12 +326,11 @@ test('a geometry change re-seeks a playing interpreter edge before its next step
   const edge = {from: 'a', to: 'b', segue: 'CIRCLE', duration: 5};
   for (const compiled of [false, true]) {
     const frames = [];
-    const transport = createPresetTransport({
+    const transport = transportFixture({
       bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
-      preset: () => 'a', snap: () => true, start: () => true, adopt: assert.fail,
+      preset: () => 'a',
       evaluate: (_, frame, seek) => { frames.push([frame, seek]); return true; },
       replaySeek: () => compiled,
-      update() {}, requestFrame() {}, announce: assert.fail,
     });
     transport.next();
     for (let i = 0; i < 3; i++) transport.tick();
@@ -343,11 +346,10 @@ test('a geometry change re-seeks a playing interpreter edge before its next step
 test('Play after a scrub starts the looping show on both preview backends', () => {
   const edge = {from: 'a', to: 'b', segue: 'LERP', duration: 3};
   for (const compiled of [false, true]) {
-    const transport = createPresetTransport({
+    const transport = transportFixture({
       bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
-      preset: () => 'a', snap: () => true, start: () => true, adopt: assert.fail,
-      evaluate: () => true, replaySeek: () => compiled,
-      update() {}, requestFrame() {}, announce: assert.fail,
+      preset: () => 'a',
+      replaySeek: () => compiled,
     });
     transport.seek(2);
     for (let i = 0; i < 3; i++) transport.tick();
@@ -364,13 +366,12 @@ test('Show primes the source of an edge only for the interpreter preview', () =>
   for (const compiled of [false, true]) {
     const frames = [];
     let preset = 'a';
-    const transport = createPresetTransport({
+    const transport = transportFixture({
       bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 100}}}),
-      preset: () => preset, snap: () => true, start: () => true,
+      preset: () => preset,
       adopt: (id) => { preset = id; },
       evaluate: (_, frame) => { frames.push(frame); return true; },
       replaySeek: () => compiled,
-      update() {}, requestFrame() {}, announce: assert.fail,
     });
     transport.show();
     for (let i = 0; i < 8; i++) transport.tick();
@@ -384,11 +385,10 @@ test('Show switches Snap edges at the dwell boundary without a transition', () =
   const bank = {edges: [{from: 'a', to: 'b', segue: 'SNAP', duration: 480},
     {from: 'b', to: 'a', segue: 'SNAP', duration: 480}],
     choreography: {generated_order: ['a', 'b'], dwell: {a: 2, b: 3}}};
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => bank, preset: () => preset,
     snap: (id) => { preset = id; return true; },
-    adopt: assert.fail, start: assert.fail, evaluate: assert.fail,
-    update() {}, requestFrame() {}, announce: assert.fail,
+    start: assert.fail, evaluate: assert.fail,
   });
   transport.show();
   for (const expected of ['a', 'b', 'b', 'b', 'a']) {
@@ -405,13 +405,12 @@ test('the transport primes frozen, polar and circle edges once and snaps zero du
       const edge = {from: 'a', to: 'b', segue, duration: 5};
       if (freeze_outgoing !== undefined) edge.freeze_outgoing = freeze_outgoing;
       const frames = [];
-      const transport = createPresetTransport({
+      const transport = transportFixture({
         bank: () => ({edges: [edge], choreography: {generated_order: ['a', 'b']}}),
-        preset: () => 'a', start: () => true,
+        preset: () => 'a',
         snap: (id) => { frames.push(id); return true; },
         adopt: (id) => frames.push(id),
         evaluate: (_, frame) => { frames.push(frame); return true; },
-        update() {}, requestFrame() {}, announce: assert.fail,
       });
       transport.next();
       for (let i = 0; i < 7; ++i) transport.tick();
@@ -434,16 +433,11 @@ test('scrubbing during a show dwell previews the next edge', () => {
   ];
   let current = 'a';
   let evaluated;
-  const transport = createPresetTransport({
+  const transport = transportFixture({
     bank: () => ({edges, choreography: {generated_order: ['a', 'b', 'c'], dwell: {a: 1, b: 8}}}),
     preset: () => current,
-    snap: () => true,
     adopt: (id) => { current = id; },
-    start: () => true,
     evaluate: (edge, frame, seek) => { evaluated = {edge, frame, seek}; return true; },
-    update() {},
-    requestFrame() {},
-    announce: assert.fail,
   });
   transport.show();
   for (let frame = 0; frame < 3; frame++) transport.tick();
@@ -477,10 +471,10 @@ for (const action of ['move', 'next']) {
       let current = 'a';
       let requested = false;
       const notices = [];
-      const transport = createPresetTransport({
+      const transport = transportFixture({
         bank: () => bank, preset: () => current,
         snap(id) { current = id; return true; },
-        update() {}, requestFrame() { requested = true; },
+        requestFrame() { requested = true; },
         announce(message, title) { notices.push([message, title]); },
       });
       const {move, next} = transport;
@@ -505,10 +499,12 @@ test('show honors missing-edge policy after dwell', () => {
     let current = 'a';
     const notices = [];
     const updates = [];
-    const transport = createPresetTransport({bank: () => bank, preset: () => current,
+    const transport = transportFixture({
+      bank: () => bank, preset: () => current,
       snap(id) { current = id; return true; },
-      update(active) { updates.push({preset: current, active}); }, requestFrame() {},
-      announce(message, title) { notices.push([message, title]); }});
+      update(active) { updates.push({preset: current, active}); },
+      announce(message, title) { notices.push([message, title]); },
+    });
     transport.show();
     updates.length = 0;
     transport.tick();
