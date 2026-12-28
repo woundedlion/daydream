@@ -21,7 +21,7 @@ header {border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:
 nav {position:sticky; top:14px; min-width:0; align-self:start}
 section {background:#19262e; border:1px solid var(--line); padding:18px 22px; border-radius:12px; margin-bottom:16px}
 .scroll {overflow:auto}
-nav .scroll {max-height:calc(100vh - 90px)}
+nav .scroll {max-height:calc(100dvh - 90px)}
 main input,main select {font:inherit; color:#edf5f8; background:#1b2b34; border:1px solid #415763; border-radius:6px; padding:7px 10px; min-width:0}
 .tools input {flex:1; width:130px}
 .tools {gap:7px; margin-bottom:9px}
@@ -41,7 +41,7 @@ button:hover {text-decoration:underline}
 button:disabled {opacity:0.5; cursor:default; text-decoration:none}
 .stats {margin:12px 0; gap:8px}
 .stats strong {font-size:20px; display:block; font-weight:600}
-canvas {display:block; width:100%; height:clamp(185px,27vh,335px); touch-action:pan-y; cursor:crosshair}
+canvas {display:block; width:100%; height:clamp(185px,27svh,335px); touch-action:pan-y; cursor:crosshair}
 .legend {justify-content:flex-start; gap:6px 16px; margin:12px 0}
 .legend span:before {content:"━ "; font-weight:900}
 #markers:before {content:"┊ "}

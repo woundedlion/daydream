@@ -5,7 +5,7 @@
 
 /* Palettes-specific extras over tools.css. */
 body {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 1rem;
 }
 
@@ -444,7 +444,7 @@ input.g-thumb::-moz-range-thumb {
 
   .tab-content {
     grid-area: controls;
-    max-height: min(34vh, 19rem);
+    max-height: min(34dvh, 19rem);
     overflow-y: auto;
   }
 
