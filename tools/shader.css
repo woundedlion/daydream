@@ -644,7 +644,7 @@
 
 .chain-chip-bypass:disabled,
 .chain-chip-reset:disabled {
-  color: var(--panel-border);
+  color: var(--muted-text);
   cursor: default;
 }
 
@@ -655,8 +655,8 @@
 }
 
 .chain-chip-bypass:disabled[aria-pressed="true"] {
-  border-color: var(--panel-border);
-  color: var(--panel-border);
+  border-color: var(--muted-text);
+  color: var(--muted-text);
 }
 
 .chain-chip-pin-icon {
