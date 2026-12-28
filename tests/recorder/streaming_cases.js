@@ -34,6 +34,26 @@ test('a streaming encoder start failure preserves the selected file and warns', 
   assert.deepEqual(errors, [failure]);
 });
 
+test('an encoder error before start warns that the chosen file may be empty', async (t) => {
+  t.after(installRecorderEnv());
+  t.after(installConsoleCapture('error').restore);
+  FakeMediaRecorder.deferStart = true;
+  globalThis.showSaveFilePicker = async () => ({ name: 'take.mp4' });
+  const rec = new VideoRecorder(recordableCanvas());
+  const finished = trackSinkFinish(rec);
+  const warnings = [];
+  rec.onSaveError = (error, name) => warnings.push([error.message, name]);
+
+  rec.start('failed');
+  await drainSink();
+  const encoder = rec.mediaRecorder;
+  encoder.onerror({ error: new Error('encoder start rejected') });
+  encoder.onstop();
+  await finished();
+
+  assert.deepEqual(warnings, [['the encoder failed to start. The selected file may be empty.', 'take.mp4']]);
+});
+
 test('streams chunks to disk when the File System Access API is present', async (t) => {
   t.after(installRecorderEnv());
   const writes = [];

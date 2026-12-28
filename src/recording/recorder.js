@@ -387,6 +387,7 @@ export class VideoRecorder {
     /** @type {VideoSink|null} */
     let sink = null;
     let started = false;
+    let startFailed = false;
     let ended = false;
 
     // Releases the capture tracks and finalizes the output; runs once per session
@@ -408,6 +409,7 @@ export class VideoRecorder {
       } finally {
         // Last, so a save failure is reported after the stop.
         if (started) sink?.finish();
+        else if (startFailed) sink?.finish(false);
       }
     };
 
@@ -430,6 +432,7 @@ export class VideoRecorder {
 
     recorder.onerror = (e) => {
       const live = this.mediaRecorder === recorder;
+      if (live && !started) startFailed = true;
       const cause = e?.error ?? e;
       const error = cause instanceof Error
         ? cause
