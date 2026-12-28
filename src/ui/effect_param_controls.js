@@ -15,8 +15,14 @@ import { describeBy } from '../shared/aria_description.js';
 import { titleCase } from '../shared/labels.js';
 import { focusWidget, forceNumberDisplay } from './lil_gui_adapter.js';
 
-/** Engine toggles omit the range fields.
- * @typedef {{name: string, group?: {name: string, title: string, order: number}, value: number|boolean, min?: number, max?: number, animated?: boolean, readonly?: boolean, warning?: string, options?: string[], optionValues?: number[], step?: number, acceptedValue?: number|boolean, requestedValue?: number|boolean, preset?: boolean, exportOptions?: string[]}} ParameterDefinition */
+/**
+ * Engine toggles omit the range fields.
+ * @typedef {import('../../generated/holosphere_wasm.js').ParameterDefinitionBase} ParameterBase
+ * @typedef {import('../../generated/holosphere_wasm.js').NumericParameterDefinition} NumericParameter
+ * @typedef {Pick<ParameterBase, 'name'> & Partial<Omit<ParameterBase, 'name'>>
+ *   & Partial<Pick<NumericParameter, 'min'|'max'|'step'|'options'|'optionValues'|'exportOptions'>>
+ *   & {value: number|boolean, requestedValue?: number|boolean, acceptedValue?: number|boolean}} ParameterDefinition
+ */
 /** @typedef {import("./effect_panel_view.js").PanelController & Record<string, any>} GuiController */
 /** @typedef {import("./effect_panel_view.js").PanelFolder & import("../effects/effect_persistence.js").PersistenceGui & Record<string, any>} Gui */
 
