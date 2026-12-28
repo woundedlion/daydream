@@ -173,9 +173,20 @@ export async function createChainDocumentStore({
     }
   };
 
-  let doc = structuredClone(document);
+  /**
+   * Bypass requires a live endomorphism. Selection accepts any live label.
+   * @type {import('./chain_document_history.js').ChainSession}
+   */
+  const state = {
+    doc: structuredClone(document),
+    selected: null,
+    bypassed: new Set(),
+    undoStack: [],
+    redoStack: [],
+    coalesceKey: null,
+  };
   {
-    const diagnostics = diagnosticsOf(doc);
+    const diagnostics = diagnosticsOf(state.doc);
     if (diagnostics.length > 0) {
       throw new Error('chain document store: the document fails validation: '
         + diagnostics.map((/** @type {Diagnostic} */ d) => d.code).join(', '));
@@ -184,7 +195,7 @@ export async function createChainDocumentStore({
   /** @param {string} label @returns {{label: string, parameter: ParameterDeclaration}[]} */
   const instanceTemplates = (label) => {
     const prefix = `${label}.`;
-    return doc.descriptor.parameters
+    return state.doc.descriptor.parameters
       .filter((/** @type {ParameterDeclaration} */ parameter) =>
         parameter.id.startsWith(prefix))
       .map((/** @type {ParameterDeclaration} */ parameter) => ({
@@ -194,47 +205,22 @@ export async function createChainDocumentStore({
   };
   /** @type {Map<string, {label: string, parameter: ParameterDeclaration}[]>} */
   const declarationTemplates = new Map();
-  for (const entry of doc.descriptor.chain) {
+  for (const entry of state.doc.descriptor.chain) {
     if (declarationTemplates.has(entry.operator)) continue;
     declarationTemplates.set(entry.operator, instanceTemplates(entry.label));
   }
 
-  /** @type {string|null} */
-  let selected = null;
-  /** @type {Set<string>} */
-  const bypassed = new Set();
-  /** @type {Object[]} */
-  const undoStack = [];
-  /** @type {Object[]} */
-  const redoStack = [];
-  /** @type {string|null} Coalesce key the newest undo entry was opened under. */
-  let coalesceKey = null;
-  /** @type {{doc: *, result: *}|null} Memo for compile(), keyed on the current
-      document's identity: every edit swaps `doc` for a fresh object rather than
-      mutating it, so a hit is exact. */
+  /** @type {{doc: *, result: *}|null} Compile cache keyed by document identity. */
   let compiled = null;
 
   /** @returns {ChainEntry[]} */
-  const chain = () => doc.descriptor.chain;
+  const chain = () => state.doc.descriptor.chain;
   /** @param {ChainEntry} entry */
   const operatorOf = (entry) =>
     /** @type {CatalogOperator} */ (operators.get(entry.operator));
   /** @param {CatalogOperator} op */
   const isEndomorphism = (op) => op.input === op.output;
-  // Session state may only name a live endomorphism (selection: any live label).
-  /** @type {import('./chain_document_history.js').ChainSession} */
-  const sessionState = {
-    get doc() { return doc; },
-    set doc(value) { doc = value; },
-    get selected() { return selected; },
-    set selected(value) { selected = value; },
-    get coalesceKey() { return coalesceKey; },
-    set coalesceKey(value) { coalesceKey = value; },
-    get bypassed() { return bypassed; },
-    get undoStack() { return undoStack; },
-    get redoStack() { return redoStack; },
-  };
-  const {commit, history} = createChainHistory({state: sessionState, chain,
+  const {commit, history} = createChainHistory({state, chain,
     operatorOf, canBypass: (op) => op.id !== MODULATION_OPERATOR && isEndomorphism(op),
     diagnosticsOf, undoDepth: UNDO_DEPTH});
 
@@ -242,19 +228,19 @@ export async function createChainDocumentStore({
     compiler, budgets, catalog, entryCarrier, exitCarrier, chain, operatorOf});
 
   const {removeInstances, replaceSpan, setPresetValues} = createChainDocumentEdits({
-    state: sessionState, operators, declarationTemplates, chain, operatorOf, labelStem, spanError, budgetReason, commit});
+    state, operators, declarationTemplates, chain, operatorOf, labelStem, spanError, budgetReason, commit});
 
   return {
     /** @returns {*} An isolated copy of the current (always-valid) document. */
-    document: () => structuredClone(doc),
+    document: () => structuredClone(state.doc),
 
     /** @param {string} parameterId @returns {boolean} Whether the document declares this parameter. */
-    declares: (parameterId) => doc.descriptor.parameters.some(
+    declares: (parameterId) => state.doc.descriptor.parameters.some(
       (/** @type {ParameterDeclaration} */ parameter) => parameter.id === parameterId),
 
     /** @returns {ParameterDeclaration[]} Authored declarations plus undeclared catalog fields. */
     parameterDeclarations: () => {
-      const parameters = structuredClone(doc.descriptor.parameters);
+      const parameters = structuredClone(state.doc.descriptor.parameters);
       const declared = new Set(parameters.map(
         (/** @type {ParameterDeclaration} */ parameter) => parameter.id));
       for (const entry of chain()) {
@@ -275,22 +261,22 @@ export async function createChainDocumentStore({
      * @param {string} presetId - Preset to inspect.
      * @returns {Readonly<Record<string, *>>|null} Current values without cloning.
      */
-    presetValuesView: (presetId) => doc.preset_bank.presets.find(
+    presetValuesView: (presetId) => state.doc.preset_bank.presets.find(
       (/** @type {{preset_id: string}} */ preset) => preset.preset_id === presetId)?.values ?? null,
 
     /** @returns {*} The compiler's full result for the current document, digests included. */
     compile: () => {
-      if (compiled === null || compiled.doc !== doc) {
+      if (compiled === null || compiled.doc !== state.doc) {
         compiled = {
-          doc,
-          result: compiler.compileShaderDocument(structuredClone(doc), { catalog }),
+          doc: state.doc,
+          result: compiler.compileShaderDocument(structuredClone(state.doc), { catalog }),
         };
       }
       return compiled.result;
     },
 
     /** @returns {string|null} The selected instance label. */
-    selectedLabel: () => selected,
+    selectedLabel: () => state.selected,
 
     /**
      * @param {string|null} label - A live chain label, or null to clear.
@@ -299,12 +285,12 @@ export async function createChainDocumentStore({
     setSelectedLabel: (label) => {
       if (label !== null && !chain().some((entry) => entry.label === label))
         return false;
-      selected = label;
+      state.selected = label;
       return true;
     },
 
     /** @returns {string[]} The bypassed labels, session state only. */
-    bypassedLabels: () => [...bypassed],
+    bypassedLabels: () => [...state.bypassed],
 
     /**
      * Toggles the session bypass of one endomorphism. The document and its
@@ -325,8 +311,8 @@ export async function createChainDocumentStore({
       if (on && !isEndomorphism(op))
         return refusal('BYPASS_CROSSING', '$.descriptor.chain',
           `"${label}" crosses ${op.input} to ${op.output}; only an endomorphism can be bypassed`);
-      if (on) bypassed.add(label);
-      else bypassed.delete(label);
+      if (on) state.bypassed.add(label);
+      else state.bypassed.delete(label);
       return { ok: true };
     },
 
@@ -336,13 +322,13 @@ export async function createChainDocumentStore({
      * @throws {Error} If the reduced document fails validation.
      */
     exportDocument: () => {
-      const presets = doc.preset_bank.presets;
-      const disabled = chain().filter((entry) => bypassed.has(entry.label)
+      const presets = state.doc.preset_bank.presets;
+      const disabled = chain().filter((entry) => state.bypassed.has(entry.label)
         || (entry.operator === MODULATION_OPERATOR && presets.every(
           (/** @type {{values: Record<string, *>}} */ preset) =>
             preset.values[`${entry.label}.modulation-enabled`] === 'disabled')))
         .map((entry) => entry.label);
-      const candidate = structuredClone(doc);
+      const candidate = structuredClone(state.doc);
       for (const entry of chain())
         if (entry.operator === PLANAR_SOURCE) simplifyPlanarSource(candidate, entry.label, operators);
       if (disabled.length === 0 && !chain().some((entry) => entry.operator === PLANAR_SOURCE)) return candidate;
@@ -362,7 +348,7 @@ export async function createChainDocumentStore({
      *   shape: the chain in order, minus the bypassed instances.
      */
     programShape: () => chain()
-      .filter((entry) => !bypassed.has(entry.label))
+      .filter((entry) => !state.bypassed.has(entry.label))
       .map((entry) => ({ instance: entry.label, operator: entry.operator })),
 
     legalInsertions,
@@ -370,14 +356,14 @@ export async function createChainDocumentStore({
     replaceSpan,
     setPresetValues,
     /** @returns {Readonly<import('./chain_preset_bank.js').Bank>} */
-    presetBankView: () => doc.preset_bank,
-    ...createPresetBankEdits({document: () => doc, commit}),
+    presetBankView: () => state.doc.preset_bank,
+    ...createPresetBankEdits({document: () => state.doc, commit}),
 
     /** @param {string} label @param {string} presetId @param {string} kind */
     setSourceKind(label, presetId, kind) {
-      const candidate = structuredClone(doc);
+      const candidate = structuredClone(state.doc);
       const result = changePlanarSource(candidate, label, presetId, kind, operators);
-      if (!result.ok || compiler.stableStringify(candidate) === compiler.stableStringify(doc)) return result;
+      if (!result.ok || compiler.stableStringify(candidate) === compiler.stableStringify(state.doc)) return result;
       const committed = commit(candidate);
       if (committed.ok) {
         declarationTemplates.set(PLANAR_SOURCE, instanceTemplates(label));
@@ -387,7 +373,7 @@ export async function createChainDocumentStore({
 
     /** @param {string} label */
     simplifySource(label) {
-      const candidate = structuredClone(doc);
+      const candidate = structuredClone(state.doc);
       if (!simplifyPlanarSource(candidate, label, operators))
         return refusal('MIXED_PLANAR_SOURCE', '$.descriptor.chain', 'Simplifying requires one source kind and matching source settings across each transition.');
       return commit(candidate);
