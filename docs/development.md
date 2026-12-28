@@ -136,8 +136,9 @@ not rolled back.
 Saved solids back up rejected cards before replacing the primary list. A refused
 backup retains those cards in the primary data for recovery on reload. Malformed
 backup JSON is replaced by the current rejected entries.
-If access to browser storage itself throws, the solids page uses an isolated
-in-memory store and displays that changes last for the current session.
+If browser storage access throws, Web Locks are unavailable, or a primary write
+is refused, the solids page keeps changes in memory and warns that they last
+only for the current session.
 Every served page loads the classic module-load guard before its entry module.
 Module resource failures and syntax errors show a reload notice even when the
 application's module graph cannot initialize its normal error reporting.

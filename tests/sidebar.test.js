@@ -353,8 +353,6 @@ test('a list that is not a laid-out column grid strides by one option', () => {
     'a column grid that resolves no rows has no stride to cross by');
 });
 
-// Resolving the grid's rows forces a style recalc, which a per-keystroke
-// measurement would pay on every arrow press.
 test('the column stride is measured once per layout, not once per keystroke', () => {
   const { sidebar } = makeSidebar();
   sidebar.setEffects(['A', 'B', 'C', 'D'], {});

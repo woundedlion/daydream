@@ -374,9 +374,10 @@ export class Daydream {
   /**
    * Animation-loop body, called once per animation frame with the active render
    * adapter. Advances the fixed-timestep simulation if an interval has accrued,
-   * updates controls, and repaints the main view, labels, and PiP — but only
-   * when the sim stepped, the camera moved, or invalidate() was called. Hands
-   * this.recorder each newly completed frame the adapter reports capture-ready.
+   * updates controls, and repaints the main view, labels, and PiP when the
+   * simulation steps, the camera moves, the POV sweep advances, or invalidate()
+   * is called. Hands this.recorder each newly completed frame the adapter
+   * reports capture-ready.
    * @param {{drawFrame: () => void, prepareFrame?: () => void, sync?: (advanced: boolean) => void,
    *   getArenaMetrics?: () => ArenaMetrics|null, captureReady?: (advanced: boolean) => boolean,
    *   refreshPixelView?: () => void, presentationStepReady?: () => boolean, retainsDisplay?: () => boolean,

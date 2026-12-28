@@ -199,7 +199,7 @@ const STEREO_POINTS = (() => {
 // numerators that saturate on the relative test over real and non-real
 // divisors, a divisor small enough that an absolute-guard division would zero it
 // out, the 0/0 indeterminate form and float inputs whose squares overflow,
-// become subnormal or round to zero. JS-only extremes live in the tool tests.
+// become subnormal or round to zero.
 const PROJECT_DIV_PAIRS = [
   [{ re: 4, im: 2 }, { re: 2, im: 0 }],
   [{ re: 1, im: -3 }, { re: -0.5, im: 0.25 }],
@@ -221,8 +221,7 @@ const PROJECT_DIV_PAIRS = [
 
 /**
  * Pins mobius_transforms.js's stereo and projectDiv to the bodies of stereo and
- * project_div in stereographic.h and mobius.h, transpiled from the headers. No
- * WASM export reaches either in isolation.
+ * project_div in stereographic.h and mobius.h, transpiled from the headers.
  */
 test('stereo and projectDiv match their engine projection and Mobius headers', { skip: engineSkip }, () => {
   const src = header(STEREO_H);

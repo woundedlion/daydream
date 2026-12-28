@@ -209,9 +209,6 @@ test('a value-stream fault outranks copy availability', () => {
   assert.match(paramExportBlocker([0.5, 0.5], 1, false), /^Export: param\/value/);
 });
 
-// paramGenerationStale is the identity half of the same guard: it catches an
-// effect switch the length comparison cannot see.
-
 test('a snapshot read at the engine\'s current generation is not stale', () => {
   assert.equal(paramGenerationStale(0, 0), false);
   assert.equal(paramGenerationStale(7, 7), false);
