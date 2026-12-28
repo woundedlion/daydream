@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { test, beforeEach } from 'node:test';
 import { installConsoleCapture } from './helpers/fake_console.js';
 
-import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout, probeShortPresetRail } from '../scripts/workbench-probe.mjs';
+import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeColorStageDrag, probeColorCard, probePaletteAndModulations, probeNoiseScaleDrag, probeReadoutTab, probeDocumentActions, probeSnapshotImport, probeParity, probeStartupPersistence, probeStrip, probeStripHistory, probeNarrowLayout, probeShortPresetRail } from '../scripts/workbench-probe.mjs';
 import { probeHistoryRestore, probeRationalLock } from '../scripts/lissajous-probe.mjs';
 import {
   probeActiveWidth, probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
@@ -40,6 +40,7 @@ const PROBES = [
   ['workbench-probe.mjs', 'probeColorCard', probeColorCard],
   ['workbench-probe.mjs', 'probePaletteAndModulations', probePaletteAndModulations],
   ['workbench-probe.mjs', 'probeNoiseScaleDrag', probeNoiseScaleDrag],
+  ['workbench-probe.mjs', 'probeReadoutTab', probeReadoutTab],
   ['workbench-probe.mjs', 'probeDocumentActions', probeDocumentActions],
   ['workbench-probe.mjs', 'probeParity', probeParity],
   ['workbench-probe.mjs', 'probeStripHistory', probeStripHistory],

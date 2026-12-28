@@ -164,6 +164,32 @@ test('Enter and Space toggle a tile while focus and Tab leave it collapsed', asy
   assert.equal(h.store.selectedLabel(), null);
 });
 
+test('Tab after a readout edit focuses the neighbouring control in the rebuilt strip', async () => {
+  const h = await makeStrip({ writeThrough: true });
+  chipByLabel(h, 'sample').dispatch('click');
+  const editAndTab = (shiftKey) => {
+    const [row, next] = rowsOf(h, 'sample').filter((node) => !node.hidden
+      && node.querySelector('.chain-param-value'));
+    const readout = row.querySelector('.chain-param-value');
+    const blur = readout.blur.bind(readout);
+    readout.blur = () => {
+      blur();
+      readout.dispatch('change');
+      h.strip.render();
+    };
+    readout.focus();
+    readout.value = String(Number(readout.value) / 2);
+    readout.dispatch('input');
+    assert.equal(readout.dispatch('keydown', { key: 'Tab', shiftKey }).defaultPrevented, true);
+    assert.equal(readout.isConnected, false);
+    return (shiftKey ? row : next).dataset.parameter;
+  };
+  for (const shiftKey of [false, true]) {
+    const target = editAndTab(shiftKey);
+    assert.equal(h.doc.activeElement, controlIn(rowFor(h, 'sample', target)));
+  }
+});
+
 test('a fixed stage explains that it has no adjustable parameters', async () => {
   const h = await makeStrip();
   bandFor(h, 'field').querySelector('.chain-band-add').dispatch('click');

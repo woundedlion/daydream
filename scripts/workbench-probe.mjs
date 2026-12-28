@@ -1089,6 +1089,37 @@ export async function probeNoiseScaleDrag(tab) {
   return failures;
 }
 
+/**
+ * Tab out of an edited readout reaches the next control when the edit rebuilds
+ * the strip for the interpreter.
+ * @param {import('puppeteer-core').Page} tab
+ * @returns {Promise<string[]>} The failed checks.
+ */
+export async function probeReadoutTab(tab) {
+  const { failures, check } = checks();
+  await tab.select('#shader-document-select', 'ash-cloud');
+  await tab.waitForFunction(() => /^Ash Cloud.*compiled build$/
+    .test(document.getElementById('shader-document-status')?.textContent ?? ''));
+  const readout = '.chain-param-value[aria-label="Burst Rate value"]';
+  await tab.$eval(readout, (node) => node.closest('.chain-chip').querySelector('.chain-chip-pin').click());
+  await tab.click(readout, { count: 3 });
+  const edited = await tab.$eval(readout, (node) => {
+    window.editedReadout = node;
+    return String((Number(node.min) + Number(node.value)) / 2);
+  });
+  await tab.keyboard.type(edited);
+  await tab.keyboard.press('Tab');
+  const landed = await tab.evaluate((selector) => ({
+    rebuilt: !window.editedReadout.isConnected,
+    value: Number(document.querySelector(selector).value),
+    focused: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName,
+  }), readout);
+  check(landed.rebuilt && Math.abs(landed.value - Number(edited)) <= VALUE_TOLERANCE,
+    `the committed readout rebuilds the strip at ${landed.value}`);
+  check(landed.focused === 'Decay', `Tab after the edit focuses ${landed.focused}`);
+  return failures;
+}
+
 /** @param {import('puppeteer-core').Page} tab @returns {Promise<string[]>} */
 export async function probePaletteAndModulations(tab) {
   const { failures, check } = checks();
@@ -1362,6 +1393,7 @@ const WORKBENCH_SECTIONS = [
   ['strip', probeNarrowLayout],
   ['strip', probeShortPresetRail],
   ['controls', probeNoiseScaleDrag],
+  ['controls', probeReadoutTab],
   ['controls', probePaletteAndModulations],
   ['controls', probeColorStageDrag],
   ['controls', probeSphericalSources],
@@ -1369,7 +1401,7 @@ const WORKBENCH_SECTIONS = [
 export const WORKBENCH_GROUPS = new Map([
   ['strip', 78],
   ['documents', 27],
-  ['controls', 27],
+  ['controls', 29],
 ].map(([name, minimumChecks]) => [name, {
   minimumChecks,
   sections: WORKBENCH_SECTIONS.filter(([group]) => group === name).map(([, section]) => section),
@@ -1426,7 +1458,7 @@ export async function runWorkbenchSections(open, sections = ALL_SECTIONS) {
 }
 
 function workbenchProbe(groupName) {
-  const group = groupName === undefined ? { minimumChecks: 132, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
+  const group = groupName === undefined ? { minimumChecks: 134, sections: ALL_SECTIONS } : WORKBENCH_GROUPS.get(groupName);
   if (!group) throw new Error(`Unknown workbench group "${groupName}". Choose ${[...WORKBENCH_GROUPS.keys()].join(', ')}.`);
   return {
     name: groupName === undefined ? 'workbench-probe' : `workbench-probe (${groupName})`,

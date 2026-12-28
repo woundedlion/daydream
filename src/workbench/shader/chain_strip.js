@@ -5,6 +5,7 @@
 
 import {createChainPalette} from './chain_palette.js';
 import {createChainParamRows} from './chain_param_rows.js';
+import {tabToNeighbour} from '../../shared/dom.js';
 import { titleCase } from '../../shared/labels.js';
 import {createChainPresentation} from './chain_presentation.js';
 import {labelOf} from '../../shared/shader_parameter_rules.js';
@@ -340,9 +341,32 @@ export function createChainStrip({
     }
   };
 
+  /** @returns {HTMLElement[]} The strip's visible, enabled controls in Tab order. */
+  const focusableControls = () => {
+    const controls = /** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (
+      container.querySelectorAll('button, input, select, [tabindex]'));
+    return Array.from(controls).filter((control) => !control.disabled
+      && control.getAttribute('tabindex') !== '-1' && !control.closest('[hidden]')
+      && (!control.closest('.chain-chip-params')
+        || control.closest('.chain-chip')?.classList.contains('chain-chip--expanded')));
+  };
+
+  /** @param {Element} control */
+  const focusKey = (control) => JSON.stringify([
+    control.closest('.chain-chip')?.getAttribute('data-label'),
+    control.closest('.chain-param')?.getAttribute('data-parameter'),
+    control.tagName, control.getAttribute('aria-label')]);
+
+  /** @param {KeyboardEvent} event */
+  const keydown = (event) => {
+    const input = /** @type {HTMLInputElement} */ (event.target);
+    if (input.dataset.draft) tabToNeighbour(event, input, focusableControls, focusKey);
+    history.keydown(event);
+  };
+
   // Bound after the first render: a throwing render returns no destroy().
   render();
-  container.addEventListener('keydown', history.keydown);
+  container.addEventListener('keydown', keydown);
   container.addEventListener('pointerdown', pointer.pointerDown, true);
   doc.addEventListener('pointerdown', pointerDown, true);
   const win = doc.defaultView;
@@ -382,7 +406,7 @@ export function createChainStrip({
       pointer.cancel();
       parameterRows.destroy();
       container.removeEventListener('pointerdown', pointer.pointerDown, true);
-      container.removeEventListener('keydown', history.keydown);
+      container.removeEventListener('keydown', keydown);
       doc.removeEventListener('pointerdown', pointerDown, true);
       win?.removeEventListener('resize', closePalette);
       win?.removeEventListener('scroll', repositionPalette);

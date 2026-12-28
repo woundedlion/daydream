@@ -4,6 +4,7 @@
  */
 
 import {polarControl, polarSegue, PRESET_EASINGS, presetSegue, SEGUE_KINDS} from '../../../generated/shader/shader_workbench.mjs';
+import {tabToNeighbour} from '../../shared/dom.js';
 import {titleCase} from '../../shared/labels.js';
 import {FPS} from '../../renderer/frame_constants.js';
 import {neighbouringPresets, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
@@ -235,16 +236,7 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   /** @param {HTMLInputElement} input @param {string} initialValue */
   function keepTabOrder(input, initialValue) {
     input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Tab' || input.value === initialValue
-          || event.altKey || event.ctrlKey || event.metaKey) return;
-      const controls = focusableControls();
-      const index = controls.indexOf(input);
-      const neighbour = controls[index + (event.shiftKey ? -1 : 1)];
-      if (index < 0 || !neighbour) return;
-      const key = focusKey(neighbour);
-      event.preventDefault();
-      input.blur();
-      focusableControls().find((control) => focusKey(control) === key)?.focus();
+      if (input.value !== initialValue) tabToNeighbour(event, input, focusableControls, focusKey);
     });
   }
 
