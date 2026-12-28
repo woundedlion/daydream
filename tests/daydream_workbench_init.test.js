@@ -104,24 +104,26 @@ test('a resolved workbench init releases pending URL writes', async () => {
   assert.equal(app.urlWrites.length, 1);
 });
 
-test('a column edit during workbench initialization supersedes the initial override', async () => {
-  mock.timers.enable({apis: ['setTimeout']});
-  let resolve;
-  initResult = new Promise((done) => { resolve = done; });
-  const module = fakeWasmModule();
-  module.HolosphereEngine.prototype.strobeColumns = () => true;
-  const app = startApp({daydreamMode: 'shader-workbench',
-    search: '?effect=AlienBrain&view.noBlackColumns=true', hydratedView: {noBlackColumns: true},
-    loadModule: async () => module});
-  await app.teardown.ready;
-  assert.equal(callbacks.selectEffect('ShaderChain'), true);
-  const control = app.guis[0].ctrl('noBlackColumns');
-  control.setValue(true);
-  control.setValue(false);
-  resolve(true);
-  await new Promise((done) => setImmediate(done));
-  assert.equal(app.driver.noBlackColumns, false);
-});
+for (const timing of ['before', 'after']) {
+  test(`a column edit ${timing} workbench effect selection supersedes the initial override`, async () => {
+    mock.timers.enable({apis: ['setTimeout']});
+    let resolve;
+    initResult = new Promise((done) => { resolve = done; });
+    const module = fakeWasmModule();
+    module.HolosphereEngine.prototype.strobeColumns = () => false;
+    const app = startApp({daydreamMode: 'shader-workbench',
+      search: '?effect=AlienBrain&view.noBlackColumns=true', hydratedView: {noBlackColumns: true},
+      loadModule: async () => module});
+    await app.teardown.ready;
+    const control = app.guis[0].ctrl('noBlackColumns');
+    if (timing === 'before') control.setValue(false);
+    assert.equal(callbacks.selectEffect('ShaderChain'), true);
+    if (timing === 'after') control.setValue(false);
+    resolve(true);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(app.driver.noBlackColumns, false);
+  });
+}
 
 test('release of the original link resumes URL writes once', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });

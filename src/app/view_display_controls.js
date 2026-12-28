@@ -76,17 +76,16 @@ export function createViewDisplayControls({
   syncPovControls();
   /** @type {boolean|null} */
   let initialColumnOverride = null;
-  let columnOverrideChanged = false;
   const finishColumnDefaults = () => {
-    if (initialColumnOverride !== null && host.engine && !columnOverrideChanged) {
+    if (initialColumnOverride !== null && host.engine) {
       driver.noBlackColumns = initialColumnOverride;
       driver.invalidate();
     }
+    initialColumnOverride = null;
     columnDefaultsReady = true;
   };
   gui.add(driver, 'noBlackColumns').name('No black columns').listen().onChange((/** @type {boolean} */ value) => {
-    if (!host.engine) initialColumnOverride = value;
-    else columnOverrideChanged = true;
+    if (!columnDefaultsReady) initialColumnOverride = value;
     driver.invalidate();
   });
 
