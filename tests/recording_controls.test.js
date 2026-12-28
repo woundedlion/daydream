@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {getEventListeners} from 'node:events';
 import assert from 'node:assert/strict';
 import {MEMORY_BUFFER_LIMIT_BYTES, VideoRecorder} from '../src/recording/recorder.js';
 import {drainSink, FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
@@ -42,6 +43,7 @@ function fakeRecorder(refusedAs = null, deferStart = false) {
 function recordingRig({ labelAxes = false, showNotice } = {}) {
   const canvasEl = fakeElement('div');
   const doc = {
+    defaultView: new EventTarget(),
     createElement: (tag) => fakeElement(tag),
     getElementById: (id) => (id === 'canvas-container' ? canvasEl : null),
   };
@@ -67,6 +69,7 @@ function recordingRig({ labelAxes = false, showNotice } = {}) {
     driver,
     notices,
     canvasEl,
+    win: doc.defaultView,
     button: folder.ctrl('record'),
     resolution: folder.ctrl('recResolution'),
     settings: folder.ctrl('recQuality').object,
@@ -217,6 +220,30 @@ test('stopping during encoder startup leaves the selected file untouched', async
   assert.equal(opened, false);
   assert.match(rig.notices.at(-1), /encoder had not started.*nothing was saved/);
   assert.equal(rig.canvasEl.classList.contains('recording'), false);
+});
+
+test('the unload prompt lasts through recording and encoder flush', () => {
+  const rig = recordingRig();
+  const recorder = rig.attach(fakeRecorder());
+  const listeners = () => getEventListeners(rig.win, 'beforeunload');
+  assert.equal(listeners().length, 0);
+  rig.button.object.record();
+  assert.equal(listeners().length, 1);
+  assert.equal(rig.win.dispatchEvent(new Event('beforeunload', {cancelable: true})), false);
+
+  recorder.finishing = true;
+  rig.button.object.record();
+  assert.equal(listeners().length, 1);
+  recorder.finishing = false;
+  recorder.onStopped();
+  assert.equal(listeners().length, 0);
+
+  rig.button.object.record();
+  rig.button.object.record();
+  assert.equal(listeners().length, 0);
+  rig.button.object.record();
+  rig.controls.removeOverlay();
+  assert.equal(listeners().length, 0);
 });
 
 test('the record toggle keeps focus and refuses a restart until the encoder flushes', (t) => {

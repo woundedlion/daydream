@@ -82,6 +82,9 @@ export function createRecordingControls({
   let sessionError = false;
   let sessionEmpty = false;
 
+  const confirmUnload = (/** @type {BeforeUnloadEvent} */ event) => event.preventDefault();
+  const allowUnload = () => doc.defaultView?.removeEventListener('beforeunload', confirmUnload);
+
   /**
    * Reflects the session state in the canvas styling, duration readout, and record
    * button label.
@@ -93,11 +96,13 @@ export function createRecordingControls({
     recordingShown = isRecording;
     const canvasEl = doc.getElementById('canvas-container');
     if (isRecording) {
+      doc.defaultView?.addEventListener('beforeunload', confirmUnload);
       canvasEl?.classList.add('recording');
       durationEl.style.display = '';
       recordCtrl.name('\u25a0 Stop');
       recordCtrl.$button?.setAttribute('aria-label', 'Stop recording');
     } else {
+      if (!finishing) allowUnload();
       startPending = false;
       canvasEl?.classList.remove('recording');
       durationEl.style.display = 'none';
@@ -252,6 +257,7 @@ export function createRecordingControls({
     },
     /** Drop the duration overlay the controls mounted. @returns {void} */
     removeOverlay() {
+      allowUnload();
       doc.getElementById('canvas-container')?.classList.remove('recording');
       durationEl.remove();
     },
