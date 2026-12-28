@@ -155,8 +155,9 @@ of your licenses.
 
 ## Emscripten 5.0.0 runtime
 
-The distributed `holosphere_wasm.wasm` artifact includes Emscripten runtime
-and musl libc code from Emscripten 5.0.0.
+The distributed `holosphere_wasm.wasm` and `holosphere_wasm.js` artifacts
+include Emscripten runtime code. The `.wasm` also includes musl libc code.
+Both artifacts use Emscripten 5.0.0.
 
 Source notices are available in the pinned Emscripten distribution.
 [Emscripten](https://github.com/emscripten-core/emscripten/blob/5.0.0/LICENSE)

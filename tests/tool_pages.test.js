@@ -58,7 +58,6 @@ test('the solids rotation switch starts unchecked', () => {
     /<button id="toggleRotate" type="button"[^>]*role="switch"[^>]*aria-checked="false"/);
 });
 
-// Knob-only switches carry explicit aria-labelledby associations for robust names.
 test('every solids visualization switch carries an accessible name', () => {
   const source = pageSrc('solids');
   const switches = [...source.matchAll(/<button\b[^>]*role="switch"[^>]*>/g)]
