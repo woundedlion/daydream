@@ -347,6 +347,31 @@ test('domainClosureWarning flags only domains that do not close', () => {
   assert.match(warning, /Fishbowl keeps 5\.909 and jumps from the curve's end to its start/);
 });
 
+test('range-bounded rational lock keeps closing pairs with either frequency active', () => {
+  const range = { min: 1, max: 100 };
+  for (const slow of [1, 5, 8]) {
+    for (const fast of [12, 37, 100]) {
+      for (const [active, passive] of [[slow, fast], [fast, slow]]) {
+        const { snappedActiveC, closingPeriod } = snapToRationalRatio(active, passive, MAX_RATIONAL_TERM, range);
+        assert.equal(snappedActiveC, active);
+        assert.ok(closingPeriod > 0 && closingPeriod <= MAX_RATIONAL_TERM * TWO_PI);
+        const start = lissajous(slow, fast, 0.4, 0.29);
+        const end = lissajous(slow, fast, 0.4, 0.29 + closingPeriod);
+        assert.ok(distance(start, end) < 1e-12);
+      }
+    }
+  }
+});
+
+test('a slower active frequency can step below 1/8 while respecting the turn limit', () => {
+  const range = { min: 1, max: 100 };
+  const previous = snapToRationalRatio(1.5, 12, 8, range, -1);
+  assert.ok(previous.snappedActiveC >= 1 && previous.snappedActiveC < 1.5);
+  assert.ok(previous.m <= 8 && previous.n > 8);
+  assert.ok(snapToRationalRatio(11, 13, 8, range).m <= 8);
+  assert.equal(snapToRationalRatio(1, 12, 8).snappedActiveC, 1.5);
+});
+
 test('directed rational snap advances from an existing closing ratio', () => {
   const range = { min: 0.01, max: 100 };
   const next = snapToRationalRatio(12, 5, 8, range, 1);

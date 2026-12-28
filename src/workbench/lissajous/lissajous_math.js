@@ -9,13 +9,13 @@ import { formatFloatCpp } from '../../shared/cpp_format.js';
 export const TWO_PI = 2 * Math.PI;
 
 /**
- * The largest denominator the ratio search admits, and its default numerator
- * cap. The closing period is 2π·N/passiveC.
+ * Default cap on turns of the slower frequency in a range-bounded lock.
+ * The closing period is 2π·N/passiveC = 2π·M/activeC.
  * @type {number}
  */
 export const MAX_RATIONAL_TERM = 8;
 
-// Caps the range-bounded numerator search and the held-ratio closing terms.
+// Caps the expanded search term and the held-ratio closing denominator.
 const MAX_SEARCH_TERM = 1024;
 
 /**
@@ -109,7 +109,8 @@ export const findBestRationalRatio = (value, maxTerm = MAX_RATIONAL_TERM, accept
  * the domain T = 2π·N / passiveC after which the curve closes.
  * @param {number} activeC - The intended (raw) active frequency value.
  * @param {number} passiveC - The passive (held) frequency value.
- * @param {number} [maxTerm] - Maximum denominator in the closing check and ratio search.
+ * @param {number} [maxTerm] - Denominator cap, or numerator cap for a range-bounded
+ *   ratio below one in magnitude.
  * @param {?{min: number, max: number}} [range] - Optional inclusive bounds on the
  *   snapped active frequency. The ratio search then prefers ratios landing inside
  *   them.
@@ -124,10 +125,22 @@ export const snapToRationalRatio = (activeC, passiveC, maxTerm = MAX_RATIONAL_TE
   }
 
   const targetRatio = activeC / passiveC;
-  // A pair that already closes within the denominator budget is left exactly
-  // where it was authored.
-  const closing = closingRatio(targetRatio, maxTerm);
-  if (!direction && closing !== null) {
+  let maxNumerator = maxTerm;
+  let maxDenominator = maxTerm;
+  if (range) {
+    const lo = Math.abs(range.min);
+    const hi = Math.abs(range.max);
+    if (Math.abs(targetRatio) < 1) {
+      const smallest = Math.min(lo || Infinity, hi || Infinity);
+      const reachable = Math.ceil((Math.abs(passiveC) / smallest) * maxTerm);
+      maxDenominator = Math.min(MAX_SEARCH_TERM, Math.max(maxTerm, reachable));
+    } else {
+      const reachable = Math.ceil((Math.max(lo, hi) / Math.abs(passiveC)) * maxTerm);
+      maxNumerator = Math.min(MAX_SEARCH_TERM, Math.max(maxTerm, reachable));
+    }
+  }
+  const closing = closingRatio(targetRatio, maxDenominator);
+  if (!direction && closing !== null && (!range || Math.abs(closing.M) <= maxNumerator)) {
     return { snappedActiveC: activeC, m: closing.M, n: closing.N,
       closingPeriod: (TWO_PI * closing.N) / passiveC };
   }
@@ -138,12 +151,7 @@ export const snapToRationalRatio = (activeC, passiveC, maxTerm = MAX_RATIONAL_TE
     return (!range || (candidate >= range.min && candidate <= range.max))
       && (!direction || (candidate - activeC) * direction > 1e-10);
   };
-  // The range reaches ratios the denominator cap alone excludes: a control
-  // running to 100 over a passive 5 holds every M/N up to 20·maxTerm.
-  const reachable = range
-    ? Math.ceil((Math.max(Math.abs(range.min), Math.abs(range.max)) / Math.abs(passiveC)) * maxTerm) : maxTerm;
-  const maxNumerator = Math.min(MAX_SEARCH_TERM, Math.max(maxTerm, reachable));
-  const { M, N } = findBestRationalRatio(targetRatio, maxTerm, accepts, maxNumerator);
+  const { M, N } = findBestRationalRatio(targetRatio, maxDenominator, accepts, maxNumerator);
 
   if (direction && !accepts(M / N)) {
     const own = closing ?? closingRatio(targetRatio, MAX_SEARCH_TERM);
