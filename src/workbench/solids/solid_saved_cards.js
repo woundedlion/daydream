@@ -42,7 +42,7 @@ export function buildSavedCard(item, index, {
   }
   const deleteButton = doc.createElement('button');
   deleteButton.type = 'button';
-  deleteButton.className = 'action-btn del-btn absolute top-2 right-2 flex items-center justify-center w-5 h-5 text-sm';
+  deleteButton.className = 'action-btn del-btn absolute top-2 right-2 flex items-center justify-center text-sm';
   deleteButton.textContent = '×';
 
   const restoreButton = doc.createElement('button');

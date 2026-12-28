@@ -432,9 +432,9 @@ export function applyPaletteControls(recipe, controls) {
     for (let key = 0; key < 3; key++) recipe.hue.customTurns[key] -= offset;
     // The keys carry the base hue; the engine canonicalizes the field away.
     recipe.hue.baseTurns = 0;
-  }
-  if (recipe.hue.mode !== PaletteV4.hueMode.CUSTOM)
+  } else {
     recipe.hue.customTurns = [...DEFAULT_HUE.customTurns];
+  }
   recipe.lightness.curve = paletteEnumOrdinal('curve', controls.lightnessCurve);
   recipe.chroma.curve = paletteEnumOrdinal('curve', controls.chromaCurve);
   applyAxisEndpoints(recipe.lightness, controls.lightness);
