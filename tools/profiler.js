@@ -27,9 +27,14 @@ const $ = id => /** @type {Id extends keyof ProfilerElements ? ProfilerElements[
   (document.getElementById(id));
 
 /**
- * @param {[number, string][]} boundaries Preset labels paired with their start frames, in playback order.
+ * Splits a draw trace at the preset boundaries and summarizes each interval.
+ * @param {Boundary[]} boundaries Start frame and preset label pairs, in playback order.
  * @param {number[]} trace Draw times in microseconds starting at frame 2.
  * @param {number} lastFrame Last scheduled frame in the trace.
+ * @returns {{name: string, start: number, end: number, mean: number, p99: number, peak: number,
+ *   frame: number}[]} Intervals with inclusive scheduled frames `start` and `end`, times in
+ *   microseconds, and `frame` the last frame drawn at the peak. Frames before the first boundary
+ *   form an interval named `Initial`.
  */
 export function presetIntervals(boundaries, trace, lastFrame) {
   const spans = boundaries.filter(([start]) => start <= lastFrame);

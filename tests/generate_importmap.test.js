@@ -34,7 +34,7 @@ const ORBIT_BODY = '// fixture OrbitControls.js\n';
 const LIL_BODY = '// fixture lil-gui.esm.min.js\n';
 const sri = (body) => `sha384-${createHash('sha384').update(body).digest('base64')}`;
 
-/** Recreates the fixture's package, page and source tree. */
+/** Recreates the fixture's package, page and git index. */
 const buildRoot = () => {
   mkdirSync(join(root, 'node_modules'), { recursive: true });
   writeFileSync(join(root, 'package.json'), PKG);
