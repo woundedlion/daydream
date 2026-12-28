@@ -301,6 +301,24 @@ test('a playing transition preserves a focused numeric draft until commit', asyn
   assert.equal(readout.value, '5.5');
 });
 
+test('Escape discards a numeric draft without adding an undo entry', async () => {
+  const h = await makeStrip({ writeThrough: true });
+  const id = 'sample.pattern-freq';
+  const stored = () => h.store.document().preset_bank.presets[0].values[id];
+  const initial = stored();
+  const readout = rowFor(h, 'sample', id).querySelector('.chain-param-value');
+  readout.focus();
+  readout.value = '5.5';
+  readout.dispatch('input');
+  readout.dispatch('keydown', { key: 'Escape' });
+  assert.notEqual(h.doc.activeElement, readout);
+  assert.equal(readout.value, formatNumericValue(initial));
+  assert.equal(readout.dataset.draft, undefined);
+  readout.dispatch('change');
+  assert.equal(stored(), initial);
+  assert.equal(h.store.canUndo(), false);
+});
+
 test('numeric drafts stop playback once and resume updates after blur or change', async () => {
   let starts = 0;
   const h = await makeStrip({beforeEditParameter: () => { starts++; }});

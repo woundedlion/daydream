@@ -73,6 +73,12 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
       commitParameter();
     });
     readout.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.key === 'Escape') {
+        delete readout.dataset.draft;
+        readout.value = formatNumericValue(Number(getValues()[declaration.id]));
+        readout.blur();
+        return;
+      }
       const direction = event.key === 'ArrowUp' ? 1
         : event.key === 'ArrowDown' ? -1 : 0;
       if (direction === 0) return;
