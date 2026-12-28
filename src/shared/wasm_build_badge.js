@@ -19,12 +19,15 @@ export async function showWasmBuild(badge, load = () => import('../../generated/
       const time = badge.ownerDocument.createElement('time');
       time.dateTime = timestamp;
       time.textContent = timestamp.slice(0, 16).replace('T', ' ') + ' UTC';
-      badge.replaceChildren('WASM ' + build.sha256.slice(0, 12) + ' · ', time);
       badge.title = [
         'WASM SHA-256 ' + build.sha256,
         'Built ' + timestamp,
         ...(build.revision ? ['Holosphere ' + build.revision] : []),
       ].join('\n');
+      const details = badge.ownerDocument.createElement('span');
+      details.className = 'visually-hidden';
+      details.textContent = badge.title;
+      badge.replaceChildren('WASM ' + build.sha256.slice(0, 12) + ' · ', time, ' ', details);
       return;
     }
   } catch {

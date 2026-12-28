@@ -12,7 +12,10 @@ test('the WASM badge displays the binary hash and build time in UTC', async () =
     wasmBuild: { sha256, builtAt: '2026-12-18T18:01:42Z', revision },
   }));
 
-  assert.equal(badge.textContent, 'WASM 0123456789ab · 2026-12-18 18:01 UTC');
+  const details = badge.querySelector('.visually-hidden');
+  assert.ok(details);
+  assert.equal(details.textContent, badge.title);
+  assert.equal(badge.textContent, 'WASM 0123456789ab · 2026-12-18 18:01 UTC ' + details.textContent);
   assert.equal(badge.querySelector('time').dateTime, '2026-12-18T18:01:42.000Z');
   assert.match(badge.title, new RegExp(sha256));
   assert.match(badge.title, new RegExp(revision));
