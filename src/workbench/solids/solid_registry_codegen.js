@@ -356,7 +356,7 @@ export function generateRegistryCpp(item, baseRecipe = null) {
     + item.ops.reduce((count, step) => count
       + (typeof step !== 'string' && step.op === 'relax' ? opParams(step).iter : 0), 0);
   const relaxNotice = liveRelaxIterations > 0
-    ? `// Live relax: ${liveRelaxIterations} iterations run on the device;\n`
+    ? `// Live relax: ${liveRelaxIterations} ${liveRelaxIterations === 1 ? 'iteration runs' : 'iterations run'} on the device;\n`
       + '// add a RelaxBakes entry before shipping.\n' : '';
   return morphNotice + relaxNotice
     + `// clang-format off\n${docCommentCpp(`Step table for ${funcName}.`)}\n`

@@ -331,6 +331,11 @@ test('generateRegistryCpp refuses a base chain whose relax is bake-backed', () =
     /bake-backed relax step/);
 });
 
+test('generateRegistryCpp uses the singular for one live relax iteration', () => {
+  const item = { base: 'icosahedron', ops: [{ op: 'relax', params: { iter: 1 } }] };
+  assert.match(generateRegistryCpp(item), /\/\/ Live relax: 1 iteration runs on the device;/);
+});
+
 test('generateRegistryCpp emits a live base chain relax count', () => {
   const item = { base: 'icosahedron_relax', ops: [{ op: 'hankin', params: { angle: 62 } }] };
   const baseRecipe = { seed: 'icosahedron', ops: [chainStep('relax', 100)] };
