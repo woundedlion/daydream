@@ -200,7 +200,7 @@ test('bootstrapTool still banners a synchronous and an async init failure', asyn
   const { bodyEl } = fakeDocument();
   bootstrapTool(() => { throw new Error('sync boom'); }, 'solids tool', target);
   captureConsole(() => target.dispatch('load'));
-  assert.match(messageOf(bodyEl.children[0]), /failed to initialize/);
+  assert.match(messageOf(bodyEl.children[0]), /failed to initialize — Error: sync boom/);
 
   // An async initializer fails as a rejection after the load handler returned.
   const asyncTarget = fakeElement('window');
@@ -217,7 +217,7 @@ test('bootstrapTool still banners a synchronous and an async init failure', asyn
 
   assert.equal(asyncPage.bodyEl.children.length, 1, 'a rejected init raised no banner');
   assert.match(messageOf(asyncPage.bodyEl.children[0]),
-    /The palette tool failed to initialize/);
+    /The palette tool failed to initialize — Error: async boom/);
   assert.equal(logged.length, 1);
   assert.match(logged[0][0], /palette tool failed to initialize/);
 });

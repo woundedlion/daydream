@@ -157,7 +157,8 @@ export function bootstrapTool(init, label, target = window) {
      */
     const fail = (e) => {
       console.error(`${label} failed to initialize:`, e);
-      showFatalError(`The ${label} failed to initialize — see the browser console for details.`);
+      const reason = errorDetail(e ?? 'unknown error');
+      showFatalError(`The ${label} failed to initialize — ${reason} — see the browser console for details.`);
     };
     try {
       const started = init();
