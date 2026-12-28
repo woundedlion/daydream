@@ -6,10 +6,8 @@
 /** DOM-free decision logic for the effect sidebar. */
 
 /**
- * Order effect items by the given key and direction, returning a new array
- * (the input is not mutated). Name sorts lexicographically via localeCompare;
- * size sorts numerically, with equal sizes broken by name (A->Z). Direction 'asc'
- * is ascending, anything else descending.
+ * The 'name' key sorts by display label, falling back to `name`. The 'size'
+ * key sorts numerically and breaks ties by the same label order (A to Z).
  * @param {Array<{name: string, size: number, label?: string}>} items - Items to order.
  * @param {'name'|'size'} key - Sort key.
  * @param {'asc'|'desc'} dir - Sort direction.

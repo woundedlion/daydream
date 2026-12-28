@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-/** DOM-free parameter logic for the panel, persistence, and segment controller. */
+/** DOM-free engine-parameter logic. */
 
 /**
  * Decide whether a single GUI controller should adopt the engine's latest value

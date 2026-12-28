@@ -3,7 +3,7 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-// Dependency-free C++ source formatting for the tool pages' code generators.
+// Dependency-free C++ source and float32 decimal formatting.
 
 /**
  * A value pasted into the engine as a C++ identifier — a seed-solid function

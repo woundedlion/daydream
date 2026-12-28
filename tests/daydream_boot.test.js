@@ -651,10 +651,7 @@ test('a trapped resolution query stops the startup instead of booting on', async
   assert.equal(built, 1, 'the load must have built the engine before the query');
   const record = recordingControl(app, 'record');
   assert.equal(record.enabled, false,
-    'the trap unwound nothing, so the shadow stack stays short and the release '
-    + "link's -sASSERTIONS=0 makes the overrun silent: the startup must stop at "
-    + 'the catch rather than run the recorder, the initial apply, and every '
-    + 'module call after them');
+    'a trapped resolution query must stop startup before the recorder is enabled');
   assert.equal(app.teardown.disposed(), true,
     'a dead module is terminal, so the panels must not stay live over a canvas '
     + 'nothing can render into');

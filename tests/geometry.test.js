@@ -51,7 +51,6 @@ test('physical endpoints preserve distinct longitudes on both edge rings', () =>
   assert.ok(Math.abs(pixelToSpherical(0, H - 1, dims).phi - (Math.PI - 0.07)) < 1e-12);
 });
 
-// Unsized-driver dimensions: any finite point passes.
 test('degenerate dimensions keep spherical coordinates finite', () => {
   const spherical = pixelToSpherical(2, 1, { ...makeDaydream(), W: 0, H: 1 });
   assert.ok(Number.isFinite(spherical.phi), `phi is ${spherical.phi}`);

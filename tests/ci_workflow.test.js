@@ -530,7 +530,7 @@ test('deployment checks complete module MIME types and allows JavaScript paramet
   }
 });
 
-// The engine-parity and hook cases skip without their flags.
+// Each flag makes a missing engine checkout, hook shell or clang-format fail the affected tests.
 test('the JS unit suite arms engine-parity, formatter and hook cases', () => {
   const source = workflowText('js-unit-suite.yml');
   const checkout = source.match(

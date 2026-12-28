@@ -193,10 +193,9 @@ export const startRecorder = (canvas, options) => {
 };
 
 /**
- * Settles the streaming sink's serialized write chain, which defers every chunk
- * behind the picker promise, so a test can assert on what the chain did. A
- * macrotask hop: the chain queues one microtask per link, so awaiting a resolved
- * promise advances it by a link rather than settling it.
+ * Settles the picker promise and the streaming sink's serialized write chain.
+ * A macrotask hop drains the chain. Awaiting a resolved promise advances it
+ * by one link because each link queues a microtask.
  * @returns {Promise<void>} Resolves once the queued chunk writes have run.
  */
 export const drainSink = () => new Promise((resolve) => { setTimeout(resolve, 0); });
