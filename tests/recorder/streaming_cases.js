@@ -14,7 +14,6 @@ test('a streaming encoder start failure preserves the selected file and warns', 
   const warnings = [];
   globalThis.showSaveFilePicker = async () => ({
     name: 'existing.mp4',
-    getFile: async () => new Blob(),
     remove: async () => { removed = true; },
     createWritable: () => { opened = true; },
   });

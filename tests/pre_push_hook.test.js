@@ -251,6 +251,16 @@ for (const failure of ['none', 'lint', 'suite']) {
 
 }
 
+test('pre-push leaves the source branch attached when Git exports GIT_DIR', { skip: SKIP }, (t) => {
+  const { root, env, git, sha } = snapshotFixture(t);
+  const branch = git('symbolic-ref', 'HEAD');
+  writeInstallingNpm(root);
+
+  const result = runSnapshotHook(root, { ...env, GIT_DIR: join(root, '.git') }, newBranchRecord(sha));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(git('symbolic-ref', 'HEAD'), branch);
+});
+
 for (const manifest of ['package.json', 'package-lock.json']) {
   test(`pre-push installs snapshot dependencies when ${manifest} differs`, { skip: SKIP }, (t) => {
     const { root, env, sha } = snapshotFixture(t);

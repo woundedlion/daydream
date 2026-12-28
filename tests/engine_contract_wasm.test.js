@@ -1309,6 +1309,31 @@ test('display caps preserve every effect\'s parameter values and rendering after
     }
     return false;
   };
+  const tune = (name) => {
+    const defaults = engine.getParameterDefinitions();
+    let applied = 0;
+    const write = (parameter, value) => {
+      const result = engine.setParameter(parameter, value);
+      if (result === M.ParamSetResult.INADMISSIBLE) return;
+      assert.equal(result, M.ParamSetResult.APPLIED, `${name}.${parameter}`);
+      applied++;
+    };
+    // A selector can change which subsequent controls are writable.
+    for (const { name: key, options } of defaults) {
+      if (!options) continue;
+      const current = engine.getParameterDefinitions().find(d => d.name === key);
+      if (current.readonly) continue;
+      const choices = current.optionValues ?? current.options.map((_, i) => i);
+      const choice = choices.find(value => value !== current.value);
+      if (choice !== undefined) write(key, choice);
+    }
+    for (const d of engine.getParameterDefinitions()) {
+      if (d.readonly || d.options) continue;
+      if (typeof d.value === 'boolean') write(d.name, Number(!d.value));
+      else if (d.min < d.max) write(d.name, d.value === d.min ? d.max : d.min);
+    }
+    if (defaults.some(d => !d.readonly)) assert.ok(applied > 0, `${name}: no edits applied`);
+  };
   const failures = [];
   try {
     for (const name of SIMULATOR_EFFECTS) {
@@ -1318,8 +1343,16 @@ test('display caps preserve every effect\'s parameter values and rendering after
       assert.equal(engine.setDisplayCaps(2, 3), true);
       if (!isDeepStrictEqual(values(), before)) failures.push(`${name}: parameter values changed`);
       if (!rendersWithin(2)) failures.push(`${name}: blank frames`);
+
+      assert.equal(engine.setEffect(name), M.EffectSetResult.INSTALLED, name);
+      tune(name);
+      const edited = values();
+      assert.equal(engine.setDisplayCaps(0, 0), true);
+      assert.deepEqual(values(), edited, `${name}: edited values changed`);
+      engine.setAnimationsPaused(false);
     }
   } finally {
+    engine.setAnimationsPaused(false);
     engine.setDisplayCaps(0, 0);
   }
   assert.deepEqual(failures, []);

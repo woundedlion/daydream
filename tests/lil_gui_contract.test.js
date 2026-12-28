@@ -116,7 +116,6 @@ test('readonly sliders block drag and wheel handlers while preserving browser de
         assert.equal(reached, 0, `${type} must not reach the widget`);
       }
     }
-    assert.equal(reached, 0);
     assert.equal(state.frames, 12);
   } finally { gui.destroy(); }
 });

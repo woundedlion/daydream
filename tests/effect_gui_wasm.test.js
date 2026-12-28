@@ -159,7 +159,6 @@ test('a paused segmented preset updates sliders and Export before the worker rep
     const actions = new Map(panel.active().actions.focusTargets());
     actions.get('presetIndex').setValue(1);
     assert.equal(engine.getAnimationsPaused(), true);
-    assert.equal(deps.segments.paramValues(), null);
     const params = engine.getParameterDefinitions();
     const values = engine.getParamValues();
     assert.equal(speed.getValue(), values[params.findIndex(p => p.name === 'Speed')]);

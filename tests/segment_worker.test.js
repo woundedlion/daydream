@@ -374,13 +374,12 @@ test('init instantiates a controller-supplied module through the glue hook', asy
 });
 
 test('only segment zero keeps default engine logging and all segments keep error logging', async () => {
-  const init = { type: 'init', totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' };
-  await dispatch({ ...init, segId: 0 });
+  await initWorker();
   assert.equal(moduleOptions.print, undefined);
   assert.equal(moduleOptions.printErr, undefined);
 
   installSegmentWorker();
-  await dispatch({ ...init, segId: 1 });
+  await initWorker({ segId: 1 });
   assert.equal(typeof moduleOptions.print, 'function');
   assert.equal(moduleOptions.printErr, undefined);
 });
@@ -422,8 +421,7 @@ test('a throw in the glue instance callback rejects shared module init', {timeou
   exerciseInstantiation = true;
   receiveInstanceError = new Error('glue rejected the instance');
   const compiled = await WebAssembly.compile(EMPTY_WASM);
-  await dispatch({type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma', wasmModule: compiled});
+  await initWorker({ wasmModule: compiled });
   assert.deepEqual(posted.map(({msg}) => msg), [{
     type: 'engineRejected', reason: 'shared module instantiate failed: Error: glue rejected the instance',
     sharedModule: true,
@@ -432,7 +430,7 @@ test('a throw in the glue instance callback rejects shared module init', {timeou
 
 /** Rejected init preserves the segment identity in frame tags and recomputed ranges. */
 test('a version-mismatched init latches no segment identity', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   const built = engineInstance;
 
   posted.length = 0;
@@ -458,7 +456,7 @@ test('a version-mismatched init latches no segment identity', async () => {
 
 test('messages received during init execute in order after the worker is ready', async () => {
   await Promise.all([
-    dispatch({type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'}),
+    initWorker(),
     dispatch({type: 'setEffect', name: 'Waves'}),
     dispatch({type: 'render'}),
   ]);
@@ -468,7 +466,7 @@ test('messages received during init execute in order after the worker is ready',
 });
 
 test('init applies the segment clip and posts ready', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
 
   assert.ok(engineInstance, 'engine constructed');
   assert.deepEqual(engineInstance.calls.find(([method]) => method === 'setResolution'), ['setResolution', 8, 4]);
@@ -535,14 +533,14 @@ test('duplicate init is refused before creating another module', async () => {
 });
 
 test('worker applies the supplied sweep boundaries before drawing', async () => {
-  await dispatch({type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'});
+  await initWorker({ segId: 1 });
   await dispatch({type: 'render', interval: {t0: 62_499, t1: 79_166}});
   const drawn = engineInstance.calls.findIndex(([name]) => name === 'drawFrame');
   assert.deepEqual(engineInstance.calls[drawn - 1], ['interval', 62_499, 79_166]);
 });
 
 test('render extracts only this segment quadrant from the canvas buffer', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   posted.length = 0;
   await dispatch({ type: 'render' });
 
@@ -567,7 +565,7 @@ test('render extracts only this segment quadrant from the canvas buffer', async 
 });
 
 test('render refills a recycled buffer and allocates on a size mismatch', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
 
   posted.length = 0;
   const recycle = new Uint16Array(4 * 2 * 3);
@@ -700,10 +698,7 @@ test('an invalid worker message envelope is rejected explicitly', async () => {
 });
 
 test('render streams param values from segment 0 only', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma', paramRevision: 11,
-  });
+  await initWorker({ paramRevision: 11 });
   posted.length = 0;
   await dispatch({ type: 'render' });
   const frame0 = postedOf('frame').msg;
@@ -712,7 +707,7 @@ test('render streams param values from segment 0 only', async () => {
   assert.equal(frame0.paramRevision, 11, 'the frame carries its applied write revision');
 
   installSegmentWorker();
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
   posted.length = 0;
   await dispatch({ type: 'render' });
   const frame1 = postedOf('frame').msg;
@@ -721,9 +716,7 @@ test('render streams param values from segment 0 only', async () => {
 
 /** The engine's frame buffer is a view into WASM memory, not a per-call array. */
 test('the worker never transfers the engine pixel view', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma',
-  });
+  await initWorker();
   const view = engineInstance.getPixels();
   assert.equal(engineInstance.getPixels(), view,
     'the fake must hand back one reused view; a fresh array per call models no '
@@ -745,7 +738,7 @@ test('the worker never transfers the engine pixel view', async () => {
  * clip untouched, so it keeps extracting the old-size quadrant.
  */
 test('a rejected setResolution leaves segRange and clip untouched', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   const clipBefore = { ...engineInstance.clip };
 
   engineInstance.resolutionOk = false;
@@ -764,7 +757,7 @@ test('a rejected setResolution leaves segRange and clip untouched', async () => 
 });
 
 test('an accepted setResolution defers the clip until setEffect', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   posted.length = 0;
   await dispatch({ type: 'setResolution', w: 16, h: 8 });
   assert.equal(engineInstance.clip, null, 'the effectless engine is not clipped');
@@ -786,7 +779,7 @@ test('an accepted setResolution defers the clip until setEffect', async () => {
  * the controller's fault channel rather than shipping a black band.
  */
 test('a render after a resize with no setEffect faults instead of zero-filling', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   await dispatch({ type: 'setResolution', w: 16, h: 8 });
   assert.equal(engineInstance.effect, null, 'the resize tore the effect down');
 
@@ -820,7 +813,7 @@ test('a render after a resize with no setEffect faults instead of zero-filling',
  * the render fault: the controller sends no setEffect the worker can wait for.
  */
 test('a same-size setResolution keeps rendering without a setEffect', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 3, totalSegs: 4 });
   engineInstance.resolutionAlreadyActive = true;
 
   posted.length = 0;
@@ -892,7 +885,7 @@ test('a full-frame-kept clip does not fault the pool', async () => {
 test('a throwing message is isolated and rethrown on a fresh task', async () => {
   const captured = await captureTimeouts(async () => {
     // An odd totalSegs makes computeSegmentRange throw inside handleMessage.
-    await dispatch({ type: 'init', segId: 0, totalSegs: 3, w: 8, h: 4, effectName: 'Plasma' });
+    await initWorker({ totalSegs: 3 });
   });
   assert.equal(captured.length, 1, 'one rethrow task scheduled');
   assert.throws(() => captured[0](), /positive even number/);
@@ -907,17 +900,14 @@ test('a throwing message is isolated and rethrown on a fresh task', async () => 
 // ---------------------------------------------------------------------------
 
 test('init applies the carried params AFTER setEffect rebuilds to defaults', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma',
-    params: [{ name: 'Speed', value: 0.5 }, { name: 'Glow', value: 1.0 }],
-  });
+  await initWorker({ params: [{ name: 'Speed', value: 0.5 }, { name: 'Glow', value: 1.0 }] });
   assert.equal(engineInstance.effect, 'Plasma');
   assert.deepEqual(engineInstance.params, [['Speed', 0.5], ['Glow', 1.0]]);
 });
 
 test('init restores accepted params before replaying rejected requests', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'ShaderChain',
+  await initWorker({
+    effectName: 'ShaderChain',
     params: [
       { name: 'Planar Warp 1', acceptedValue: 0, value: 6 },
       { name: 'Planar Warp 1 Scale', acceptedValue: 1, value: 100 },
@@ -934,10 +924,7 @@ test('init restores a ShaderChain snapshot', async () => {
     parameters: [{name: 'sample.pattern-freq', value: 1}],
     animationsPaused: true,
   });
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
-    effectName: 'ShaderChain', chainSnapshot: snapshot,
-  });
+  await initWorker({ effectName: 'ShaderChain', chainSnapshot: snapshot });
   assert.deepEqual(engineInstance.calls.find((call) =>
     call[0] === 'restoreSnapshot'),
   ['restoreSnapshot', snapshot]);
@@ -949,9 +936,10 @@ for (const fault of ['missing restore API', 'rejected restore']) {
     nextRestoreMissing = fault === 'missing restore API';
     nextRestoreResult = fault === 'rejected restore'
       ? ChainSnapshotRestoreResult.INVALID_VALUE : ChainSnapshotRestoreResult.APPLIED;
-    await dispatch({ type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4,
+    await initWorker({
       effectName: 'ShaderChain', chainSnapshot: currentChainSnapshot(), paused: true,
-      params: [{ name: 'Speed', value: 0.5 }] });
+      params: [{ name: 'Speed', value: 0.5 }],
+    });
     assert.equal(posted.length, 1);
     assert.equal(posted[0].msg.type, 'engineRejected');
     assert.match(posted[0].msg.reason, /restore/);
@@ -965,10 +953,7 @@ for (const fault of ['missing restore API', 'rejected restore']) {
 // synchronizePreset, not selectPreset: the carried index mirrors the main
 // engine, and the pause the init message carries is applied on its own.
 test('init selects the carried preset before applying tuned params', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma',
-    presetIndex: 2, params: [{ name: 'Speed', value: 0.5 }],
-  });
+  await initWorker({ presetIndex: 2, params: [{ name: 'Speed', value: 0.5 }] });
   assert.equal(engineInstance.presetIndex, 2);
   const firstEffect = engineInstance.calls.findIndex(([method]) => method === 'setEffect');
   assert.deepEqual(engineInstance.calls.slice(firstEffect, firstEffect + 2),
@@ -1027,8 +1012,9 @@ test('setPoleLod handler forwards the value to the engine', async () => {
 });
 
 test('worker cap changes preserve tuning and restore the segment clip', async () => {
-  await dispatch({ type: 'init', segId: 3, totalSegs: 4, w: 8, h: 4,
-    effectName: 'Plasma', topCap: 2, bottomCap: 3, params: [{ name: 'Speed', value: 0.5 }] });
+  await initWorker({
+    segId: 3, totalSegs: 4, topCap: 2, bottomCap: 3, params: [{ name: 'Speed', value: 0.5 }],
+  });
   assert.deepEqual(engineInstance.calls[0], ['setDisplayCaps', 2, 3]);
   engineInstance.calls.length = 0;
   await dispatch({ type: 'setDisplayCaps', topCap: 4, bottomCap: 5 });
@@ -1041,7 +1027,7 @@ test('worker cap changes preserve tuning and restore the segment clip', async ()
 });
 
 test('a rejected live setDisplayCaps posts engineRejected', async () => {
-  await dispatch({type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma'});
+  await initWorker();
   engineInstance.capsRejected = true;
   await dispatch({ type: 'setDisplayCaps', topCap: 26, bottomCap: 0 });
   assert.deepEqual(posted.at(-1).msg,
@@ -1171,10 +1157,7 @@ test('setEffect with no params just rebuilds, leaving defaults', async () => {
  * in place instead of tuning a rebuild that never happened.
  */
 test('a rejected setEffect posts engineRejected and re-applies nothing', async () => {
-  await dispatch({
-    type: 'init', segId: 0, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma',
-    params: [{ name: 'Speed', value: 0.5 }],
-  });
+  await initWorker({ params: [{ name: 'Speed', value: 0.5 }] });
   const clipBefore = { ...engineInstance.clip };
   posted.length = 0;
   engineInstance.effectOk = false;
@@ -1202,7 +1185,7 @@ test('setParameter handler forwards name/value and advances the frame revision',
 });
 
 test('a consecutive rejected setParameter repeat is logged once', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
   engineInstance.paramResult = ParamSetResult.UNKNOWN_PARAM;
 
   const capture = installConsoleCapture('error');
@@ -1225,7 +1208,7 @@ test('a consecutive rejected setParameter repeat is logged once', async () => {
 // The latch lives for the worker session, which outlives every effect switch, so a
 // name:outcome silenced under one effect would stay silenced under the next.
 test('an effect switch clears the rejected-parameter latch', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
   engineInstance.paramResult = ParamSetResult.UNKNOWN_PARAM;
 
   const capture = installConsoleCapture('error');
@@ -1243,7 +1226,7 @@ test('an effect switch clears the rejected-parameter latch', async () => {
 });
 
 test('an applied setParameter logs nothing', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
 
   const capture = installConsoleCapture('error');
   const logged = capture.messages;
@@ -1278,8 +1261,7 @@ test('selectPreset forwards the index and publishes preset state', async () => {
 });
 
 test('a preset index the engine refuses is logged', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
 
   const capture = installConsoleCapture('error');
   const logged = capture.messages;
@@ -1297,7 +1279,7 @@ test('a preset index the engine refuses is logged', async () => {
 
 // A presetless effect reports index 0. Refusing an already-current index is silent.
 test('the index a presetless effect refuses is not logged', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
   engineInstance.presetCount = 0;
 
   const capture = installConsoleCapture('error');
@@ -1321,7 +1303,7 @@ test('the index a presetless effect refuses is not logged', async () => {
 
 // The page receives divergence warnings in frames and cannot read worker logs.
 test('a refused parameter marks frames until a successful write or effect change', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
 
   posted.length = 0;
   await dispatch({ type: 'render' });
@@ -1372,7 +1354,7 @@ test('a refused parameter marks frames until a successful write or effect change
 });
 
 test('an applied preset clears refusals only for the parameters it carries', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4, effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
   engineInstance.definitions = [
     { name: 'Preset control', preset: true },
     { name: 'Live control', preset: false },
@@ -1406,8 +1388,7 @@ test('an applied preset clears refusals only for the parameters it carries', asy
 });
 
 test('a refused preset index reaches the frame as a warning', async () => {
-  await dispatch({ type: 'init', segId: 1, totalSegs: 2, w: 8, h: 4,
-    effectName: 'Plasma' });
+  await initWorker({ segId: 1 });
 
   const capture = installConsoleCapture('error');
   try {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {MEMORY_BUFFER_LIMIT_BYTES, VideoRecorder} from '../src/recording/recorder.js';
 import {drainSink, FakeMediaRecorder, installRecorderEnv, recordableCanvas} from './recorder/fixture.js';
 import {installConsoleCapture} from './helpers/fake_console.js';
-import {fakeElement} from './helpers/fake_dom.js';
+import {fakeElement, stashGlobals} from './helpers/fake_dom.js';
 import {fakeGui} from './helpers/fake_gui.js';
 import {fakeScheduler} from './helpers/fake_timers.js';
 import {createRecordingControls} from '../src/recording/recording_controls.js';
@@ -425,12 +425,8 @@ test('Save dialog notices wait for the encoder before announcing recording', () 
 });
 
 function startWithPicker(t) {
-  const picker = Object.getOwnPropertyDescriptor(globalThis, 'showSaveFilePicker');
-  Object.defineProperty(globalThis, 'showSaveFilePicker', { configurable: true, value: () => {} });
-  t.after(() => {
-    if (picker) Object.defineProperty(globalThis, 'showSaveFilePicker', picker);
-    else Reflect.deleteProperty(globalThis, 'showSaveFilePicker');
-  });
+  t.after(stashGlobals('showSaveFilePicker'));
+  globalThis.showSaveFilePicker = () => {};
   const rig = recordingRig();
   const recorder = rig.attach(fakeRecorder(null, true));
   rig.button.object.record();

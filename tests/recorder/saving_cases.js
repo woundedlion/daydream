@@ -103,7 +103,6 @@ test('aborting with a pending picker preserves the selected file and warns', asy
   let removed = false;
   let opened = false;
   accept({
-    getFile: async () => new Blob(),
     remove: async () => { removed = true; },
     createWritable: async () => {
       opened = true;
@@ -127,7 +126,6 @@ test('a late picker result neither removes the file nor reports against a newer 
   const rec = new VideoRecorder(recordableCanvas());
   let removals = 0;
   const handle = {
-    getFile: async () => new Blob(),
     remove: async () => { removals++; },
   };
   const errors = [];
