@@ -871,6 +871,19 @@ test('Plot locks width and taper while keeping glow available', (t) => {
   assert.equal(sim.params.stroke, 'scan');
 });
 
+test('Scan enables taper when tips can split or forks can grow', (t) => {
+  const { byId, slider, select, set } = branchingFixture(t);
+  select(byId.strokeSelect, 'scan');
+  set('maxDepth', '1');
+  set('forkDepth', '0');
+  assert.equal(slider('widthTaper').disabled, true);
+  set('maxDepth', '2');
+  assert.equal(slider('widthTaper').disabled, false);
+  set('maxDepth', '1');
+  set('forkDepth', '1');
+  assert.equal(slider('widthTaper').disabled, false);
+});
+
 test('saved preset selection requires matching parameters except for seed and comparison', () => {
   const params = { ...BRANCHING_DEFAULTS, seed: 211, compareNoise: 'curl' };
   const state = { activePresetId: 'storm', params };

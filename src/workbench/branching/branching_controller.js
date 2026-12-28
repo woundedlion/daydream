@@ -441,6 +441,7 @@ export function createBranchingController(sim, deps) {
     const noSplits = noSideForks || (p.maxDepth === 1 && noForks);
     const noBranching = noSplits && p.growthMode !== 'relay';
     const tipSplits = !isFixedEdgeSeed && p.maxDepth > 1;
+    const trunkOnly = !tipSplits && (noForks || inertForks);
     const multipleChildren = tipSplits && p.childCount > 1;
     const midForks = hasMidpoint && !noForks;
     // Smooth spans bud lone side shoots, which take only the branch angle and child scales.
@@ -460,7 +461,7 @@ export function createBranchingController(sim, deps) {
 
     const plotted = p.stroke === 'plot';
     setSliderDisabled('lineWidth', plotted, true);
-    setSliderDisabled('widthTaper', plotted, true);
+    setSliderDisabled('widthTaper', plotted || trunkOnly, plotted);
     const note = doc.getElementById('strokeNote');
     if (note) note.textContent = plotted
       ? 'Plot draws a one-pixel line. Glow adjusts brightness. Choose Scan for width and taper.'
@@ -485,7 +486,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('terminationChance', !(multipleChildren && p.maxDepth > 2)
       && !(midForks && p.subdivisions > 1 && p.forkDepth > 1));
     for (const key of CHILD_SCALE_SLIDERS) setSliderDisabled(key, noSplits);
-    setSliderDisabled('depthFadeScale', !tipSplits && (noForks || inertForks));
+    setSliderDisabled('depthFadeScale', trunkOnly);
     setSliderDisabled('branchAngle', noBranching);
     setSliderDisabled('branchAsymmetry', noSplitShape && p.growthMode !== 'relay');
     setSliderDisabled('angleJitter', noSplitShape && p.rootLayout !== 'single');
