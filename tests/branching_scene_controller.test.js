@@ -573,8 +573,10 @@ test('fixed edges gate fork and noise controls by growth mode, subdivision and c
       assert.equal(byId.steeringModeSelect.disabled, false);
       assert.equal(slider('tropism').disabled, false);
       for (const key of [...forkControls, ...splitShape, ...NOISE_SLIDERS]) {
-        assert.equal(slider(key).disabled, false, key);
+        assert.equal(slider(key).disabled, key === 'maxDepth' && mode !== 'relay', key);
       }
+      select(byId.colorModeSelect, 'depth');
+      assert.equal(slider('maxDepth').disabled, false);
     }
   }
 });

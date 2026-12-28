@@ -497,7 +497,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('smoothing', inertForks || (hasMidpoint && p.jaggedness === 0));
     setSliderDisabled('tropism', noSideForks && p.rootLayout === 'cage');
     setSliderDisabled('splitInterval', fixedNonRelay);
-    setSliderDisabled('maxDepth', noSideForks);
+    setSliderDisabled('maxDepth', noSideForks || (fixedNonRelay && p.colorMode !== 'depth'));
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
     if (steeringSelect) steeringSelect.disabled = inertField || (hasMidpoint && modulationUnread);
