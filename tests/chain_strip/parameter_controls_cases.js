@@ -745,6 +745,17 @@ test('color mapping repeats snap to whole numbers on periodic fragment coordinat
   assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 0.5);
 });
 
+test('Knotwork hides Border while Fragment Coordinate replaces its field value', async () => {
+  const h = await knotworkStrip();
+  const border = () => rowFor(h, 'knot', 'knot.border');
+  const toggle = () => chipByLabel(h, 'coordinate').querySelector('.chain-chip-bypass').dispatch('click');
+  assert.equal(border().hidden, true);
+  toggle();
+  assert.equal(border().hidden, false);
+  toggle();
+  assert.equal(border().hidden, true);
+});
+
 test('Knotwork ports filter only redundant motifs and preserve a stored Nested Rosette', async () => {
   const source = scratchChainDocument(CATALOG, [
     { label: 'knot', operator: 'sample.spherical-knotwork.v1' },
@@ -849,6 +860,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   choose('center', 'flower');
   choose('vertex', 'medallion');
   choose('identity', 'topology');
+  assert.equal(row('border').hidden, false);
   const border = control('border');
   border.value = '0.4';
   border.dispatch('input');

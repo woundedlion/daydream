@@ -243,7 +243,10 @@ export function createChainParamRows({
           }
         }
       }
+      const next = chain[stageIndex + 1];
       row.hidden = off.has(id) || faceLabel === null
+        || (knotwork && field === 'border' && next?.operator === FRAGMENT_COORDINATE_OPERATOR
+          && !store.bypassedLabels().includes(next.label))
         || (color && colorParameterHidden(field, (field) => values[`${label}.${field}`]))
         || (modulation && modulationParameterHidden(field, (field) => values[`${label}.${field}`]));
       const shown = row.querySelector('.chain-param-note');
