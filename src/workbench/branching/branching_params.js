@@ -667,8 +667,6 @@ const GROWTH_MODES = new Set(['continuous', 'relay', 'burst']);
 const ROOT_LAYOUTS = new Set(['scatter', 'single', 'bipolar', 'equator', 'symmetric', 'loop', 'cage']);
 const MIDPOINT_MODES = new Set(['lightning', 'dragon', 'levy', 'koch', 'flowsnake']);
 const FADE_CURVES = new Set(['smooth', 'linear', 'afterglow', 'crisp']);
-const NOISE_TYPES = new Set(Object.keys(NOISE_LABELS));
-const COMPARE_NOISE_TYPES = new Set(['off', ...NOISE_TYPES]);
 const STEERING_MODES = new Set(['deflect', 'align', 'modulated']);
 const COLOR_MODES = new Set(['depth', 'age', 'noise', 'lineage']);
 const STROKES = new Set(['plot', 'scan']);
@@ -695,8 +693,10 @@ export function sanitizeBranchingParams(current, patch) {
   if (patch.rootLayout && ROOT_LAYOUTS.has(patch.rootLayout)) next.rootLayout = patch.rootLayout;
   if (patch.midpointMode && MIDPOINT_MODES.has(patch.midpointMode)) next.midpointMode = patch.midpointMode;
   if (patch.fadeCurve && FADE_CURVES.has(patch.fadeCurve)) next.fadeCurve = patch.fadeCurve;
-  if (patch.noiseType && NOISE_TYPES.has(patch.noiseType)) next.noiseType = patch.noiseType;
-  if (patch.compareNoise && COMPARE_NOISE_TYPES.has(patch.compareNoise)) next.compareNoise = patch.compareNoise;
+  if (typeof patch.noiseType === 'string' && Object.hasOwn(NOISE_LABELS, patch.noiseType)) next.noiseType = patch.noiseType;
+  if (typeof patch.compareNoise === 'string' && (patch.compareNoise === 'off' || Object.hasOwn(NOISE_LABELS, patch.compareNoise))) {
+    next.compareNoise = patch.compareNoise;
+  }
   if (patch.steeringMode && STEERING_MODES.has(patch.steeringMode)) next.steeringMode = patch.steeringMode;
   if (patch.colorMode && COLOR_MODES.has(patch.colorMode)) next.colorMode = patch.colorMode;
   if (typeof patch.palette === 'string' && Object.hasOwn(PALETTES, patch.palette)) next.palette = patch.palette;

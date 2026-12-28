@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { generativePaletteCpp } from '../src/workbench/palettes/palette_math.js';
 import { defaultPaletteRecipe } from '../src/workbench/palettes/palette_controls.js';
 import { branchingCodeString, BRANCHING_DEFAULTS, PALETTES } from '../src/workbench/branching/branching_params.js';
+import { NOISE_LABELS } from '../src/workbench/branching/branching_noise.js';
 import { closingDomain, lissajousCodeString } from '../src/workbench/lissajous/lissajous_math.js';
 import * as MB from '../src/workbench/mobius/mobius_transforms.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
@@ -402,21 +403,24 @@ test('branchingCodeString follows the engine field order and enum declarations',
     root_layout: ['rootLayout', 'ROOT_LAYOUTS'],
     midpoint_mode: ['midpointMode', 'MIDPOINT_MODES'],
     fade_curve: ['fadeCurve', 'FADE_CURVES'],
-    noise_type: ['noiseType', 'NOISE_TYPES'],
+    noise_type: ['noiseType', NOISE_LABELS],
     steering_mode: ['steeringMode', 'STEERING_MODES'],
     color_mode: ['colorMode', 'COLOR_MODES'],
-    palette: ['palette', null],
+    palette: ['palette', PALETTES],
     stroke: ['stroke', 'STROKES'],
   };
   const enumFields = fields.filter(({ type }) => type.startsWith('Branch'));
   assert.deepEqual(enumFields.map(({ field }) => field).sort(), Object.keys(optionSets).sort());
   for (const { field, type } of enumFields) {
-    const [key, setName] = optionSets[/** @type {keyof typeof optionSets} */ (field)];
-    let options = Object.keys(PALETTES);
-    if (setName) {
-      const declaration = source.match(new RegExp(`const ${setName} = new Set\\((\\[[^\\]]+\\])\\);`));
-      assert.ok(declaration, `could not read branching option set ${setName}`);
+    const [key, choices] = optionSets[/** @type {keyof typeof optionSets} */ (field)];
+    /** @type {string[]} */
+    let options;
+    if (typeof choices === 'string') {
+      const declaration = source.match(new RegExp(`const ${choices} = new Set\\((\\[[^\\]]+\\])\\);`));
+      assert.ok(declaration, `could not read branching option set ${choices}`);
       options = JSON.parse(declaration[1].replaceAll("'", '"'));
+    } else {
+      options = Object.keys(choices);
     }
     assert.deepEqual(engineNameTable(binding, decode, field, key, type),
       new Map(options.map((option) => [option, option.toUpperCase()])), key);
