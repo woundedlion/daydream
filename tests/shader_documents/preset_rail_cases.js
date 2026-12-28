@@ -963,6 +963,31 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   assert.deepEqual(edited.preset_bank.presets.map(({values}) => values['camera.wander']), [0.625, 0.5]);
 });
 
+for (const finish of ['change', 'Escape', 'blur']) {
+  test(`a transition keeps a dwell draft until ${finish}`, async () => {
+    const {document, from, to} = transitionStudy();
+    const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
+      prepare: (engine) => interceptDepartureParameters(engine, () => ParamSetResult.APPLIED)});
+    const rail = harness.elements.get('shader-preset-rail');
+    click(rail, 'Next');
+    const field = time(selected(rail), 'dwell');
+    const initial = field.value;
+    field.focus();
+    field.value = '7';
+    field.valueAsNumber = 7;
+    field.dispatch('input');
+    for (let i = 0; i < 5; i++) harness.controller.stepPreview();
+    assert.ok(rail.contains(field));
+    assert.equal(field.value, '7');
+    assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
+    if (finish === 'Escape') field.dispatch('keydown', {key: 'Escape'});
+    else field.dispatch(finish);
+    assert.equal(selected(rail).dataset.preset, to);
+    const original = tiles(rail).find((tile) => tile.dataset.preset === from);
+    assert.equal(time(original, 'dwell').value, finish === 'change' ? '7' : initial);
+  });
+}
+
 test('a blur-triggered dwell commit during rail teardown does not re-entrantly detach the track', async () => {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
   const rail = harness.elements.get('shader-preset-rail');

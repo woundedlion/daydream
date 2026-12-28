@@ -32,6 +32,9 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   /** @type {HTMLElement|undefined} */
   let lastTrack;
   let lastActive = '';
+  /** @type {ChainStore|null} */
+  let draftStore = null;
+  let pendingRender = false;
 
   /** @param {string} text @param {() => void} action @param {string} [label] */
   function button(text, action, label = text) {
@@ -43,12 +46,27 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     return control;
   }
 
-  /** @param {HTMLInputElement} input @param {() => void} restore */
-  function finishOnKey(input, restore) {
+  /** @param {HTMLInputElement} input @param {() => void} commit @param {() => void} restore */
+  function bindNumber(input, commit, restore) {
+    const owner = store();
+    input.addEventListener('input', () => { draftStore = owner; });
+    input.addEventListener('change', () => {
+      if (store() !== owner) return;
+      draftStore = null;
+      commit();
+      if (pendingRender) render();
+    });
+    input.addEventListener('blur', () => {
+      draftStore = null;
+      if (pendingRender) render();
+    });
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') restore();
-      else if (event.key !== 'Enter') return;
+      if (event.key === 'Escape') {
+        draftStore = null;
+        restore();
+      } else if (event.key !== 'Enter') return;
       input.blur();
+      if (pendingRender) render();
     });
   }
 
@@ -80,14 +98,13 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     fit();
     input.addEventListener('input', fit);
     input.addEventListener('focus', () => input.select());
-    input.addEventListener('change', () => {
+    bindNumber(input, () => {
       const next = Math.round(input.valueAsNumber * scale);
       const valid = Number.isSafeInteger(next) && next >= (hold ? 1 : 0) && (seconds || Number.isInteger(input.valueAsNumber));
       input.value = String((valid ? next : frames) / scale);
       fit();
       if (valid && next !== frames) change(next);
-    });
-    finishOnKey(input, () => {
+    }, () => {
       input.value = String(frames / scale);
       fit();
     });
@@ -147,13 +164,12 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
     input.max = String(max);
     input.step = isWidth ? '0.1' : '0.01';
     input.value = String(control);
-    input.addEventListener('change', () => {
+    bindNumber(input, () => {
       const value = input.valueAsNumber;
       if (value === control) return;
       if (value >= 0 && value <= max) save({[key]: value});
       else input.value = String(control);
-    });
-    finishOnKey(input, () => { input.value = String(control); });
+    }, () => { input.value = String(control); });
     keepTabOrder(input, String(control));
     label.appendChild(input);
     return label;
@@ -258,6 +274,13 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   }
 
   function renderRail() {
+    if (draftStore && draftStore === store()) {
+      pendingRender = true;
+      sync();
+      return;
+    }
+    draftStore = null;
+    pendingRender = false;
     if (rendering) {
       renderAgain = true;
       return;
@@ -479,6 +502,8 @@ export function createPresetRail({doc, mount, store, preset, choose, edit, trans
   }
 
   function destroy() {
+    pendingRender = false;
+    draftStore = null;
     pointer.cancel();
     drag?.cancel();
     mount.removeEventListener('pointerdown', pointer.pointerDown, true);
