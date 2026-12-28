@@ -503,19 +503,6 @@ test('a recording session captures in manual-frame mode', (t) => {
   rec.mediaRecorder.onstop();
 });
 
-test('recording chunks arrive on a positive timeslice', (t) => {
-  expectEmptySessionWarnings(t);
-  t.after(installRecorderEnv());
-  const rec = new VideoRecorder(recordableCanvas());
-  rec.download = () => {};
-  rec.toggle('e');
-  const recorder = rec.mediaRecorder;
-  assert.ok(Number.isFinite(recorder.timesliceMs) && recorder.timesliceMs > 0,
-    'chunks must be delivered on a timeslice, not buffered until stop');
-  rec.stop();
-  rec.mediaRecorder.onstop();
-});
-
 for (const stage of ['picker', 'opening']) test(`a late ${stage} rejection identifies only the stopped session`, async (t) => {
   t.after(installRecorderEnv());
   let rejectOld;

@@ -667,6 +667,48 @@ for (const [from, to, direction] of [[0, 1, 'down'], [2, 1, 'up'], [1, 2, 'up'],
   });
 }
 
+function gateSweep(refresh) {
+  const buttons = ['ambo', 'meta'].map(op => {
+    const button = fakeElement('button');
+    button.dataset.op = op;
+    return button;
+  });
+  const messages = [];
+  const view = gate({
+    wasmModule: {}, state: { base: 'cube', ops: [] }, opGate: { refresh },
+    document: {
+      querySelectorAll: () => buttons,
+      getElementById: () => ({ textContent: 'Mesh limit exceeded' }),
+    },
+    showGateMsg: message => messages.push(message),
+  });
+  return { view, buttons, messages };
+}
+
+test('an incomplete gate sweep keeps prior blocks and applies newly found ones', async () => {
+  const { view, buttons } = gateSweep(async () => ({
+    blocked: new Set(['meta']), complete: false, abandoned: false,
+  }));
+  view.setOpBlocked(buttons[0], 'Mesh limit exceeded');
+  await view.refreshOpGating();
+  for (const button of buttons) assert.equal(button.getAttribute('aria-disabled'), 'true');
+});
+
+for (const outcome of ['abandoned', 'failed']) test(`${outcome} gate sweeps open all operations and show a notice`, async (t) => {
+  if (outcome === 'failed') t.mock.method(console, 'error', () => {});
+  const { view, buttons, messages } = gateSweep(async () => {
+    if (outcome === 'failed') throw new Error('Sweep failed');
+    return { blocked: new Set(), complete: false, abandoned: true };
+  });
+  for (const button of buttons) view.setOpBlocked(button, 'Mesh limit exceeded');
+  await view.refreshOpGating();
+  for (const button of buttons) {
+    assert.equal(button.getAttribute('aria-disabled'), null);
+    assert.equal(button.disabled, false);
+  }
+  assert.ok(messages.at(-1));
+});
+
 for (const op of ['ambo', 'meta']) test(`${op} gate preserves authored descriptions`, async () => {
   const authored = op === 'meta' ? 'tip-meta' : '';
   const reason = 'Would exceed an engine mesh limit from the shared description';

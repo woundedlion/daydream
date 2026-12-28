@@ -488,16 +488,20 @@ test('every source module that builds an element can render on a served page', (
   }
 });
 
-test('fixed tool panels size to the viewport left by the browser toolbar', () => {
-  for (const sheet of ['tools.css', 'mobius.css', 'solids.css', 'profiler.css', 'palettes.css', 'shader.css']) {
-    const heights = rules(read('tools', sheet)).flatMap(([selector, body]) =>
+test('served pages size to the viewport left by the browser toolbar', () => {
+  const sheets = new Set(SERVED_PAGES.flatMap(({ sheets }) => sheets)
+    .filter(([, name]) => name !== 'tailwind.css').map(parts => parts.join('/')));
+  let count = 0;
+  for (const sheet of sheets) {
+    const heights = rules(read(sheet)).flatMap(([selector, body]) =>
       [...body.matchAll(/(?:^|;)\s*(?:(?:min-|max-)?height|--panel-height)\s*:\s*([^;]*\d[ds]?vh[^;]*)/g)]
         .map(([, value]) => [selector, value]));
-    assert.ok(heights.length > 0, `${sheet} sizes nothing to the viewport`);
+    count += heights.length;
     for (const [selector, value] of heights) {
       assert.doesNotMatch(value, /\dvh/, `${sheet} ${selector} hides its bottom under the toolbar`);
     }
   }
+  assert.ok(count > 0, 'no viewport heights found on served pages');
 });
 
 test('tailwind.css keeps the upstream license banner of the pinned Tailwind', () => {

@@ -175,6 +175,18 @@ test('an unsolicited recorder stop clears the recording presentation', () => {
   assert.equal(rig.button.$button.getAttribute('aria-label'), 'Record (start recording)');
 });
 
+for (const paused of [false, true]) test(`encoder startup prompts to resume when paused is ${paused}`, (t) => {
+  t.after(installRecorderEnv());
+  FakeMediaRecorder.deferStart = true;
+  const rig = recordingRig();
+  rig.driver.paused = paused;
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rig.button.object.record();
+  if (paused) assert.match(rig.notices.at(-1), /resume/i);
+  else assert.doesNotMatch(rig.notices.at(-1), /resume/i);
+  rec.dispose();
+});
+
 for (const state of ['inactive', 'paused']) {
   test(`queued format fallback respects an encoder that is already ${state}`, async (t) => {
     t.after(installRecorderEnv());
