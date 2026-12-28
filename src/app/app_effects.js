@@ -24,10 +24,6 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
   /** @type {{current: {external: true}|null}} */
   const paramFilterRef = { current: null };
 
-  /** @type {{apply: () => string}} */
-  const reset = {apply: () => ApplyResult.REJECTED};
-  /** @type {{mute: (write: () => void) => void}} */
-  const transaction = {mute: (write) => write()};
   let columnDefaultsReady = () => false;
   const {guiInstance, sidebar} = shell;
   const {setEngineParam, setAnimationsPaused, usesChainSnapshot} = engineControls;
@@ -86,7 +82,7 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
       copyText: copyToClipboard,
       showActionNotice: (message) => applyNotice.show(message, EXPORT_NOTICE),
       applyEffect: () => {
-        const rejected = reset.apply() !== ApplyResult.APPLIED;
+        const rejected = apply.applyEffect() !== ApplyResult.APPLIED;
         const notice = rejected
           ? 'Effect reset was rejected. The panel still shows the current values.'
           : null;
@@ -112,7 +108,7 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     segments,
     driver: display,
     sidebar,
-    muteSubscription: (write) => transaction.mute(write),
+    muteSubscription: (write) => { switches.mute(write); },
     moduleDead: (error) => host.moduleDead(error),
     onColumnDefault: () => {
       if (columnDefaultsReady()) urlSync.setParam('view.noBlackColumns', null);
@@ -136,8 +132,6 @@ export function createAppEffects({doc, win, host, loaded, segments, display, app
     getChainSnapshot: snapshotChain,
   });
 
-  reset.apply = () => apply.applyEffect();
-  transaction.mute = (write) => switches.mute(write);
   return {effectGui, apply, switches, paramFilterRef,
     connectViewDisplay(/** @type {ReturnType<typeof import('./view_display_controls.js').createViewDisplayControls>} */ viewDisplay) {
       columnDefaultsReady = () => viewDisplay.columnDefaultsReady();
