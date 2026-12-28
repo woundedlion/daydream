@@ -22,6 +22,7 @@ import {createStripHistory} from './chain_strip_history.js';
 const ROW_CONTROLS = ['.chain-param-value', '.chain-param-control'];
 const CHIP_CONTROLS = [
   '.chain-chip-replace', '.chain-chip-bypass', '.chain-chip-reset',
+  '.chain-chip-pin', '.chain-chip-remove',
   '.chain-planar-kind', '.chain-planar-fill', '.chain-planar-basis',
 ];
 

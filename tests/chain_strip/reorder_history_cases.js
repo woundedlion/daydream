@@ -144,6 +144,20 @@ test('keyboard bypass retains chip focus for repeated toggles and arrow navigati
   assert.equal(h.doc.activeElement === chipByLabel(h, 'project'), true);
 });
 
+for (const name of ['pin', 'remove']) test(`keyboard undo and redo keep focus on the ${name} button`, async () => {
+  const h = await makeStrip();
+  bandFor(h, 'plane').querySelector('.chain-band-add').dispatch('click');
+  paletteEntries(h)[0].dispatch('click');
+  const button = () => chipByLabel(h, 'lens').querySelector(`.chain-chip-${name}`);
+  button().focus();
+  for (const key of ['z', 'y']) {
+    const previous = button();
+    previous.dispatch('keydown', {key, ctrlKey: true});
+    assert.ok(button() !== previous);
+    assert.ok(h.doc.activeElement === button());
+  }
+});
+
 test('implicit rebuilds keep focus on Bypass until it becomes disabled', async () => {
   let live = true;
   const h = await makeStrip({parameterLive: () => live});
