@@ -246,6 +246,59 @@ test('the unload prompt lasts through recording and encoder flush', () => {
   assert.equal(listeners().length, 0);
 });
 
+for (const flush of ['immediate', 'delayed']) {
+  test(`the unload prompt outlasts a stop with ${flush} data until the file is committed`, async (t) => {
+    t.after(installRecorderEnv());
+    const commits = [];
+    globalThis.showSaveFilePicker = async () => ({
+      name: 'take.mp4',
+      createWritable: async () => ({
+        write: async () => {},
+        close: () => new Promise((resolve) => { commits.push(resolve); }),
+      }),
+    });
+    const rig = recordingRig();
+    const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+    const prompts = () => getEventListeners(rig.win, 'beforeunload').length;
+    const recordTake = async () => {
+      rig.button.object.record();
+      await drainSink();
+      rec.captureFrame();
+      const encoder = rec.mediaRecorder;
+      if (flush === 'immediate') encoder.ondataavailable({ data: { size: 10 } });
+      rig.button.object.record();
+      assert.equal(prompts(), 1);
+      if (flush === 'delayed') encoder.ondataavailable({ data: { size: 10 } });
+      encoder.onstop();
+      await drainSink();
+    };
+
+    await recordTake();
+    assert.equal(prompts(), 1);
+    await recordTake();
+    assert.equal(commits.length, 2);
+    commits[0]();
+    await drainSink();
+    assert.equal(prompts(), 1);
+    commits[1]();
+    await drainSink();
+    assert.equal(prompts(), 0);
+  });
+}
+
+test('the unload prompt is released when a save throws', async (t) => {
+  t.after(installRecorderEnv());
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  rec.openSink = () => ({ write() {}, finish() { throw new Error('save refused'); } });
+  rig.button.object.record();
+  const encoder = rec.mediaRecorder;
+  rig.button.object.record();
+  assert.throws(() => encoder.onstop(), /save refused/);
+  await drainSink();
+  assert.equal(getEventListeners(rig.win, 'beforeunload').length, 0);
+});
+
 test('the record toggle keeps focus and refuses a restart until the encoder flushes', (t) => {
   t.after(installRecorderEnv());
   const rig = recordingRig();

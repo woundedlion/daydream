@@ -84,6 +84,9 @@ export function createRecordingControls({
 
   const confirmUnload = (/** @type {BeforeUnloadEvent} */ event) => event.preventDefault();
   const allowUnload = () => doc.defaultView?.removeEventListener('beforeunload', confirmUnload);
+  const allowUnloadOnceSaved = () => {
+    if (!recordingShown && !finishing && !getRecorder()?.unsavedSessions) allowUnload();
+  };
 
   /**
    * Reflects the session state in the canvas styling, duration readout, and record
@@ -102,7 +105,7 @@ export function createRecordingControls({
       recordCtrl.name('\u25a0 Stop');
       recordCtrl.$button?.setAttribute('aria-label', 'Stop recording');
     } else {
-      if (!finishing) allowUnload();
+      allowUnloadOnceSaved();
       startPending = false;
       canvasEl?.classList.remove('recording');
       durationEl.style.display = 'none';
@@ -213,6 +216,7 @@ export function createRecordingControls({
         }
         showRecording(false);
       };
+      recorder.onSavesSettled = allowUnloadOnceSaved;
       recorder.onEmptySession = () => {
         sessionEmpty = true;
         if (!sessionError) showNotice('Recording stopped: the encoder produced no data, so nothing was saved.');

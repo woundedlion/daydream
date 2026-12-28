@@ -178,6 +178,10 @@ export class VideoRecorder {
     this.onEmptySession = null;
     /** @type {(() => void)|null} */
     this.onStopped = null;
+    // Sessions that have started and whose save has not settled.
+    this.unsavedSessions = 0;
+    /** @type {(() => void)|null} */
+    this.onSavesSettled = null;
     /** @type {((stage: 'picker'|'encoder') => void)|null} */
     this.onStarting = null;
     /** @type {(() => void)|null} */
@@ -390,6 +394,20 @@ export class VideoRecorder {
     let startFailed = false;
     let ended = false;
 
+    // Finishes the output and releases the session's unsaved count once it settles.
+    const saveSession = () => {
+      /** @type {void|Promise<void>} */
+      let save = undefined;
+      try {
+        save = sink?.finish();
+      } finally {
+        Promise.resolve(save).finally(() => {
+          this.unsavedSessions -= 1;
+          if (this.unsavedSessions === 0) notifyHost(() => this.onSavesSettled?.());
+        });
+      }
+    };
+
     // Releases the capture tracks and finalizes the output; runs once per session
     // whether it ended normally or on an encoder fault.
     const endSession = () => {
@@ -408,7 +426,7 @@ export class VideoRecorder {
         }
       } finally {
         // Last, so a save failure is reported after the stop.
-        if (started) sink?.finish();
+        if (started) saveSession();
         else if (startFailed) sink?.finish(false);
       }
     };
@@ -423,6 +441,7 @@ export class VideoRecorder {
     recorder.onstart = () => {
       if (started || ended || this.mediaRecorder !== recorder || recorder.state === 'inactive') return;
       started = true;
+      this.unsavedSessions += 1;
       this.starting = false;
       if (recorder.state === 'recording') this.recordingStartedAtMs = this.now();
       notifyHost(() => this.onStarted?.());
@@ -704,7 +723,7 @@ export class VideoRecorder {
    *   released after its disk write) and falls back to filling it otherwise.
    * @param {number} [bitrateMbps=DEFAULT_BITRATE_MBPS] - The session bitrate
    *   start() latched, bounding the outstanding write backlog.
-   * @returns {VideoSink} The session sink; callers may ignore finish()'s promise.
+   * @returns {VideoSink} The session sink.
    */
   openSink(recorder, effectName, chunks, bitrateMbps = DEFAULT_BITRATE_MBPS) {
     if (typeof globalThis.showSaveFilePicker === 'function') {
