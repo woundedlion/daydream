@@ -232,11 +232,9 @@ test('stopping cancels the interval, and starting arms exactly one', () => {
   h.ticker.start();
   h.ticker.start();
   assert.equal(h.timer.handle, 1, 'a re-entered toggle must not arm a second timer');
-  assert.equal(h.ticker.running(), true);
 
   h.ticker.stop();
   assert.deepEqual(h.timer.cancelled, [1]);
-  assert.equal(h.ticker.running(), false);
 
   h.ticker.stop();
   assert.deepEqual(h.timer.cancelled, [1], 'stopping twice cancels once');

@@ -94,7 +94,6 @@ test('a document without the notice elements is reported once, not swallowed', (
   assert.equal(warnings.length, 1, 'the absence is named once, not once per write');
   assert.match(warnings[0], /apply-notice-body/);
   assert.match(warnings[0], /apply-notice-text/);
-  assert.equal(notice.owner(), null);
 
   // The sink re-queries, so markup that arrives later still gets its notices.
   present['apply-notice-body'] = fakeElement('div');
@@ -103,7 +102,6 @@ test('a document without the notice elements is reported once, not swallowed', (
 
   assert.equal(present['apply-notice-text'].textContent, 'Effect change was rejected.');
   assert.equal(present['apply-notice-body'].hidden, false);
-  assert.equal(notice.owner(), 'switch');
   assert.equal(warnings.length, 1);
 });
 
@@ -135,7 +133,6 @@ test('a param write does not clear a notice the switch coordinator raised', () =
     'a slider nudge after a rejected switch must not erase the only '
     + 'explanation the user was given');
   assert.equal(h.body.hidden, false);
-  assert.equal(h.notice.owner(), 'switch');
 });
 
 test('a raised notice takes the element over from another owner', () => {
@@ -145,9 +142,12 @@ test('a raised notice takes the element over from another owner', () => {
   h.notice.show('Parameter "spin" was rejected.', 'param');
 
   assert.equal(h.text.textContent, 'Parameter "spin" was rejected.');
-  assert.equal(h.notice.owner(), 'param');
   assert.deepEqual(h.timer.cancelled, [1],
     "the displaced owner's self-clear must not fire against the new message");
+
+  h.notice.show(null, 'switch');
+  assert.equal(h.text.textContent, 'Parameter "spin" was rejected.');
+  assert.equal(h.body.hidden, false);
 });
 
 test('an owner clears the notice it raised', () => {
@@ -158,7 +158,6 @@ test('an owner clears the notice it raised', () => {
 
   assert.equal(h.text.textContent, '');
   assert.equal(h.body.hidden, true);
-  assert.equal(h.notice.owner(), null, 'a cleared element is owned by nobody');
 });
 
 test('clearing an already-clear notice writes neither element', () => {
@@ -192,7 +191,6 @@ test('a clear with no recorded owner hides a visible notice', () => {
 
   assert.equal(h.body.hidden, true, 'an unowned clear left the notice on screen');
   assert.equal(h.text.textContent, '');
-  assert.equal(h.notice.owner(), null);
 });
 
 test('showing the same notice re-announces it and restarts its dwell', () => {
@@ -218,7 +216,6 @@ test('the notice self-clears so a stale rejection cannot outlive its action', ()
 
   assert.equal(h.text.textContent, '');
   assert.equal(h.body.hidden, true);
-  assert.equal(h.notice.owner(), null);
 });
 
 test('the self-clear waits out keyboard focus inside the notice', () => {
@@ -231,14 +228,12 @@ test('the self-clear waits out keyboard focus inside the notice', () => {
 
   assert.equal(h.body.hidden, false,
     'hiding the body drops focus from the dismiss button the user is standing on');
-  assert.equal(h.notice.owner(), 'switch');
   assert.equal(h.timer.ms, 8000, 'the dwell is served again');
   assert.equal(h.timer.handle, armed + 1, 'expiry arms a fresh dwell');
 
   h.doc.activeElement = null;
   h.expire();
   assert.equal(h.body.hidden, true);
-  assert.equal(h.notice.owner(), null);
 });
 
 test('clear() drops a notice whichever owner raised it and cancels its self-clear', () => {
@@ -258,9 +253,7 @@ test('clear() on a page missing the elements does not throw', () => {
     logWarning: () => {},
   });
 
-  notice.clear();
-
-  assert.equal(notice.owner(), null);
+  assert.doesNotThrow(() => notice.clear());
 });
 
 test('the self-clear waits while the pointer is over the notice', () => {

@@ -23,8 +23,7 @@ const APPLY_NOTICE_MS = 8000;
  * @param {(message: string) => void} [deps.logWarning] - Sink for the
  *   one-shot report that the notice elements are absent.
  * @returns {{show: (message: string|null, owner: string, gesture?: object) => void,
- *   clear: () => void, owner: () => string|null}} The sink. clear() drops the
- *   notice whoever raised it; owner() reports who holds the element.
+ *   clear: () => void}} The sink. clear() drops the notice whoever raised it.
  */
 export function createApplyNotice({
   doc,
@@ -103,6 +102,5 @@ export function createApplyNotice({
       write(notice, owner, gesture);
     },
     clear: () => write(null, null),
-    owner: () => held,
   };
 }

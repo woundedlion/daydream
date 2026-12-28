@@ -181,7 +181,7 @@ function checkedGroup(group, members, required, defaults = /** @type {D} */ ({})
  * @param {() => boolean} [deps.host.canPausePresets] - Whether the active effect offers preset pause.
  * @param {(message: string|null) => void} [deps.host.showActionNotice] - Shows or clears the export notice.
  * @param {(message: string, error?: any) => void} [deps.host.logWarn] - Console sink.
- * @returns {{active: () => Object|null, liveParamValues: () => ArrayLike<number>|null,
+ * @returns {{active: () => Object|null,
  *   movePreset: (delta: number) => boolean,
  *   build: (options?: {restoreStored?: boolean}) => void,
  *   applyAnimationPause: () => void, mount: () => void,
@@ -688,7 +688,6 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
      */
     active() { return activeEffect; },
 
-    liveParamValues,
     sync,
 
     /**

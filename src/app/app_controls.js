@@ -13,7 +13,7 @@ const SEGMENT_NOTICE = 'segments';
 
 /**
  * The timer walking the effect list; start() is idempotent.
- * @typedef {{start: () => void, stop: () => void, running: () => boolean}} TestAllTicker
+ * @typedef {{start: () => void, stop: () => void}} TestAllTicker
  */
 
 // Elements that own their keystrokes: a key landing inside one belongs to that
@@ -97,7 +97,6 @@ export function createTestAllTicker({
       cancel(handle);
       handle = null;
     },
-    running: () => handle !== null,
   };
 }
 
