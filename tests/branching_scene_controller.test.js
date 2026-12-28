@@ -312,7 +312,7 @@ test('No Noise disables noise controls until a comparison pane requires them', (
 });
 
 test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
-  const { byId, slider, set } = branchingFixture(t);
+  const { byId, slider, select, set } = branchingFixture(t);
   const gain = slider('gain');
   const lacunarity = slider('lacunarity');
   const roughness = slider('roughness');
@@ -329,6 +329,16 @@ test('octaves and midpoint levels gate gain, lacunarity and roughness', (t) => {
   assert.equal(gain.disabled, false);
   assert.equal(lacunarity.disabled, false);
   assert.equal(roughness.disabled, true);
+
+  select(byId.colorModeSelect, 'noise');
+  set('octaves', '1');
+  set('subdivisions', '2');
+  set('noiseStrength', '0');
+  for (const mode of ['deflect', 'align', 'modulated']) {
+    select(byId.steeringModeSelect, mode);
+    assert.equal(lacunarity.disabled, mode !== 'modulated', mode);
+  }
+  assert.equal(slider('noiseScale').disabled, false);
 });
 
 test('undisplaced midpoints use single-octave lacunarity only for modulated forks', (t) => {

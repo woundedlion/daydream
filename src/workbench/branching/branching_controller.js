@@ -450,7 +450,8 @@ export function createBranchingController(sim, deps) {
     const modulationUnread = !tipSplits
       && (!hasMidpoint || (p.jaggedness === 0 && noForks));
     const scalesMidpoints = p.subdivisions >= 2
-      && (p.jaggedness > 0 || (midForks && p.steeringMode === 'modulated'));
+      && ((p.jaggedness > 0 && (p.noiseStrength > 0 || p.steeringMode === 'modulated'))
+        || (midForks && p.steeringMode === 'modulated'));
     const noiseUnread = p.colorMode !== 'noise'
       && (inertField || (p.noiseStrength === 0
         && (p.steeringMode !== 'modulated' || modulationUnread)));
