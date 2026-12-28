@@ -139,17 +139,15 @@ export async function refreshModuleCache({
  *
  * @param {(dependencies?: {signal?: AbortSignal}) => Promise<void>} refresh -
  *   Starts the sweep on the deadline's signal.
- * @param {{ms?: number, timers?: {setTimeout: Function, clearTimeout: Function},
- *   createController?: () => AbortController}} [dependencies]
+ * @param {{ms?: number, timers?: {setTimeout: Function, clearTimeout: Function}}} [dependencies]
  * @returns {Promise<void>} Resolves once the sweep settles or the deadline
  *   aborts it; never rejects.
  */
 export function refreshWithDeadline(refresh, {
   ms = REFRESH_DEADLINE_MS,
   timers = globalThis,
-  createController = () => new AbortController(),
 } = {}) {
-  const controller = createController();
+  const controller = new AbortController();
   return raceDeadline(() => refresh({ signal: controller.signal }), ms, timers,
     () => { controller.abort(); }).catch(() => {});
 }
