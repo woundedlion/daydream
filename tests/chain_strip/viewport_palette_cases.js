@@ -68,6 +68,28 @@ test('the wheel reads deltaMode and yields when the strip cannot scroll', async 
     'a strip with nothing to scroll leaves the wheel to the page');
 });
 
+test('the wheel yields to the page at a fractional scroll limit', async () => {
+  const h = await makeStrip();
+  const viewport = h.container.querySelector('.chain-strip-viewport');
+  viewport.clientHeight = 400;
+  viewport.scrollHeight = 800;
+  let offset = 350;
+  let limit = 399.2;
+  Object.defineProperty(viewport, 'scrollTop', {
+    get: () => offset,
+    set: (value) => { offset = Math.min(value, limit); },
+  });
+  assert.equal(viewport.dispatch('wheel', {deltaY: 120}).defaultPrevented, true);
+  assert.equal(viewport.scrollTop, 399.2);
+  bandFor(h, 'sphere').querySelector('.chain-band-add').dispatch('click');
+  assert.equal(viewport.dispatch('wheel', {deltaY: 120}).defaultPrevented, false);
+  limit = 400.2;
+  viewport.scrollTop = limit;
+  assert.equal(viewport.dispatch('wheel', {deltaY: 120}).defaultPrevented, false);
+  assert.equal(viewport.scrollTop, limit);
+  assert.ok(paletteOf(h));
+});
+
 test('wheel events over the operator palette remain available to its own scroll list', async () => {
   const h = await makeStrip();
   const viewport = h.container.querySelector('.chain-strip-viewport');

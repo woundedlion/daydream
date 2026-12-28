@@ -83,9 +83,10 @@ export function createChainViewport(el) {
         : event.deltaMode === 2 ? Math.max(MIN_SCROLL_STEP, height) : 1;
       const current = Number(viewport.scrollTop ?? 0);
       const next = Math.min(overflow, Math.max(0, current + delta * scale));
-      if (next === current) return;
-      closePalette();
+      if (delta > 0 ? next <= current : next >= current) return;
       viewport.scrollTop = next;
+      if (viewport.scrollTop === current) return;
+      closePalette();
       event.preventDefault();
     }, { passive: false });
     viewport.addEventListener('keydown', (event) => {
