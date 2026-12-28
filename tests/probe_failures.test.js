@@ -14,7 +14,7 @@ import { WORKBENCH_GROUPS, runWorkbenchSections, probeSphericalSources, probeCol
 import { probeHistoryRestore, probeRationalLock } from '../scripts/lissajous-probe.mjs';
 import {
   probeActiveWidth, probeNumericRange, probeKeyboardEdits, probeMobilePanel, probePanel, probePresetName, probeSidebar, probeSliderDrag,
-  probeStageNames, probeTelemetry, probeTouchSlider, probeWarningNote,
+  probePhoneLayout, probeStageNames, probeTelemetry, probeTouchSlider, probeWarningNote,
 } from '../scripts/panel-probe.mjs';
 import { probeChain, probeNumericInputs } from '../scripts/solids-probe.mjs';
 import { probeProfiler } from '../scripts/profiler-probe.mjs';
@@ -60,6 +60,7 @@ const PROBES = [
   ['panel-probe.mjs', 'probeTouchSlider', probeTouchSlider],
   ['panel-probe.mjs', 'probePresetName', probePresetName],
   ['panel-probe.mjs', 'probeMobilePanel', probeMobilePanel],
+  ['panel-probe.mjs', 'probePhoneLayout', probePhoneLayout],
   ['panel-probe.mjs', 'probeSidebar', probeSidebar],
   ['panel-probe.mjs', 'probeWarningNote', probeWarningNote],
   ['panel-probe.mjs', 'probeStageNames', probeStageNames],

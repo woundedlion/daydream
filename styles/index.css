@@ -677,12 +677,21 @@
 
   .tool-links {
     width: 100%;
-    flex-wrap: wrap;
+    gap: 2px;
+    overflow-x: auto;
   }
 
   .tool-links .tab {
-    flex: 1 0 auto;
-    min-width: max-content;
+    flex-shrink: 0;
+    padding: 7px 0;
+  }
+
+  .tool-links .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .tool-links .tab > [aria-hidden="true"] {
+    display: none;
   }
 
   .stats-bar {
@@ -699,7 +708,7 @@
 
   /* Switch Layout to Mobile (Page Scroll) */
   .layout-container {
-    position: absolute;
+    position: relative;
     bottom: auto;
     height: auto;
     min-height: 100dvh;
@@ -749,9 +758,9 @@
     display: none;
   }
 
-  /* Row count is written inline by EffectSidebar.setEffects. */
   .effect-list {
     display: grid;
+    grid-template-rows: repeat(var(--effect-rows), auto);
     grid-auto-flow: column;
     grid-auto-columns: max-content;
     gap: 2px;
@@ -831,6 +840,27 @@
   .canvas-container {
     flex: 1 0 auto;
     min-height: min(100vw, 50dvh);
+  }
+
+  /* Leave room for both collapsed panel titles below the orbit surface. */
+  .stats-bar + .canvas-container {
+    min-height: min(100vw, 45dvh);
+  }
+
+  @media (height < 840px) {
+    .effect-list {
+      grid-template-rows: repeat(min(4, var(--effect-rows)), auto);
+    }
+  }
+
+  @media (height < 560px) {
+    .effect-list {
+      grid-template-rows: auto;
+    }
+
+    .stats-bar + .canvas-container {
+      min-height: 30dvh;
+    }
   }
 
   #canvas {

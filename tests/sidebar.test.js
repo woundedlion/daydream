@@ -125,13 +125,13 @@ test('setEffects builds one button per name with its preset count and optional s
   // No active effect yet: roving tab stop falls to the first option.
   assert.equal(sidebar.tabbableBtn, sidebar.listEl.children[0]);
   assert.equal(sidebar.tabbableBtn.tabIndex, 0);
-  assert.equal(sidebar.listEl.style.gridTemplateRows, `repeat(${balancedColumnRows(2)}, auto)`);
+  assert.equal(sidebar.listEl.style.getPropertyValue('--effect-rows'), String(balancedColumnRows(2)));
 });
 
 test('setEffects balances a full roster across its existing columns', () => {
   const { sidebar } = makeSidebar();
   sidebar.setEffects(Array.from({ length: 20 }, (_, i) => `E${i}`), {});
-  assert.equal(sidebar.listEl.style.gridTemplateRows, `repeat(${balancedColumnRows(20)}, auto)`);
+  assert.equal(sidebar.listEl.style.getPropertyValue('--effect-rows'), String(balancedColumnRows(20)));
 });
 
 test('setEffects rebuilds cleanly without leaking the old roster', () => {

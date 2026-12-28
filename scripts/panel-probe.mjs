@@ -6,15 +6,14 @@
  *   node scripts/panel-probe.mjs
  */
 import { canonicalEffectId } from '../src/effects/effect_identity.js';
-import { checks, isMain, runProbe } from './probe_harness.mjs';
+import { checks, dragBetween, isMain, runProbe } from './probe_harness.mjs';
 
 const PAGE = 'index.html';
 // Short enough that the panel's max-height cap bites and its own .lil-children
 // becomes the scroller, which is what effect_gui.js writes the offset onto.
 const VIEWPORT = { width: 1280, height: 240 };
 const MOBILE_VIEWPORT = { width: 800, height: 720, hasTouch: true };
-// Narrow enough that the column-flow effect list overruns its track and the
-// scroll arrows have something to report; 800px lays the whole roster out.
+const PHONE_VIEWPORT = { width: 360, height: 640, hasTouch: true, isMobile: true };
 const SIDEBAR_VIEWPORT = { width: 480, height: 720 };
 // The roster's widest parameter schema, so the panel overflows the cap.
 const EFFECT = 'ShapeShifter';
@@ -413,6 +412,50 @@ export async function probeTelemetry(tab) {
 }
 
 /** @param {import('puppeteer-core').Page} tab */
+export async function probePhoneLayout(tab) {
+  const { failures, check } = checks();
+  await tab.waitForFunction(() => !document.getElementById('loading-overlay'));
+  await tab.waitForSelector(PANEL_TITLE);
+  await tab.keyboard.press('Space');
+  for (const [width, height] of [[390, 844], [844, 390], [320, 568], [360, 640]]) {
+    await tab.setViewport({ ...PHONE_VIEWPORT, width, height });
+    const layout = await tab.evaluate(() => {
+      const tabs = [...document.querySelectorAll('.tool-links .tab')]
+        .map(link => link.getBoundingClientRect());
+      const canvas = document.querySelector('#canvas-container').getBoundingClientRect();
+      const panels = [...document.querySelectorAll('.gui-container > .lil-gui > .lil-title')];
+      return {
+        row: tabs.length > 0 && tabs.every(rect => rect.top === tabs[0].top
+          && rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth),
+        reachable: panels.length === 2 && panels.every(panel => {
+          const rect = panel.getBoundingClientRect();
+          return rect.top >= canvas.bottom && rect.bottom <= innerHeight
+            && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === panel;
+        }),
+      };
+    });
+    check(layout.row, `${width}×${height}: all tool links fit on one row`);
+    check(layout.reachable, `${width}×${height}: both panel titles are tappable below the sphere`);
+  }
+
+  for (const selector of [PANEL_TITLE, '.global-gui > .lil-title']) {
+    await tab.tap(selector);
+    await tab.waitForFunction(title => document.querySelector(title)?.getAttribute('aria-expanded') === 'true'
+      && !document.querySelector('.gui-container .lil-transition'), {}, selector);
+  }
+  const start = await tab.evaluate(() => scrollY);
+  await dragBetween(tab, {x: 40, y: 590}, {x: 40, y: 180}, {touch: true});
+  await tab.waitForFunction(y => scrollY > y, {}, start);
+  const reachable = await tab.$eval('.effect-gui', panel => {
+    scrollTo(0, document.scrollingElement.scrollHeight);
+    const { bottom } = panel.getBoundingClientRect();
+    return bottom > 0 && bottom <= innerHeight;
+  });
+  check(reachable, 'the page scrolls to the end of the expanded controls');
+  return failures;
+}
+
+/** @param {import('puppeteer-core').Page} tab */
 export async function probeMobilePanel(tab) {
   const { failures, check } = checks();
 
@@ -503,8 +546,6 @@ export async function probeSidebar(tab) {
     const style = getComputedStyle(list);
     return {
       flow: style.gridAutoFlow,
-      // What columnStride() splits: a resolved track list, not the authored
-      // repeat() the fake DOM hands back verbatim.
       rows: style.gridTemplateRows,
       options: list.querySelectorAll('.effect-button').length,
       overflow: list.scrollWidth - list.clientWidth,
@@ -847,7 +888,7 @@ export async function probeNumericRange(tab) {
 
 if (isMain(import.meta.url)) await runProbe({
   name: 'panel-probe',
-  minimumChecks: 71,
+  minimumChecks: 80,
   page: PAGE,
   timeoutMs: TIMEOUT_MS,
   success: 'the effect panel restored what it captured, and the sidebar measured '
@@ -883,6 +924,8 @@ if (isMain(import.meta.url)) await runProbe({
     await tab.waitForSelector(`${LIST} ${OPTION}`);
     failures.push(...await probeActiveWidth(tab, 'mobile'));
     failures.push(...await probeSidebar(tab));
+    await tab.close();
+    failures.push(...await probePhoneLayout(await open({ viewport: PHONE_VIEWPORT })));
     return failures;
   },
 });

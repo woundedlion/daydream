@@ -164,8 +164,7 @@ export class EffectSidebar {
     this.buttons.clear();
     this.listEl.innerHTML = '';
     this.items = [];
-    this.listEl.style.gridTemplateRows =
-      `repeat(${balancedColumnRows(names.length)}, auto)`;
+    this.listEl.style.setProperty('--effect-rows', String(balancedColumnRows(names.length)));
     this.gridStride = null;
     this.typeaheadQuery = '';
 
