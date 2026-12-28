@@ -140,8 +140,7 @@ function createSegmentWorkerSession() {
     divergenceWarnings.set(`param:${name}`, detail);
     if (key === paramRejectedKey) return;
     paramRejectedKey = key;
-    console.error(
-      `segment_worker: segment ${segId} setParameter(${name}) rejected: ${outcome}`);
+    console.error(`segment_worker: segment ${segId} ${detail}`);
   }
 
   /** @param {string} name */

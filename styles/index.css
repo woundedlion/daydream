@@ -768,7 +768,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     scroll-padding-inline: var(--scroll-arrow-width);
-    -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* Firefox */
     /* The vertical padding keeps the focus ring out of the overflow clip. */
     padding: 4px 6px;
