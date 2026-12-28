@@ -307,6 +307,14 @@ body {
   transform: scale(1.1);
 }
 
+.thumb-btn:disabled,
+#saveBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 #saveBtn svg {
   width: 1.5rem;
   height: 1.5rem;
