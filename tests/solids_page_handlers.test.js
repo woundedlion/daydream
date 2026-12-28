@@ -322,6 +322,20 @@ test('a cross-tab append keeps focus on the same card and copy action', t => {
   assert.equal(doc.activeElement, list.children[1].querySelectorAll('[data-copy]')[1]);
 });
 
+for (const update of ['storage event', 'stale deletion']) {
+  test(`a ${update} keeps delete focus on the same card after an earlier card disappears`, async t => {
+    const {doc, list, entries, controller, reload} = savedFocusRig(t);
+    entries.push({title: 'B'}, {title: 'C'});
+    reload();
+    list.children[1].querySelector('.del-btn').focus();
+    entries.shift();
+    if (update === 'storage event') reload();
+    else await controller.deleteSolid(1);
+    assert.equal(list.children.length, 2);
+    assert.ok(doc.activeElement === list.children[1].querySelector('.del-btn'));
+  });
+}
+
 test('a cross-tab update leaves focus outside the saved list alone', t => {
   const {doc, save, reload} = savedFocusRig(t);
   save.focus();

@@ -78,8 +78,8 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
   /** Reloads saved cards after a storage update. @param {StorageEvent} event @returns {void} */
   function reloadSavedSolids(event) {
     if (page.doc.savedStore.notice || (event.key !== env.SAVED_SOLIDS_KEY && event.key !== null)) return;
-    refreshSavedSolids(env.loadSavedSolids(page.doc.savedStore.storage));
-    renderRemoteChanges();
+    const previous = refreshSavedSolids(env.loadSavedSolids(page.doc.savedStore.storage));
+    renderRemoteChanges(previous);
   }
 
   /** @param {Element} button */
@@ -88,8 +88,9 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       ?? ['.saved-restore', '.del-btn', '.saved-clash-btn'].find(selector => button.matches(selector));
   }
 
-  /** Preserves the focused card action across a cross-tab update. */
-  function renderRemoteChanges() {
+  /** Preserves the focused card action across a cross-tab update.
+   * @param {SavedSolid[]} previous - Cards in the current DOM, oldest first. */
+  function renderRemoteChanges(previous) {
     const active = env.document?.activeElement;
     const list = env.document?.getElementById('savedList');
     if (!active || !list?.contains(active)) return actions.renderSavedList();
@@ -97,19 +98,24 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     const index = Array.from(list.children).reverse().findIndex(row => row.contains(active));
     actions.renderSavedList();
     if (!kind || index < 0) return;
-    const row = list.children[Math.max(0, list.children.length - 1 - index)];
+    const card = JSON.stringify(previous[index]);
+    const match = page.doc.savedSolids.findIndex(item => JSON.stringify(item) === card);
+    const position = match < 0 ? index : match;
+    const row = list.children[Math.max(0, list.children.length - 1 - position)];
     const target = row && Array.from(row.querySelectorAll('button')).find(button => savedControlKind(button) === kind);
     (target ?? env.document.getElementById('saveBtn'))?.focus();
   }
 
-  /** @param {ReturnType<typeof loadSavedSolids>} loaded */
+  /** @param {ReturnType<typeof loadSavedSolids>} loaded
+   * @returns {SavedSolid[]} Replaced cards. */
   function refreshSavedSolids(loaded) {
-    page.doc.savedSolids.splice(0, page.doc.savedSolids.length, ...loaded.entries);
+    const previous = page.doc.savedSolids.splice(0, page.doc.savedSolids.length, ...loaded.entries);
     page.doc.savedStorage.rejected.splice(0, page.doc.savedStorage.rejected.length, ...loaded.rejected);
     page.doc.savedStorage.notice = loaded.notice;
     page.doc.savedStorage.backupNotice = loaded.backupNotice;
     if (page.doc.savedStorageStatus) page.doc.savedStorageStatus.textContent =
       savedStorageStatusText(page.doc.savedStore, loaded);
+    return previous;
   }
 
   /** @param {() => void} mutate @param {boolean} [requireSameList] */
@@ -118,12 +124,13 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     if (!store.locks) return mutate();
     const expected = requireSameList ? JSON.stringify(page.doc.savedSolids) : null;
     return store.locks.request(env.SAVED_SOLIDS_KEY, () => {
+      let previous = page.doc.savedSolids;
       if (store.locks) {
         const raw = store.storage.getItem(env.SAVED_SOLIDS_KEY);
-        refreshSavedSolids(env.loadSavedSolids({getItem: () => raw}));
+        previous = refreshSavedSolids(env.loadSavedSolids({getItem: () => raw}));
       }
       if (expected !== null && expected !== JSON.stringify(page.doc.savedSolids)) {
-        renderRemoteChanges();
+        renderRemoteChanges(previous);
         actions.showGateMsg('The saved list changed in another tab. Review it and retry the deletion.');
         return;
       }
