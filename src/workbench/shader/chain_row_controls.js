@@ -15,13 +15,14 @@ import {formatNumericValue, numericSliderPosition, numericSliderValue, nudgeStep
  * @param {(declaration: ParameterDeclaration) => HTMLSelectElement|HTMLInputElement} deps.enumControl
  * @param {(declaration: ParameterDeclaration, readout: HTMLInputElement) => HTMLInputElement} deps.sliderControl
  * @param {() => Record<string, number|string>} deps.getValues
+ * @param {() => void} deps.beforeEditParameter
  * @param {(id: string, value: number|string) => void} deps.editParameter
  * @param {import('./chain_document_store.js').ChainStore} deps.store
  * @param {(held?: boolean) => void} deps.commitParameter
  * @param {(id: string) => ParameterDeclaration|undefined} [deps.getDeclaration]
  */
 export function createParameterRowControls({el, enumControl, sliderControl, getValues,
-  editParameter, store, commitParameter, getDeclaration}) {
+  beforeEditParameter, editParameter, store, commitParameter, getDeclaration}) {
   /** @param {HTMLElement} row @param {ParameterDeclaration} declaration @param {string} name */
   function appendEnumControl(row, declaration, name) {
     const control = enumControl(declaration);
@@ -60,7 +61,13 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
       slider.value = String(numericSliderPosition(active, value));
       editParameter(declaration.id, value);
     };
+    readout.addEventListener('input', () => {
+      if (readout.dataset.draft) return;
+      readout.dataset.draft = 'true';
+      beforeEditParameter();
+    });
     readout.addEventListener('change', (event) => {
+      delete readout.dataset.draft;
       enterValue(String((/** @type {HTMLInputElement} */ (event.target)).value ?? ''));
       store.endValueRun();
       commitParameter();
@@ -80,7 +87,10 @@ export function createParameterRowControls({el, enumControl, sliderControl, getV
       commitParameter(event.repeat);
     });
     readout.addEventListener('keyup', () => store.endValueRun());
-    readout.addEventListener('blur', () => store.endValueRun());
+    readout.addEventListener('blur', () => {
+      delete readout.dataset.draft;
+      store.endValueRun();
+    });
     row.appendChild(slider);
     row.appendChild(readout);
   }

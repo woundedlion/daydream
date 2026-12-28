@@ -440,7 +440,7 @@ export function createChainParamRows({
 
   const appendParameterControl = createParameterRowControls({
     el, enumControl, sliderControl, getValues: () => values, editParameter, store,
-    commitParameter, getDeclaration: (id) => numericDeclaration(id),
+    beforeEditParameter, commitParameter, getDeclaration: (id) => numericDeclaration(id),
   });
 
   /**
@@ -565,7 +565,7 @@ export function createChainParamRows({
       if (control.type === 'checkbox') /** @type {HTMLInputElement} */ (control).checked = value === 'on';
       else if (control.type !== 'range') control.value = String(value);
       const readout = /** @type {HTMLInputElement|null} */ (row.querySelector('.chain-param-value'));
-      if (readout && (!previewPlaying || doc.activeElement !== readout))
+      if (readout && !readout.dataset.draft && (!previewPlaying || doc.activeElement !== readout))
         readout.value = formatNumericValue(value);
     }
     syncParameterRows(true, updates);

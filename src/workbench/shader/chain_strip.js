@@ -74,7 +74,7 @@ const CHIP_CONTROLS = [
  *   what is rendering. False disables the toggles and states why.
  * @param {(parameterId: string) => boolean} [options.parameterLive] - Whether a parameter reaches the active build.
  * @param {() => ParameterRange[]} [options.parameterRanges] - Current scalar and enum-index limits from the preview engine.
- * @param {() => void} [options.beforeEditParameter] - Runs before processing a control edit.
+ * @param {() => void} [options.beforeEditParameter] - Runs before a control edit or opening an operator palette.
  * @returns {ChainStrip} The strip.
  */
 export function createChainStrip({
@@ -165,6 +165,7 @@ export function createChainStrip({
 
   const paletteController = createChainPalette({
     doc, el, store, presentation, commit, report, announce, pinnedLabels,
+    beforeOpen: beforeEditParameter,
   });
   const {close: closePalette, reposition: repositionPalette, pointerDown} = paletteController;
 

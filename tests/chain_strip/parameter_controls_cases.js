@@ -275,6 +275,26 @@ test('a playing transition preserves a focused numeric draft until commit', asyn
   assert.equal(readout.value, '5.5');
 });
 
+test('numeric drafts stop playback once and resume updates after blur or change', async () => {
+  let starts = 0;
+  const h = await makeStrip({beforeEditParameter: () => { starts++; }});
+  const id = 'sample.pattern-freq';
+  const readout = rowFor(h, 'sample', id).querySelector('.chain-param-value');
+  for (const finish of ['blur', 'change']) {
+    const before = starts;
+    readout.value = '5';
+    readout.dispatch('input');
+    readout.value = '5.5';
+    readout.dispatch('input');
+    assert.equal(starts, before + 1);
+    h.strip.syncParameterValues({[id]: 6});
+    assert.equal(readout.value, '5.5');
+    readout.dispatch(finish);
+    h.strip.syncParameterValues({[id]: 7});
+    assert.equal(readout.value, '7');
+  }
+});
+
 test('live ranges bound sliders and typed values and expand without replacing controls', async () => {
   let maximum = 6;
   const h = await makeStrip({

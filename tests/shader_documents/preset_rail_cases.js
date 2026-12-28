@@ -4,7 +4,7 @@ import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbe
 import {createGlobalKeydownHandler} from '../../src/app/app_controls.js';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, SCRATCH, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
-  paramControl, promotedDocument, singlePatternCatalog, stageEditor, undo} from '../helpers/shader_document_harness.js';
+  paramControl, paramRow, promotedDocument, singlePatternCatalog, stageEditor, stripBand, undo} from '../helpers/shader_document_harness.js';
 import {ParamSetResult} from '../helpers/fake_engine.js';
 import {fakeElement} from '../helpers/fake_dom.js';
 import {withPreset} from '../helpers/chain_study.js';
@@ -961,6 +961,42 @@ test('the rail writes live preview frames and editing a slider snaps to its acti
   const {document: edited, preset} = await linkState(harness);
   assert.equal(preset, from);
   assert.deepEqual(edited.preset_bank.presets.map(({values}) => values['camera.wander']), [0.625, 0.5]);
+});
+
+async function beforeAdoption() {
+  const {document, from} = transitionStudy();
+  const harness = await editorWorkbench({source: JSON.stringify(document), withPresetRail: true,
+    prepare: (engine) => interceptDepartureParameters(engine, () => ParamSetResult.APPLIED)});
+  const rail = harness.elements.get('shader-preset-rail');
+  click(rail, 'Next');
+  for (let i = 0; i < 4; i++) harness.controller.stepPreview();
+  assert.equal(rail.querySelector('output').textContent, '100%');
+  return {harness, rail, from};
+}
+
+test('typing a parameter stops the transition and commits to the source preset', async () => {
+  const {harness, rail, from} = await beforeAdoption();
+  const input = paramRow(harness, 'camera', 'camera.wander').querySelector('.chain-param-value');
+  input.focus();
+  input.value = '0.25';
+  input.dispatch('input');
+  harness.controller.stepPreview();
+  assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
+  assert.equal(selected(rail).dataset.preset, from);
+  assert.ok(harness.elements.get('chain-strip').contains(input));
+  assert.equal(input.value, '0.25');
+  input.dispatch('change');
+  const {document} = await linkState(harness);
+  assert.deepEqual(document.preset_bank.presets.map(({values}) => values['camera.wander']), [0.25, 0.5]);
+});
+
+test('opening a band palette stops the transition and keeps the menu open', async () => {
+  const {harness, rail, from} = await beforeAdoption();
+  stripBand(harness, 'plane').querySelector('.chain-band-add').dispatch('click');
+  harness.controller.stepPreview();
+  assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
+  assert.equal(selected(rail).dataset.preset, from);
+  assert.ok(harness.elements.get('chain-strip').querySelector('.chain-palette-entry'));
 });
 
 for (const finish of ['change', 'Escape', 'blur']) {

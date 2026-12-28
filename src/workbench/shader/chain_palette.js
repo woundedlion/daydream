@@ -16,13 +16,13 @@ const PALETTE_GAP = 4;
  *   presentation: ReturnType<typeof import('./chain_presentation.js').createChainPresentation>,
  *   commit: (label: string|null) => boolean,
  *   report: (result: *) => boolean, announce: (message: string) => void,
- *   pinnedLabels: Set<string>}} deps
+ *   pinnedLabels: Set<string>, beforeOpen: () => void}} deps
  * @returns {{open: (options: {kind: 'insert'|'replace', index: number, anchor: HTMLElement}) => void,
  * close: () => void, reposition: () => void, pointerDown: (event: *) => void, anchor: () => HTMLElement|null,
  * commitChoice: (choice: SpanChoice, kind: 'insert'|'replace') => void,
  * forget: () => void}} Operator palette gestures and anchor state.
  */
-export function createChainPalette({doc, el, store, presentation, commit, report, announce, pinnedLabels}) {
+export function createChainPalette({doc, el, store, presentation, commit, report, announce, pinnedLabels, beforeOpen}) {
   const {opOf, socketChoices, choiceKey, choiceEntries} = presentation;
   /** @type {{element: *, anchor: *}|null} */
   let palette = null;
@@ -127,6 +127,7 @@ export function createChainPalette({doc, el, store, presentation, commit, report
       announce('No legal operators are available here.');
       return;
     }
+    beforeOpen();
     const title = kind === 'insert'
       ? `Insert at position ${index + 1}`
       : `Replace ${opOf(chain[index]).name} · ${chain[index].label}`;

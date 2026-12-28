@@ -20,6 +20,7 @@ function paletteFixture() {
   let legal = true;
   let accepted = true;
   const palette = createChainPalette({doc,
+    beforeOpen: () => {},
     el: (tag, classes) => { const node = fakeElement(tag); node.className = classes; return node; },
     store: {
       chain: () => chain,
