@@ -348,6 +348,7 @@ export function createBranchingController(sim, deps) {
       const patch = /** @type {Partial<BranchingParams>} */ ({ [key]: value });
       sim.setParams(patch);
       syncComparePatch(patch);
+      if (paused && (key === 'glowIntensity' || key === 'lineWidth' || key === 'widthTaper')) stepFrame();
       commitParamChange();
     });
     handle.slider.title = containerEl.title;
@@ -376,6 +377,7 @@ export function createBranchingController(sim, deps) {
       if (patch.subdivisions !== undefined) {
         sliderHandles.subdivisions?.setValue(sim.params.subdivisions);
       }
+      if (paused && (key === 'palette' || key === 'colorMode')) stepFrame();
       commitParamChange();
     });
   }

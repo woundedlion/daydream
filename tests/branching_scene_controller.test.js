@@ -752,6 +752,30 @@ test('stepping while paused advances both panes', (t) => {
   assert.equal(compareSim.getStats().simTimeSec, sim.getStats().simTimeSec);
 });
 
+test('paused appearance edits step both panes once without regrowing', (t) => {
+  const { byId, controller, sim, compareSim, select, set } = branchingFixture(t, { split: true });
+  select(byId.strokeSelect, 'scan');
+  const generation = sim.generation;
+  const draw = t.mock.method(sim, 'drawFrame');
+  const compareDraw = t.mock.method(compareSim, 'drawFrame');
+  select(byId.paletteSelect, 'ember');
+  byId.playPauseBtn.dispatch('click');
+  set('growthSpeed', '50');
+  assert.equal(draw.mock.callCount(), 0);
+
+  select(byId.paletteSelect, 'glacier');
+  assert.equal(draw.mock.callCount(), 1);
+  assert.equal(compareDraw.mock.callCount(), 1);
+  select(byId.colorModeSelect, 'depth');
+  set('glowIntensity', '75');
+  set('lineWidth', '30');
+  set('widthTaper', '50');
+  assert.equal(draw.mock.callCount(), 5);
+  assert.equal(compareDraw.mock.callCount(), 5);
+  assert.equal(sim.generation, generation);
+  assert.equal(controller.isPaused(), true);
+});
+
 test('keyboard shortcuts respect focus and key repeat', (t) => {
   const { byId, controller, doc, winHost, sim, slider } = branchingFixture(t);
   byId.playPauseBtn.dispatch('click');
