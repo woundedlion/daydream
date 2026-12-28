@@ -395,6 +395,7 @@ body {
 }
 
 #arenaStats {
+  max-width: calc(var(--main-width) - 6rem);
   color: var(--slate-400);
   background-color: rgb(15 23 42 / 0.9);
 }
