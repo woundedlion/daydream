@@ -180,11 +180,13 @@ test('a successful harmony drag hands off to CUSTOM and clears an earlier refusa
   const { wheel, model, canvas, counts, status } = setup(recipe);
   wheel.draw(model.recipe());
   const anchors = hueKeyState(recipe);
+  const before = model.snapshot();
 
   pointer(canvas, 'pointerdown', pointAt(anchors.baseTurns + anchors.offsets[1]));
   pointer(canvas, 'pointermove', pointAt(0.3));
-  assert.equal(model.reading('hueMode'), 'HARMONY');
   assert.match(status.textContent, /Choose another key/);
+  assert.deepEqual(model.snapshot(), before);
+  assert.equal(canvas.style.cursor, 'default');
 
   pointer(canvas, 'pointerdown', pointAt(anchors.baseTurns + anchors.offsets[0]));
   pointer(canvas, 'pointermove', pointAt(0.3));
@@ -415,18 +417,4 @@ test('a sweep end-marker drag edits the resampled ending key', () => {
   assert.notEqual(model.customHueOffsets()[2], expected.offsets[2]);
   assert.equal(model.customHueOffsets()[1], expected.offsets[1]);
   pointer(canvas, 'pointerup', pointAt(end + 0.1));
-});
-
-test('dragging a square key omitted by resampling refuses the handoff', () => {
-  const recipe = defaultPaletteRecipe();
-  recipe.hue.harmony = PaletteV4.harmony.SQUARE;
-  const {wheel, model, canvas, status} = setup(recipe);
-  const before = model.snapshot();
-  wheel.draw(recipe);
-  const anchors = hueKeyState(recipe);
-  pointer(canvas, 'pointerdown', pointAt(anchors.baseTurns + anchors.offsets[1]));
-  pointer(canvas, 'pointermove', pointAt(0.3));
-  assert.match(status.textContent, /Choose another key/);
-  assert.deepEqual(model.snapshot(), before);
-  assert.equal(canvas.style.cursor, 'default');
 });

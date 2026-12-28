@@ -878,8 +878,7 @@ export function restoreWindowAfterEach() {
  *   restore: () => void}} The frame queue.
  */
 export function installAnimationFrames() {
-  const savedRequest = globalThis.requestAnimationFrame;
-  const savedCancel = globalThis.cancelAnimationFrame;
+  const restoreGlobals = stashGlobals('requestAnimationFrame', 'cancelAnimationFrame');
   const queued = new Map();
   let nextHandle = 1;
 
@@ -902,10 +901,7 @@ export function installAnimationFrames() {
     },
     restore() {
       queued.clear();
-      if (savedRequest === undefined) delete globalThis.requestAnimationFrame;
-      else globalThis.requestAnimationFrame = savedRequest;
-      if (savedCancel === undefined) delete globalThis.cancelAnimationFrame;
-      else globalThis.cancelAnimationFrame = savedCancel;
+      restoreGlobals();
     },
   };
 }

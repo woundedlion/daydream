@@ -84,6 +84,32 @@ test('a recording started on a hidden page begins paused', (t) => {
   assert.equal(media.state, 'inactive');
 });
 
+for (const order of ['before', 'after']) {
+  test(`elapsed time waits for both events when a hidden page becomes visible ${order} encoder start`, (t) => {
+    t.after(installRecorderEnv());
+    FakeMediaRecorder.deferStart = true;
+    const doc = visibilityDocument(true);
+    let now = 1000;
+    const rec = startRecorder(recordableCanvas(), { now: () => now, doc });
+    const media = rec.mediaRecorder;
+    assert.equal(media.state, 'paused');
+    const show = () => {
+      doc.hidden = false;
+      doc.dispatchEvent(new Event('visibilitychange'));
+    };
+    const start = () => media.fireStart();
+    const [first, second] = order === 'before' ? [show, start] : [start, show];
+
+    first();
+    now += 5000;
+    assert.equal(rec.elapsedSeconds, 0);
+    second();
+    now += 2000;
+    assert.equal(rec.elapsedSeconds, 2);
+    rec.dispose();
+  });
+}
+
 test('isSupported answers false where the DOM globals are absent', (t) => {
   t.after(stashGlobals('HTMLCanvasElement', 'MediaRecorder'));
   delete globalThis.HTMLCanvasElement;

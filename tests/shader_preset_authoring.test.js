@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} from '../generated/shader/shader_workbench.mjs';
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
-import {DEFAULT_PRESET_DWELL, DEFAULT_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
+import {DEFAULT_PRESET_DWELL, DEFAULT_TRANSITION_DURATION, DEFAULT_POLAR_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url)));
@@ -55,9 +55,9 @@ test('leaving a polar segue resets only an untouched timing pair', async () => {
   const set = (settings) => assert.equal(store.setPresetEdge(first, second, settings).ok, true);
   set({segue: 'FADE'});
   set({segue: 'CRUMBLE'});
-  assert.deepEqual(edges(store)[0], [first, second, 42, 'LINEAR']);
+  assert.deepEqual(edges(store)[0], [first, second, DEFAULT_POLAR_TRANSITION_DURATION, 'LINEAR']);
   set({segue: 'MELT'});
-  assert.deepEqual(edges(store)[0], [first, second, 42, 'LINEAR']);
+  assert.deepEqual(edges(store)[0], [first, second, DEFAULT_POLAR_TRANSITION_DURATION, 'LINEAR']);
   set({segue: 'FADE'});
   assert.deepEqual(edges(store)[0], [first, second, DEFAULT_TRANSITION_DURATION, 'EASE_IN_OUT_SIN']);
   set({segue: 'CRUMBLE'});
@@ -67,7 +67,7 @@ test('leaving a polar segue resets only an untouched timing pair', async () => {
   set({segue: 'MELT'});
   set({easing: 'EASE_OUT_EXPO'});
   set({segue: 'FADE'});
-  assert.deepEqual(edges(store)[0], [first, second, 42, 'EASE_OUT_EXPO']);
+  assert.deepEqual(edges(store)[0], [first, second, DEFAULT_POLAR_TRANSITION_DURATION, 'EASE_OUT_EXPO']);
 });
 
 test('editing a lerp uses a parallel path without changing other imported edges', async () => {

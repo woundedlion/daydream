@@ -371,6 +371,20 @@ test('a schema rebuild hands keyboard focus back to the same action control', ()
   assert.equal(h.gui().ctrl('Speed').$input.focusCalls, 0);
 });
 
+test('a schema rebuild hands keyboard focus back to Pause Presets', () => {
+  const h = makeHarness({ params: [SPEED], engineValues: [0.1], generation: 7, presetCount: 3 });
+  h.panel.build();
+  h.panel.mount();
+  const stale = h.gui();
+  h.state.focused = stale.ctrl('pause').$input;
+
+  h.state.generation++;
+  h.panel.sync();
+
+  assert.notEqual(h.gui(), stale);
+  assert.equal(h.gui().ctrl('pause').$input.focusCalls, 1);
+});
+
 test('a schema rebuild moves focus nowhere when the panel never held it', () => {
   const h = makeHarness({
     params: [PROJECTION], engineValues: [0], generation: 7, isMobile: true,

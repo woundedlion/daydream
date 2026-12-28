@@ -516,6 +516,26 @@ test('a bare-Event boot fault auto-rebuilds the pool instead of latching', () =>
   }
 });
 
+test('replacing the pool during boot backoff cancels the pending retry', () => {
+  expectSegmentDiagnostics([["warn", `[Segmented] seg 0 module failed to load (attempt 1/${MAX_BOOT_RETRIES}); rebuilding pool`]]);
+  const clock = installFakeTimers();
+  const c = makeController();
+  try {
+    c.active = true;
+    c.create(2);
+    c.workers[0].onerror({});
+    assert.equal(clock.pendingAt(BOOT_RETRY_DELAY_MS).length, 1);
+
+    c.create(4);
+    assert.deepEqual(clock.pendingAt(BOOT_RETRY_DELAY_MS), []);
+    assert.equal(c.workers.length, 4);
+    assert.equal(c.bootAttempt, 0);
+  } finally {
+    c.destroy();
+    clock.restore();
+  }
+});
+
 test('a bare-Event boot fault latches once the retry budget is exhausted', () => {
   expectSegmentDiagnostics([
     ...Array.from({ length: MAX_BOOT_RETRIES }, (_, attempt) => [

@@ -31,6 +31,14 @@ test('simulator exposes Shader as a standalone tool', () => {
     'shader-animation-toggle',
     'shader-document-digest',
   ], 'shader.html');
+  const toggles = [...WORKBENCH.matchAll(/<button\b[^>]*\bshader-panel-toggle\b[^>]*>/g)];
+  assert.ok(toggles.length > 0);
+  const panels = toggles.map(([button]) => {
+    const controls = button.match(/\saria-controls="([^"]+)"/);
+    assert.ok(controls, button);
+    return controls[1];
+  });
+  assertIdsInMarkup(WORKBENCH, panels, 'shader.html');
 });
 
 // A document parameter ID is <label>.<field>. Some labels prefix or rename the registered control.
