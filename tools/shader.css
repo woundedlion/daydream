@@ -489,6 +489,10 @@
   cursor: pointer;
 }
 
+.chain-band-add:focus-visible {
+  outline-offset: -2px;
+}
+
 .chain-chip {
   position: relative;
   display: block;
