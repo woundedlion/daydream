@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'espree';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   Daydream, fitDistance, initialAspect, PIP_FRACTION, SPHERE_FIT_COVERAGE,
 } from '../src/renderer/driver.js';
@@ -1924,6 +1925,24 @@ test('orbiting after a pan at minimum zoom keeps the nearest cap beyond the near
   const forward = ctx.camera.getWorldDirection(new THREE.Vector3());
   const centerDepth = -ctx.camera.position.dot(forward);
   assert.ok(centerDepth - Daydream.SPHERE_RADIUS - ctx.DOT_SIZE > Daydream.CAMERA_NEAR);
+});
+
+test('orbiting at the pan limit and maximum zoom-out keeps the farthest cap inside the far plane', () => {
+  for (const size of [0.25, 2, 5]) {
+    const {ctx, keydown, spherical} = keyboardOrbitRig();
+    ctx.controls = new OrbitControls(ctx.camera);
+    ctx.DOT_SIZE = size;
+    Daydream.prototype.updateOrbitLimits.call(ctx);
+    ctx.controls.target.set(1e4, 0, 0);
+    ctx.camera.position.set(1e4, 0, ctx.controls.maxDistance);
+    for (let i = 0; i < Math.round(Math.PI / 2 / Daydream.KEY_ORBIT_STEP); i++) keydown('ArrowRight');
+
+    assert.ok(Math.abs(spherical().radius - ctx.controls.maxDistance) < 1e-6);
+    const forward = ctx.camera.getWorldDirection(new THREE.Vector3());
+    const centerDepth = -ctx.camera.position.dot(forward);
+    assert.ok(centerDepth > ctx.controls.maxDistance, 'the sphere lies beyond the target');
+    assert.ok(centerDepth + Daydream.SPHERE_RADIUS + size < Daydream.CAMERA_FAR);
+  }
 });
 
 test('centered orbit bounds keep cap tops strictly inside both clipping planes at every dot size', () => {

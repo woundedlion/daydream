@@ -63,8 +63,9 @@ export class Daydream {
 
   static CAMERA_FOV = 20;
   static CAMERA_NEAR = 1;
-  static CAMERA_FAR = 1000;
+  static CAMERA_FAR = 1300;
   static MIN_ORBIT_CLEARANCE = 100;
+  static MAX_PAN_RADIUS = 300;
   static CAMERA_X = 0;
   static CAMERA_Y = 0;
   static CAMERA_Z = 220;
@@ -661,11 +662,12 @@ export class Daydream {
     return updateStats(this, duration, adapter);
   }
 
-  /** Updates the zoom bounds relative to the possibly panned orbit target. */
+  /** Bounds panning, and zoom so the sphere stays inside the far plane at any pan. */
   updateOrbitLimits() {
     const extent = Daydream.SPHERE_RADIUS + this.DOT_SIZE + 0.01;
     this.controls.minDistance = Daydream.MIN_ORBIT_CLEARANCE + extent;
-    this.controls.maxDistance = Daydream.CAMERA_FAR - extent;
+    this.controls.maxTargetRadius = Daydream.MAX_PAN_RADIUS;
+    this.controls.maxDistance = Daydream.CAMERA_FAR - Daydream.MAX_PAN_RADIUS - extent;
     this.controls.update();
   }
 
