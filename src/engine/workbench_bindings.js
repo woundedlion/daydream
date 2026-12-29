@@ -37,7 +37,7 @@ function withWorkbenchBinding(engine, read, unavailable) {
 /**
  * Calls a dynamically selected workbench method.
  * @param {HolosphereEngine|null|undefined} engine - Engine hosting the chain.
- * @param {string} method - Method to invoke on the handle.
+ * @param {keyof ShaderChainBindings} method - Method to invoke on the handle.
  * @param {Array<*>} args - Method arguments.
  * @param {*} unavailable - Result when the method or binding is absent.
  * @returns {*} The method result or unavailable value.
