@@ -839,8 +839,7 @@ test('a refused preset sync still rebuilds a stale schema', () => {
   h.state.params = [depth];
   h.state.engineValues = [0.6];
   h.state.generation = 12;
-  // The live preset the main engine's older effect cannot hold: the refusal
-  // that follows is exactly what the rebuild resolves.
+  // The refusal gates only the value poll.
   h.state.presetIndex = 2;
 
   h.panel.sync();

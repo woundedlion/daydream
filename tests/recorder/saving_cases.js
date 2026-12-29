@@ -56,11 +56,7 @@ test('a cancelled save picker records and downloads nothing', async (t) => {
   assert.equal(downloads.length, 0, 'no download after the picker was cancelled');
 });
 
-/**
- * Save picker cancelled while the session is still live: the recorder stops, and
- * the host hook must fire or the UI stays latched on a dead session and the next
- * click starts a second recording instead of stopping the first.
- */
+/** Cancelling the picker discards the starting session and notifies the host. */
 test('a cancelled save picker tells the host the session ended', async (t) => {
   t.after(installRecorderEnv());
   const abort = new Error('user cancelled');
@@ -75,7 +71,6 @@ test('a cancelled save picker tells the host the session ended', async (t) => {
   const hostNotified = trackHostError(rec);
 
   rec.start('cancelled');
-  // The picker's rejection reaches the hook while the session is still installed.
   await hostNotified();
 
   assert.equal(notified.length, 1, 'the host is told the session ended');
