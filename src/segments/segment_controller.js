@@ -927,7 +927,7 @@ export class SegmentController {
   }
 
   /**
-   * Tell all workers to pause/resume parameter-driving animations.
+   * Tell all workers to hold or resume preset advancement and bound parameter drivers.
    * @param {boolean} paused
    */
   setAnimationsPaused(paused) {

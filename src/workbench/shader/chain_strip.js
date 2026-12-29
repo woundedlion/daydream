@@ -26,14 +26,6 @@ const CHIP_CONTROLS = [
   '.chain-planar-kind', '.chain-planar-fill', '.chain-planar-basis',
 ];
 
-/**
- * The pipeline strip: the document's operator chain in execution order as chips
- * grouped into one band per editable carrier family, with carrier crossings as
- * socket chips on band boundaries. Structural gestures commit through the
- * store's span replacement; the strip is rebuilt whole after every committed
- * edit. Each chip carries its stage's controls inline.
- */
-
 /** @typedef {import('../../shared/shader_parameter_rules.js').OperatorCatalog} OperatorCatalog */
 /** @typedef {import('./chain_param_rows.js').ParameterRange} ParameterRange */
 /** @typedef {import('./chain_document_store.js').ChainStore} ChainStore */
@@ -52,7 +44,11 @@ const CHIP_CONTROLS = [
  */
 
 /**
- * Builds the pipeline strip into a container and wires its gestures.
+ * Builds the pipeline strip and wires its gestures. Operator chips appear in
+ * execution order, with inline controls and one band per editable carrier
+ * family. Socket chips mark carrier crossings at band boundaries.
+ * Structural gestures replace spans in the store. Each committed edit
+ * rebuilds the strip.
  * @param {Object} options - The strip's collaborators.
  * @param {Document} options.doc - Document the strip renders into.
  * @param {HTMLElement} options.container - Element the strip owns.

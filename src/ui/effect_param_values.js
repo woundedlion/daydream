@@ -138,7 +138,7 @@ export function createParamValueSync({
   return {
     syncValues,
     adoptRequestedEnums,
-    /** Re-arm the skew warning for a newly published panel. */
+    /** Re-arm the skew warning and drop the previous panel's deferred selector re-read. */
     resetSkew() { skewLogged = false; selectorsPending = false; },
   };
 }

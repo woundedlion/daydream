@@ -1,6 +1,6 @@
 // Against the shipped WASM module: N clipped segment renders, stitched, are the
 // frame one unclipped engine draws. Each segment gets its own WASM instance,
-// driven through the worker's message sequence.
+// configured by direct engine calls in the worker's init order.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import createHolosphereModule from '../generated/holosphere_wasm.js';
