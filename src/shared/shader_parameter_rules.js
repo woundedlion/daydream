@@ -125,12 +125,16 @@ export const MODULATION_PARAMETER_GROUPS = [
     'grid-offset-b', 'grid-axis-b-x', 'grid-axis-b-y', 'grid-axis-b-z'] },
 ];
 
-/** @type {Record<string, string[]>} */
+/** @type {Record<string, Record<string, number>>} */
 const BAND_FIELDS = {
-  'noise': ['pattern-scale'],
-  'directional-sine': ['sine-frequency'],
-  'sphere-interference': ['interference-frequency', 'interference-frequency-b'],
+  'noise': { 'pattern-scale': BAKED_MODULATION_SCALE_MAX },
+  'directional-sine': { 'sine-frequency': BAKED_AXIAL_FREQUENCY_MAX },
+  'sphere-interference': {
+    'interference-frequency': BAKED_AXIAL_FREQUENCY_MAX,
+    'interference-frequency-b': BAKED_AXIAL_FREQUENCY_MAX,
+  },
 };
+const BAND_MAXIMA = new Map(Object.values(BAND_FIELDS).flatMap((fields) => Object.entries(fields)));
 
 /** @type {ParameterGroup[]} */
 export const POTENTIAL_PARAMETER_GROUPS = [
@@ -197,9 +201,8 @@ export function modulationParameterHidden(field, value) {
  */
 export function modulationValueLimits(field, value) {
   if (value('modulation-evaluation') === 'baked-cube') {
-    if (field === 'pattern-scale') return { min: -Infinity, max: BAKED_MODULATION_SCALE_MAX };
-    if (['sine-frequency', 'interference-frequency', 'interference-frequency-b'].includes(field))
-      return { min: -Infinity, max: BAKED_AXIAL_FREQUENCY_MAX };
+    const max = BAND_MAXIMA.get(field);
+    if (max !== undefined) return { min: -Infinity, max };
     const partner = { 'grid-frequency': 'grid-frequency-b', 'grid-frequency-b': 'grid-frequency' }[field];
     if (partner !== undefined)
       return { min: -Infinity, max: Math.max(0, BAKED_AXIAL_FREQUENCY_MAX - Number(value(partner))) };
@@ -236,9 +239,9 @@ export function modulationBandClamps(value) {
   if (value('modulation-source') === 'sphere-smooth-grid') return smoothGridBandClamps(value);
   /** @type {Record<string, number>} */
   const clamped = {};
-  for (const field of BAND_FIELDS[value('modulation-source')] ?? []) {
-    const limits = modulationValueLimits(field, value);
-    if (limits && Number(value(field)) > limits.max) clamped[field] = limits.max;
+  if (value('modulation-evaluation') !== 'baked-cube') return clamped;
+  for (const [field, max] of Object.entries(BAND_FIELDS[value('modulation-source')] ?? {})) {
+    if (Number(value(field)) > max) clamped[field] = max;
   }
   return clamped;
 }
