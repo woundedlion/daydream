@@ -173,7 +173,10 @@ export function createSolidsScene(page, actions, dependencies = {}) {
 
     const { edgeCount, labelsBuilt } = page.scene.meshRenderer.render(
       meshData, page.view, page.mesh.currentFaceClasses);
-    if (labelsBuilt) page.scene.labelsNeedReproject = true;
+    if (labelsBuilt) {
+      page.scene.labelsNeedReproject = true;
+      actions.updateLabels();
+    }
     actions.updateIndexLabelNotice(page.view.showIndices && meshData.vertices.length >= env.MAX_INDEX_LABELS);
 
     actions.renderBaseSolid();

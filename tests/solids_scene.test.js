@@ -88,6 +88,31 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
     'face', 'faceColorize', 'vert', 'edge', 'normal', 'scene']);
 });
 
+test('renderMesh positions rebuilt indices before returning even with a stationary camera', () => {
+  const page = createSolidsPage(undefined);
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.z = 3;
+  camera.updateMatrixWorld();
+  page.scene.camera = camera;
+  page.scene.renderer = {getSize: size => size.set(400, 200)};
+  page.mesh.currentMesh = {vertices: [new THREE.Vector3(0, 0, 1)], faces: []};
+  page.view.showIndices = true;
+  const labels = fakeElement('div');
+  page.scene.labelsContainer = labels;
+  page.scene.meshRenderer = {render() {
+    const label = fakeElement('div');
+    label.dataset.index = '0';
+    labels.replaceChildren(label);
+    return {edgeCount: 0, labelsBuilt: true};
+  }};
+  const actions = {renderBaseSolid() {}};
+  Object.assign(actions, createSolidsScene(page, actions, {document: {getElementById: () => null}}));
+  actions.renderMesh();
+  actions.renderMesh();
+  assert.equal(labels.children[0].style.left, '200px');
+  assert.equal(labels.children[0].style.top, '100px');
+});
+
 test('vertex labels cull hidden vertices and reproject only for changed camera or viewport', () => {
   const page = createSolidsPage(undefined);
   const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 2.5);
