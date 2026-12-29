@@ -12,7 +12,8 @@
  * getLastResult(), which the next call overwrites.
  */
 
-import { errorText, meshOpFailure, replayMeshOps, requireMeshResult } from './solid_validation.js';
+import { errorText } from '../../shared/banner.js';
+import { meshOpFailure, replayMeshOps, requireMeshResult } from './solid_validation.js';
 import { chainOpName } from './solid_op_params.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */

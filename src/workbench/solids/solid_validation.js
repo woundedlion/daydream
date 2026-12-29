@@ -5,6 +5,7 @@
 
 /** Solid operation validation and dispatch. */
 
+import { errorText } from '../../shared/banner.js';
 import { engineHalted } from '../../shared/engine_halt.js';
 import { MORPH_SWEEP, NUMERIC_ENUMS } from '../../../generated/engine_contract.mjs';
 import {
@@ -26,15 +27,6 @@ import {
  * A spawned WASM module instance, reached by binding name.
  * @typedef {import('../../../generated/holosphere_wasm.js').HolosphereModule} WasmModule
  */
-
-/**
- * @param {unknown} error - Caught value.
- * @returns {string} The message or the string form of the thrown value.
- */
-export function errorText(error) {
-  if (error && typeof error === 'object' && 'message' in error && error.message) return String(error.message);
-  return String(error);
-}
 
 /**
  * Why the engine's morph path would decline a chain step, which makes the entry

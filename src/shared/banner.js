@@ -9,6 +9,15 @@
  */
 
 /**
+ * @param {unknown} error - Caught value.
+ * @returns {string} The message or the string form of the thrown value.
+ */
+export function errorText(error) {
+  if (error && typeof error === 'object' && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
+/**
  * @param {unknown} error - Thrown value.
  * @returns {string} `Name: message` for a thrown error, else its string form.
  * @details Duck-typed rather than `instanceof Error`, so an error crossing a

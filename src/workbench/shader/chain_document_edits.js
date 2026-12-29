@@ -4,6 +4,7 @@
  */
 
 import {refusal} from './chain_document_history.js';
+import {errorText} from '../../shared/banner.js';
 import {mappingRepeatsWholeNumber, PALETTE_OPERATOR, snapWholeMappingRepeats} from '../../shared/shader_parameter_rules.js';
 import {declarationFromCatalogField as parameterFromField, fragmentReadCoupling} from '../../../generated/shader/shader_workbench.mjs';
 
@@ -216,8 +217,7 @@ function replaceSpan(context, start, deleteCount, sequence) {
   try {
     for (const entry of added) addInstance(context, candidate, entry);
   } catch (error) {
-    return refusal('INVALID_CATALOG_FIELD', '$.descriptor.chain',
-      error instanceof Error ? error.message : String(error));
+    return refusal('INVALID_CATALOG_FIELD', '$.descriptor.chain', errorText(error));
   }
   const declarations = /** @type {ParameterDeclaration[]} */ (candidate.descriptor.parameters);
   const previous = /** @type {ParameterDeclaration[]} */ (state.doc.descriptor.parameters);

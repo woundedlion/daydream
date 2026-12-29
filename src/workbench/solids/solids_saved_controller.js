@@ -14,6 +14,7 @@ import {
 } from './solid_saved_store.js';
 import { registryDisplayName, generateRegistryCpp, validateRegistryFaces } from './solid_registry_codegen.js';
 import { meshCounts } from './solid_render.js';
+import { errorText } from '../../shared/banner.js';
 import { showCopyFeedback } from '../../shared/clipboard.js';
 import { downloadBlob } from '../../shared/download_file.js';
 /** Thumbnail dimensions in pixels. */
@@ -67,7 +68,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       try {
         if (file) actions.importSavedSolids(await file.text());
       } catch (error) {
-        actions.showGateMsg(`import failed: ${/** @type {Error} */ (error).message}`);
+        actions.showGateMsg(`import failed: ${errorText(error)}`);
       } finally {
         importFile.value = '';
       }
@@ -135,7 +136,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
         return;
       }
       mutate();
-    }).catch(error => actions.showGateMsg(`Could not update saved solids: ${error.message}`));
+    }).catch(error => actions.showGateMsg(`Could not update saved solids: ${errorText(error)}`));
   }
 
   /** Persists cards and refreshes the storage notice. @returns {void} */
@@ -350,7 +351,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     const baseIsStar = page.registry.islamicStarPatterns.includes(item.base);
 
     let code;
-    let validationError = /** @type {Error|null} */ (null);
+    let validationError = /** @type {unknown} */ (null);
     try {
       if (lang === 'recipe_cpp') {
         if (baseIsStar) {
@@ -382,7 +383,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       }
     } catch (e) {
       if (actions.engineTrapped(e)) return;
-      actions.showCopyFailure(btn, `export failed: ${/** @type {Error} */ (e).message}`);
+      actions.showCopyFailure(btn, `export failed: ${errorText(e)}`);
       return;
     }
 
@@ -393,13 +394,12 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       if (copied) actions.showGateMsg('copied C++ to the clipboard', { persist: false });
       else actions.showGateMsg('copy failed: the browser refused clipboard access');
     } catch (e) {
-      const failure = /** @type {Error|null} */ (validationError);
-      if (failure) {
-        if (actions.engineTrapped(failure)) return;
-        actions.showCopyFailure(btn, `export failed: ${failure.message}`);
+      if (validationError) {
+        if (actions.engineTrapped(validationError)) return;
+        actions.showCopyFailure(btn, `export failed: ${errorText(validationError)}`);
         return;
       }
-      actions.showCopyFailure(btn, `copy failed: ${/** @type {Error} */ (e).message}`);
+      actions.showCopyFailure(btn, `copy failed: ${errorText(e)}`);
     }
   }
 

@@ -7,7 +7,7 @@
 import { byId } from '../../shared/dom.js';
 import { wireCopyBlock } from '../../shared/clipboard.js';
 import { replaceUrl } from '../../shared/url.js';
-import { showFatalError, bootstrapTool } from '../../shared/banner.js';
+import { showFatalError, bootstrapTool, errorText } from '../../shared/banner.js';
 import {
   ProceduralPalette, GenerativePalette,
   proceduralPaletteCpp, proceduralParamsForViewport,
@@ -461,7 +461,7 @@ function updatePalette() {
       updatePaletteCodeOutput();
       const status = byId('gen_status', HTMLElement);
       status.dataset.status = 'error';
-      status.textContent = error instanceof Error ? error.message : String(error);
+      status.textContent = errorText(error);
       return;
     }
   }

@@ -5,6 +5,7 @@
  * Page module for tools/solids.html.
  */
 import {bootstrapTool} from '../shared.js';
+import {errorText} from '../../shared/banner.js';
 import {createFrameScheduler, onPageTeardown} from '../../shared/page_lifecycle.js';
 import {createSolidsPage, initializeSolidsState, setOps} from './solids_state.js';
 import {createSolidsEngine} from './solids_engine.js';
@@ -51,7 +52,7 @@ async function init() {
   actions.wireSavedSolidControls();
   actions.generateThumbnails(thumbnailAbort.signal).catch(error => {
     if (actions.engineTrapped(error)) return;
-    actions.showThumbnailError(`Thumbnails failed: ${error.message}`);
+    actions.showThumbnailError(`Thumbnails failed: ${errorText(error)}`);
   });
   actions.renderSavedList();
   window.addEventListener('storage', actions.reloadSavedSolids);

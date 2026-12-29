@@ -2,7 +2,8 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
-import {createCommitQueue, createChainValidator, createOpGate, errorText} from './solid_validation.js';
+import {errorText} from '../../shared/banner.js';
+import {createCommitQueue, createChainValidator, createOpGate} from './solid_validation.js';
 import {loadSavedSolids, resolveSavedSolidsStorage, savedStorageStatusText} from './solid_saved_store.js';
 
 /** @typedef {import('./solid_op_params.js').SolidsOp} SolidsOp */

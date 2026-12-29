@@ -62,8 +62,9 @@ test('saved solids import clears the file input after successful and failed read
   assert.deepEqual(imports, ['[{"base":"cube"}]']);
   assert.deepEqual(messages, []);
   await selectFile(async () => { throw new Error('unreadable'); });
+  await selectFile(() => Promise.reject('access revoked'));
   assert.equal(imports.length, 1);
-  assert.deepEqual(messages, ['import failed: unreadable']);
+  assert.deepEqual(messages, ['import failed: unreadable', 'import failed: access revoked']);
 });
 
 test('solids view toggles share the state used to render and publish them', () => {
