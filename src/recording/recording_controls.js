@@ -118,7 +118,7 @@ export function createRecordingControls({
   };
 
   const memoryLimitNotice = () =>
-    ` This browser saves up to ${MEMORY_BUFFER_LIMIT_BYTES / 1_000_000} MB per recording`
+    ` Recordings saved to Downloads can be up to ${MEMORY_BUFFER_LIMIT_BYTES / 1_000_000} MB`
     + ` (about ${Math.floor(MEMORY_BUFFER_LIMIT_BYTES * 8 / (sessionQuality * 1_000_000))} seconds at this quality).`;
 
   const announceStarted = () => {

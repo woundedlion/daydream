@@ -487,7 +487,7 @@ test('recording start preserves the picker fallback and memory limit', (t) => {
   recorder.starting = false;
   recorder.onStarted();
   assert.match(notices.at(-1), /^Recording started.*Saving to Downloads instead/);
-  assert.match(notices.at(-1), /up to [\d.]+ MB/);
+  assert.match(notices.at(-1), /Recordings saved to Downloads can be up to [\d.]+ MB/);
 });
 
 test('a previous file fallback leaves the new recording start notice alone', (t) => {
