@@ -83,7 +83,10 @@ test('no served page puts help text on a generic container', () => {
   }
 });
 
-/** @param {string} page Repo-relative page path. @returns {string[][]} Reached module paths. */
+/**
+ * @param {string} page Repo-relative page path.
+ * @returns {string[][]} Path segments of each reached module.
+ */
 const scriptsOf = (page) => [...reachableModules([page], (file) => {
   const source = read(file);
   const scripts = file.endsWith('.html')

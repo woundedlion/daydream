@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { computeSegmentRange } from '../src/segments/segment_layout.js';
 
 /**
- * @typedef {{ arm_b: boolean, y_base: number, y_step: number, y: number[] }} GoldenSegment
+ * @typedef {{ arm_b: boolean, y_base: number, y_step: number, y: number[],
+ *   clips: { width: number, first_half: boolean, x0: number, x1: number, y0: number, y1: number }[] }} GoldenSegment
  * @typedef {{ leds: number, segment_count: number, rows: number, pps: number,
  *   segments: GoldenSegment[] }} GoldenConfig
  */
