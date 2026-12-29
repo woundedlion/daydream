@@ -7,8 +7,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.document = {getElementById: () => ({textContent: '{}'})};
-const {hottestWindow, presetIntervals, scopeTree} = await import('../tools/profiler.js');
+const {hottestWindow, presetIntervals, profileRevision, scopeTree} = await import('../tools/profiler.js');
 delete globalThis.document;
+
+test('instrumented captures can match either revision of a reused sweep', () => {
+  const run = {capture_source: 'abc', build_source: 'def'};
+  for (const source of ['abc', 'def']) {
+    assert.match(profileRevision(source, run), /^Same source/);
+    assert.match(profileRevision(source + '-dirty', run), /uncommitted changes/);
+  }
+  assert.match(profileRevision('xyz', run), /^Different revision/);
+  assert.match(profileRevision('abc', {capture_source: 'abc'}), /^Same source/);
+});
 
 test('preset intervals partition the live frames and point to their last peak', () => {
   const boundaries = [[1, 'Lerp'], [5, 'Crumble'], [8, 'Fade'], [9, 'Unreached']];

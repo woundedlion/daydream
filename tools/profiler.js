@@ -91,6 +91,19 @@ export function hottestWindow(windows) {
   return best;
 }
 
+/**
+ * @param {string} source Instrumented capture revision.
+ * @param {Pick<Run, "capture_source" | "build_source">} run Sweep provenance.
+ * @returns {string} Relationship of the instrumented capture to the sweep.
+ */
+export function profileRevision(source, run) {
+  const revisions = [run.capture_source, run.build_source].filter(Boolean);
+  if (revisions.includes(source)) return "Same source, instrumented firmware.";
+  if (revisions.some(revision => source === revision + "-dirty"))
+    return "Instrumented firmware built from the same commit with uncommitted changes.";
+  return "Different revision. Frame numbers are for reference only.";
+}
+
 /** @param {Sweep} sweep */
 function render({current, previous, effects}) {
   if (!Number.isSafeInteger(current?.limit_exclusive_us) || current.limit_exclusive_us <= 0 ||
@@ -319,10 +332,7 @@ function render({current, previous, effects}) {
       $("origin").textContent = "No instrumented capture available. The full image records draw times only.";
       return;
     }
-    const revision = profile.source === current.capture_source ? "Same source, instrumented firmware."
-      : profile.source === current.capture_source + "-dirty"
-        ? "Instrumented firmware built from the same commit with uncommitted changes."
-      : "Different revision. Frame numbers are for reference only.";
+    const revision = profileRevision(profile.source, current);
     $("origin").textContent = "Separate capture from " + profile.file + ". " + revision;
     const picker = $("window");
     picker.replaceChildren();
