@@ -22,21 +22,13 @@ import {
 
 /** @typedef {'lightness'|'chroma'} PaletteAxisName */
 
-/**
- * Readings a select carries as a PaletteV4 member name, mapped to the enum
- * group that names their members.
- */
-const CHOICE_GROUPS = Object.freeze({
-  domain: 'domain', easing: 'easing', colorPath: 'colorPath',
-  harmony: 'harmony', direction: 'direction',
-});
-
-/** @typedef {keyof typeof CHOICE_GROUPS} PaletteChoiceReading */
+/** @typedef {'domain'|'easing'|'colorPath'|'harmony'|'direction'} PaletteChoiceReading */
 
 /** @typedef {'spreadTurns'|'sweepTurns'|'headroom'|'hueTorsion'|'falloffStart'} PaletteAmountReading */
 
 /** @typedef {PaletteChoiceReading|PaletteAmountReading|'hueMode'|'lightnessCurve'|'chromaCurve'|'baseTurns'} PaletteScalarReading */
 
+const CHOICE_READINGS = new Set(['domain', 'easing', 'colorPath', 'harmony', 'direction']);
 const AMOUNT_READINGS = new Set(['spreadTurns', 'sweepTurns', 'headroom', 'hueTorsion', 'falloffStart']);
 
 /**
@@ -153,9 +145,9 @@ export class PaletteRecipeModel {
    * @throws {RangeError} When `name` is not a choice reading or `member` names no member.
    */
   setChoice(name, member) {
-    if (!Object.hasOwn(CHOICE_GROUPS, name))
+    if (!CHOICE_READINGS.has(name))
       throw new RangeError(`Not a palette choice reading: ${name}`);
-    paletteEnumOrdinal(CHOICE_GROUPS[name], member);
+    paletteEnumOrdinal(name, member);
     this.#readings[name] = member;
     this.#rebuild();
   }
