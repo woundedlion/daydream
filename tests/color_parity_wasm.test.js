@@ -672,6 +672,8 @@ test('GenerativePalette removes the saturated-blue gamut seam', () => {
 test('Complementary harmony progresses once from the seed to its opposite', () => {
   const ops = new M.PaletteOps();
   const recipe = defaultPaletteRecipe();
+  recipe.domain = PaletteV4.domain.STRAIGHT;
+  recipe.easing = PaletteV4.easing.COSINE;
   recipe.hue.harmony = PaletteV4.harmony.COMPLEMENTARY;
   recipe.hue.baseTurns = 200 / 256;
 

@@ -72,7 +72,6 @@ function fakeController(owner, object, property, args = []) {
         controller.updateDisplay();
         return controller;
       }
-      controller.destroyed = true;
       const replacement = fakeController(owner, object, property, [choices]);
       replacement.label = controller.label;
       const at = owner.controllers.indexOf(controller);

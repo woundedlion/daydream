@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadSavedSolids, SAVED_SOLIDS_KEY, SAVED_SOLIDS_MAX } from '../src/workbench/solids/solid_saved_store.js';
 import { MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
 import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
+import { fakeStorage } from './helpers/fake_storage.js';
 import {factoryHandlers, mockClone, saved} from './helpers/solids_page.js';
 import {createSolidsOpsController} from '../src/workbench/solids/solids_ops_controller.js';
 import {createSolidsSavedController} from '../src/workbench/solids/solids_saved_controller.js';
@@ -465,11 +466,7 @@ test('saving persists the recipe when the thumbnail context is unavailable', () 
   delete context.captureSavedSolidThumbnail;
   delete context.captureSavedThumbnail;
   delete context.persistSavedSolids;
-  const values = new Map();
-  context.savedStore = {storage: {
-    getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
-  }};
+  context.savedStore = {storage: fakeStorage()};
   context.savedStorage = {rejected: [], backupNotice: ''};
   context.renderer = {render() {}, domElement: {width: 64, height: 64}};
   context.document.createElement = tag => tag === 'canvas' ? {getContext: () => null} : fakeElement(tag);
@@ -573,8 +570,7 @@ test('saving rechecks capacity after another tab fills the list before the lock'
 });
 
 test('concurrent saved-list appends survive and stale Delete and Clear require a retry', async () => {
-  const values = new Map();
-  const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
+  const storage = fakeStorage();
   let tail = Promise.resolve();
   const locks = {request(key, fn) { assert.equal(key, SAVED_SOLIDS_KEY); return tail = tail.then(fn); }};
   function tab() {

@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeStorage } from './helpers/fake_storage.js';
 import { MAX_RECIPE_STEPS } from '../src/workbench/solids/solid_validation.js';
 import {loadSavedSolids, mergeSavedSolids, persistSavedSolids, captureSavedSolidThumbnail, queueSavedSolidRestore, SAVED_SOLIDS_MAX,
   REJECTED_BACKUP_ENTRIES, REJECTED_BACKUP_ENTRY_CHARS, SAVED_SOLIDS_KEY, REJECTED_SOLIDS_KEY, importedSavedSolid, resolveSavedSolidsStorage} from '../src/workbench/solids/solid_saved_store.js';
@@ -37,7 +38,7 @@ test('storage without locks copies saved and rejected solids into an isolated se
   const saved = JSON.stringify([card]);
   const rejected = JSON.stringify(['broken']);
   const values = new Map([[SAVED_SOLIDS_KEY, saved], [REJECTED_SOLIDS_KEY, rejected]]);
-  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const storage = fakeStorage(values);
   const resolved = resolveSavedSolidsStorage(() => storage, null);
   assert.equal(resolved.locks, undefined);
   assert.match(resolved.notice, /locking is unavailable/);
@@ -53,7 +54,7 @@ test('stored cards with a star-pattern base go to the rejected backup', () => {
   const star = {base: 'dodecahedron_hk62_ambo_hk62', ops};
   const seed = {base: 'rhombicDodecahedron', ops};
   const values = new Map([[SAVED_SOLIDS_KEY, JSON.stringify([star, seed])]]);
-  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const storage = fakeStorage(values);
   const loaded = loadSavedSolids(storage);
   assert.deepEqual(loaded.entries, [seed]);
   assert.deepEqual(loaded.rejected, [star]);
@@ -74,7 +75,7 @@ test('imports skip unsupported bases and keep cards with a seed and authored ops
 
 test('a rejected entry stays pending until a backup lands', () => {
   const values = new Map([[SAVED_SOLIDS_KEY, '{broken']]);
-  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const storage = fakeStorage(values);
   const loaded = loadSavedSolids(storage);
   assert.deepEqual(loaded.entries, []);
   assert.deepEqual(loaded.rejected, ['{broken']);
@@ -85,7 +86,7 @@ test('a rejected entry stays pending until a backup lands', () => {
 
 test('rejected backups retain only recent bounded data without thumbnails', () => {
   const values = new Map();
-  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const storage = fakeStorage(values);
   const cards = Array.from({length: REJECTED_BACKUP_ENTRIES + 5}, (_, id) => ({
     id, base: 'retired', ops: [], thumb: 'data:image/png;base64,thumbnail',
   }));

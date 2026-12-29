@@ -192,7 +192,7 @@ function workbenchMounts() {
       'shader-parity-toggle', 'shader-animation-toggle'].includes(id);
     const element = fakeElement(toolbar ? 'button'
       : id === 'shader-document-file' ? 'input' : id.endsWith('select') ? 'select' : 'div');
-    if (toolbar) element.disabled = true;
+    if (toolbar || id === 'shader-preset-select') element.disabled = true;
     return [id, element];
   }));
   const scratch = fakeElement('option');

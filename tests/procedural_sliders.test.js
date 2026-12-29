@@ -111,13 +111,13 @@ test('a previous slider blur preserves the new locked drag', () => {
   input('A_R').dispatch('blur');
   move(input('A_G'), 600);
   const values = sliders.values();
-  assert.ok(Math.abs(values.A_R - 0.433) < 1e-12, 'the drag moves from the thumbs it seeded');
-  assert.ok(Math.abs(values.A_G - 0.6) < 1e-12);
-  assert.ok(Math.abs(values.A_B - 0.6) < 1e-12);
+  near(values.A_R, 0.433, 'the drag moves from the thumbs it seeded');
+  near(values.A_G, 0.6, 'green tracks the active thumb');
+  near(values.A_B, 0.6, 'blue moves with the locked group');
   assert.equal(values.B_R, 0.5, 'another group stays put');
   input('A_G').dispatch('blur');
   move(input('A_G'), 700);
-  assert.ok(Math.abs(values.A_R - 0.533) < 1e-12, 'the released drag restarts from the committed group');
+  near(values.A_R, 0.533, 'the released drag restarts from the committed group');
 });
 
 test('an unseeded slider input moves the whole locked group', () => {

@@ -126,6 +126,18 @@ test('an anchor without href does not own the key', () => {
   assert.deepEqual(h.keys, [' ']);
 });
 
+test('disclosures and the preset rail own playback shortcut keys', () => {
+  const h = makeKeydownHandler();
+  const summary = fakeElement('summary');
+  const rail = fakeElement('div');
+  rail.className = 'shader-preset-rail';
+  const tile = fakeElement('div');
+  rail.appendChild(tile);
+  h.handler({ key: ' ', target: summary });
+  h.handler({ key: 'ArrowRight', target: tile });
+  assert.deepEqual(h.keys, []);
+});
+
 // The Test All ticker walks the resolution's effect list on a timer with its own
 // index: a rejected switch reverts the effect.
 
@@ -241,16 +253,4 @@ test('stopping cancels the interval, and starting arms exactly one', () => {
 
   h.ticker.start();
   assert.equal(h.timer.handle, 2, 'a stopped ticker starts again');
-});
-
-test('disclosures and the preset rail own playback shortcut keys', () => {
-  const h = makeKeydownHandler();
-  const summary = fakeElement('summary');
-  const rail = fakeElement('div');
-  rail.className = 'shader-preset-rail';
-  const tile = fakeElement('div');
-  rail.appendChild(tile);
-  h.handler({ key: ' ', target: summary });
-  h.handler({ key: 'ArrowRight', target: tile });
-  assert.deepEqual(h.keys, []);
 });

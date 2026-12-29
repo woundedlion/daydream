@@ -413,7 +413,7 @@ test('Symmetric Strength spans its full range without changing the unit-field fo
   } finally { bindings.delete(); }
 });
 
-test('Symmetric snapshot restore requires current controls and rotation state in WASM', () => {
+test('Symmetric snapshot restore requires rotation state and a current operator in WASM', () => {
   engine.setEffect('ShaderChain');
   const bindings = engine.getShaderChainBindings();
   try {
@@ -424,7 +424,6 @@ test('Symmetric snapshot restore requires current controls and rotation state in
     assert.equal(bindings.restoreSnapshot(current), M.ChainSnapshotRestoreResult.APPLIED);
     assert.deepEqual(bindings.getSnapshot(), current);
     const withoutClock = structuredClone(current);
-    withoutClock.parameters = withoutClock.parameters.filter(({name}) => name !== 'field.speed');
     withoutClock.runtime = withoutClock.runtime.filter(({instance}) => instance !== 'field');
     assert.equal(bindings.restoreSnapshot(withoutClock), M.ChainSnapshotRestoreResult.INVALID_VALUE);
     assert.deepEqual(bindings.getSnapshot(), current);

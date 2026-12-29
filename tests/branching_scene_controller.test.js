@@ -1,6 +1,7 @@
 import { mock, test } from 'node:test';
 import { Vector3, Quaternion } from 'three';
 import { fakeGui } from './helpers/fake_gui.js';
+import { fakeStorage } from './helpers/fake_storage.js';
 import { fakeDriver } from './helpers/fake_app.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -230,11 +231,7 @@ function branchingFixture(t, { split = false } = {}) {
   const compareSim = new BranchingSimulator(secondary, { noiseType: 'none' });
   /** @type {Map<string, string>} */
   const backingStore = new Map();
-  const mockStorage = {
-    getItem: (/** @type {string} */ k) => backingStore.get(k) ?? null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { backingStore.set(k, v); },
-    removeItem: (/** @type {string} */ k) => { backingStore.delete(k); },
-  };
+  const mockStorage = fakeStorage(backingStore);
   let syncCalls = 0;
   let cameraResets = 0;
 
@@ -941,11 +938,7 @@ test('resolveBranchingStorage returns storage only when the probe succeeds', () 
   /** @type {Map<string, string>} */
   const map = new Map();
   const workingWin = {
-    localStorage: /** @type {any} */ ({
-      getItem: (/** @type {string} */ k) => map.get(k) ?? null,
-      setItem: (/** @type {string} */ k, /** @type {string} */ v) => { map.set(k, v); },
-      removeItem: (/** @type {string} */ k) => { map.delete(k); },
-    }),
+    localStorage: /** @type {any} */ (fakeStorage(map)),
   };
   const writeDenied = { ...workingWin.localStorage, setItem: throwingStore.setItem };
   assert.equal(resolveBranchingStorage({ localStorage: writeDenied }), null);

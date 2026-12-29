@@ -1475,8 +1475,11 @@ test('protocol typedef scanning includes single-line aliases', () => {
 });
 
 test('a reshaped protocol message forces a PROTOCOL_VERSION bump', () => {
-  const shapes = typedefShapes(readFileSync(join(REPO, 'src/segments/worker_protocol.js'), 'utf8'));
-  assert.equal(shapes.length, 20, 'every protocol typedef is included');
+  const source = readFileSync(join(REPO, 'src/segments/worker_protocol.js'), 'utf8');
+  const shapes = typedefShapes(source);
+  const tags = source.match(/^[ \t]*(?:\/\*\*|\*)[ \t]*@typedef\b/gm) ?? [];
+  assert.equal(shapes.length, tags.length, 'every protocol typedef needs an inline type expression');
+  assert.doesNotMatch(source, /@prop(?:erty)?\b/, 'protocol fields must be inline in the typedef');
   const digest = createHash('sha256').update(shapes.join('\n')).digest('hex');
   assert.equal(digest, PROTOCOL_SHAPE_PIN.sha256,
     'a protocol message shape changed: bump PROTOCOL_VERSION so a stale cached '
