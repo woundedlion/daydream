@@ -78,6 +78,10 @@ function recordingRig({ labelAxes = false, showNotice } = {}) {
       controls.attach(fake);
       return fake;
     },
+    disposeRecorder() {
+      recorder.dispose();
+      recorder = null;
+    },
   };
 }
 
@@ -279,20 +283,44 @@ test('the unload prompt lasts through recording and encoder flush', () => {
   assert.equal(listeners().length, 0);
 });
 
+function deferredSaveRig(t) {
+  t.after(installRecorderEnv());
+  const commits = [];
+  globalThis.showSaveFilePicker = async () => ({
+    name: 'take.mp4',
+    createWritable: async () => ({
+      write: async () => {},
+      close: () => new Promise((resolve) => { commits.push(resolve); }),
+    }),
+  });
+  const rig = recordingRig();
+  const rec = rig.attach(new VideoRecorder(recordableCanvas()));
+  const prompts = () => getEventListeners(rig.win, 'beforeunload').length;
+  return { rig, rec, prompts, commits };
+}
+
+test('the unload prompt survives engine teardown until the file is committed', async (t) => {
+  const { rig, rec, prompts, commits } = deferredSaveRig(t);
+  rig.button.object.record();
+  await drainSink();
+  rec.captureFrame();
+  const encoder = rec.mediaRecorder;
+  encoder.ondataavailable({ data: { size: 10 } });
+  rig.disposeRecorder();
+  rig.controls.removeOverlay();
+  assert.equal(prompts(), 1);
+  encoder.onstop();
+  await drainSink();
+  assert.equal(commits.length, 1);
+  assert.equal(prompts(), 1);
+  commits[0]();
+  await drainSink();
+  assert.equal(prompts(), 0);
+});
+
 for (const flush of ['immediate', 'delayed']) {
   test(`the unload prompt outlasts a stop with ${flush} data until the file is committed`, async (t) => {
-    t.after(installRecorderEnv());
-    const commits = [];
-    globalThis.showSaveFilePicker = async () => ({
-      name: 'take.mp4',
-      createWritable: async () => ({
-        write: async () => {},
-        close: () => new Promise((resolve) => { commits.push(resolve); }),
-      }),
-    });
-    const rig = recordingRig();
-    const rec = rig.attach(new VideoRecorder(recordableCanvas()));
-    const prompts = () => getEventListeners(rig.win, 'beforeunload').length;
+    const { rig, rec, prompts, commits } = deferredSaveRig(t);
     const recordTake = async () => {
       rig.button.object.record();
       await drainSink();

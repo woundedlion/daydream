@@ -82,10 +82,12 @@ export function createRecordingControls({
   let sessionError = false;
   let sessionEmpty = false;
 
+  /** @type {import("./recorder.js").VideoRecorder|null} Saves can outlive the engine host. */
+  let attachedRecorder = null;
   const confirmUnload = (/** @type {BeforeUnloadEvent} */ event) => event.preventDefault();
-  const allowUnload = () => doc.defaultView?.removeEventListener('beforeunload', confirmUnload);
   const allowUnloadOnceSaved = () => {
-    if (!recordingShown && !finishing && !getRecorder()?.unsavedSessions) allowUnload();
+    if (recordingShown || finishing || attachedRecorder?.unsavedSessions) return;
+    doc.defaultView?.removeEventListener('beforeunload', confirmUnload);
   };
 
   /**
@@ -191,6 +193,7 @@ export function createRecordingControls({
      * @returns {void}
      */
     attach(recorder) {
+      attachedRecorder = recorder;
       recordingSettings.replay();
       recorder.onStarting = (stage) => {
         startPending = true;
@@ -261,7 +264,9 @@ export function createRecordingControls({
     },
     /** Drop the duration overlay the controls mounted. @returns {void} */
     removeOverlay() {
-      allowUnload();
+      recordingShown = false;
+      finishing = false;
+      allowUnloadOnceSaved();
       doc.getElementById('canvas-container')?.classList.remove('recording');
       durationEl.remove();
     },
