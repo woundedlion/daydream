@@ -10,6 +10,7 @@ function setup({copy = async () => true, getPalette = () => ({get: phase => [pha
   const canvas = fakeElement('canvas');
   Object.assign(canvas, {clientLeft: 0, clientTop: 0, clientWidth: 100, clientHeight: 20,
     getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 20})});
+  const zoomInButton = fakeElement('button');
   const resetZoomButton = fakeElement('button');
   canvas.ownerDocument = {activeElement: null};
   canvas.focus = () => { canvas.ownerDocument.activeElement = canvas; };
@@ -32,13 +33,13 @@ function setup({copy = async () => true, getPalette = () => ({get: phase => [pha
     drawColorStrip: value => draws.push(value), redrawForViewport: () => { calls.redraw++; },
     renderRecipeWindow: () => { calls.recipe++; windowUpdates.push({ ...model.window }); },
     scheduleUpdate: () => { calls.schedule++; windowUpdates.push('redraw'); },
-    resetZoomButton, paletteRangeHeading: heading, feedback,
+    zoomInButton, resetZoomButton, paletteRangeHeading: heading, feedback,
     copy, createDrag: options => { drag = options; return {remove: () => { removed++; }}; },
     timers: {setTimeout: (fn, delay) => {
       assert.ok(Number.isFinite(delay) && delay > 0); timers.set(++id, fn); return id;
     },
       clearTimeout: id => timers.delete(id)}});
-  return {controller, canvas, viewport, model, feedback, resetZoomButton, timers, draws, windowUpdates,
+  return {controller, canvas, viewport, model, feedback, zoomInButton, resetZoomButton, timers, draws, windowUpdates,
     calls, heading, drag, removed: () => removed, setTab: value => { tab = value; }};
 }
 
@@ -61,6 +62,18 @@ test('copy feedback ignores older clipboard completions and replaces dismissal t
   assert.equal(f.feedback.root.classList.contains('is-visible'), false);
   f.controller.dispose();
   assert.equal(f.removed(), 1);
+});
+
+test('Zoom In narrows the procedural viewport without a drag until disposal', () => {
+  const f = setup();
+  f.zoomInButton.dispatch('click');
+  const {start, end} = f.viewport.value;
+  assert.ok(start > 0 && start < end && end < 1);
+  assert.equal(f.calls.redraw, 1);
+  f.resetZoomButton.dispatch('click');
+  f.controller.dispose();
+  f.zoomInButton.dispatch('click');
+  assert.deepEqual(f.viewport.value, {start: 0, end: 1});
 });
 
 test('strip keyboard zoom narrows around the centre and reset restores focus before hiding', () => {

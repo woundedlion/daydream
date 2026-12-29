@@ -25,6 +25,7 @@ import {
  * @param {() => void} options.redrawForViewport - Redraws after procedural viewport changes.
  * @param {() => void} options.renderRecipeWindow - Refreshes the recipe window controls.
  * @param {() => void} options.scheduleUpdate - Schedules a palette preview update.
+ * @param {HTMLElement} options.zoomInButton - Zooms around the strip center.
  * @param {HTMLElement} options.resetZoomButton - Restores the full phase range.
  * @param {HTMLElement} options.paletteRangeHeading - Names the displayed phase interval.
  * @param {{root:HTMLElement,swatch:HTMLElement,status:HTMLElement,hex:HTMLElement}} options.feedback - Color-copy feedback elements.
@@ -36,7 +37,7 @@ import {
  */
 export function createStripController({canvas: colorStripCanvas, viewport, model, getTab, getPalette,
   visiblePhaseRange, drawColorStrip, redrawForViewport, renderRecipeWindow,
-  scheduleUpdate, resetZoomButton, paletteRangeHeading, feedback, copy: copyToClipboard = copyToClipboardDefault,
+  scheduleUpdate, zoomInButton, resetZoomButton, paletteRangeHeading, feedback, copy: copyToClipboard = copyToClipboardDefault,
   createDrag = createPointerDrag, timers = globalThis}) {
   const {copyPaletteColor, reportCopyFailure, disposeCopy} = createStripCopyFeedback({
     canvas: colorStripCanvas, viewport, getTab, getPalette, feedback, copy: copyToClipboard, timers,
@@ -193,6 +194,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
     onEnd: /** @type {(event: PointerEvent|null) => void} */ (handleDragEnd),
     onCancel: handleDragCancel});
   colorStripCanvas.addEventListener('keydown', handleStripKeyDown);
+  zoomInButton.addEventListener('click', zoomAroundCenter);
   resetZoomButton.addEventListener('click', handleResetZoom);
   updateStripView();
   return {copyColor: copyPaletteColor, updateView: updateStripView, syncResetZoom: syncResetZoomButton,
@@ -200,6 +202,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
       disposeCopy();
       drag.remove();
       colorStripCanvas.removeEventListener('keydown', handleStripKeyDown);
+      zoomInButton.removeEventListener('click', zoomAroundCenter);
       resetZoomButton.removeEventListener('click', handleResetZoom);
     }};
 }

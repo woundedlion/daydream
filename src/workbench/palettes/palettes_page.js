@@ -323,8 +323,6 @@ let waveGraphCtx;
 /** @type {CanvasRenderingContext2D|null} */
 let colorStripCtx;
 /** @type {HTMLElement} */
-let resetZoomButton;
-/** @type {HTMLElement} */
 let paletteRangeHeading;
 /** @type {HTMLElement} */
 let copyFeedback;
@@ -537,7 +535,6 @@ function initializePaletteCanvases() {
   waveGraphCtx = waveGraphCanvas.getContext('2d');
   hueKeyWheelCanvas = byId('hueKeyWheelCanvas', HTMLCanvasElement);
   hueKeyWheelCtx = hueKeyWheelCanvas.getContext('2d');
-  resetZoomButton = byId('resetZoomButton', HTMLButtonElement);
   paletteRangeHeading = byId('palette_range_heading', HTMLElement);
   copyFeedback = byId('palette_copy_feedback', HTMLElement);
   copyFeedbackSwatch = byId('palette_copy_swatch', HTMLElement);
@@ -663,7 +660,8 @@ async function init() {
   stripController = createStripController({canvas: colorStripCanvas, viewport: paletteViewport,
     model: recipeModel, getTab: () => activeTab, getPalette: () => palette, visiblePhaseRange,
     drawColorStrip, redrawForViewport, renderRecipeWindow, scheduleUpdate,
-    resetZoomButton, paletteRangeHeading,
+    zoomInButton: byId('zoomInButton', HTMLButtonElement),
+    resetZoomButton: byId('resetZoomButton', HTMLButtonElement), paletteRangeHeading,
     feedback: {root: copyFeedback, swatch: copyFeedbackSwatch, status: copyFeedbackStatus, hex: copyFeedbackHex}});
 
   onPageTeardown(wireCopyBlock({
