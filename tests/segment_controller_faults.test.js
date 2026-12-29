@@ -323,14 +323,23 @@ test('a refused shared compilation automatically retries without the module', as
 });
 
 test('shared module rejection faults after the boot retry budget is exhausted', () => {
+  expectSegmentDiagnostics(Array.from({ length: MAX_BOOT_RETRIES }, (_, attempt) => [
+    'warn', `[Segmented] seg 0 shared module rejected: LinkError (attempt ${attempt + 1}/${MAX_BOOT_RETRIES}); rebuilding pool`,
+  ]));
   const clock = installFakeTimers();
   const c = makeController();
   try {
     c.active = true;
-    c.create(2, MAX_BOOT_RETRIES);
-    c.workers[0].onmessage({ data: {
+    c.create(2);
+    const rejectModule = () => c.workers[0].onmessage({ data: {
       type: 'engineRejected', sharedModule: true, reason: 'LinkError',
     } });
+    for (let attempt = 0; attempt < MAX_BOOT_RETRIES; attempt++) {
+      rejectModule();
+      assert.equal(c.faulted, false);
+      clock.fireOnly(BOOT_RETRY_DELAY_MS, 'one rebuild');
+    }
+    rejectModule();
     assert.equal(c.faulted, true);
     assert.match(c.faultInfo.message, /engine rejected: LinkError/);
     assert.equal(c.retryTimer, null);

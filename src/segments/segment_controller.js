@@ -419,11 +419,10 @@ export class SegmentController {
    * if the segment count is illegal or the resolution key is unknown.
    * @param {number} numSegments - Pool size; must satisfy segment_layout's
    *   isValidSegmentCount (a positive even integer) and be <= SEGMENT_COUNT_MAX.
-   * @param {number} [bootAttempt] - Retry index; 0 for a user-driven spawn.
    */
-  create(numSegments, bootAttempt = 0) {
+  create(numSegments) {
     this.faultedRebuilds = 0;
-    this.#buildPool(numSegments, bootAttempt);
+    this.#buildPool(numSegments, 0);
   }
 
   /** @param {number} numSegments @param {number} bootAttempt */
