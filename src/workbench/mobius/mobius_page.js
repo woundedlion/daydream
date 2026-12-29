@@ -44,8 +44,6 @@ let animationTime = 0;
 // frame". animationTime advances by real elapsed time.
 let lastAnimTime = 0;
 
-/** @type {THREE.Scene} */
-let scene;
 /** @type {THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>|undefined} */
 let sphereMesh;
 
@@ -469,7 +467,6 @@ const initThree = () => {
       }
     },
   });
-  scene = result.scene;
 
   // `refreshTransform` updates each uniform value in place.
   const uniforms = {
@@ -488,7 +485,7 @@ const initThree = () => {
   });
 
   sphereMesh = new THREE.Mesh(geometry, material);
-  scene.add(sphereMesh);
+  result.scene.add(sphereMesh);
 
   refreshTransform();
   return () => {

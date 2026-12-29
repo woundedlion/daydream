@@ -3,16 +3,15 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {copyToClipboard as copyToClipboardDefault} from '../../shared/clipboard.js';
 import {linearRgbToHex} from '../../shared/color.js';
 
 /** Creates palette color copying and transient feedback.
- * @param {Pick<Parameters<typeof import('./strip_controller.js').createStripController>[0],
- * 'canvas'|'viewport'|'getTab'|'getPalette'|'feedback'|'copy'|'timers'>} deps
+ * @param {Required<Pick<Parameters<typeof import('./strip_controller.js').createStripController>[0],
+ * 'canvas'|'viewport'|'getTab'|'getPalette'|'feedback'|'copy'|'timers'>>} deps
  * @returns {{copyPaletteColor: (position: number, clientX?: number, clientY?: number) => Promise<void>,
  * reportCopyFailure: (error: any) => void, disposeCopy: () => void}} Copy actions and cleanup. */
 export function createStripCopyFeedback({canvas: colorStripCanvas, viewport, getTab, getPalette,
-  feedback, copy: copyToClipboard = copyToClipboardDefault, timers = globalThis}) {
+  feedback, copy: copyToClipboard, timers}) {
   const {root:copyFeedback, swatch:copyFeedbackSwatch, status:copyFeedbackStatus, hex:copyFeedbackHex} = feedback;
   /** @type {ReturnType<typeof setTimeout>|null} */
   let copyFeedbackTimer = null;
