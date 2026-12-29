@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { CATALOG, BASE, makeStrip, chips, chipByLabel, bandFor } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, makeStrip, chips, chipByLabel, bandFor, choose } from "../helpers/chain_strip_harness.js";
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { PROJECT, SAMPLE, operatorName } from "./fixture.js";
@@ -204,10 +204,6 @@ test('the planar source menu separates family, tessellation shape and output, an
   const h = await makeStrip();
   const source = () => chipByLabel(h, 'sample').querySelector('.chain-chip-replace');
   const variant = (id) => chipByLabel(h, 'sample').querySelector(`.chain-planar-${id}`);
-  const choose = (control, value) => {
-    control.value = value;
-    control.dispatch('change');
-  };
   const currentKind = () => h.store.presetBankView().presets[0].values['sample.source'];
   const planar = source().querySelectorAll('optgroup').find(({label}) => label === 'Planar sources');
   const options = planar.children.map(({value}) => value);

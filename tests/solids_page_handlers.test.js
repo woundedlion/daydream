@@ -4,47 +4,20 @@ import assert from 'node:assert/strict';
 import { createChainValidator, MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
 import { OP_DEFS } from '../src/workbench/solids/solid_op_params.js';
 import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
+import {factoryHandlers} from './helpers/solids_page.js';
 import { fakeModule } from './helpers/fake_meshops.js';
 
 import {createSolidsEngine} from '../src/workbench/solids/solids_engine.js';
 import {createSolidsScene} from '../src/workbench/solids/solids_scene.js';
 import {createSolidsOpsController} from '../src/workbench/solids/solids_ops_controller.js';
-import {createSolidsRowDrag} from '../src/workbench/solids/solids_row_drag.js';
 import {createSolidsOpGateView} from '../src/workbench/solids/solids_op_gate_view.js';
 import {createSolidsSavedController} from '../src/workbench/solids/solids_saved_controller.js';
 import {createSolidsBasePicker} from '../src/workbench/solids/solids_base_picker.js';
 import {createSolidsPage, setOps} from '../src/workbench/solids/solids_state.js';
 
-function fakePage(context) {
-  const page = createSolidsPage(undefined);
-  for (const [group, fields] of Object.entries(page)) {
-    for (const key of Object.keys(fields)) {
-      const stateField = group === 'doc' && ['base', 'ops'].includes(key)
-        || group === 'view' && !['gateMsgTimer', 'reducedMotion'].includes(key);
-      Object.defineProperty(fields, key, {
-        configurable: true,
-        get: () => stateField ? context.state?.[key] : context[key],
-        set: value => { (stateField ? context.state : context)[key] = value; },
-      });
-    }
-  }
-  page.doc.parameterEdits ??= new Map();
-  return page;
-}
-
-function factoryHandlers(factory, context) {
-  const page = fakePage(context);
-  let methods;
-  const actions = new Proxy({}, { get: (target, key) => key in context ? context[key] : methods?.[key] });
-  const dependencies = Object.fromEntries(Object.entries(context).map(([key, value]) =>
-    [key, typeof value === 'function' ? (...args) => context[key](...args) : value]));
-  methods = factory(page, actions, dependencies);
-  return methods;
-}
 const engine = context => factoryHandlers(createSolidsEngine, context);
 const scene = context => factoryHandlers(createSolidsScene, context);
 const ops = context => factoryHandlers(createSolidsOpsController, context);
-const rowDrag = context => factoryHandlers(createSolidsRowDrag, context);
 const gate = context => factoryHandlers(createSolidsOpGateView, context);
 const saved = context => {
   context.savedStore ??= {notice: '', locks: undefined};
@@ -1084,94 +1057,6 @@ test('saved code export refuses off-grid parameters before generating code', asy
   assert.match(failures[0], /export failed:.*grid/);
 });
 
-function assertNeighborShiftedUp(neighbor, row) {
-  const shift = /^translateY\((-?[\d.]+)px\)$/.exec(neighbor.style.transform);
-  assert.ok(shift, neighbor.style.transform);
-  assert.ok(Number(shift[1]) <= -row.offsetHeight, 'the neighbour moves up by at least the dragged row');
-}
-
-test('a row drag retains its grab offset across scrolling and clears on cancellation', () => {
-  let drag;
-  const context = { wasmModule: {},
-    createPointerDrag: (options) => { drag = options; },
-    dropSlotGen: 0, dropSlotChecks: new Map(),
-    getDragTargetIndex: () => 2, checkDropSlot: async () => {},
-    reorderPreviewShift: () => -1, console };
-  const grip = fakeElement('div');
-  const row = fakeElement('div');
-  const neighbor = fakeElement('div');
-  row.offsetHeight = 30;
-  const rect = { top: 120, left: 20 };
-  const list = { children: [row, neighbor], scrollTop: 0, scrollLeft: 0,
-    getBoundingClientRect: () => rect };
-  rowDrag(context).wireRowDrag(grip, 0, row, list, 1);
-  drag.onStart({ clientX: 30, clientY: 160 });
-  drag.onMove({ clientX: 35, clientY: 170 });
-  assert.equal(row.style.transform, 'translate(5px, 10px)');
-  assertNeighborShiftedUp(neighbor, row);
-
-  rect.top = 100;
-  rect.left = 18;
-  list.scrollTop = 7;
-  list.scrollLeft = 2;
-  context.dropSlotChecks.set(2, { ok: false });
-  drag.onMove({ clientX: 40, clientY: 190 });
-  assert.equal(row.style.transform, 'translate(14px, 57px)');
-  assert.equal(neighbor.style.transform, '');
-  assert.equal(grip.classList.contains('drop-blocked'), true);
-
-  drag.onCancel();
-  assert.equal(row.style.transform, '');
-  assert.equal(row.classList.contains('dragging'), false);
-  assert.equal(grip.classList.contains('drop-blocked'), false);
-  context.wasmModule = null;
-  assert.equal(drag.onStart({ clientX: 30, clientY: 160 }), false);
-});
-
-test('dropping a row snaps back then uses the shared reorder action', () => {
-  let drag;
-  const calls = [];
-  const context = {wasmModule: {},
-    createPointerDrag: options => { drag = options; }, dropSlotGen: 0, dropSlotChecks: new Map(),
-    getDragTargetIndex: () => 2, checkDropSlot: async () => {}, reorderPreviewShift: () => 0,
-    dropTargetIndex: () => 1, renderOps: () => calls.push('render'),
-    reorderOp: (...args) => calls.push(args)};
-  const row = fakeElement('div');
-  const list = {children: [row], scrollTop: 0, scrollLeft: 0,
-    getBoundingClientRect: () => ({top: 0, left: 0})};
-  rowDrag(context).wireRowDrag(fakeElement('button'), 0, row, list, 7);
-  drag.onStart({clientX: 0, clientY: 0});
-  drag.onMove({clientX: 0, clientY: 20});
-  drag.onEnd({clientX: 0, clientY: 20});
-  assert.deepEqual(calls, ['render', [0, 1, 7]]);
-});
-
-test('a row drag cannot rebuild controls after the engine stands down', () => {
-  let drag;
-  const context = { wasmModule: {},
-    createPointerDrag: (options) => { drag = options; },
-    dropSlotGen: 0, dropSlotChecks: new Map(),
-    getDragTargetIndex: () => 0, checkDropSlot: async () => ({ok: true}),
-    reorderPreviewShift: () => 0,
-    renderOps: () => assert.fail('rebuilt controls without an engine') };
-  const grip = fakeElement('div');
-  const row = fakeElement('div');
-  row.offsetHeight = 10;
-  const list = {children: [row], scrollTop: 0, scrollLeft: 0,
-    getBoundingClientRect: () => ({top: 0, left: 0})};
-  rowDrag(context).wireRowDrag(grip, 0, row, list, 1);
-  drag.onStart({clientY: 0});
-  drag.onMove({clientY: 10});
-  context.wasmModule = null;
-  drag.onEnd({clientY: 10});
-  assert.equal(row.classList.contains('dragging'), false);
-  drag.onStart({clientY: 0});
-  drag.onMove({clientY: 10});
-  assert.equal(row.classList.contains('dragging'), false);
-  drag.onEnd({clientY: 10});
-  assert.equal(row.classList.contains('dragging'), false);
-});
-
 test('saved-solid imports name invalid entries and the first refusal reason', () => {
   for (const [entries, reason] of [[ [null, {}], /not a saved-solid object/ ],
     [ [{base: 'cube', ops: [{op: 'truncate', params: {t: 50}}]}], /out-of-range/ ]]) {
@@ -1649,77 +1534,101 @@ test('invalid input restores the authored warning and resumes a canceled mesh up
   assert.equal(state.ops[0].params.t, 0.4);
 });
 
-function deferredRowDrag() {
-  let drag;
-  const probes = [];
-  const events = [];
-  const context = {
-    wasmModule: {}, dropSlotGen: 0,
-    state: {base: 'cube', ops: ['dual', 'ambo', 'truncate'].map(op => ({op, params: {}}))},
-    createPointerDrag: options => { drag = options; },
-    getDragTargetIndex: () => 3,
-    checkChain: () => new Promise(resolve => probes.push(resolve)),
-    showGateMsg: message => events.push(message),
-    renderOps: () => events.push('render'),
-    reorderOp: () => events.push('reorder'),
-  };
-  const controller = rowDrag(context);
-  const list = {children: context.state.ops.map(() => fakeElement('div')), scrollTop: 0, scrollLeft: 0,
-    getBoundingClientRect: () => ({top: 0, left: 0})};
-  function start(index) {
-    controller.wireRowDrag(fakeElement('div'), index, list.children[index], list, 1);
-    drag.onStart({clientX: 0, clientY: 0});
-    drag.onMove({clientX: 0, clientY: 30});
-    return drag;
-  }
-  return {context, probes, events, start};
+function mockTimer(t) {
+  return t.mock.method(globalThis, 'setTimeout', function(callback, delay) {
+    assert.equal(this, globalThis);
+    if (delay === undefined) callback();
+    return 7;
+  });
 }
 
-test('a cancelled drag cannot overwrite a pending slot verdict for the next row', async () => {
-  const {context, probes, start} = deferredRowDrag();
-  start(0).onCancel();
-  const next = start(1);
-  assert.equal(probes.length, 2);
-  probes[0]({ok: false, message: 'old refusal'});
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(context.dropSlotChecks.get(3), null);
-  next.onCancel();
+function mockClone(t) {
+  const nativeClone = globalThis.structuredClone;
+  return t.mock.method(globalThis, 'structuredClone', function(value) {
+    assert.equal(this, globalThis);
+    return nativeClone.call(globalThis, value);
+  });
+}
+
+test('engine metrics schedule with the global timer receiver', (t) => {
+  const timer = mockTimer(t);
+  const page = createSolidsPage(undefined);
+  const arena = {lifetime_high_water_mark: 1024, capacity: 2048};
+  page.engine.meshOpsWasm = {getArenaMetrics: () => ({tooling_arena: arena,
+    tooling_scratch_a: arena, tooling_scratch_b: arena})};
+  const stats = fakeElement('p');
+  const engine = createSolidsEngine(page, {engineTrapped: () => false}, {
+    document: {getElementById: () => stats},
+  });
+  engine.updateArenaMetrics();
+  assert.equal(page.engine.arenaMetricsTimer, 7);
+  assert.match(stats.innerText, /^Lifetime peaks · Live .*Scratch A .*Scratch B/);
+  assert.equal(timer.mock.callCount(), 1);
 });
 
-test('releasing over a refused slot reports the refusal and renders without reordering', async () => {
-  const {events, probes, start} = deferredRowDrag();
-  const drag = start(0);
-  probes[0]({ok: false, message: 'invalid chain'});
-  await new Promise(resolve => setImmediate(resolve));
-  drag.onEnd({clientX: 0, clientY: 30});
-  assert.deepEqual(events, ['rejected: invalid chain', 'render']);
+test('base thumbnails yield with the global timer receiver', async (t) => {
+  const timer = mockTimer(t);
+  const page = createSolidsPage(undefined);
+  page.registry.simpleSolids = ['cube'];
+  const disposals = [];
+  const abort = new AbortController();
+  abort.abort();
+  const actions = {
+    createThumbnailScene: () => ({
+      offRenderer: {dispose() {}, forceContextLoss() {}},
+      mat: {dispose() {}}, lineMat: {dispose() {}},
+      thumbRenderer: {disposeGeometry: () => disposals.push('geometry')},
+    }),
+  };
+  const bases = createSolidsBasePicker(page, actions, {
+    document: {getElementById: () => fakeElement('div')},
+  });
+  await bases.generateThumbnails(abort.signal);
+  assert.equal(timer.mock.callCount(), 1);
+  assert.deepEqual(disposals, ['geometry']);
 });
 
-test('an asynchronously blocked slot clears the reorder preview without pointer motion', async () => {
-  let drag;
-  let finishProbe;
-  const pending = new Promise((resolve) => { finishProbe = resolve; });
-  const context = {wasmModule: {}, dropSlotGen: 0, dropSlotChecks: new Map(),
-    createPointerDrag: (options) => { drag = options; },
-    getDragTargetIndex: () => 2, reorderPreviewShift: () => -1,
-    checkDropSlot: async (index, target) => {
-      context.dropSlotChecks.set(target, null);
-      await pending;
-      context.dropSlotChecks.set(target, {ok: false});
-    }};
-  const grip = fakeElement('div');
-  const row = fakeElement('div');
-  const neighbor = fakeElement('div');
-  row.offsetHeight = 10;
-  const list = {children: [row, neighbor], scrollTop: 0, scrollLeft: 0,
-    getBoundingClientRect: () => ({top: 0, left: 0})};
-  rowDrag(context).wireRowDrag(grip, 0, row, list, 1);
-  drag.onStart({clientX: 0, clientY: 0});
-  drag.onMove({clientX: 0, clientY: 30});
-  assertNeighborShiftedUp(neighbor, row);
-  finishProbe();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(neighbor.style.transform, '');
-  assert.equal(grip.classList.contains('drop-blocked'), true);
-  drag.onCancel();
+test('gate messages schedule and cancel with the global timer receiver', (t) => {
+  const timer = mockTimer(t);
+  const cancel = t.mock.method(globalThis, 'clearTimeout', function() {
+    assert.equal(this, globalThis);
+  });
+  const page = createSolidsPage(undefined);
+  const stats = fakeElement('p');
+  const gate = createSolidsOpGateView(page, {}, {document: {getElementById: () => stats}});
+  gate.showGateMsg('accepted', {persist: false});
+  assert.equal(stats.innerText, 'accepted');
+  assert.equal(timer.mock.callCount(), 1);
+  assert.deepEqual(cancel.mock.calls.map(call => call.arguments), [[null]]);
+});
+
+test('topology edits clone with the global receiver', async (t) => {
+  const clone = mockClone(t);
+  const page = createSolidsPage(undefined);
+  page.doc.ops = [{op: 'truncate', params: {t: 0.4}}];
+  let queued;
+  const edits = {queueCommit: callback => { queued = callback; },
+    checkChain: async () => ({ok: true}), showGateMsg() {}, update() {},
+    scheduleUpdate: {cancel() {}}};
+  const operations = createSolidsOpsController(page, edits, {
+    document: {getElementById: () => ({children: []}), activeElement: null},
+  });
+  operations.updateOpParam(0, 't', '0.5', page.doc.opsRevision);
+  await queued();
+  assert.equal(page.doc.ops[0].params.t, 0.5);
+  assert.equal(clone.mock.callCount(), 1);
+});
+
+test('saved solids restore with the global clone receiver', (t) => {
+  const clone = mockClone(t);
+  const page = createSolidsPage(undefined);
+  const recipe = {base: 'cube', ops: [{op: 'dual', params: {}}]};
+  const saved = createSolidsSavedController(page, {
+    showGateMsg() {}, setOps: ops => { page.doc.ops = ops; }, updateToggles() {},
+    renderOps() {}, highlightBaseSolid() {}, update() {}, renderBaseSolid() {},
+  });
+  saved.applyRestore(recipe);
+  assert.deepEqual(page.doc.ops, recipe.ops);
+  assert.notEqual(page.doc.ops, recipe.ops);
+  assert.equal(clone.mock.callCount(), 1);
 });

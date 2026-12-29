@@ -96,4 +96,4 @@ export {
   CATALOG, BASE, runFrame, makeStrip, chips, chipByLabel, bandFor, paletteOf, paletteEntries,
   lastAnnounced, labels, paramsOf, rowsOf, rowFor, declarationsFor,
 };
-export {controlIn} from './chain_strip_queries.js';
+export {controlIn, choose} from './chain_strip_queries.js';

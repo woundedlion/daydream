@@ -10,3 +10,8 @@ export const rowsOf = (root, label) => paramsOf(root, label).querySelectorAll('.
 export const rowFor = (root, label, parameterId) =>
   rowsOf(root, label).find((row) => row.dataset.parameter === parameterId);
 export const controlIn = (row) => row.querySelector('.chain-param-control');
+
+export function choose(control, value) {
+  control.value = value;
+  control.dispatch('change');
+}

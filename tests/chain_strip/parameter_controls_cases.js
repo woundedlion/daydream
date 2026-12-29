@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { formatNumericValue } from "../../src/shared/shader_parameter_rules.js";
-import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor, choose } from "../helpers/chain_strip_harness.js";
 import { withPreset } from "../helpers/chain_study.js";
 import { operatorName } from "./fixture.js";
 
@@ -38,11 +38,8 @@ test('spherical cells expose Seed for scattered placement at either preview endp
 
 test('a source dropdown pins the chosen source across in-place and multi-tile changes', async () => {
   const h = await makeStrip();
-  const select = (label, value) => {
-    const dropdown = chipByLabel(h, label).querySelector('.chain-chip-replace');
-    dropdown.value = value;
-    dropdown.dispatch('change');
-  };
+  const select = (label, value) =>
+    choose(chipByLabel(h, label).querySelector('.chain-chip-replace'), value);
 
   select('sample', 'planar:grid');
   assert.equal(chipByLabel(h, 'sample').classList.contains('chain-chip--expanded'), true);
@@ -767,10 +764,6 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
   const ports = controlIn(rowFor(h, 'knot', 'knot.ports'));
   const nested = motif.options.find((option) => option.value === 'nested-rosette');
   const stored = () => h.store.document().preset_bank.presets[0].values['knot.motif'];
-  const choose = (select, value) => {
-    select.value = value;
-    select.dispatch('change');
-  };
 
   assert.equal(row.hidden, false);
   const available = () => motif.options.filter(option => !option.hidden).map(option => option.value);
@@ -820,46 +813,45 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   const h = await makeStrip({source, writeThrough: true});
   const row = (field) => rowFor(h, 'weave', 'weave.' + field);
   const control = (field) => controlIn(row(field));
-  const choose = (field, value) => {
+  const chooseField = (field, value) => {
     const select = control(field);
     assert.ok(select.options.some(option => option.value === value && !option.disabled), field);
-    select.value = value;
-    select.dispatch('change');
+    choose(select, value);
   };
   const groups = () => paramsOf(h, 'weave').querySelectorAll('.chain-param-group')
     .filter(group => !group.hidden).map(group => group.getAttribute('aria-label'));
   assert.deepEqual(groups(), ['Weave', 'Ornaments', 'Ribbon']);
   assert.equal(control('center').value, 'none');
   assert.equal(row('small-motif').hidden, true);
-  choose('solid', 'truncated-icosahedron');
+  chooseField('solid', 'truncated-icosahedron');
   assert.deepEqual(groups(), ['Weave', 'Face overrides', 'Ornaments', 'Ribbon']);
   assert.equal(row('small-motif').hidden, false);
   assert.equal(control('small-motif').getAttribute('aria-label'), '5-sided motif');
   assert.equal(row('middle-curve').hidden, true);
-  choose('motif', 'lotus');
-  choose('curve', 's-curve');
-  choose('small-motif', 'triskele');
-  choose('small-curve', 'spiral');
-  choose('solid', 'rhombicosidodecahedron');
+  chooseField('motif', 'lotus');
+  chooseField('curve', 's-curve');
+  chooseField('small-motif', 'triskele');
+  chooseField('small-curve', 'spiral');
+  chooseField('solid', 'rhombicosidodecahedron');
   assert.equal(row('middle-curve').hidden, false);
   assert.equal(control('small-motif').getAttribute('aria-label'), '3-sided motif');
   assert.equal(control('middle-curve').getAttribute('aria-label'), '4-sided curve');
-  choose('middle-curve', 'serpentine');
-  choose('ports', 'six');
-  choose('middle-motif', 'nested-rosette');
-  choose('ports', 'four');
+  chooseField('middle-curve', 'serpentine');
+  chooseField('ports', 'six');
+  chooseField('middle-motif', 'nested-rosette');
+  chooseField('ports', 'four');
   assert.equal(control('middle-motif').value, 'framed-rosette');
-  choose('solid', 'cube');
+  chooseField('solid', 'cube');
   assert.equal(row('middle-motif').hidden, true);
-  choose('ports', 'six');
-  choose('solid', 'truncated-cuboctahedron');
+  chooseField('ports', 'six');
+  chooseField('solid', 'truncated-cuboctahedron');
   assert.equal(control('middle-curve').getAttribute('aria-label'), '6-sided curve');
   assert.equal(control('middle-motif').value, 'nested-rosette');
   assert.equal(control('small-curve').value, 'spiral');
-  choose('small-curve', 'inherit');
-  choose('center', 'flower');
-  choose('vertex', 'medallion');
-  choose('identity', 'topology');
+  chooseField('small-curve', 'inherit');
+  chooseField('center', 'flower');
+  chooseField('vertex', 'medallion');
+  chooseField('identity', 'topology');
   assert.equal(row('border').hidden, false);
   const border = control('border');
   border.value = '0.4';

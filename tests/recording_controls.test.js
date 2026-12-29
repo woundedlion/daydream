@@ -160,12 +160,18 @@ test('recording start announces the settled container and overlay omissions', as
 
 test('recording ticks refresh the whole-second duration overlay', async () => {
   const {rig, recorder} = await fallbackRecordingRig();
+  const overlay = rig.canvasEl.children.find((el) => el.className === 'rec-duration');
+  assert.equal(overlay.style.display, '');
   recorder.elapsedSeconds = 3.4;
   recorder.elapsedFormatted = '0:03';
   rig.controls.tick();
-  const overlay = rig.canvasEl.children.find((el) => el.className === 'rec-duration');
-  assert.equal(overlay.textContent, '0:03',
-    'the readout is written per whole second, from the frame loop');
+  assert.equal(overlay.textContent, '0:03');
+  recorder.elapsedSeconds = 4.1;
+  recorder.elapsedFormatted = '0:04';
+  rig.controls.tick();
+  assert.equal(overlay.textContent, '0:04');
+  rig.button.object.record();
+  assert.equal(overlay.style.display, 'none');
 });
 
 test('an unsolicited recorder stop clears the recording presentation', () => {

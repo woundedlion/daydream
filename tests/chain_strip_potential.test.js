@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {POTENTIAL_PARAMETER_GROUPS} from '../src/shared/shader_parameter_rules.js';
-import {CATALOG, makeStrip, paramsOf, rowFor, controlIn, chipByLabel, runFrame} from './helpers/chain_strip_harness.js';
+import {CATALOG, makeStrip, paramsOf, rowFor, controlIn, choose, chipByLabel, runFrame} from './helpers/chain_strip_harness.js';
 
 function potentialDocument(values = {}, labels = ['potential']) {
   const source = scratchChainDocument(CATALOG, [
@@ -246,11 +246,8 @@ test('Potential Lens hides only each non-Mode term mode controls and keeps later
     [`potential.term-${term}-phase`, 0.7],
   ])));
   const h = await makeStrip({source, writeThrough: true});
-  const selectType = (term, value) => {
-    const select = controlIn(rowFor(h, 'potential', `potential.term-${term}-type`));
-    select.value = value;
-    select.dispatch('change');
-  };
+  const selectType = (term, value) =>
+    choose(controlIn(rowFor(h, 'potential', `potential.term-${term}-type`)), value);
   selectType(1, 'dodecahedral');
   selectType(3, 'octahedral');
   for (const term of [1, 2, 3, 4]) {

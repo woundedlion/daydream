@@ -3,7 +3,7 @@ import { withPreset } from "../helpers/chain_study.js";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX } from "../../src/shared/shader_parameter_rules.js";
-import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, paramsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
+import { CATALOG, makeStrip, chips, chipByLabel, bandFor, paletteOf, paramsOf, rowFor, controlIn, choose } from "../helpers/chain_strip_harness.js";
 import { dragGeometry, dragPointer } from "./fixture.js";
 
 test('the Palette card keeps palette controls and Color stages own modulation controls', async () => {
@@ -43,10 +43,6 @@ test('Journey exposes editable palette controls and retains them across harmony 
   const row = (field) => rowFor(h, 'colorize', `colorize.${field}`);
   const type = chipByLabel(h, 'colorize').querySelector('.chain-palette-type');
   const mode = controlIn(row('palette-mode'));
-  const choose = (control, value) => {
-    control.value = value;
-    control.dispatch('change');
-  };
   assert.equal(mode.options.find((option) => option.value === 'journey').textContent, 'Journey');
   const diversity = row('palette-diversity');
   const contrast = row('palette-contrast');
@@ -216,11 +212,7 @@ test('wave frequencies follow the baked band limit', async () => {
   const row = (field) => rowFor(h, 'modulation', `modulation.${field}`);
   const readout = (field) => row(field).querySelector('.chain-param-value');
   const maxima = (field) => [controlIn(row(field)).max, readout(field).max];
-  const select = (field, value) => {
-    const control = controlIn(row(field));
-    control.value = value;
-    control.dispatch('change');
-  };
+  const select = (field, value) => choose(controlIn(row(field)), value);
   const type = (field, value) => {
     readout(field).value = String(value);
     readout(field).dispatch('change');

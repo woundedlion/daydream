@@ -6,9 +6,6 @@ import {createSolidsPage} from '../src/workbench/solids/solids_state.js';
 import {createSolidsScene} from '../src/workbench/solids/solids_scene.js';
 import {createSolidsEngine} from '../src/workbench/solids/solids_engine.js';
 import {createSolidsBasePicker} from '../src/workbench/solids/solids_base_picker.js';
-import {createSolidsOpGateView} from '../src/workbench/solids/solids_op_gate_view.js';
-import {createSolidsOpsController} from '../src/workbench/solids/solids_ops_controller.js';
-import {createSolidsSavedController} from '../src/workbench/solids/solids_saved_controller.js';
 
 test('mounting the solids scene wires its callbacks and disposes every owned resource', () => {
   const page = createSolidsPage(undefined);
@@ -251,86 +248,4 @@ test('engine stand-down drops live handles and freezes editing while retaining e
   assert.equal(page.engine.meshOpsWasm, null);
   assert.deepEqual(controls.map(control => control.disabled), [true, true]);
   assert.deepEqual(failures, ['cancel', 'engine halted']);
-});
-
-test('default timers and cloning retain the browser global receiver', async () => {
-  const nativeTimer = globalThis.setTimeout;
-  const nativeClearTimer = globalThis.clearTimeout;
-  const nativeClone = globalThis.structuredClone;
-  const scheduled = [];
-  const cancelled = [];
-  let clones = 0;
-  try {
-    globalThis.setTimeout = function(callback, delay) {
-      assert.equal(this, globalThis, 'native timers require their global receiver');
-      scheduled.push(delay);
-      if (delay === undefined) callback();
-      return 7;
-    };
-    globalThis.clearTimeout = function(id) {
-      assert.equal(this, globalThis, 'native timers require their global receiver');
-      cancelled.push(id);
-    };
-    globalThis.structuredClone = function(value) {
-      assert.equal(this, globalThis, 'native cloning requires its global receiver');
-      clones++;
-      return nativeClone.call(globalThis, value);
-    };
-    const page = createSolidsPage(undefined);
-    const arena = {lifetime_high_water_mark: 1024, capacity: 2048};
-    page.engine.meshOpsWasm = {getArenaMetrics: () => ({tooling_arena: arena,
-      tooling_scratch_a: arena, tooling_scratch_b: arena})};
-    const stats = fakeElement('p');
-    const engine = createSolidsEngine(page, {engineTrapped: () => false}, {
-      document: {getElementById: () => stats},
-    });
-    engine.updateArenaMetrics();
-    assert.equal(page.engine.arenaMetricsTimer, 7);
-    assert.match(stats.innerText, /^Lifetime peaks · Live .*Scratch A .*Scratch B/);
-    page.registry.simpleSolids = ['cube'];
-    const disposals = [];
-    const abort = new AbortController();
-    abort.abort();
-    const actions = {
-      createThumbnailScene: () => ({
-        offRenderer: {dispose() {}, forceContextLoss() {}},
-        mat: {dispose() {}}, lineMat: {dispose() {}},
-        thumbRenderer: {disposeGeometry: () => disposals.push('geometry')},
-      }),
-    };
-    const bases = createSolidsBasePicker(page, actions, {
-      document: {getElementById: () => fakeElement('div')},
-    });
-    await bases.generateThumbnails(abort.signal);
-    const gate = createSolidsOpGateView(page, {}, {document: {getElementById: () => stats}});
-    gate.showGateMsg('accepted', {persist: false});
-    assert.equal(stats.innerText, 'accepted');
-    assert.equal(scheduled.length, 3);
-    assert.deepEqual(cancelled, [null]);
-    assert.deepEqual(disposals, ['geometry']);
-    page.doc.ops = [{op: 'truncate', params: {t: 0.4}}];
-    let queued;
-    const edits = {queueCommit: callback => { queued = callback; },
-      checkChain: async () => ({ok: true}), showGateMsg() {}, update() {},
-      scheduleUpdate: {cancel() {}}};
-    const operations = createSolidsOpsController(page, edits, {
-      document: {getElementById: () => ({children: []}), activeElement: null},
-    });
-    operations.updateOpParam(0, 't', '0.5', page.doc.opsRevision);
-    await queued();
-    assert.equal(page.doc.ops[0].params.t, 0.5);
-    const recipe = {base: 'cube', ops: [{op: 'dual', params: {}}]};
-    const saved = createSolidsSavedController(page, {
-      showGateMsg() {}, setOps: ops => { page.doc.ops = ops; }, updateToggles() {},
-      renderOps() {}, highlightBaseSolid() {}, update() {}, renderBaseSolid() {},
-    });
-    saved.applyRestore(recipe);
-    assert.deepEqual(page.doc.ops, recipe.ops);
-    assert.notEqual(page.doc.ops, recipe.ops);
-    assert.equal(clones, 2);
-  } finally {
-    globalThis.setTimeout = nativeTimer;
-    globalThis.clearTimeout = nativeClearTimer;
-    globalThis.structuredClone = nativeClone;
-  }
 });

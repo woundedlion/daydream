@@ -136,7 +136,7 @@ test('the workbench page builds no segmented POV controls', () => {
     + 'deep-linkable -- ships that silent difference');
 });
 
-test('the record button is offered only once an engine exists', () => {
+test('the record button is disabled before the engine loads', () => {
   const { guis } = startApp();
   const record = guis[0].folders
     .find((f) => f.namespace === 'Recording').controllers

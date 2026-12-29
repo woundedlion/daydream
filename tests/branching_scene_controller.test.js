@@ -852,20 +852,13 @@ test('camera reset reaches the scene', (t) => {
 });
 
 test('Plot locks width and taper while keeping glow available', (t) => {
-  const { byId, doc, win } = buildFakeBranchingDom();
-  const sim = new BranchingSimulator(primary);
-  t.after(() => sim.dispose());
-  const controller = createBranchingController(sim, {
-    syncScene() {}, resetCamera() {}, stepFrame() {}, doc, win, storage: null,
-  });
-  t.after(() => controller.dispose());
-  const width = byId.lineWidth_container.querySelector('input');
-  const taper = byId.widthTaper_container.querySelector('input');
+  const { byId, sim, slider, select } = branchingFixture(t);
+  const width = slider('lineWidth');
+  const taper = slider('widthTaper');
   assert.equal(width.disabled, true);
   assert.equal(taper.disabled, true);
-  assert.equal(byId.glowIntensity_container.querySelector('input').disabled, false);
-  byId.strokeSelect.value = 'scan';
-  byId.strokeSelect.dispatch('change');
+  assert.equal(slider('glowIntensity').disabled, false);
+  select(byId.strokeSelect, 'scan');
   assert.equal(width.disabled, false);
   assert.equal(taper.disabled, false);
   assert.equal(sim.params.stroke, 'scan');
@@ -905,6 +898,12 @@ test('saved palette arrays fall back to the default in the branching export', ()
   assert.ok(branchingCodeString(saved.params).includes(`BranchPalette::${BRANCHING_DEFAULTS.palette.toUpperCase()}`));
 });
 
+const throwingStore = {
+  getItem() { throw new Error('Denied'); },
+  setItem() { throw new Error('QuotaExceededError'); },
+  removeItem() { throw new Error('Denied'); },
+};
+
 test('resolveBranchingStorage returns storage only when the probe succeeds', () => {
   assert.equal(resolveBranchingStorage(null), null);
   assert.equal(resolveBranchingStorage({
@@ -920,8 +919,11 @@ test('resolveBranchingStorage returns storage only when the probe succeeds', () 
       removeItem: (/** @type {string} */ k) => { map.delete(k); },
     }),
   };
+  const writeDenied = { ...workingWin.localStorage, setItem: throwingStore.setItem };
+  assert.equal(resolveBranchingStorage({ localStorage: writeDenied }), null);
   const resolved = resolveBranchingStorage(workingWin);
   assert.equal(resolved, workingWin.localStorage);
+  assert.equal(map.size, 0);
 });
 
 test('saved branching state must be a valid object within the size limit', () => {
@@ -938,12 +940,6 @@ test('saved branching state must be a valid object within the size limit', () =>
   map.set(BRANCHING_STORAGE_KEY, saved + ' '.repeat(20000));
   assert.equal(loadSavedBranchingState(storage), null);
 });
-
-const throwingStore = {
-  getItem() { throw new Error('Denied'); },
-  setItem() { throw new Error('QuotaExceededError'); },
-  removeItem() { throw new Error('Denied'); },
-};
 
 test('branching persistence tolerates denied reads and writes', () => {
   assert.equal(loadSavedBranchingState(throwingStore), null);

@@ -152,9 +152,6 @@ test('a number passes through unchanged', () => {
   assert.equal(engineParamValue(0.375), 0.375);
   assert.equal(engineParamValue(0), 0);
   assert.equal(engineParamValue(-2.5), -2.5);
-});
-
-test('an enum index passes through as its own float', () => {
   assert.equal(engineParamValue(2), 2);
 });
 

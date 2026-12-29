@@ -87,7 +87,7 @@ test('a booted render reconciles live panel values', async () => {
   assert.equal(controls.find((control) => control.property === 'Speed').getValue(), 0.75);
 });
 
-test('the View pause control holds rendering and clears queued steps on resume', async () => {
+test('the View pause control pauses the driver and clears queued steps on resume', async () => {
   const app = await bootedApp({ loadModule: async () => fakeWasmModule() });
   const pause = app.guis[0].ctrl('paused');
   assert.ok(pause);

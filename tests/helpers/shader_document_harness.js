@@ -15,7 +15,7 @@ import {applyFixedShaderDocument, createShaderDocumentController} from '../../sr
 import {FakeChainEngine, ParamSetResult, ChainSnapshotRestoreResult} from './fake_engine.js';
 import {
   documentEvents, fakeElement, installAnimationFrames, installDocument,
-  restoreDocumentAfterEach,
+  restoreDocumentAfterEach, urlWindow,
 } from './fake_dom.js';
 
 const primaryName = (id, descriptor) => engineControlNames(id, descriptor)[0];
@@ -244,7 +244,6 @@ function workbench({ files = { 'kaleidoscope_flowers.shader.json': shaderDocumen
   const copied = [];
   const selections = [];
   const ran = { gui: 0, invalidated: 0 };
-  const location = new URL('https://example.test/tools/shader.html');
   const controller = createShaderDocumentController({
     doc: {
       getElementById: (id) => elements.get(id) ?? null,
@@ -256,10 +255,7 @@ function workbench({ files = { 'kaleidoscope_flowers.shader.json': shaderDocumen
     getAnimationsPaused,
     syncEffectGui: () => { ran.gui += 1; },
     invalidate: () => { ran.invalidated += 1; },
-    win: {
-      location,
-      history: { replaceState: (state, title, url) => { location.href = new URL(url, location).href; } },
-    },
+    win: urlWindow('https://example.test/tools/shader.html'),
     fetchText: useDefaultFetch ? undefined : patternFetch(files, patternCatalog),
     // The fixtures are compiler results already; a document object is the
     // scratch build, which the fake passes through as its own compile.
