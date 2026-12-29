@@ -395,6 +395,12 @@ async function editorWorkbench({
   prepare(engine);
   const compiledEngine = compiledBuildEngine(source ?? CHAIN_STUDY);
   let animationsPaused = false;
+  compiledEngine.starts = [];
+  compiledEngine.startPresetTransition = (...indices) => {
+    compiledEngine.starts.push(indices);
+    animationsPaused = false;
+    return true;
+  };
   // The link writer's flush() reads the pause state once per write, synchronously.
   let pausedReads = 0;
   const animationWrites = [];

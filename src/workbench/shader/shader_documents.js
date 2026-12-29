@@ -235,9 +235,15 @@ export function createShaderDocumentController({
     digestButton.disabled = !digest;
   };
 
+  /** @type {boolean|null} User setting while the rail drives the compiled edge. */
+  let edgePauseSetting = null;
+  const pauseSetting = () => {
+    const paused = getAnimationsPaused();
+    return paused === null ? null : edgePauseSetting ?? paused;
+  };
   const showAnimationState = () => {
     if (!animationToggle) return;
-    const paused = getAnimationsPaused();
+    const paused = pauseSetting();
     animationToggle.disabled = paused === null;
     animationToggle.setAttribute('aria-pressed', String(paused === true));
   };
@@ -447,11 +453,11 @@ export function createShaderDocumentController({
     ? state.chainUi.store.exportDocument()
     : structuredClone((/** @type {ActiveDocument} */ (state.active)).compiled.document);
 
-  let railHoldsPause = false;
-  let compiledPauseBeforeRailHold = false;
+  /** @type {boolean|null} */
+  let pauseBeforeDwellHold = null;
   const {linkWriter, flushDeepLink} = createShaderDocumentLinks({state,
     currentDocument, getEngine, win, showError, onOriginalLinkReleased,
-    getAnimationsPaused: () => railHoldsPause ? compiledPauseBeforeRailHold : getAnimationsPaused(),
+    getAnimationsPaused: () => pauseBeforeDwellHold ?? pauseSetting(),
     includeSnapshot: () => previewMatchesPreset && !presetEditor.transport.inProgress()});
 
   const {writeStageEdit} = createShaderStageEditor({state, linkWriter,
@@ -487,10 +493,21 @@ export function createShaderDocumentController({
 
   const presetEditor = createShaderPresetEditor({
     state, doc, mount: railMount, getEngine, getModule, definitions: liveDefinitions,
+    setCompiledEdgeActive(active) {
+      if (active) edgePauseSetting = getAnimationsPaused();
+      else if (edgePauseSetting !== null) {
+        const paused = edgePauseSetting;
+        edgePauseSetting = null;
+        if (getAnimationsPaused() !== null) setAnimationsPaused(paused);
+        showAnimationState();
+      }
+    },
     setCompiledTransitionPaused(paused) {
-      if (paused) compiledPauseBeforeRailHold = getAnimationsPaused() === true;
-      railHoldsPause = paused;
-      setAnimationsPaused(paused || compiledPauseBeforeRailHold);
+      const current = getAnimationsPaused();
+      if (current === null) return;
+      if (paused && edgePauseSetting === null) pauseBeforeDwellHold = current;
+      setAnimationsPaused(paused || pauseBeforeDwellHold === true);
+      if (!paused) pauseBeforeDwellHold = null;
       showAnimationState();
     },
     snap: (id) => {
@@ -819,11 +836,14 @@ export function createShaderDocumentController({
     }
   };
   const onAnimationToggle = () => {
-    const paused = getAnimationsPaused();
+    const paused = pauseSetting();
     if (paused === null) return;
     linkWriter.releaseOriginalLink();
-    compiledPauseBeforeRailHold = !paused;
-    setAnimationsPaused(!paused);
+    if (edgePauseSetting !== null) edgePauseSetting = !paused;
+    else {
+      if (pauseBeforeDwellHold !== null) pauseBeforeDwellHold = !paused;
+      setAnimationsPaused(!paused);
+    }
     showAnimationState();
     invalidate();
     linkWriter.schedule();

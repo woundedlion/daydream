@@ -359,7 +359,7 @@ test('a paused compiled dwell holds the engine and restores the latest user paus
   }
 });
 
-test('scrubbing a compiled circle edge replays engine draws and stays compiled', async () => {
+async function compiledCircle() {
   const source = JSON.parse(CHAIN_STUDY);
   const [from, to] = source.preset_bank.choreography.generated_order;
   source.preset_bank.edges = [{from, to, segue: 'CIRCLE', duration: 12, easing: 'LINEAR',
@@ -368,11 +368,54 @@ test('scrubbing a compiled circle edge replays engine draws and stays compiled',
   const harness = await editorWorkbench({source: content, patternCatalog: STUDY_PATTERN_CATALOG,
     sourceFiles: {'chain_study.shader.json': content}, withPresetRail: true});
   const parity = harness.elements.get('shader-parity-toggle');
-  const starts = [];
-  harness.compiledEngine.startPresetTransition = (...indices) => { starts.push(indices); return true; };
   parity.dispatch('click');
   assert.equal(parity.getAttribute('aria-pressed'), 'true');
   const rail = harness.elements.get('shader-preset-rail');
+  const pause = harness.elements.get('shader-animation-toggle');
+  return {harness, rail, pause, to, duration: source.preset_bank.edges[0].duration};
+}
+
+test('compiled playback restores Pause Presets after adopting the destination', async () => {
+  const {harness, rail, pause, to, duration} = await compiledCircle();
+  pause.dispatch('click');
+  click(rail, 'Next');
+  const tick = harness.controller.stepPreview;
+  tick();
+  tick();
+  assert.equal(harness.animationsPaused(), false);
+  assert.equal((await linkState(harness)).paused, true);
+  for (let frame = 1; frame <= duration; ++frame) tick();
+  assert.equal(selected(rail).dataset.preset, to);
+  assert.equal(harness.animationsPaused(), true);
+  assert.equal(pause.getAttribute('aria-pressed'), 'true');
+  assert.equal((await linkState(harness)).paused, true);
+});
+
+test('Pause Presets leaves a playing or paused compiled edge under rail control', async () => {
+  const {harness, rail, pause} = await compiledCircle();
+  click(rail, 'Next');
+  harness.controller.stepPreview();
+  harness.controller.stepPreview();
+  pause.dispatch('click');
+  assert.equal(harness.animationsPaused(), false);
+  assert.equal(pause.getAttribute('aria-pressed'), 'true');
+  assert.equal((await linkState(harness)).paused, true);
+  click(rail, 'Pause');
+  pause.dispatch('click');
+  assert.equal(harness.animationsPaused(), true);
+  assert.equal(pause.getAttribute('aria-pressed'), 'false');
+  assert.equal((await linkState(harness)).paused, false);
+  click(rail, 'Play');
+  assert.equal(harness.animationsPaused(), false);
+  pause.dispatch('click');
+  click(rail, 'Stop');
+  assert.equal(harness.animationsPaused(), true);
+});
+
+test('scrubbing a compiled circle edge replays engine draws and stays compiled', async () => {
+  const {harness, rail, pause} = await compiledCircle();
+  const {starts} = harness.compiledEngine;
+  const parity = harness.elements.get('shader-parity-toggle');
   const slider = byLabel(rail, 'input', 'Transition frame');
   const tick = harness.controller.stepPreview;
   const seek = (frame) => {
@@ -388,8 +431,13 @@ test('scrubbing a compiled circle edge replays engine draws and stays compiled',
   assert.equal(slider.value, '3');
   assert.deepEqual(starts, [[0, 1]]);
   assert.equal(harness.animationsPaused(), true);
+  assert.equal(pause.getAttribute('aria-pressed'), 'false');
+  pause.dispatch('click');
+  assert.equal(harness.animationsPaused(), true);
+  assert.equal((await linkState(harness)).paused, true);
 
   seek(5);
+  assert.equal(harness.animationsPaused(), false);
   for (let i = 0; i < 3; i++) tick();
   assert.equal(slider.value, '5');
   assert.equal(starts.length, 1);

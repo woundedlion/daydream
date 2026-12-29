@@ -18,6 +18,7 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * doc: Document, mount: HTMLElement|null,
  * getEngine: () => *, getModule: () => *, definitions: () => import('./chain_apply.js').ParameterDefinition[],
  * adopt: (id: string) => void, snap: (id: string) => boolean, choose: (id: string) => void,
+ * setCompiledEdgeActive: (active: boolean) => void,
  * setCompiledTransitionPaused: (paused: boolean) => void,
  * onEdit: (result: import('./chain_document_store.js').EditResult, id?: string) => void,
  * showChainPanel: () => void,
@@ -25,7 +26,7 @@ import {enumConstantName} from '../../effects/param_sync.js';
  * }} deps */
 export function createShaderPresetEditor({state, doc, mount, getEngine, getModule,
   definitions, adopt, snap, choose, onEdit, showChainPanel, announce, requestFrame,
-  setCompiledTransitionPaused}) {
+  setCompiledEdgeActive, setCompiledTransitionPaused}) {
   const store = () => state.chainUi?.store ?? null;
   const preset = () => state.active?.presetId ?? null;
   /** @type {Record<string, *>} */
@@ -43,7 +44,10 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
     },
     replaySeek: () => state.active?.compiledSide === true,
     start() {
-      if (state.active?.compiledSide === true) return true;
+      if (state.active?.compiledSide === true) {
+        setCompiledEdgeActive(true);
+        return true;
+      }
       origin = getChainSnapshot(getEngine());
       if (!origin) announce('The engine could not capture the outgoing preset.');
       return origin !== null;
@@ -127,6 +131,7 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
       const id = preset();
       if (preview) state.chainUi?.strip.showTransitionValues(liveValues, liveEnums, preview.playing);
       else {
+        setCompiledEdgeActive(false);
         origin = null;
         heldFrame = -1;
         liveValues = {};
