@@ -376,7 +376,7 @@ function redrawForViewport() {
   drawGenerativeHueKeys();
   stripController?.updateView();
   updatePaletteCodeOutput();
-  stripController?.syncResetZoom();
+  stripController?.syncZoomButtons();
 }
 
 /**
@@ -457,7 +457,7 @@ function updatePalette() {
       waveGraphCtx?.clearRect(0, 0, waveGraphCanvas.width, waveGraphCanvas.height);
       hueKeyWheel?.draw(recipeModel.recipe());
       stripController?.updateView();
-      stripController?.syncResetZoom();
+      stripController?.syncZoomButtons();
       updatePaletteCodeOutput();
       const status = byId('gen_status', HTMLElement);
       status.dataset.status = 'error';
@@ -472,7 +472,7 @@ function updatePalette() {
   drawGenerativeHueKeys();
   drawColorStrip();
   stripController?.updateView();
-  stripController?.syncResetZoom();
+  stripController?.syncZoomButtons();
 
   updatePaletteCodeOutput();
 }

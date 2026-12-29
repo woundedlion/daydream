@@ -96,13 +96,49 @@ test('Zoom In narrows the procedural viewport without a drag until disposal', ()
   assert.deepEqual(f.viewport.value, {start: 0, end: 1});
 });
 
+test('Zoom In stays focusable at the limit and reactivates on reset', () => {
+  for (const tab of ['procedural', 'generative']) {
+    const f = setup();
+    f.setTab(tab);
+    f.zoomInButton.dispatch('click');
+    f.controller.syncZoomButtons();
+    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), null);
+    f.zoomInButton.dispatch('click');
+    f.controller.syncZoomButtons();
+    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), 'true', tab);
+    assert.ok(!f.zoomInButton.disabled);
+    const calls = {...f.calls};
+    f.zoomInButton.dispatch('click');
+    f.canvas.dispatch('keydown', {key: 'ArrowRight', shiftKey: true});
+    assert.deepEqual(f.calls, calls);
+    f.resetZoomButton.dispatch('click');
+    f.controller.syncZoomButtons();
+    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), null);
+    f.controller.dispose();
+  }
+});
+
+test('Zoom In uses the mapped width of a generative selection', () => {
+  const f = setup();
+  f.setTab('generative');
+  f.model.setChoice('domain', 'FALLOFF');
+  f.model.setWindow(0, 0.04);
+  f.controller.syncZoomButtons();
+  assert.equal(f.zoomInButton.getAttribute('aria-disabled'), null);
+  f.zoomInButton.dispatch('click');
+  assert.ok(Math.abs(f.model.window.span - 0.012) < 1e-9);
+  f.controller.syncZoomButtons();
+  assert.equal(f.zoomInButton.getAttribute('aria-disabled'), 'true');
+  f.controller.dispose();
+});
+
 test('strip keyboard zoom narrows around the centre and reset restores focus before hiding', () => {
   const f = setup();
   f.canvas.dispatch('keydown', {key: 'ArrowRight', shiftKey: true});
   const {start, end} = f.viewport.value;
   assert.ok(end - start < 1 && end > start, 'the zoom narrows the range');
   assert.ok(Math.abs((start + end) / 2 - 0.5) < 1e-9, 'the zoom stays centred');
-  f.controller.syncResetZoom();
+  f.controller.syncZoomButtons();
   assert.equal(f.resetZoomButton.classList.contains('hidden'), false);
   f.resetZoomButton.focus();
   const events = [];
@@ -114,7 +150,7 @@ test('strip keyboard zoom narrows around the centre and reset restores focus bef
     return toggle(name, value);
   };
   f.canvas.dispatch('keydown', {key: 'ArrowLeft', shiftKey: true});
-  f.controller.syncResetZoom();
+  f.controller.syncZoomButtons();
   assert.equal(f.resetZoomButton.classList.contains('hidden'), true);
   assert.equal(f.canvas.ownerDocument.activeElement, f.canvas);
   assert.deepEqual(events, ['focus', 'hide']);
@@ -304,7 +340,7 @@ test('generative strip keyboard zoom narrows the recipe window and reset refresh
   f.resetZoomButton.dispatch('click');
   assert.deepEqual(f.model.window, {offset:0, span:1});
   assert.deepEqual(f.calls, {redraw: 0, recipe: 2, schedule: 2});
-  f.controller.syncResetZoom();
+  f.controller.syncZoomButtons();
   assert.equal(f.resetZoomButton.classList.contains('hidden'), true);
   f.controller.dispose();
 });

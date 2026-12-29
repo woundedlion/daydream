@@ -9,8 +9,11 @@ import {copyToClipboard as copyToClipboardDefault} from '../../shared/clipboard.
 import {createStripCopyFeedback} from './strip_copy_feedback.js';
 import {createPointerDrag, innerRect} from '../../shared/pointer_drag.js';
 import {
-  controlKeyCount, paletteStripView, recipeStripInterval, stripDragIntent, zoomRecipeWindow,
+  controlKeyCount, MIN_WINDOW_SPAN, paletteStripView, recipeStripInterval, stripDragIntent, zoomRecipeWindow,
 } from './palette_controls.js';
+
+const ZOOM_START = 0.4;
+const ZOOM_END = 0.6;
 
 /**
  * Binds strip selection, viewport zoom and color-copy feedback.
@@ -32,7 +35,7 @@ import {
  * @param {typeof copyToClipboardDefault} [options.copy] - Copies the selected color text.
  * @param {typeof createPointerDrag} [options.createDrag] - Binds pointer selection gestures.
  * @param {{setTimeout:typeof setTimeout, clearTimeout:typeof clearTimeout}} [options.timers] - Schedules and cancels feedback dismissal.
- * @returns {{updateView: () => void, syncResetZoom: () => void, dispose: () => void}} Strip controls and cleanup.
+ * @returns {{updateView: () => void, syncZoomButtons: () => void, dispose: () => void}} Strip controls and cleanup.
  */
 export function createStripController({canvas: colorStripCanvas, viewport, model, getTab, getPalette,
   visiblePhaseRange, drawColorStrip, redrawForViewport, renderRecipeWindow,
@@ -54,9 +57,19 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
   }
 
   /** @param {number} start @param {number} end */
-  function zoomWindow(start, end) {
+  function recipeInterval(start, end) {
     const recipe = model.recipe();
-    const interval = recipeStripInterval(start, end, recipe.domain, controlKeyCount(recipe));
+    return recipeStripInterval(start, end, recipe.domain, controlKeyCount(recipe));
+  }
+
+  /** @param {number} start @param {number} end */
+  function zoomWindow(start, end) {
+    if (getTab() === 'procedural') {
+      viewport.zoom(start, end);
+      redrawForViewport();
+      return;
+    }
+    const interval = recipeInterval(start, end);
     const {offset, span} = zoomRecipeWindow(model.window, interval.start, interval.end);
     setRecipeWindow(offset, span);
   }
@@ -127,9 +140,6 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
       drawColorStrip();
       copyPaletteColor(start, event.clientX, event.clientY)
         .catch(reportCopyFailure);
-    } else if (getTab() === 'procedural') {
-      viewport.zoom(start, end);
-      redrawForViewport();
     } else {
       zoomWindow(start, end);
     }
@@ -147,13 +157,17 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
     paletteRangeHeading.textContent = view.heading;
   }
 
-  function zoomAroundCenter() {
+  function canZoomIn() {
     if (getTab() === 'procedural') {
-      viewport.zoom(0.4, 0.6);
-      redrawForViewport();
-    } else {
-      zoomWindow(0.4, 0.6);
+      const {start, end} = viewport.value;
+      return (ZOOM_END - ZOOM_START) * (end - start) >= MIN_WINDOW_SPAN;
     }
+    const {start, end} = recipeInterval(ZOOM_START, ZOOM_END);
+    return (end - start) * model.window.span >= MIN_WINDOW_SPAN;
+  }
+
+  function zoomAroundCenter() {
+    if (canZoomIn()) zoomWindow(ZOOM_START, ZOOM_END);
   }
 
   /** @param {KeyboardEvent} event */
@@ -181,7 +195,9 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
     }
   }
 
-  function syncResetZoomButton() {
+  function syncZoomButtons() {
+    if (canZoomIn()) zoomInButton.removeAttribute('aria-disabled');
+    else zoomInButton.setAttribute('aria-disabled', 'true');
     const hidden = !zoomed();
     if (hidden && colorStripCanvas.ownerDocument.activeElement === resetZoomButton) colorStripCanvas.focus();
     resetZoomButton.classList.toggle('hidden', hidden);
@@ -196,7 +212,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
   zoomInButton.addEventListener('click', zoomAroundCenter);
   resetZoomButton.addEventListener('click', handleResetZoom);
   updateStripView();
-  return {updateView: updateStripView, syncResetZoom: syncResetZoomButton,
+  return {updateView: updateStripView, syncZoomButtons,
     dispose() {
       disposeCopy();
       drag.remove();

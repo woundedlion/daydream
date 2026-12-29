@@ -106,6 +106,9 @@ export function createPaletteViewport() {
   };
 }
 
+/** Narrowest editable phase window. */
+export const MIN_WINDOW_SPAN = 0.01;
+
 /**
  * The phase window the generative tab samples, with its controls' own limits
  * applied: a span narrower than a hundredth of the palette is not editable, and
@@ -115,7 +118,7 @@ export function createPaletteViewport() {
  * @returns {{offset: number, span: number}} The window the controls hold.
  */
 export function clampRecipeWindow(offset, span) {
-  const clampedSpan = Math.max(0.01, Math.min(1, span));
+  const clampedSpan = Math.max(MIN_WINDOW_SPAN, Math.min(1, span));
   const clampedOffset = Math.max(0, Math.min(1 - clampedSpan, offset));
   return {
     offset: clampedOffset,
@@ -164,7 +167,7 @@ export function zoomRecipeWindow(window, firstPosition, secondPosition) {
   const low = Math.min(clampUnit(firstPosition), clampUnit(secondPosition));
   const high = Math.max(clampUnit(firstPosition), clampUnit(secondPosition));
   const span = (high - low) * window.span;
-  if (span < 0.01) return { ...window };
+  if (span < MIN_WINDOW_SPAN) return { ...window };
   return clampRecipeWindow(
     window.offset + low * window.span, span);
 }
