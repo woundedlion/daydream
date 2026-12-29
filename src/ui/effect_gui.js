@@ -333,8 +333,8 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
   function showLiveState(fx, advanced, presetAdvanced, params) {
     fx.pause.show(engineAnimationsPaused());
     if (presetAdvanced && !usesChainSnapshot()) {
-      const stored = fx.gui.readStoredNumber(PRESET_STORAGE_KEY);
-      if (stored !== undefined && stored !== getPresetIndex()) {
+      const stored = fx.gui.readStoredNumber(PRESET_STORAGE_KEY) ?? 0;
+      if (stored !== getPresetIndex()) {
         fx.gui.writeStoredValue(PRESET_STORAGE_KEY, null);
         const replaced = (params ?? getParameterDefinitions())
           .filter((parameter) => parameter.preset !== false)

@@ -1202,6 +1202,22 @@ test('hydrating parameters and pause leaves an omitted preset unset', () => {
   assert.equal(h.gui().stored.__preset, undefined);
 });
 
+test('a link without a preset keeps hydrated values until the first preset advances', () => {
+  const h = makeHarness({ params: [SPEED], presetCount: 3, presetIndex: -1, ownsDisplay: true,
+    hydrated: { Speed: 0.6 } });
+  h.panel.build();
+  const { stored } = h.gui();
+  h.state.presetIndex = 0;
+  h.panel.sync();
+  assert.equal(stored.__preset, undefined);
+  assert.equal(stored.Speed, 0.6);
+  assert.equal(stored['__accepted.Speed'], 0.6);
+  h.state.presetIndex = 1;
+  h.panel.sync();
+  assert.equal(stored.Speed, undefined);
+  assert.equal(stored['__accepted.Speed'], undefined);
+});
+
 test('automatic advancement clears the selected preset and its parameters from the link', () => {
   const preference = { ...SPEED, name: 'Preference', value: 0.4, preset: false };
   const h = makeHarness({ params: [SPEED, preference], presetCount: 3 });
