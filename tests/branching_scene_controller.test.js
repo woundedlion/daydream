@@ -767,7 +767,7 @@ test('stepping while paused advances both panes', (t) => {
 });
 
 test('paused appearance edits step both panes once without regrowing', (t) => {
-  const { byId, controller, sim, compareSim, select, set } = branchingFixture(t, { split: true });
+  const { byId, controller, sim, compareSim, select, set, slider } = branchingFixture(t, { split: true });
   select(byId.strokeSelect, 'scan');
   const generation = sim.generation;
   const draw = t.mock.method(sim, 'drawFrame');
@@ -781,11 +781,16 @@ test('paused appearance edits step both panes once without regrowing', (t) => {
   assert.equal(draw.mock.callCount(), 1);
   assert.equal(compareDraw.mock.callCount(), 1);
   select(byId.colorModeSelect, 'depth');
-  set('glowIntensity', '75');
-  set('lineWidth', '30');
-  set('widthTaper', '50');
-  assert.equal(draw.mock.callCount(), 5);
-  assert.equal(compareDraw.mock.callCount(), 5);
+  let frames = 2;
+  for (const key of ['glowIntensity', 'lineWidth', 'widthTaper']) {
+    for (const value of ['10', '20', '30']) set(key, value);
+    assert.equal(draw.mock.callCount(), frames, key);
+    assert.equal(compareDraw.mock.callCount(), frames, key);
+    slider(key).dispatch('change');
+    frames += 1;
+    assert.equal(draw.mock.callCount(), frames, key);
+    assert.equal(compareDraw.mock.callCount(), frames, key);
+  }
   assert.equal(sim.generation, generation);
   assert.equal(controller.isPaused(), true);
 });

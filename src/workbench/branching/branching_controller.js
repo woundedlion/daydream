@@ -348,9 +348,13 @@ export function createBranchingController(sim, deps) {
       const patch = /** @type {Partial<BranchingParams>} */ ({ [key]: value });
       sim.setParams(patch);
       syncComparePatch(patch);
-      if (paused && (key === 'glowIntensity' || key === 'lineWidth' || key === 'widthTaper')) stepFrame();
       commitParamChange();
     });
+    if (key === 'glowIntensity' || key === 'lineWidth' || key === 'widthTaper') {
+      listen(handle.slider, 'change', () => {
+        if (paused) stepFrame();
+      });
+    }
     handle.slider.title = containerEl.title;
     sliderHandles[key] = handle;
   }
