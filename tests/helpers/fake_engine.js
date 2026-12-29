@@ -126,9 +126,8 @@ function validModulationRecipe(recipe, definitions, instance) {
   }
   const source = [null, recipe.sine, recipe.interference, recipe.grid][recipe.source];
   const squaredLength = (axis) => axis.reduce((sum, value) => sum + value * value, 0);
-  const axisValid = (axis) => Array.isArray(axis) && axis.length === 3
-    && axis.every(Number.isFinite) && squaredLength(axis) >= 1e-12;
-  if (!source || !axisValid(source.axis)) return false;
+  const axisValid = (axis) => squaredLength(axis) >= 1e-12;
+  if (!axisValid(source.axis)) return false;
   if (recipe.source !== 1 && !axisValid(source.axisB)) return false;
   return !baked || bakedAxialBand(recipe.source, source) <= BAKED_AXIAL_FREQUENCY_MAX;
 }

@@ -44,6 +44,27 @@ test('refusing a shader link invalidates an active encode until the link is rele
   assert.equal((await decodeShaderStateHash(hashes[0])).preset, 'one');
 });
 
+test('a superseded encode failure leaves the original shader link intact without reporting an error', async () => {
+  const invalid = {document: SCRATCH, preset: '', bypassed: [], paused: false};
+  await assert.rejects(encodeShaderStateHash(invalid), /invalid shader link state/);
+  const writes = [];
+  const errors = [];
+  const writer = createShaderLinkWriter({
+    canWrite: () => true,
+    readState: () => invalid,
+    replace: (hash) => writes.push(hash),
+    onError: (error) => errors.push(error),
+    onOriginalLinkReleased: () => assert.fail('released the original link'),
+  });
+  writer.schedule();
+  const stale = writer.flush();
+  writer.refuseLink();
+  await stale;
+  assert.deepEqual(writes, []);
+  assert.deepEqual(errors, []);
+  assert.equal(writer.preservesOriginalLink(), true);
+});
+
 test('shader state hashes round-trip the complete authoring state', async () => {
   const state = {
     document: { document_id: 'study-λ', descriptor: { chain: [{ label: 'camera' }, { label: 'warp1' }] } },

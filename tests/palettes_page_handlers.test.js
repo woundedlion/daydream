@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { pageHandlers } from './helpers/page_handlers.js';
 import { fakeElement } from './helpers/fake_dom.js';
 import { replaceUrl } from '../src/shared/url.js';
-import { PaletteV4, defaultPaletteRecipe } from '../src/workbench/palettes/palette_controls.js';
+import {
+  PALETTE_CONTROL_IDS, PaletteV4, createPaletteViewport, defaultPaletteRecipe, paletteRecipeAvailability,
+} from '../src/workbench/palettes/palette_controls.js';
+import { proceduralPaletteParams } from '../src/workbench/palettes/palette_math.js';
 import { PaletteRecipeModel } from '../src/workbench/palettes/palette_recipe_model.js';
 import { captureConsole } from './helpers/fake_console.js';
 
@@ -152,6 +155,25 @@ test('tab switches synchronize tab and panel ARIA state', () => {
   }
 });
 
+test('loading a named palette redraws all coefficients over the full strip', () => {
+  const paletteViewport = createPaletteViewport();
+  paletteViewport.zoom(0.2, 0.6);
+  const draws = [];
+  let coefficients;
+  handler('loadNamedPalette', {
+    proceduralPaletteParams, paletteViewport,
+    sliders: () => ({ setAll: (values) => { coefficients = values; } }),
+    updatePalette: () => draws.push({ coefficients, viewport: paletteViewport.value }),
+  })({ name: 'Sample', a: [0, 1, 2], b: [3, 4, 5], c: [6, 7, 8], d: [9, 10, 11] });
+  assert.deepEqual(draws, [{
+    coefficients: {
+      A_R: 0, A_G: 1, A_B: 2, B_R: 3, B_G: 4, B_B: 5,
+      C_R: 6, C_G: 7, C_B: 8, D_R: 9, D_G: 10, D_B: 11,
+    },
+    viewport: { start: 0, end: 1 },
+  }]);
+});
+
 test('loading a recipe clears a stale hue-key refusal and renders the loaded recipe', () => {
   const status = { textContent: 'Choose another key.' };
   const recipeModel = new PaletteRecipeModel();
@@ -201,6 +223,52 @@ function recipeSliderRig() {
   context.setRecipeFieldEnabled = handler('setRecipeFieldEnabled', context);
   return { elements, context };
 }
+
+test('recipe controls follow the selected hue, axis, domain and chroma modes', () => {
+  const { elements, context } = recipeSliderRig();
+  const recipe = defaultPaletteRecipe();
+  const render = handler('renderRecipeAvailability', {
+    ...context, PALETTE_CONTROL_IDS, paletteRecipeAvailability, hueKeyWheel: null,
+    recipeModel: { recipe: () => recipe },
+  });
+  const enabled = (key, expected) => {
+    const id = PALETTE_CONTROL_IDS[key];
+    assert.equal(elements.get(id).disabled, !expected, key);
+    assert.equal(elements.get(`${id}_field`).getAttribute('aria-disabled'), String(!expected), key);
+  };
+
+  render();
+  enabled('spreadDegrees', true);
+  enabled('sweepTurns', false);
+  enabled('falloffStart', false);
+  enabled('headroom', true);
+  enabled('lightnessMinimum', true);
+  enabled('chromaMinimum', true);
+
+  recipe.hue.harmony = PaletteV4.harmony.SQUARE;
+  render();
+  enabled('spreadDegrees', false);
+  enabled('sweepTurns', false);
+
+  recipe.hue.mode = PaletteV4.hueMode.SWEEP;
+  render();
+  enabled('spreadDegrees', false);
+  enabled('sweepTurns', true);
+
+  recipe.lightness.curve = PaletteV4.curve.CUSTOM;
+  render();
+  enabled('lightnessMinimum', false);
+  enabled('chromaMinimum', true);
+
+  recipe.domain = PaletteV4.domain.FALLOFF;
+  render();
+  enabled('falloffStart', true);
+  enabled('headroom', true);
+
+  recipe.chroma.basis = PaletteV4.chromaBasis.ABSOLUTE;
+  render();
+  enabled('headroom', false);
+});
 
 test('offset is available only when the engine is running and the window can move', () => {
   const { elements, context } = recipeSliderRig();

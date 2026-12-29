@@ -176,6 +176,8 @@ test('setCanvasSize fits the renderer, label layer, and camera to the container'
   assert.deepEqual(ctx.mainViewport, { x: 0, y: 0, width: 1200, height: 800 });
   assert.deepEqual(ctx.sized, ['renderer:1200x800', 'labels:1200x800']);
   assert.equal(ctx.camera.aspect, 1200 / 800);
+  const matrix = ctx.camera.projectionMatrix.elements;
+  assert.ok(Math.abs(matrix[5] / matrix[0] - 1200 / 800) < 1e-9);
   assert.equal(ctx.needsRender, true);
 });
 
@@ -199,6 +201,8 @@ test('setCanvasSize anchors a square PiP to the bottom-left corner', () => {
   assert.equal(x, 0, 'the PiP is not flush with the left edge');
   assert.equal(y, 0, 'setViewport measures from the lower left, so y 0 is the bottom edge');
   assert.equal(ctx.pipCamera.aspect, 1, 'a non-square PiP camera distorts the corner view');
+  const matrix = ctx.pipCamera.projectionMatrix.elements;
+  assert.ok(Math.abs(matrix[5] / matrix[0] - 1) < 1e-9);
 });
 
 test('a right PiP stays visible beside a sidebar on desktop and follows resizes', () => {
@@ -549,9 +553,11 @@ test('dot shader injection uses the current Three chunk and refuses a missing on
   Daydream.prototype.setupDots.call(ctx);
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader };
   ctx.dotMaterial.onBeforeCompile(shader);
-  for (const name of ['uCameraPos', 'uCullThreshold', 'uColumnFillArc'])
+  for (const name of ['uCameraPos', 'uCullThreshold', 'uColumnFillArc']) {
     assert.equal(shader.uniforms[name], ctx.cullUniforms[name]);
-  assert.match(shader.vertexShader, /transformed\.x \+= sign\(transformed\.x\) \* ext/);
+    const mentions = shader.vertexShader.match(new RegExp(`\\b${name}\\b`, 'g'));
+    assert.ok(mentions?.length >= 2, `vertex shader must declare and use ${name}`);
+  }
   assert.match(shader.vertexShader, /instanceColor/);
   assert.throws(() => ctx.dotMaterial.onBeforeCompile({ uniforms: {}, vertexShader: 'void main() {}' }),
     /missing the begin_vertex chunk/);

@@ -218,10 +218,16 @@ test('the exported named procedural palettes are uniquely named, labelled and re
   }
 });
 
-// Recipe-field ordinals the engine names when it refuses an enum value.
 const PALETTE_V4_ENUM_FIELDS = Object.freeze({
-  hueMode: 4, harmony: 5, direction: 6, curve: 14, chromaCurve: 21, chromaBasis: 22,
-  colorPath: 3, domain: 1, easing: 2,
+  hueMode: M.PaletteRecipeField.HUE_MODE,
+  harmony: M.PaletteRecipeField.HARMONY,
+  direction: M.PaletteRecipeField.HUE_DIRECTION,
+  curve: M.PaletteRecipeField.LIGHTNESS_CURVE,
+  chromaCurve: M.PaletteRecipeField.CHROMA_CURVE,
+  chromaBasis: M.PaletteRecipeField.CHROMA_BASIS,
+  colorPath: M.PaletteRecipeField.COLOR_PATH,
+  domain: M.PaletteRecipeField.PALETTE_DOMAIN,
+  easing: M.PaletteRecipeField.EASING,
 });
 
 // Ordinals cross the WASM bridge. The C++ export emits the member names.
@@ -479,9 +485,9 @@ test('each Palette V4 enum member bakes its defining property in the shipped eng
         }));
         const property = PALETTE_V4_PROPERTIES[group][name];
         if (property === null) {
-          assert.deepEqual([baked.status.code, baked.status.field.value],
-            [M.PaletteCompileCode.INVALID_ENUM, PALETTE_V4_ENUM_FIELDS[group]],
+          assert.equal(baked.status.code, M.PaletteCompileCode.INVALID_ENUM,
             `${group} ${name} is a reserved ordinal the engine refuses`);
+          assert.equal(baked.status.field, PALETTE_V4_ENUM_FIELDS[group], `${group} ${name}`);
           continue;
         }
         assert.equal(baked.status.code, M.PaletteCompileCode.OK, `${group} ${name}`);
@@ -491,8 +497,8 @@ test('each Palette V4 enum member bakes its defining property in the shipped eng
       assert.equal(new Set(luts).size, luts.length, `${group} members bake distinctly`);
 
       const rejected = ops.inspectV4(probeRecipe((recipe) => setPaletteEnum(recipe, group, roster.length)));
-      assert.deepEqual([rejected.status.code, rejected.status.field.value],
-        [M.PaletteCompileCode.INVALID_ENUM, PALETTE_V4_ENUM_FIELDS[group]], `${group} engine roster length`);
+      assert.equal(rejected.status.code, M.PaletteCompileCode.INVALID_ENUM, `${group} engine roster length`);
+      assert.equal(rejected.status.field, PALETTE_V4_ENUM_FIELDS[group], group);
     }
   } finally {
     ops.delete();

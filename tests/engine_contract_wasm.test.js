@@ -994,8 +994,8 @@ test('solid_op_params KNOWN_OPS matches the operators MeshOps binds', () => {
     'update src/workbench/solids/solid_op_params.js KNOWN_OPS to match the engine');
 });
 
-// One case per OP_DEFS slider endpoint: the named param at that edge, every
-// other param of the op at its default.
+// Test each OP_DEFS slider at both endpoints and its default, keeping
+// the other parameters at their defaults.
 function opBoundCases(def) {
   const names = Object.keys(def.params);
   if (names.length === 0) return [{ label: 'no params', params: {} }];
@@ -1032,7 +1032,7 @@ test('every OP_DEFS bound sits inside the engine domain the WASM bridge enforces
   }
   assert.ok(cases > 0, 'OP_DEFS yielded no bound cases');
   assert.deepEqual(clamped.slice(0, 5), [],
-    `${clamped.length} OP_DEFS endpoints made the WASM bridge log on a ${seed}; ` +
+    `${clamped.length} OP_DEFS bounds or defaults made the WASM bridge log on a ${seed}; ` +
     'the range reaches outside the engine domain for that operator, so the ' +
     'preview silently clamps while the generated C++ carries the authored value ' +
     'into an engine assert. Narrow the range in src/workbench/solids/solid_op_params.js');

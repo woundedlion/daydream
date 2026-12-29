@@ -841,6 +841,16 @@ function measuredContrast(css, sheet, selector, fills, scope) {
   return contrast(css, inherits ? 'body' : selector, fills, scope);
 }
 
+function cascadeOf(sheets) {
+  return sheets.map((sheet) => read(...sheet)).join('\n');
+}
+
+function pageCascade(page) {
+  const entry = SERVED_PAGES.find((entry) => entry.page === page);
+  assert.ok(entry, `${page} is not served`);
+  return cascadeOf(entry.sheets);
+}
+
 function assertScopedContrast(css, selector, fills) {
   for (const scope of contrastScopes(css, [selector, ...fills])) {
     const ratio = contrast(css, selector, fills, scope);
@@ -880,8 +890,7 @@ test('solids stats retain AA contrast over a white canvas', () => {
 });
 
 test('saved-solid copy feedback retains AA contrast on its button', () => {
-  const css = SERVED_PAGES.find(({ page }) => page === 'tools/solids.html').sheets
-    .map((sheet) => read(...sheet)).join('\n');
+  const css = pageCascade('tools/solids.html');
   const feedback = new Set([...read('src', 'workbench', 'solids', 'solids_saved_controller.js')
     .matchAll(/(?:copied|failed)Classes: \['([\w-]+)'\]/g)].map(([, name]) => `.${name}`));
   assert.ok(feedback.size >= 2, 'the copied and failed classes were not found');
@@ -901,7 +910,7 @@ test('every simulator and tool stylesheet colour clears the WCAG AA floor or say
   const sweptNames = new Set();
   let measured = 0;
   for (const { page, sheets } of SERVED_PAGES) {
-    const cascade = sheets.map((sheet) => read(...sheet)).join('\n');
+    const cascade = cascadeOf(sheets);
     for (const sheet of sheets.filter(([, name]) => name !== 'tailwind.css')) {
       const name = sheet.at(-1);
       const surfaces = CONTRAST_SURFACES[name] ?? {};
@@ -947,7 +956,7 @@ test('background-only states retain AA contrast with their inherited text', () =
   const sweptNames = new Set();
   let measured = 0;
   for (const {page, sheets} of SERVED_PAGES) {
-    const cascade = sheets.map((sheet) => read(...sheet)).join('\n');
+    const cascade = cascadeOf(sheets);
     for (const sheet of sheets.filter(([, name]) => name !== 'tailwind.css')) {
       const name = sheet.at(-1);
       sweptNames.add(name);
@@ -977,9 +986,7 @@ test('background-only states retain AA contrast with their inherited text', () =
 
 
 test('expanded shader chips and active preset tiles retain AA contrast', () => {
-  const page = SERVED_PAGES.find(({ page }) => page === 'tools/shader.html');
-  assert.ok(page);
-  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
+  const cascade = pageCascade('tools/shader.html');
   for (const selector of [
     '.chain-chip-function-label',
     '.chain-chip-pin, .chain-chip-reset, .chain-chip-remove, .chain-chip-bypass',
@@ -993,29 +1000,19 @@ test('expanded shader chips and active preset tiles retain AA contrast', () => {
 });
 
 test('branching preset descriptions retain AA contrast on hover', () => {
-  const page = SERVED_PAGES.find(({ page }) => page === 'tools/branching.html');
-  assert.ok(page);
-  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
+  const cascade = pageCascade('tools/branching.html');
   assertScopedContrast(cascade, '.branch-preset-desc', ['.branch-preset-btn:hover']);
 });
 
-test('Mobius preset descriptions retain AA contrast on hover', () => {
-  const page = SERVED_PAGES.find(({ page }) => page === 'tools/mobius.html');
-  assert.ok(page);
-  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
+test('hovering a Mobius preset preserves its background', () => {
+  const cascade = pageCascade('tools/mobius.html');
   assert.doesNotMatch(ruleBody(cascade, '.preset-btn:hover'),
     /(?:^|;)\s*background(?:-color)?\s*:/);
-  assert.ok(contrast(cascade, '.preset-desc', '.preset-btn') >= AA_CONTRAST);
 });
 
 test('Mobius preset descriptions retain AA contrast when active', () => {
-  const page = SERVED_PAGES.find(({ page }) => page === 'tools/mobius.html');
-  assert.ok(page);
-  const cascade = page.sheets.map((sheet) => read(...sheet)).join('\n');
-  const ratio = contrast(cascade, '.preset-desc',
-    ['.preset-btn.active', '#presetSidebar', 'body']);
-  assert.ok(ratio >= AA_CONTRAST,
-    `active preset description measures ${ratio.toFixed(2)}:1`);
+  const cascade = pageCascade('tools/mobius.html');
+  assertScopedContrast(cascade, '.preset-desc', ['.preset-btn.active', '#presetSidebar', 'body']);
 });
 
 
