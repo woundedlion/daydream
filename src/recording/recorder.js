@@ -732,11 +732,10 @@ export class VideoRecorder {
    * @param {Blob[]} chunks - Per-session buffer; the fallback path fills it, the
    *   streaming path leaves it empty while a file handle holds (each chunk is
    *   released after its disk write) and falls back to filling it otherwise.
-   * @param {number} [bitrateMbps=DEFAULT_BITRATE_MBPS] - The session bitrate
-   *   start() latched, bounding the outstanding write backlog.
+   * @param {number} bitrateMbps - Latched session bitrate bounding the write backlog.
    * @returns {VideoSink} The session sink.
    */
-  openSink(recorder, effectName, chunks, bitrateMbps = DEFAULT_BITRATE_MBPS) {
+  openSink(recorder, effectName, chunks, bitrateMbps) {
     if (typeof globalThis.showSaveFilePicker === 'function') {
       return this.streamingSink(recorder, effectName, chunks, bitrateMbps);
     }
@@ -947,12 +946,11 @@ export class VideoRecorder {
   /**
    * Determines the output file extension from the recorder's MIME type, so the
    * filename matches the real container the browser chose.
-   * @param {MediaRecorder|null} [recorder] - Recorder whose mimeType is
-   *   inspected; defaults to the active recorder, which is null when idle.
+   * @param {MediaRecorder} recorder - Session recorder supplying the MIME type.
    * @returns {string} The container extension (e.g. 'mp4', 'webm', 'mkv'),
    *   falling back to 'video' for an empty or unknown type.
    */
-  extension(recorder = this.mediaRecorder) {
+  extension(recorder) {
     return CONTAINER_EXTENSIONS.get(containerType(recorder)) ?? 'video';
   }
 

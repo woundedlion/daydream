@@ -32,8 +32,7 @@ import {
  * @param {typeof copyToClipboardDefault} [options.copy] - Copies the selected color text.
  * @param {typeof createPointerDrag} [options.createDrag] - Binds pointer selection gestures.
  * @param {{setTimeout:typeof setTimeout, clearTimeout:typeof clearTimeout}} [options.timers] - Schedules and cancels feedback dismissal.
- * @returns {{copyColor: (position: number, x?: number, y?: number) => Promise<void>,
- *   updateView: () => void, syncResetZoom: () => void, dispose: () => void}} Strip controls and cleanup.
+ * @returns {{updateView: () => void, syncResetZoom: () => void, dispose: () => void}} Strip controls and cleanup.
  */
 export function createStripController({canvas: colorStripCanvas, viewport, model, getTab, getPalette,
   visiblePhaseRange, drawColorStrip, redrawForViewport, renderRecipeWindow,
@@ -197,7 +196,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
   zoomInButton.addEventListener('click', zoomAroundCenter);
   resetZoomButton.addEventListener('click', handleResetZoom);
   updateStripView();
-  return {copyColor: copyPaletteColor, updateView: updateStripView, syncResetZoom: syncResetZoomButton,
+  return {updateView: updateStripView, syncResetZoom: syncResetZoomButton,
     dispose() {
       disposeCopy();
       drag.remove();

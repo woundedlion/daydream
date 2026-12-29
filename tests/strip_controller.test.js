@@ -1,65 +1,85 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createStripController} from '../src/workbench/palettes/strip_controller.js';
+import {createStripCopyFeedback} from '../src/workbench/palettes/strip_copy_feedback.js';
 import {createPaletteViewport, paletteStripView, PaletteV4} from '../src/workbench/palettes/palette_controls.js';
 import {PaletteRecipeModel} from '../src/workbench/palettes/palette_recipe_model.js';
 import {linearRgbToHex} from '../src/shared/color.js';
 import {fakeElement} from './helpers/fake_dom.js';
 
-function setup({copy = async () => true, getPalette = () => ({get: phase => [phase, 0, 0]})} = {}) {
+function copyFixture({copy = async () => true, getPalette = () => ({get: phase => [phase, 0, 0]})} = {}) {
   const canvas = fakeElement('canvas');
   Object.assign(canvas, {clientLeft: 0, clientTop: 0, clientWidth: 100, clientHeight: 20,
     getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 20})});
+  const feedback = {root: fakeElement(), swatch: fakeElement(), status: fakeElement(), hex: fakeElement()};
+  const timers = new Map();
+  let id = 0;
+  let tab = 'procedural';
+  const deps = {canvas, feedback, copy, getPalette, viewport: createPaletteViewport(), getTab: () => tab,
+    timers: {
+      setTimeout(fn, delay) {
+        assert.ok(Number.isFinite(delay) && delay > 0);
+        timers.set(++id, fn);
+        return id;
+      },
+      clearTimeout: id => timers.delete(id),
+    }};
+  return {deps, timers, setTab: value => { tab = value; }};
+}
+
+function setupCopy(options) {
+  const {deps, timers} = copyFixture(options);
+  return {...createStripCopyFeedback(deps), feedback: deps.feedback, timers};
+}
+
+function setup(options) {
+  const {deps, timers, setTab} = copyFixture(options);
+  const {canvas, viewport, feedback, getTab} = deps;
   const zoomInButton = fakeElement('button');
   const resetZoomButton = fakeElement('button');
   canvas.ownerDocument = {activeElement: null};
   canvas.focus = () => { canvas.ownerDocument.activeElement = canvas; };
   resetZoomButton.focus = () => { canvas.ownerDocument.activeElement = resetZoomButton; };
-  const feedback = {root: fakeElement(), swatch: fakeElement(), status: fakeElement(), hex: fakeElement()};
-  const timers = new Map();
-  let id = 0;
   let drag;
   let removed = 0;
-  let tab = 'procedural';
-  const viewport = createPaletteViewport();
   const model = new PaletteRecipeModel();
   const draws = [];
   const windowUpdates = [];
   const calls = {redraw: 0, recipe: 0, schedule: 0};
   const heading = fakeElement();
-  const controller = createStripController({canvas, viewport, model, getTab: () => tab,
-    getPalette,
-    visiblePhaseRange: () => tab === 'procedural' ? viewport.value : {start:model.window.offset, end:model.window.offset + model.window.span},
+  const controller = createStripController({...deps, model,
+    visiblePhaseRange: () => getTab() === 'procedural' ? viewport.value : {start:model.window.offset, end:model.window.offset + model.window.span},
     drawColorStrip: value => draws.push(value), redrawForViewport: () => { calls.redraw++; },
     renderRecipeWindow: () => { calls.recipe++; windowUpdates.push({ ...model.window }); },
     scheduleUpdate: () => { calls.schedule++; windowUpdates.push('redraw'); },
-    zoomInButton, resetZoomButton, paletteRangeHeading: heading, feedback,
-    copy, createDrag: options => { drag = options; return {remove: () => { removed++; }}; },
-    timers: {setTimeout: (fn, delay) => {
-      assert.ok(Number.isFinite(delay) && delay > 0); timers.set(++id, fn); return id;
-    },
-      clearTimeout: id => timers.delete(id)}});
+    zoomInButton, resetZoomButton, paletteRangeHeading: heading,
+    createDrag: handlers => { drag = handlers; return {remove: () => { removed++; }}; }});
   return {controller, canvas, viewport, model, feedback, zoomInButton, resetZoomButton, timers, draws, windowUpdates,
-    calls, heading, drag, removed: () => removed, setTab: value => { tab = value; }};
+    calls, heading, drag, removed: () => removed, setTab};
 }
 
 test('copy feedback ignores older clipboard completions and replaces dismissal timers', async () => {
   const pending = [];
-  const f = setup({copy: () => new Promise(resolve => pending.push(resolve))});
-  const first = f.controller.copyColor(0.2);
+  const f = setupCopy({copy: () => new Promise(resolve => pending.push(resolve))});
+  const first = f.copyPaletteColor(0.2);
   assert.equal(f.feedback.root.classList.contains('is-visible'), true);
-  const second = f.controller.copyColor(0.8);
+  const second = f.copyPaletteColor(0.8);
   pending[1](true); await second;
   pending[0](false); await first;
   assert.equal(f.feedback.hex.textContent, linearRgbToHex(0.8, 0, 0));
   assert.equal(f.feedback.status.textContent, 'Copied');
   assert.equal(f.timers.size, 1);
-  const third = f.controller.copyColor(0.1);
+  const third = f.copyPaletteColor(0.1);
   assert.equal(f.timers.size, 0);
   pending[2](false); await third;
   assert.equal(f.feedback.status.textContent, 'Copy failed');
   f.timers.values().next().value();
   assert.equal(f.feedback.root.classList.contains('is-visible'), false);
+  f.disposeCopy();
+});
+
+test('disposing the strip removes its drag handlers', () => {
+  const f = setup();
   f.controller.dispose();
   assert.equal(f.removed(), 1);
 });
@@ -290,17 +310,17 @@ test('generative strip keyboard zoom narrows the recipe window and reset refresh
 });
 
 test('missing palettes publish no copy feedback', async () => {
-  const none = setup({getPalette: () => null});
-  await none.controller.copyColor(0.5);
+  const none = setupCopy({getPalette: () => null});
+  await none.copyPaletteColor(0.5);
   assert.equal(none.feedback.root.classList.contains('is-visible'), false);
-  none.controller.dispose();
+  none.disposeCopy();
 });
 
 test('disposed clipboard requests publish no stale feedback', async () => {
   let resolve;
-  const f = setup({copy: () => new Promise(done => { resolve = done; })});
-  const pending = f.controller.copyColor(0.5);
-  f.controller.dispose();
+  const f = setupCopy({copy: () => new Promise(done => { resolve = done; })});
+  const pending = f.copyPaletteColor(0.5);
+  f.disposeCopy();
   resolve(true); await pending;
   assert.equal(f.timers.size, 0);
 });

@@ -23,7 +23,8 @@ import { focusWidget, forceNumberDisplay } from './lil_gui_adapter.js';
  *   & Partial<Pick<NumericParameter, 'min'|'max'|'step'|'options'|'optionValues'|'exportOptions'>>
  *   & {value: number|boolean, requestedValue?: number|boolean, acceptedValue?: number|boolean}} ParameterDefinition
  */
-/** @typedef {import("./effect_panel_view.js").PanelController & Record<string, any>} GuiController */
+/** @typedef {import("./effect_panel_view.js").PanelController
+ *   & import("../effects/effect_sequencing.js").ParamController & Record<string, any>} GuiController */
 /** @typedef {import("./effect_panel_view.js").PanelFolder & import("../effects/effect_persistence.js").PersistenceGui & Record<string, any>} Gui */
 
 /**
