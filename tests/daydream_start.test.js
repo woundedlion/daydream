@@ -1,7 +1,6 @@
 // daydream.js's composition root: start(deps) builds the whole app against
 // injected seams (document, page target, navigator, driver, GUI factory,
 // module loader).
-import {getActiveURLSync} from '../src/app/state.js';
 import { canonicalEffectId } from '../src/effects/effect_identity.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -103,14 +102,6 @@ test('explicit column-layout choices survive the initial effect default', async 
       assert.equal(app.driver.noBlackColumns, noBlackColumns);
     }
   }
-});
-
-test('legacy presentation query parameters are removed from shared URLs', () => {
-  const {urlWrites} = startApp({search: '?view.povPresentation=raw&view.povExposureMs=187'});
-  getActiveURLSync().flush();
-  const params = new URL(urlWrites.at(-1), 'https://example.test').searchParams;
-  assert.equal(params.has('view.povPresentation'), false);
-  assert.equal(params.has('view.povExposureMs'), false);
 });
 
 test('a workbench-only effect deep link is handed to the workbench page', () => {

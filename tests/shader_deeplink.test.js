@@ -77,7 +77,7 @@ test('shader state hashes round-trip the complete authoring state', async () => 
   assert.match(hash, /^#shader=v3\.[A-Za-z0-9_-]+$/);
   assert.deepEqual(JSON.parse(JSON.stringify(await decodeShaderStateHash(hash))), state);
   assert.equal(await decodeShaderStateHash('#unrelated'), null);
-  await assert.rejects(decodeShaderStateHash('#shader=v2.not-gzip'),
+  await assert.rejects(decodeShaderStateHash('#shader=v3.not-gzip'),
     /invalid shader link payload/);
 });
 
@@ -105,7 +105,7 @@ test('v3 shader links retain typed runtime and palette state', async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(
     await decodeShaderStateHash(await encodeShaderStateHash(state)))), state);
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: {schemaVersion: 1}}),
-    /unsupported shader snapshot version; expected 5 or 6/);
+    /unsupported shader snapshot version; expected 6/);
   const unsupportedSnapshot = {...state.chainSnapshot, schemaVersion: 2};
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: unsupportedSnapshot}),
     /unsupported shader snapshot version/);
@@ -134,7 +134,7 @@ test('shader links bound the expanded UTF-8 state including its wrapper', async 
     } else {
       await assert.rejects(encodeShaderStateHash(state), /shader link state is too large/);
       const payload = gzipSync(JSON.stringify(compact)).toString('base64url');
-      await assert.rejects(decodeShaderStateHash(`#shader=v2.${payload}`),
+      await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
         /shader link state is too large/);
     }
   }
@@ -180,9 +180,9 @@ test('shader state hash replacement preserves the route and query', () => {
     history: { replaceState: (state, title, url) => writes.push(url) },
   };
 
-  assert.equal(replaceShaderStateHash('#shader=v2.payload', win), true);
+  assert.equal(replaceShaderStateHash('#shader=v3.payload', win), true);
   assert.deepEqual(writes, [
-    '/tools/shader.html?effect=KaleidoscopeStainedGlass#shader=v2.payload',
+    '/tools/shader.html?effect=KaleidoscopeStainedGlass#shader=v3.payload',
   ]);
 });
 
@@ -194,7 +194,7 @@ test('shader links reject malformed compact state before it reaches the store', 
     { ...state, b: ['a', 'b', 'c'] }, { ...state, a: 'yes' },
   ]) {
     const payload = gzipSync(JSON.stringify(invalid)).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v2.${payload}`),
+    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
       { message: 'invalid shader link state' });
   }
 });
@@ -205,13 +205,13 @@ test('shader links reject duplicate document keys before information is lost', a
     '{"d":{"e\\u0301":1,"\\u00e9":2},"p":"p","b":[],"a":false}',
   ]) {
     const payload = gzipSync(source).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v2.${payload}`),
+    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
       (error) => error.cause?.code === 'DUPLICATE_KEY');
   }
 });
 
 test('unsupported shader hash versions are rejected', async () => {
-  for (const version of [0, 1, 4]) {
+  for (const version of [0, 1, 2, 4]) {
     await assert.rejects(decodeShaderStateHash(`#shader=v${version}.payload`),
       /unsupported shader link version/);
   }
@@ -225,7 +225,7 @@ test('shader links refuse null snapshot entries before initializing a candidate'
     const compact = {d: {descriptor: {chain: []}}, p: 'night', b: [], a: true,
       s: {schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, chain, parameters, modulation}};
     const payload = gzipSync(JSON.stringify(compact)).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v2.${payload}`), /invalid shader link snapshot/);
+    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`), /invalid shader link snapshot/);
     await assert.rejects(encodeShaderStateHash({document: compact.d, preset: compact.p,
       bypassed: compact.b, paused: compact.a, chainSnapshot: compact.s}), /invalid shader link snapshot/);
   }

@@ -138,7 +138,7 @@ test('probe diagnostics retain the failure phase and compact page state', async 
         : Array.from({length: 20}, (_, index) => ({dataset: {label: `stage${index}`}})),
       querySelector: (selector) => selector === '.global-gui' ? {children: [{}, {}]} : {disabled: true},
     },
-    location: {pathname: '/tools/shader.html', hash: '#shader=v2.' + 'a'.repeat(500)},
+    location: {pathname: '/tools/shader.html', hash: '#shader=v3.' + 'a'.repeat(500)},
     window: {daydreamSmokeDraws: 2, daydreamSmokeGlDraws: 1, daydreamSmokeGlPixels: false},
     performance: {getEntriesByType: () => Array.from({length: 24}, (_, index) => ({
       name: `http://localhost/generated/module${index}.js?hash=secret#fragment`,
@@ -158,7 +158,7 @@ test('probe diagnostics retain the failure phase and compact page state', async 
   assert.ok(state.chips.every((label, index) => label === `stage${index}`));
   assert.equal(state.undoDisabled, true);
   assert.ok(state.hash.length > 0 && state.hash.length < state.hashLength, 'the hash is truncated');
-  assert.ok(('#shader=v2.' + 'a'.repeat(500)).startsWith(state.hash));
+  assert.ok(('#shader=v3.' + 'a'.repeat(500)).startsWith(state.hash));
   assert.equal(state.hashLength, 511);
   assert.equal(state.draws, 2);
   assert.equal(state.glPixels, false);

@@ -10,7 +10,7 @@ import {createChainLegality} from './chain_document_legality.js';
 import {changePlanarSource, PLANAR_SOURCE, simplifyPlanarSource} from './chain_planar_source.js';
 import {createPresetBankEdits, DEFAULT_PRESET_DWELL} from './chain_preset_bank.js';
 import {createChainDocumentEdits} from './chain_document_edits.js';
-import { supportedSnapshotSchema } from './shader_deeplink.js';
+import { CHAIN_SNAPSHOT_SCHEMA_VERSION } from './shader_deeplink.js';
 import { MODULATION_OPERATOR, PALETTE_OPERATOR, SPIRAL_OPERATOR } from '../../shared/shader_parameter_rules.js';
 
 /** @typedef {Awaited<ReturnType<typeof createChainDocumentStore>>} ChainStore */
@@ -391,7 +391,7 @@ export async function createChainDocumentStore({
  * @throws {Error} If the snapshot schema is unsupported or a parameter is unknown.
  */
 export function documentFromChainSnapshot(snapshot, catalog) {
-  if (!supportedSnapshotSchema(snapshot?.schemaVersion) || !Array.isArray(snapshot.chain)
+  if (snapshot?.schemaVersion !== CHAIN_SNAPSHOT_SCHEMA_VERSION || !Array.isArray(snapshot.chain)
       || !Array.isArray(snapshot.parameters) || !Array.isArray(snapshot.modulation))
     throw new Error('unsupported chain snapshot');
   const document = scratchChainDocument(catalog, snapshot.chain.map((/** @type {*} */ entry) => ({

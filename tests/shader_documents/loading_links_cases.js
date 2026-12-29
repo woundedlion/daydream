@@ -564,7 +564,7 @@ test('Export flushes the last slider input before its animation frame', async ()
 
 test('a malformed shader state link falls back to an editable scratch chain', async () => {
   const harness = await editorWorkbench({
-    source: null, hash: '#shader=v2.not-gzip',
+    source: null, hash: '#shader=v3.not-gzip',
   });
 
   assert.deepEqual(harness.engine.chainCalls.at(-1).map((entry) => entry.operator),

@@ -1,6 +1,6 @@
 import { enumeration } from './fake_enums.js';
 import { suppliesFragment } from '../../generated/shader/shader_workbench.mjs';
-import { CHAIN_SNAPSHOT_SCHEMA_VERSION, supportedSnapshotSchema } from '../../src/workbench/shader/shader_deeplink.js';
+import { CHAIN_SNAPSHOT_SCHEMA_VERSION } from '../../src/workbench/shader/shader_deeplink.js';
 import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {
   BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, UNIT_MODULATION_AMOUNT_MAX, UNIT_MODULATION_AMOUNT_MIN,
@@ -341,7 +341,7 @@ export class FakeChainEngine {
         if (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot)
             || !Number.isInteger(snapshot.schemaVersion) || snapshot.schemaVersion < 0
             || snapshot.schemaVersion > 0xffffffff) return ChainSnapshotRestoreResult.INVALID_VALUE;
-        if (!supportedSnapshotSchema(snapshot.schemaVersion)) return ChainSnapshotRestoreResult.UNSUPPORTED_VERSION;
+        if (snapshot.schemaVersion !== CHAIN_SNAPSHOT_SCHEMA_VERSION) return ChainSnapshotRestoreResult.UNSUPPORTED_VERSION;
         if (typeof snapshot.animationsPaused !== 'boolean') return ChainSnapshotRestoreResult.INVALID_VALUE;
         if (!Array.isArray(snapshot.chain) || !Array.isArray(snapshot.parameters) || !Array.isArray(snapshot.modulation))
           return ChainSnapshotRestoreResult.INVALID_VALUE;

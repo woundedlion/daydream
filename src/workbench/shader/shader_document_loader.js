@@ -182,7 +182,7 @@ export function createShaderDocumentLoader({state, linkWriter, doc, stripMount, 
     }
     if (session?.chainSnapshot) {
       const expected = getChainSnapshot(getEngine());
-      const snapshot = state.compiler.migrateLegacyShaderSnapshot(session.chainSnapshot);
+      const snapshot = session.chainSnapshot;
       const values = new Map(snapshot.parameters.map((/** @type {*} */ entry) => [entry.name, entry.value]));
       if (!expected || JSON.stringify(expected.chain) !== JSON.stringify(snapshot.chain)
           || !snapshotValueEqual(expected.modulation, snapshot.modulation)

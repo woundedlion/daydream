@@ -6,7 +6,6 @@ import { DEFAULT_LIMITS, parseShaderDocument } from '../../../generated/shader/s
 import { replaceUrl } from '../../shared/url.js';
 
 const PREFIX = '#shader=v3.';
-const LEGACY_PREFIX = '#shader=v2.';
 const MAX_PAYLOAD_CHARS = 65536;
 const MAX_STATE_BYTES = 524288;
 
@@ -15,11 +14,6 @@ export const SHADER_LINK_MAX_WAIT_MS = 1000;
 
 /** Chain snapshot schema the engine's ChainSnapshot encodes and accepts. */
 export const CHAIN_SNAPSHOT_SCHEMA_VERSION = 6;
-const SUPPORTED_SNAPSHOT_VERSIONS = [5, CHAIN_SNAPSHOT_SCHEMA_VERSION];
-
-/** @param {unknown} version @returns {boolean} */
-export const supportedSnapshotSchema = (version) =>
-  typeof version === 'number' && SUPPORTED_SNAPSHOT_VERSIONS.includes(version);
 
 /**
  * Coalesces URL writes, rejecting stale encodes after the state is superseded.
@@ -113,8 +107,8 @@ function normalizedState(value) {
     throw new Error('invalid shader link state');
   }
   const snapshot = value.chainSnapshot;
-  if (snapshot !== undefined && !supportedSnapshotSchema(snapshot?.schemaVersion))
-    throw new Error(`unsupported shader snapshot version; expected ${SUPPORTED_SNAPSHOT_VERSIONS.join(' or ')}`);
+  if (snapshot !== undefined && snapshot?.schemaVersion !== CHAIN_SNAPSHOT_SCHEMA_VERSION)
+    throw new Error(`unsupported shader snapshot version; expected ${CHAIN_SNAPSHOT_SCHEMA_VERSION}`);
   if (snapshot !== undefined
       && (typeof snapshot !== 'object'
         || !Array.isArray(snapshot.chain)
@@ -213,12 +207,11 @@ export async function encodeShaderStateHash(state) {
  * @throws {Error} For an unsupported shader version, invalid payload/state or oversized state.
  */
 export async function decodeShaderStateHash(hash) {
-  const prefix = [PREFIX, LEGACY_PREFIX].find((prefix) => hash.startsWith(prefix));
-  if (!prefix) {
+  if (!hash.startsWith(PREFIX)) {
     if (hash.startsWith('#shader=')) throw new Error('unsupported shader link version');
     return null;
   }
-  const payload = hash.slice(prefix.length);
+  const payload = hash.slice(PREFIX.length);
   if (payload.length === 0 || payload.length > MAX_PAYLOAD_CHARS)
     throw new Error('invalid shader link payload');
   let compact;

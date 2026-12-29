@@ -882,10 +882,8 @@ for (const [phase, age, expected] of [
 }
 
 const planarChain = [DEFAULT_CHAIN[1], {instance: 'sample', operator: 'sample.planar.v1'}, DEFAULT_CHAIN[3]];
-for (const schemaVersion of [5, 6]) {
-  test(`planar clocks restore under schema ${schemaVersion}`, () => snapshotDifferential(
-    (snapshot) => { snapshot.schemaVersion = schemaVersion; }, 'APPLIED', {chain: planarChain}));
-}
+test('real/fake snapshots reject the previous schema version', () => snapshotDifferential(
+  (snapshot) => { snapshot.schemaVersion -= 1; }, 'UNSUPPORTED_VERSION', {chain: planarChain}));
 
 test('planar clocks reject an out-of-range noise phase', () => snapshotDifferential((snapshot) => {
   snapshot.runtime.find(({instance}) => instance === 'sample').state.projectedNoise.phase = 1;

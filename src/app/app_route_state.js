@@ -8,8 +8,8 @@ import {canonicalEffectId} from '../effects/effect_identity.js';
 import {DEFAULT_EFFECT, DEFAULT_RESOLUTION, favoritesFor, resolutionPresets, SHADER_DOCUMENT_EFFECTS, WORKBENCH_EFFECTS}
   from '../effects/effect_roster.js';
 
-/** @param {Pick<import('./app_context.js').PageContext, 'shaderWorkbench'|'routeParams'|'win'>} deps */
-export function createRouteState({shaderWorkbench, routeParams, win}) {
+/** @param {Pick<import('./app_context.js').PageContext, 'shaderWorkbench'|'win'>} deps */
+export function createRouteState({shaderWorkbench, win}) {
   // Seed plain defaults; URLSync hydrates these from the query string through
   // its validators.
   const knownEffects = new Set((shaderWorkbench
@@ -37,9 +37,6 @@ export function createRouteState({shaderWorkbench, routeParams, win}) {
     workbenchUrlPending = false;
     urlSync.resume();
   };
-  for (const key of ['view.povPresentation', 'view.povExposureMs']) {
-    if (routeParams.has(key)) urlSync.setParam(key, null);
-  }
   const availableEffects = (/** @type {string} */ resolution) => shaderWorkbench
     ? WORKBENCH_EFFECTS.map(canonicalEffectId) : favoritesFor(resolution).map(canonicalEffectId);
 

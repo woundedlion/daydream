@@ -51,8 +51,7 @@ accepted named parameters, typed per-instance runtime, palette state and animati
 pause. Workbench links use `#shader=v3` with the document and an optional typed
 snapshot. The workbench omits the snapshot during preset transport or when
 the preview diverges from the selected preset.
-The reader also accepts `#shader=v2` links. URL persistence stores the snapshot
-in `fx.__chainSnapshot`;
+URL persistence stores the snapshot in `fx.__chainSnapshot`;
 resolution rollback and segment-worker initialization use the same snapshot. Worker
 protocol carries `chainSnapshot`.
 
@@ -121,8 +120,7 @@ disarms parity. A slider keeps its mounted control through the drag and refreshe
 its parameter panel on commit.
 Each layer owns its recipe and source clock; displacement is one of the available
 sources. The Palette header selects the palette family; mapping, brightness
-and opacity belong to its parameter panel. Legacy embedded hue shift
-and spatial recipes migrate into independent layers, retaining their clocks.
+and opacity belong to its parameter panel.
 `runtime` and `paletteBank` are optional. Runtime entries identify their instance and stable
 state kind. Omit runtime to initialize fresh state; when present, it must include
 every stateful instance exactly once. `ChainRuntimeState` in the module declarations
@@ -243,9 +241,8 @@ simulation advances.
 **Response timescale** multiplies the sustained response's time constant from
 0.5 to 2, defaulting to the published reference value at 1. Larger values slow
 the response. The control is enabled when fidelity is on and persists as
-`view.povResponseScale`. Fidelity always uses visual response; obsolete
-`view.povPresentation` and `view.povExposureMs` parameters are removed from old
-links. See [the model and research basis](#visual-response-model) for its scope.
+`view.povResponseScale`. Fidelity always uses visual response.
+See [the model and research basis](#visual-response-model) for its scope.
 
 **Show arm positions** marks the next opposing columns in magenta when POV
 fidelity is enabled. It defaults off and persists as `view.showSweepBoundary`

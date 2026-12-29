@@ -16,7 +16,7 @@ const current = () => ({schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION,
   parameters: [], modulation: [], animationsPaused: true});
 const state = (chainSnapshot) => ({document, preset: document.preset_bank.presets[0].preset_id,
   bypassed: [], paused: true, chainSnapshot});
-const rawHash = (value) => '#shader=v2.' + gzipSync(JSON.stringify({d: value.document,
+const rawHash = (value) => '#shader=v3.' + gzipSync(JSON.stringify({d: value.document,
   p: value.preset, b: value.bypassed, a: value.paused, s: value.chainSnapshot})).toString('base64url');
 
 test('current documents and snapshots round-trip without conversion', async () => {
@@ -27,14 +27,7 @@ test('current documents and snapshots round-trip without conversion', async () =
   assert.deepEqual(JSON.parse(JSON.stringify(await decodeShaderStateHash(await encodeShaderStateHash(value)))), value);
 });
 
-test('legacy v2 links retain compatible v5 runtime snapshots', async () => {
-  const value = state({...current(), schemaVersion: 5});
-  assert.deepEqual(JSON.parse(JSON.stringify(await decodeShaderStateHash(rawHash(value)))), value);
-  assert.equal(compileShaderDocument(documentFromChainSnapshot(value.chainSnapshot, CATALOG),
-    {catalog: CATALOG}).status, 'VALID');
-});
-
-for (const schemaVersion of [3, 4]) {
+for (const schemaVersion of [4, 5]) {
   test(`snapshot version ${schemaVersion} is refused by links and document import`, async () => {
     const snapshot = {...current(), schemaVersion};
     const before = structuredClone(snapshot);
