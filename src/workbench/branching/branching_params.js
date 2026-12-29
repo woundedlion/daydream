@@ -6,12 +6,11 @@
  * BranchingParams record export for tools/branching.html.
  */
 
-import { formatFloatCpp } from '../../shared/cpp_format.js';
+import { D2R_F32, formatFloatCpp } from '../../shared/cpp_format.js';
 import { NOISE_LABELS } from './branching_noise.js';
 
 export const MAX_TIP_CAP = 512;
 export const MAX_SEED = 0xffffffff;
-const DEG_TO_RAD = Math.PI / 180;
 
 /**
  * @typedef {'continuous'|'relay'|'burst'} GrowthMode
@@ -785,6 +784,7 @@ export function describeBranchingMode(p) {
  * @returns {string} Parameter record in designated-initializer form.
  */
 export function branchingCodeString(p) {
+  const angleRad = Math.fround(Math.fround(p.branchAngle) * D2R_F32);
   const f = (/** @type {number} */ v) => formatFloatCpp(v);
   const en = (/** @type {string} */ ns, /** @type {string} */ val) => `Animation::${ns}::${val.toUpperCase()}`;
   return [
@@ -792,7 +792,7 @@ export function branchingCodeString(p) {
     `  .growth_mode = ${en('BranchGrowthMode', p.growthMode)},`,
     `  .root_layout = ${en('BranchRootLayout', p.rootLayout)},`,
     `  .seeds = ${p.rootCount}, .max_depth = ${p.maxDepth}, .branches = ${p.childCount},`,
-    `  .branch_angle_rad = ${f(p.branchAngle * DEG_TO_RAD)}, .asymmetry = ${f(p.branchAsymmetry)}, .spiral = ${f(p.spiral)},`,
+    `  .branch_angle_rad = ${f(angleRad)}, .asymmetry = ${f(p.branchAsymmetry)}, .spiral = ${f(p.spiral)},`,
     `  .span_arc = ${f(p.splitInterval)}, .fork_scale = ${f(p.lengthDecay)}, .speed_scale = ${f(p.speedDecay)},`,
     `  .angle_jitter = ${f(p.angleJitter)}, .interval_jitter = ${f(p.intervalJitter)}, .termination_chance = ${f(p.terminationChance)},`,
     `  .midpoint_mode = ${en('BranchMidpointMode', p.midpointMode)},`,

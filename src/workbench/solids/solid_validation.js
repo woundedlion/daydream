@@ -6,10 +6,11 @@
 /** Solid operation validation and dispatch. */
 
 import { errorText } from '../../shared/banner.js';
+import { D2R_F32 } from '../../shared/cpp_format.js';
 import { engineHalted } from '../../shared/engine_halt.js';
 import { MORPH_SWEEP, NUMERIC_ENUMS } from '../../../generated/engine_contract.mjs';
 import {
-  D2R_F32, KNOWN_OPS, OP_DEFS, PARAMETERIZED_OPS, chainOpName, offStepGrid,
+  KNOWN_OPS, OP_DEFS, PARAMETERIZED_OPS, chainOpName, offStepGrid,
   opParams, opTopologyKey, seedOpParams,
 } from './solid_op_params.js';
 

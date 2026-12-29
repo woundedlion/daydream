@@ -17,6 +17,12 @@ export const CPP_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const COLUMN_LIMIT = 80;
 
 /**
+ * Engine `math::RADIANS_PER_DEGREE` (`PI_F / 180.0f`). Round products to float32.
+ * At 54 and 73 degrees a double PI/180 lands one ulp away.
+ */
+export const D2R_F32 = Math.fround(Math.fround(Math.PI) / 180);
+
+/**
  * @param {number} value - A stored numeric value.
  * @returns {number} The shortest decimal that reads back as the same float32.
  */

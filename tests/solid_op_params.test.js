@@ -3,8 +3,9 @@ import { stubMesh } from './helpers/fake_meshops.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { D2R_F32 } from '../src/shared/cpp_format.js';
 import {
-  OP_DEFS, KNOWN_OPS, D2R_F32, computeInternalAngle, snapToStep, seedOpParams, opsFromRecipe, opTopologyKey,
+  OP_DEFS, KNOWN_OPS, computeInternalAngle, snapToStep, seedOpParams, opsFromRecipe, opTopologyKey,
 } from '../src/workbench/solids/solid_op_params.js';
 import { applyOp, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';

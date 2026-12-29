@@ -1,5 +1,6 @@
 import {fixture} from './helpers/fixture.js';
-import { D2R_F32, KNOWN_OPS, PARAMETERIZED_OPS, SIMPLE_SEEDS, seedOpParams } from '../src/workbench/solids/solid_op_params.js';
+import { D2R_F32 } from '../src/shared/cpp_format.js';
+import { KNOWN_OPS, PARAMETERIZED_OPS, SIMPLE_SEEDS, seedOpParams } from '../src/workbench/solids/solid_op_params.js';
 import { MAX_RECIPE_STEPS } from '../src/workbench/solids/solid_validation.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

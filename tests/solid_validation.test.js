@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { D2R_F32 } from '../src/shared/cpp_format.js';
 import {
   createCommitQueue, createChainValidator, createOpGate, applyOp, savedChainShapeError,
   MAX_RECIPE_STEPS, meshOpFailure, requireMeshResult, unsweepableReason,
@@ -9,7 +10,7 @@ import { fakeModule, stubMesh } from './helpers/fake_meshops.js';
 import { LOWERING } from '../src/workbench/solids/solid_registry_codegen.js';
 import { queueSavedSolidRestore } from '../src/workbench/solids/solid_saved_store.js';
 import {
-  OP_DEFS, KNOWN_OPS, PARAMETERIZED_OPS, D2R_F32, seedOpParams,
+  OP_DEFS, KNOWN_OPS, PARAMETERIZED_OPS, seedOpParams,
 } from '../src/workbench/solids/solid_op_params.js';
 import { generateFuncAndRecipe } from '../src/workbench/solids/solid_codegen.js';
 import { MORPH_SWEEP } from '../generated/engine_contract.mjs';

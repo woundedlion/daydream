@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { D2R_F32 } from '../src/shared/cpp_format.js';
 import { generativePaletteCpp } from '../src/workbench/palettes/palette_math.js';
 import { defaultPaletteRecipe } from '../src/workbench/palettes/palette_controls.js';
 import { branchingCodeString, BRANCHING_DEFAULTS, PALETTES } from '../src/workbench/branching/branching_params.js';
@@ -369,6 +370,7 @@ test('branchingCodeString exports scalar values in engine units', { skip: engine
   for (const [index, {key, kind}] of pairs.entries()) {
     if (kind !== 'bool') params[key] = kind === 'float' ? (index + 1) / 100 : index + 1;
   }
+  params.branchAngle = 54;
   for (const animateNoise of [true, false]) {
     const code = branchingCodeString({...params, animateNoise});
     const literals = new Map(Array.from(code.matchAll(/\.(\w+)\s*=\s*([^,\s]+),/g),
@@ -379,7 +381,7 @@ test('branchingCodeString exports scalar values in engine units', { skip: engine
       if (kind === 'bool') {
         assert.equal(literal, String(animateNoise), field);
       } else {
-        const expected = key === 'branchAngle' ? params[key] * Math.PI / 180 : params[key];
+        const expected = key === 'branchAngle' ? Math.fround(params[key]) * D2R_F32 : params[key];
         assert.equal(Math.fround(Number(literal.replace(/[fu]$/, ''))), Math.fround(expected), field);
       }
     }

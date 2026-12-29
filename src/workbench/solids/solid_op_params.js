@@ -5,7 +5,7 @@
 
 /** Solid operation definitions, parameter grids, and recipe conversion. */
 
-import { float32Decimal } from '../../shared/cpp_format.js';
+import { D2R_F32, float32Decimal } from '../../shared/cpp_format.js';
 
 /**
  * One op parameter's slider default and range.
@@ -31,13 +31,6 @@ import { float32Decimal } from '../../shared/cpp_format.js';
  * THREE.Vector3 satisfies.
  * @typedef {{faces: Array<Array<number>>, vertices: Array<{x:number, y:number, z:number}>}} SolidMesh
  */
-
-/**
- * Float32 value of the engine's `IslamicStarPatterns::D2R` (`math::RADIANS_PER_DEGREE`,
- * `PI_F / 180.0f` with `PI_F = float(PI)`). Round products to float32.
- * At 54 and 73 degrees a double PI/180 lands one ulp away.
- */
-export const D2R_F32 = Math.fround(Math.fround(Math.PI) / 180);
 
 /**
  * Per-op parameter table for the Conway/SolidBuilder operators, shared by the
