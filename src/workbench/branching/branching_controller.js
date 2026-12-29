@@ -436,6 +436,7 @@ export function createBranchingController(sim, deps) {
     const fixedNonRelay = isFixedEdgeSeed && p.growthMode !== 'relay';
     const inertForks = fixedNonRelay && !hasMidpoint;
     const noForks = p.forkDepth === 0 || p.midpointForkChance === 0;
+    const flatMidpoints = p.jaggedness === 0 && noForks && p.colorMode !== 'noise';
     const noSideForks = fixedNonRelay && (!hasMidpoint || noForks);
     const inertField = inertForks || (noSideForks && p.jaggedness === 0);
     const noSplits = noSideForks || (p.maxDepth === 1 && noForks);
@@ -480,7 +481,7 @@ export function createBranchingController(sim, deps) {
 
     setSliderDisabled('jaggedness', !hasMidpoint);
     setSliderDisabled('roughness', p.subdivisions < 2 || p.jaggedness === 0);
-    setSliderDisabled('midpointBias', !hasMidpoint || p.midpointMode === 'flowsnake');
+    setSliderDisabled('midpointBias', !hasMidpoint || flatMidpoints || p.midpointMode === 'flowsnake');
     setSliderDisabled('childCount', noSplitShape);
     setSliderDisabled('lateralChance', !multipleChildren && !midForks);
     setSliderDisabled('terminationChance', !(multipleChildren && p.maxDepth > 2)
@@ -493,7 +494,7 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('forkDepth', inertForks);
     const fixedMidpoints = p.midpointMode === 'koch' || p.midpointMode === 'flowsnake';
     setSliderDisabled('intervalJitter',
-      isFixedEdgeSeed && (!hasMidpoint || (noForks && fixedMidpoints)));
+      isFixedEdgeSeed && (!hasMidpoint || flatMidpoints || (noForks && fixedMidpoints)));
     setSliderDisabled('midpointForkChance', inertForks || p.forkDepth === 0);
 
     setSliderDisabled('rootCount', p.rootLayout === 'cage');

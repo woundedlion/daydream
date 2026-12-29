@@ -665,7 +665,7 @@ test('undisplaced fixed edges without forks read noise only for color', (t) => {
     select(byId.colorModeSelect, mode);
     assert.equal(byId.steeringModeSelect.disabled, true);
     assert.equal(slider('noiseStrength').disabled, true);
-    for (const key of NOISE_SLIDERS) {
+    for (const key of [...NOISE_SLIDERS, 'midpointBias', 'intervalJitter']) {
       assert.equal(slider(key).disabled, mode !== 'noise', key);
     }
   }
