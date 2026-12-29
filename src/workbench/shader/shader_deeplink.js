@@ -2,10 +2,9 @@
  * Required Notice: Copyright 2025 Gabriel Levy. All rights reserved.
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
+import { DEFAULT_LIMITS, parseShaderDocument } from '../../../generated/shader/shader_workbench.mjs';
 import { replaceUrl } from '../../shared/url.js';
 
-/** Absolute URL of the installed shader document compiler. */
-export const COMPILER_URL = new URL('../../../generated/shader/shader_workbench.mjs', import.meta.url).href;
 const PREFIX = '#shader=v3.';
 const LEGACY_PREFIX = '#shader=v2.';
 const MAX_PAYLOAD_CHARS = 65536;
@@ -225,13 +224,12 @@ export async function decodeShaderStateHash(hash) {
   let compact;
   try {
     const bytes = await transform(base64UrlBytes(payload), 'decompress');
-    const { parseShaderDocument, DEFAULT_LIMITS } =
-      await import(COMPILER_URL);
-    compact = parseShaderDocument(new TextDecoder('utf-8', { fatal: true }).decode(bytes), {
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    compact = /** @type {Record<string, unknown>|null} */ (parseShaderDocument(source, {
       bytes: MAX_STATE_BYTES,
       depth: DEFAULT_LIMITS.depth + 1,
       stringLength: MAX_STATE_BYTES,
-    });
+    }));
   } catch (error) {
     if (error instanceof Error && error.message === 'shader link state is too large')
       throw error;

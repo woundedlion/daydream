@@ -1,3 +1,5 @@
+export const DEFAULT_LIMITS: Readonly<{bytes: number; depth: number; stringLength: number; parameters: number}>;
+export function parseShaderDocument(source: string, limits?: Partial<typeof DEFAULT_LIMITS>): unknown;
 export const BAKED_CONSTANT_IDS: ReadonlySet<string>;
 export const LIVE_TOPOLOGY_FIELD: string;
 export function bakedTopologyFields(catalog: { operators?: Array<{ params?: Array<{ id: string; topology?: boolean }> }> }): Set<string>;
