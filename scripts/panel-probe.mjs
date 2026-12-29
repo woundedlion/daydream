@@ -438,13 +438,28 @@ export async function probePhoneLayout(tab) {
     check(layout.reachable, `${width}×${height}: both panel titles are tappable below the sphere`);
   }
 
-  for (const selector of [PANEL_TITLE, '.global-gui > .lil-title']) {
+  // Let Chrome paint the last viewport before hit-testing the first tap.
+  await tab.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+  const viewTitle = '.global-gui > .lil-title';
+  for (const selector of [PANEL_TITLE, viewTitle]) {
     await tab.tap(selector);
-    await tab.waitForFunction(title => document.querySelector(title)?.getAttribute('aria-expanded') === 'true'
-      && !document.querySelector('.gui-container .lil-transition'), {}, selector);
+    // lil-gui sets aria-expanded a frame before it starts the transition.
+    await tab.waitForFunction(selector => {
+      const title = document.querySelector(selector);
+      return title?.getAttribute('aria-expanded') === 'true'
+        && title.closest('.lil-gui')?.matches(':not(.lil-closed):not(.lil-transition)');
+    }, {}, selector);
+    check(await tab.$eval(selector, title => title.parentElement.scrollHeight > title.offsetHeight),
+      `tapping ${selector} reveals its controls`);
   }
-  const start = await tab.evaluate(() => scrollY);
-  await dragBetween(tab, {x: 40, y: 590}, {x: 40, y: 180}, {touch: true});
+  // Start on the title so a slider cannot take ownership of the gesture.
+  const { start, x, y } = await tab.$eval(viewTitle, title => {
+    const rect = title.getBoundingClientRect();
+    return { start: scrollY, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await dragBetween(tab, { x, y }, { x, y: y / 3 }, { touch: true });
   await tab.waitForFunction(y => scrollY > y, {}, start);
   const reachable = await tab.$eval('.effect-gui', panel => {
     scrollTo(0, document.scrollingElement.scrollHeight);
