@@ -988,7 +988,7 @@ test('simulator shares canonical identity, preserves display metadata and reload
   assert.ok(reload.guis.length > 0);
 });
 
-test('canonical and legacy URL normalization retains parameter keys', async (t) => {
+test('canonical and display-name URL normalization retains parameter keys', async (t) => {
   t.mock.timers.enable({apis: ['setTimeout']});
   const { id, display_name } = SIMULATOR_EFFECT;
   for (const effect of [display_name, id]) {

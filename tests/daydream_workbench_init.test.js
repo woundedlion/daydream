@@ -143,7 +143,7 @@ test('release of the original link resumes URL writes once', async () => {
   assert.equal(app.urlWrites.length, 1);
 });
 
-test('workbench effect selection resolves a legacy alias to its canonical URL identity', async () => {
+test('workbench effect selection resolves a display-name alias to its canonical URL identity', async () => {
   initResult = Promise.resolve(true);
   const module = fakeWasmModule();
   const selected = [];

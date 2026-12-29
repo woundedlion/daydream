@@ -182,7 +182,7 @@ test('an unknown effect name stays in the simulator', () => {
   assert.equal(app.guis.length, 1);
 });
 
-test('legacy simulator links and explicit canonical simulator links retain their route', () => {
+test('display-name simulator links and explicit canonical simulator links retain their route', () => {
   for (const search of ['?effect=AlienBrain', '?effect=alien-brain&view=simulator',
     '?effect=Comets', '?effect=comets']) {
     const app = startApp({ search });
@@ -191,7 +191,7 @@ test('legacy simulator links and explicit canonical simulator links retain their
   }
 });
 
-test('authoring page accepts legacy and canonical document aliases', () => {
+test('authoring page accepts display-name and canonical document aliases', () => {
   for (const effect of ['AlienBrain', 'alien-brain']) {
     const app = startApp({daydreamMode: 'shader-workbench', search: `?effect=${effect}`});
     assert.deepEqual(app.replaced, []);

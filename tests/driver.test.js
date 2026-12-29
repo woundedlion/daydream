@@ -571,7 +571,7 @@ test('dispose clears the stats view', () => {
 });
 
 // ---------------------------------------------------------------------------
-// stepSimulation / render: the detached-pixel-view contract
+// stepSimulation / render
 // ---------------------------------------------------------------------------
 
 /** Minimal `this` for stepSimulation: a running sim over the given color array.
@@ -714,6 +714,10 @@ test('render steps on the delta its viewport supplies', () => {
   Daydream.prototype.render.call(ctx, adapter, ctx.frameInterval);
   assert.equal(adapter.frames, 1);
 });
+
+// ---------------------------------------------------------------------------
+// POV presentation
+// ---------------------------------------------------------------------------
 
 function presentationRig() {
   const colors = new Uint16Array(8 * 2 * 3).fill(10000);
@@ -1081,6 +1085,10 @@ test('enabling POV fidelity while paused normalizes an existing frame backlog', 
   assert.deepEqual(Array.from({ length: 8 }, (_, x) => ctx.povSweep.emissions.at(-2).pixels[x * 3]),
     [0, 1, 2, 3, 0, 1, 2, 3]);
 });
+
+// ---------------------------------------------------------------------------
+// render: repaint, panel sync and capture
+// ---------------------------------------------------------------------------
 
 test('render repaints a pending frame while paused', () => {
   const log = [];

@@ -102,10 +102,6 @@ test('snapToRationalRatio: negative ratio keeps its sign', () => {
   assert.ok(Math.abs(snappedActiveC - (11 * m) / n) < 1e-12);
 });
 
-/**
- * Verifies the returned fraction is in lowest terms (gcd(M,N) === 1) across a
- * sweep of targets.
- */
 test('findBestRationalRatio: returned ratio is always reduced (gcd(M,N) === 1)', () => {
   const g = (a, b) => (b === 0 ? a : g(b, a % b));
   for (let v = 0.1; v <= 4.0; v += 0.07) {
@@ -153,10 +149,6 @@ test('snapToRationalRatio: 1:1 ratio closes after one full 2π/passiveC period',
   assert.equal(closingPeriod, TWO_PI / passiveC);
 });
 
-/**
- * Verifies a zero passive frequency is guarded: the active frequency passes
- * through unchanged with a trivial 1/1 ratio and a finite zero period.
- */
 test('snapToRationalRatio: zero passive frequency yields finite values, not NaN/Infinity', () => {
   const { snappedActiveC, m, n, closingPeriod } = snapToRationalRatio(6, 0);
   assert.equal(snappedActiveC, 6);
@@ -225,9 +217,6 @@ test('snapToRationalRatio: a pair closing past the denominator cap still snaps',
   assert.equal(snappedActiveC, 11 * (m / n));
 });
 
-/**
- * Verifies a range no ratio can satisfy still returns the closest fraction.
- */
 test('snapToRationalRatio: an unsatisfiable range falls back to the closest ratio', () => {
   const result = snapToRationalRatio(4 * Math.PI, 4, 8, { min: -2000, max: -1000 });
   assert.equal(result.snappedActiveC, 4 * (22 / 7));

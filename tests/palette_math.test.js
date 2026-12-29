@@ -120,7 +120,6 @@ test('ProceduralPalette negative frequency reverses the positive-frequency twin'
   }
 });
 
-/** Verifies proceduralPaletteParams flattens a/b/c/d vec3s into the 12-key parameters object in channel order. */
 test('proceduralPaletteParams flattens a coefficient set into A_R..D_B', () => {
   const params = proceduralPaletteParams({
     a: [0.1, 0.2, 0.3], b: [0.4, 0.5, 0.6], c: [1.1, 1.2, 1.3], d: [0.7, 0.8, 0.9],
@@ -181,7 +180,6 @@ test('mapValue computes the expected interpolations', () => {
   assert.equal(mapValue(7, 3, 3, 10, 20), 10, 'a degenerate source range collapses to toMin');
 });
 
-/** Verifies the wave graph's band sits at 10%/90% of the canvas height with the range's ends at its edges. */
 test('waveGraphBand puts the value range on the 10%-90% band, value up', () => {
   const { yTop, yBottom, toY } = waveGraphBand(300);
   assert.equal(yTop, 30);
@@ -207,7 +205,6 @@ test('waveGraphBand scales with the canvas height', () => {
   assert.equal(waveGraphBand(0).toY(0.5), 0);
 });
 
-/** Verifies the procedural palette-list row and coefficient ordering. */
 test('proceduralPaletteCpp emits a valid C++ palette-list row', () => {
   // Every vector distinct: a swapped or dropped one moves the output.
   const params = {

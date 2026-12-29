@@ -180,8 +180,7 @@ test('no paste line exceeds the column limit solids.h is formatted at', () => {
   }
 });
 
-/** A step chain per step-table head shape: brace on the declarator line, brace
- * alone on the continuation line, declarator moved below its type. */
+/** Across SIMPLE_SEEDS, these chains cover each step-table head layout. */
 const HEAD_SHAPE_CHAINS = [
   ['ambo', 'dual', 'kis', 'ambo', 'dual'],
   ['ambo'],

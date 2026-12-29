@@ -107,7 +107,6 @@ test('default mode maps both libraries to their pinned CDN versions', () => {
     'the page body is preserved');
 });
 
-/** Verifies each CDN module's hash is the sha384 of the installed node_modules bytes. */
 test('default mode bakes sha384 hashes of the installed modules', () => {
   installModules();
   assert.deepEqual(run().integrity, {
@@ -128,7 +127,6 @@ test('the addon scan pins only the addons the sources import', () => {
     'an installed but unimported addon is not pinned');
 });
 
-/** Verifies a served .mjs is scanned too. */
 test('the addon scan reaches .mjs sources', () => {
   installModules();
   mkdirSync(join(root, 'node_modules', 'three', 'examples', 'jsm', 'renderers'), { recursive: true });
@@ -141,7 +139,6 @@ test('the addon scan reaches .mjs sources', () => {
     'an addon a browser-loaded .mjs imports must be pinned, or it ships with no SRI hash');
 });
 
-/** Verifies ignored or otherwise untracked sources cannot steer generated entries. */
 test('the addon scan ignores untracked working-tree files', () => {
   installModules();
   mkdirSync(join(root, 'prompts'), { recursive: true });
@@ -150,21 +147,18 @@ test('the addon scan ignores untracked working-tree files', () => {
   assert.ok(!(addonUrl('renderers/UntrackedRenderer.js') in run().integrity));
 });
 
-/** Verifies a node_modules that does not match the pinned version is refused, not hashed. */
 test('a node_modules version mismatch fails instead of baking an unservable hash', () => {
   installModules({ threeVersion: '0.182.0' });
   const err = runExpectingFailure();
   assert.match(err, /node_modules\/three is 0\.182\.0 but package\.json pins 0\.183\.1/);
 });
 
-/** Verifies a missing node_modules fails rather than emitting a hash-free import map. */
 test('a missing node_modules fails with an npm ci hint', () => {
   const err = runExpectingFailure();
   assert.match(err, /node_modules\/three is missing/);
   assert.match(err, /npm ci/);
 });
 
-/** Verifies --local resolves each library to 'local' only when its vendored entry point exists. */
 test('--local mode bakes local resolution when the entry points are present', () => {
   vendorLocal();
   assert.deepEqual(run('--local'), {
@@ -176,7 +170,6 @@ test('--local mode bakes local resolution when the entry points are present', ()
   });
 });
 
-/** Verifies --local falls back to cdn for a library whose entry point is missing. */
 test('--local falls back to cdn when an entry point is absent', () => {
   installModules();
   const { imports, integrity } = run('--local');
