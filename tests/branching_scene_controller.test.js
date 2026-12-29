@@ -347,6 +347,9 @@ test('undisplaced midpoints use single-octave lacunarity only for modulated fork
   set('subdivisions', '2');
   set('jaggedness', '0');
   set('forkDepth', '1');
+  select(byId.steeringModeSelect, 'modulated');
+  assert.equal(slider('lacunarity').disabled, true);
+  set('subdivisions', '3');
   for (const mode of ['deflect', 'align', 'modulated']) {
     select(byId.steeringModeSelect, mode);
     assert.equal(slider('lacunarity').disabled, mode !== 'modulated', mode);
