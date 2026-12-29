@@ -1490,6 +1490,7 @@ select.chain-param-control {
 
   .chain-scroll-button,
   .chain-band-add,
+  .chain-palette-entry,
   .preset-units button,
   .shader-preset-edge > select,
   .preset-time input[type="number"] {
