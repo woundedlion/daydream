@@ -4,7 +4,7 @@
  *
  * Page module for tools/palettes.html.
  */
-import { byId } from '../../shared/dom.js';
+import { byId, stepContinuousSlider } from '../../shared/dom.js';
 import { wireCopyBlock } from '../../shared/clipboard.js';
 import { replaceUrl } from '../../shared/url.js';
 import { showFatalError, bootstrapTool, errorText } from '../../shared/banner.js';
@@ -572,6 +572,11 @@ function mountRecipeInputs(wheel) {
   const baseHueSlider = byId(PALETTE_CONTROL_IDS.baseHueDegrees, HTMLInputElement);
   baseHueSlider.addEventListener('keydown', wheel.onBaseHueKeyDown);
   baseHueSlider.addEventListener('input', handleBaseHueInput);
+
+  const continuous = /** @type {NodeListOf<HTMLInputElement>} */ (
+    document.querySelectorAll('input[type="range"][step="any"]'));
+  continuous.forEach(slider => slider.addEventListener('keydown', stepContinuousSlider));
+  onPageTeardown(() => continuous.forEach(slider => slider.removeEventListener('keydown', stepContinuousSlider)));
 
   for (const reading of RECIPE_SELECT_READINGS) {
     byId(PALETTE_CONTROL_IDS[reading], HTMLSelectElement).addEventListener('change', (event) => {

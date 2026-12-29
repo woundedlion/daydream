@@ -7,6 +7,7 @@ import {FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR, fragmentReadCoupling} f
 import {PLANAR_SOURCE, compoundValues, legacySourceFamily, presetSourceKind, sourceFamily} from './chain_planar_source.js';
 import {createParameterRowControls} from './chain_row_controls.js';
 import { titleCase } from '../../shared/labels.js';
+import { stepContinuousSlider } from '../../shared/dom.js';
 import { createFrameScheduler } from '../../shared/page_lifecycle.js';
 import {
   deactivatedParameterIds, effectiveNumericDeclaration, formatNumericValue,
@@ -418,6 +419,7 @@ export function createChainParamRows({
     slider.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
       if (!event.repeat) store.endValueRun();
       keyed = true;
+      stepContinuousSlider(event);
     });
     const finish = () => {
       if (editingSlider !== declaration.id) return;

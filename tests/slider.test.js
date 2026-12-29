@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fakeElement, installDocument, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 
 import { createSlider, createSliderProxy } from '../src/shared/slider.js';
+import { stepContinuousSlider } from '../src/shared/dom.js';
 
 restoreDocumentAfterEach();
 
@@ -19,6 +20,43 @@ beforeEach(() => {
 
 /** A valid config; tests override single fields to exercise one guard at a time. */
 const base = { id: 's', label: 'L', min: 0, max: 10, step: 1, value: 5 };
+
+test('continuous sliders use fractional key steps and publish only changed values', () => {
+  const slider = fakeElement('input');
+  Object.assign(slider, {type: 'range', step: 'any', min: '0', max: '1', value: '0'});
+  const edits = [];
+  slider.addEventListener('keydown', stepContinuousSlider);
+  slider.addEventListener('input', () => edits.push(['input', slider.value]));
+  slider.addEventListener('change', () => edits.push(['change', slider.value]));
+  assert.equal(slider.dispatch('keydown', { key: 'ArrowRight' }).defaultPrevented, true);
+  assert.deepEqual(edits, [['input', '0.01'], ['change', '0.01']]);
+  slider.dispatch('keydown', { key: 'PageUp' });
+  assert.equal(slider.value, '0.11');
+  slider.dispatch('keydown', { key: 'ArrowLeft' });
+  assert.equal(slider.value, '0.1');
+  slider.dispatch('keydown', { key: 'PageDown' });
+  assert.equal(slider.value, '0');
+  slider.dispatch('keydown', { key: 'ArrowDown' });
+  assert.equal(edits.length, 8);
+  slider.step = '1';
+  assert.equal(slider.dispatch('keydown', { key: 'ArrowRight' }).defaultPrevented, false);
+  assert.equal(slider.value, '0');
+});
+
+test('continuous key steps follow the current bounds and clamp at either end', () => {
+  const slider = fakeElement('input');
+  Object.assign(slider, {type: 'range', step: 'any', min: '-5', max: '20', value: '0.125'});
+  slider.addEventListener('keydown', stepContinuousSlider);
+  slider.dispatch('keydown', { key: 'ArrowUp' });
+  assert.equal(slider.value, '0.375');
+  slider.min = '0';
+  slider.max = '0.4';
+  slider.dispatch('keydown', { key: 'PageUp' });
+  assert.equal(slider.value, '0.4');
+  slider.value = '0.01';
+  slider.dispatch('keydown', { key: 'PageDown' });
+  assert.equal(slider.value, '0');
+});
 
 test('throws when the container element is absent', () => {
   installDocument({ getElementById: () => null });

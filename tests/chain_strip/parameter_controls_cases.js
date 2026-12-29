@@ -536,9 +536,10 @@ test('the inline controls keep their own keys', async () => {
   chipByLabel(h, 'camera').dispatch('click');
   const slider = controlIn(rowFor(h, 'camera', 'camera.wander'));
 
+  const before = Number(slider.value);
   const right = slider.dispatch('keydown', { key: 'ArrowRight' });
-  assert.equal(right.defaultPrevented, false,
-    'a slider’s own arrow keys are not the strip’s chip roving');
+  assert.equal(right.defaultPrevented, true);
+  assert.ok(Number(slider.value) > before);
   slider.dispatch('keydown', { key: 'Delete' });
   assert.deepEqual(labels(h),
     ['camera', 'lens', 'project', 'warp2', 'sample', 'colorize', 'modulation']);

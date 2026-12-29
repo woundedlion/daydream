@@ -516,11 +516,7 @@ for (const name of ['slider', 'readout']) {
           readout().dispatch('keydown', { key: 'ArrowUp', repeat });
           return;
         }
-        const slider = sampleFrequencySlider(harness);
-        slider.dispatch('keydown', { key: 'ArrowRight', repeat });
-        slider.value = String(Number(slider.value) + 0.25);
-        slider.dispatch('input');
-        slider.dispatch('change');
+        sampleFrequencySlider(harness).dispatch('keydown', { key: 'ArrowRight', repeat });
       };
       press(false);
       await harness.controller.flushDeepLink();

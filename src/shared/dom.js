@@ -36,3 +36,32 @@ export function tabToNeighbour(event, input, focusableControls, focusKey) {
   input.blur();
   focusableControls().find((control) => focusKey(control) === key)?.focus();
 }
+
+/**
+ * Steps a continuous range by 1% with arrows or 10% with Page Up/Down.
+ * @param {KeyboardEvent} event - Keydown on the range input.
+ * @returns {void}
+ */
+export function stepContinuousSlider(event) {
+  const slider = /** @type {HTMLInputElement} */ (event.currentTarget);
+  if (slider.step !== 'any' || slider.disabled || event.altKey || event.ctrlKey || event.metaKey) return;
+  let fraction;
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowUp': fraction = 0.01; break;
+    case 'ArrowLeft':
+    case 'ArrowDown': fraction = -0.01; break;
+    case 'PageUp': fraction = 0.1; break;
+    case 'PageDown': fraction = -0.1; break;
+    default: return;
+  }
+  event.preventDefault();
+  const min = Number(slider.min || 0);
+  const max = Number(slider.max || 100);
+  const value = Number(slider.value);
+  const next = Math.min(max, Math.max(min, value + fraction * (max - min)));
+  if (next === value) return;
+  slider.value = String(next);
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  slider.dispatchEvent(new Event('change', { bubbles: true }));
+}

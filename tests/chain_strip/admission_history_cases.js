@@ -65,12 +65,7 @@ for (const [name, control, key, release] of [
     const stored = () => h.store.document().preset_bank.presets[0].values['sample.pattern-freq'];
     const target = () => control(rowFor(h, 'sample', 'sample.pattern-freq'));
     const press = (repeat) => {
-      const node = target();
-      node.dispatch('keydown', { key, repeat });
-      if (name !== 'slider') return;
-      node.value = String(Number(node.value) + 0.25);
-      node.dispatch('input');
-      node.dispatch('change');
+      target().dispatch('keydown', { key, repeat });
     };
     const hold = () => {
       press(false);
