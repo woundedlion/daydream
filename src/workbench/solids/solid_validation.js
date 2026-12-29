@@ -215,7 +215,7 @@ function dispatchOp(mesh, o, opName) {
 /**
  * The set of MeshOpResult keys the WASM bridge binds.
  */
-export const MESH_OP_RESULT_NAMES = Object.keys(NUMERIC_ENUMS.MeshOpResult);
+const MESH_OP_RESULT_NAMES = Object.keys(NUMERIC_ENUMS.MeshOpResult);
 
 // Reason-specific tail of the message a null MeshOps result earns.
 /** @type {Object<string, string>} */

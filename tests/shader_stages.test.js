@@ -6,7 +6,7 @@ import { kaleidoscopeSmoothParams, kaleidoscopeMeltParams } from './helpers/effe
 test('stageGrouping uses registered titles and pipeline order', () => {
   const params = kaleidoscopeMeltParams();
   const grouping = stageGrouping(params);
-  assert.deepEqual(grouping.order, ['Camera', 'Surface Noise', 'Projection Frame', 'Projection', 'Function', 'Colorize']);
+  assert.deepEqual([...grouping.titles.keys()], ['Camera', 'Surface Noise', 'Projection Frame', 'Projection', 'Function', 'Colorize']);
   assert.equal(grouping.titles.get('Surface Noise'), 'Curl');
   assert.equal(grouping.titles.get('Function'), 'Tessellation');
   assert.equal(grouping.assignments.size, params.length);
@@ -20,7 +20,6 @@ test('stageGrouping assigns unfamiliar labels from engine metadata', () => {
     {name: 'View Jitter', group: {name: 'Camera', title: 'Camera', order: 0}},
     {name: 'Unassigned'},
   ]);
-  assert.deepEqual(grouping.order, ['Camera', 'Function']);
   assert.deepEqual([...grouping.assignments], [['Vapor Ridges', 'Function'], ['View Jitter', 'Camera']]);
   assert.deepEqual([...grouping.titles], [['Camera', 'Camera'], ['Function', 'Cloud Shape']]);
 });

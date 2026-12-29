@@ -8,7 +8,7 @@ import {titleCase} from '../shared/labels.js';
 /**
  * Group engine parameter definitions by their registered pipeline metadata.
  * @param {Array<{name: string, group?: {name: string, title: string, order: number}}>} params - Engine definitions.
- * @returns {{assignments: Map<string, string>, titles: Map<string, string>, order: string[]}|null} Registered groups, or null when none are present.
+ * @returns {{assignments: Map<string, string>, titles: Map<string, string>}|null} Registered groups, or null when none are present.
  */
 export function stageGrouping(params) {
   const assignments = new Map();
@@ -23,7 +23,6 @@ export function stageGrouping(params) {
   return {
     assignments,
     titles: new Map(ordered.map(group => [group.name, group.title])),
-    order: ordered.map(group => group.name),
   };
 }
 

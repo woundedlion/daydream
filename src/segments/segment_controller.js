@@ -345,7 +345,7 @@ export class SegmentController {
    * @param {WorkerInboundMsg} msg
    * @param {Transferable[]} [transfer] - Objects to hand ownership of to the worker (zero-copy).
    */
-  post(worker, msg, transfer) {
+  #post(worker, msg, transfer) {
     if (transfer) worker.postMessage(msg, transfer);
     else worker.postMessage(msg);
   }
@@ -354,19 +354,17 @@ export class SegmentController {
    * Post the same protocol message to every worker.
    * @details A postMessage that throws latches a fault, terminating the pool.
    * @param {WorkerInboundMsg} msg
-   * @returns {boolean} True when every worker accepted the message.
    */
   broadcast(msg) {
     for (let s = 0; s < this.workers.length; s++) {
       try {
-        this.post(this.workers[s], msg);
+        this.#post(this.workers[s], msg);
       } catch (error) {
         this.onWorkerFault(s, `broadcast of '${msg.type}' to seg ${s} failed: `
           + errorDetail(error));
-        return false;
+        return;
       }
     }
-    return true;
   }
 
   /**
@@ -484,7 +482,7 @@ export class SegmentController {
         worker = new Worker(new URL('./segment_worker.js', import.meta.url),
           { type: 'module' });
       } catch (error) {
-        this.abortWorkerStartup(i, 'construction', error);
+        this.#abortWorkerStartup(i, 'construction', error);
         return;
       }
 
@@ -492,7 +490,7 @@ export class SegmentController {
 
       this.workers.push(worker);
       try {
-        this.post(worker, {
+        this.#post(worker, {
           type: 'init',
           version: PROTOCOL_VERSION,
           endpointRevision: CONTROLLER_REVISION,
@@ -512,7 +510,7 @@ export class SegmentController {
           wasmModule: this.moduleWarmer.module ?? undefined,
         });
       } catch (error) {
-        this.abortWorkerStartup(i, 'initialization', error);
+        this.#abortWorkerStartup(i, 'initialization', error);
         return;
       }
     }
@@ -562,7 +560,7 @@ export class SegmentController {
           this.#ready = true;
           // A live pool resets the faulted-rebuild budget.
           this.faultedRebuilds = 0;
-          this.clearTimers('bootWatchdog', 'initWatchdog');
+          this.#clearTimers('bootWatchdog', 'initWatchdog');
           console.log(`[Segmented] All ${numSegments} workers ready`);
           if (this.driver.paused && this.active) this.tick();
         }
@@ -574,7 +572,7 @@ export class SegmentController {
           return;
         }
         if (!booted[i]) { booted[i] = true; pool.bootedCount++; }
-        if (pool.bootedCount === numSegments) this.clearTimers('bootWatchdog');
+        if (pool.bootedCount === numSegments) this.#clearTimers('bootWatchdog');
       } else if (msg.type === 'engineRejected') {
         if (msg.sharedModule) {
           this.moduleWarmer.discard();
@@ -666,7 +664,7 @@ export class SegmentController {
       this.#frameResolve();
       this.#frameResolve = null;
     } else if (this.#pending > 0) {
-      this.armRenderWatchdog();
+      this.#armRenderWatchdog();
     }
   }
 
@@ -678,7 +676,7 @@ export class SegmentController {
    * @param {unknown} error - The caught value, rendered by errorDetail.
    * @returns {void}
    */
-  abortWorkerStartup(segId, phase, error) {
+  #abortWorkerStartup(segId, phase, error) {
     this.onWorkerFault(segId, `worker ${phase} failed: ${errorDetail(error)}`);
   }
 
@@ -688,7 +686,7 @@ export class SegmentController {
    * @param {...TimerField} fields - Deadline fields to cancel.
    * @returns {void}
    */
-  clearTimers(...fields) {
+  #clearTimers(...fields) {
     for (const field of fields) {
       const timer = this[field];
       if (timer === null) continue;
@@ -707,7 +705,7 @@ export class SegmentController {
    * @returns {void}
    */
   #armWatchdog(field, ms, expire, allowGrace = true) {
-    this.clearTimers(field);
+    this.#clearTimers(field);
     const deadline = Date.now() + ms;
     const timer = setTimeout(() => {
       this[field] = null;
@@ -720,7 +718,7 @@ export class SegmentController {
   }
 
   /** Arm the render deadline between segment reports. */
-  armRenderWatchdog() {
+  #armRenderWatchdog() {
     this.#armWatchdog('renderWatchdog', RENDER_WATCHDOG_MS, () => {
       if (this.#pending > 0 && !this.faulted) {
         this.onWorkerFault(FAULT_RENDER,
@@ -736,7 +734,7 @@ export class SegmentController {
    * @details Handlers are detached first so an already-queued message cannot run
    * against the torn-down pool.
    */
-  terminateWorkers() {
+  #terminateWorkers() {
     for (const w of this.workers) {
       w.onmessage = null;
       w.onerror = null;
@@ -750,8 +748,8 @@ export class SegmentController {
    * state to empty, clearing the fault latch.
    */
   destroy() {
-    this.terminateWorkers();
-    this.clearTimers(...ALL_TIMERS);
+    this.#terminateWorkers();
+    this.#clearTimers(...ALL_TIMERS);
     this.workers = [];
     this.#results = [];
     this.#scratch = [];
@@ -793,7 +791,7 @@ export class SegmentController {
    * @param {string} message - Human-readable fault message for the UI/console.
    */
   onWorkerFault(segId, message) {
-    this.clearTimers(...ALL_TIMERS);
+    this.#clearTimers(...ALL_TIMERS);
     const firstFault = !this.faulted;
     if (!this.faulted) {
       this.faulted = true;
@@ -802,7 +800,7 @@ export class SegmentController {
       console.warn(`[Segmented] additional worker fault (seg ${segId}): ${message} `
         + `— first fault already latched, UI shows that one`);
     }
-    this.terminateWorkers();
+    this.#terminateWorkers();
     this.#pending = 0;
     this.#renderInFlight = false;
     // Bump before settling so the in-flight `.then` cannot publish the
@@ -1032,7 +1030,7 @@ export class SegmentController {
       this.#warnings.fill(null);
       this.#frameStart = performance.now();
       this.#frameResolve = () => {
-        this.clearTimers('renderWatchdog');
+        this.#clearTimers('renderWatchdog');
         this.#wallTime = performance.now() - this.#frameStart;
         resolve();
       };
@@ -1054,9 +1052,9 @@ export class SegmentController {
           ? retired.pixels : null;
         try {
           if (recycle) {
-            this.post(this.workers[s], { type: 'render', ...timing, recycle }, [recycle.buffer]);
+            this.#post(this.workers[s], { type: 'render', ...timing, recycle }, [recycle.buffer]);
           } else {
-            this.post(this.workers[s], { type: 'render', ...timing });
+            this.#post(this.workers[s], { type: 'render', ...timing });
           }
         } catch (error) {
           // Un-posted workers never reply and no watchdog is armed yet; the
@@ -1068,7 +1066,7 @@ export class SegmentController {
         }
       }
 
-      this.armRenderWatchdog();
+      this.#armRenderWatchdog();
     });
   }
 

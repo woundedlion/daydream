@@ -764,13 +764,15 @@ test('a failed setResolution broadcast latches the fault and names the failed me
   }
 });
 
-test('broadcast reports whether every worker accepted the message', () => {
+test('broadcast latches a fault when a worker rejects the message', () => {
   const c = readyController(2);
-  assert.equal(c.broadcast({ type: 'setPoleLod', value: 1 }), true);
+  c.broadcast({ type: 'setPoleLod', value: 1 });
+  assert.equal(c.faulted, false);
 
   FakeWorker.failPostAt = 1;
   FakeWorker.failPostType = 'setPoleLod';
-  assert.equal(c.broadcast({ type: 'setPoleLod', value: 2 }), false);
+  c.broadcast({ type: 'setPoleLod', value: 2 });
+  assert.equal(c.faulted, true);
 });
 
 test('setParameter broadcasts the name/value to every worker', () => {

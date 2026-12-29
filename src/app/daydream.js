@@ -111,8 +111,7 @@ export function start({
     };
   }
 
-  const page = {doc, win, nav, createDriver, createGui, loadModule,
-    shaderWorkbench, routeParams, requestedEffect};
+  const page = {doc, win, nav, createDriver, createGui, shaderWorkbench, requestedEffect};
   const instances = createAppInstances(page);
   const route = createRouteState(page);
   const app = {...page, ...instances, ...route};

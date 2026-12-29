@@ -54,7 +54,7 @@ import {loadSavedSolids, resolveSavedSolidsStorage, savedStorageStatusText} from
  */
 /** @typedef {SolidsPageActions & import('./solids_op_gate_view.js').SolidsOpGateView &
  * import('./solids_saved_controller.js').SolidsSavedController} SolidsActions */
-/** @typedef {ReturnType<typeof initialPage>} SolidsPage */
+/** @typedef {ReturnType<typeof createSolidsPage>} SolidsPage */
 
 /** View toggle IDs and their state keys. */
 export const VIEW_TOGGLES = /** @type {const} */ ({
@@ -64,7 +64,7 @@ export const VIEW_TOGGLES = /** @type {const} */ ({
 });
 
 /** @param {MediaQueryList|undefined} reducedMotion */
-function initialPage(reducedMotion) {
+export function createSolidsPage(reducedMotion) {
   return {
     engine: {
       wasmModule: /** @type {WasmModule|null} */ (null),
@@ -107,11 +107,6 @@ function initialPage(reducedMotion) {
       islamicStarPatterns: /** @type {string[]} */ ([]), registrySolidNames: new Set(/** @type {string[]} */ ([])),
     },
   };
-}
-
-/** @param {MediaQueryList|undefined} reducedMotion @returns {SolidsPage} */
-export function createSolidsPage(reducedMotion) {
-  return initialPage(reducedMotion);
 }
 
 /** Replaces the op list and invalidates rendered row indices.

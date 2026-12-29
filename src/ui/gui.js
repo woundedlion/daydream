@@ -229,10 +229,6 @@ class DeepLinkGUI {
     const valClamped = result.rewrite;
 
     const controller = this.gui.add(object, prop, ...args);
-    if (!controller) {
-      throw new TypeError(`DeepLinkGUI: unsupported property "${prop}"`);
-    }
-
     if (!isFunction) {
       this.urlKeys.add(key);
       this.attachUrlWriter(controller, (v) => this.urlWriter(key, /** @type {string|number|boolean|null|undefined} */ (v)), urlApplied);

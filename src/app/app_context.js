@@ -13,9 +13,7 @@
  * @property {Navigator} nav
  * @property {() => import('../renderer/driver.js').Daydream} createDriver
  * @property {(options: ConstructorParameters<typeof import('../ui/gui.js').GUI>[0], namespace: string) => import('../ui/gui.js').GUI} createGui
- * @property {() => Promise<HolosphereModule>} loadModule
  * @property {boolean} shaderWorkbench
- * @property {URLSearchParams} routeParams
  * @property {string|null} requestedEffect
  */
 /** @typedef {PageContext & ReturnType<typeof import('./app_instances.js').createAppInstances> & ReturnType<typeof import('./app_route_state.js').createRouteState>} AppContext */
