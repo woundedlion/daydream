@@ -22,6 +22,7 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {() => boolean} deps.usesChainSnapshot - Snapshot persistence availability.
  * @param {() => number|undefined} deps.paramGeneration - Current schema generation.
  * @param {() => ParameterDefinition[]} deps.getParameterDefinitions - Current engine parameters.
+ * @param {() => Node|null} deps.focusedElement - Current keyboard focus.
  * @param {(fx: EffectRecord, edited: string) => void} deps.onSchemaChange - Persist values replaced by a schema edit.
  * @param {() => import('../shared/shader_parameter_rules.js').OperatorCatalog|null} deps.getShaderCatalog - Shader field gates.
  * @param {(message: string) => void} deps.logWarn - Parameter grouping warning sink.
@@ -30,7 +31,7 @@ import {addParamControl, nameStageControl, paramWarningTexts, presentReadonlyPar
  * @param {(pause: PauseToggle) => void} deps.adoptEnginePause - Pause state reconciliation.
  */
 export function createParamControllers({paramFilter, usesChainSnapshot, logWarn, paramGeneration, onSchemaChange,
-  setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog, getParameterDefinitions}) {
+  setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog, getParameterDefinitions, focusedElement}) {
   let unstagedWarned = '';
   /**
    * Build one controller per engine parameter, recording the value-stream order.
@@ -161,7 +162,7 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
       (name) => hydrationByName.get(name)?.apply() ?? false, { APPLIED: true, INADMISSIBLE: false });
     for (const write of hydrationWrites) write.persist();
     if (rows) {
-      fx.refreshControls = shaderRefresh(fx, rows);
+      fx.refreshControls = shaderRefresh(fx, rows, focusedElement);
       fx.refreshControls();
     }
   }
@@ -171,9 +172,10 @@ export function createParamControllers({paramFilter, usesChainSnapshot, logWarn,
 /**
  * @param {EffectRecord} fx - Mounted parameter controllers.
  * @param {ReturnType<typeof shaderControls>} rows - Shader panel layout.
+ * @param {() => Node|null} focusedElement - Current keyboard focus.
  * @returns {() => void} Refreshes visibility without rebuilding or writing parameters.
  */
-function shaderRefresh(fx, rows) {
+function shaderRefresh(fx, rows, focusedElement) {
   const values = new Map();
   const bindings = rows.map(row => {
     const controller = /** @type {GuiController} */ (fx.controllerByName.get(row.p.name));
@@ -188,11 +190,16 @@ function shaderRefresh(fx, rows) {
       values.set(key, p.options ? p.options[p.optionValues?.indexOf(raw) ?? raw] : raw);
     }
     const visible = new Set();
+    const focused = focusedElement();
+    let hiddenFocus;
     for (const {row, controller, value} of bindings) {
       const {p, field, folder} = row;
       const show = !folder || controlVisible(row, value);
       const display = show ? '' : 'none';
-      if (controller.domElement.style.display !== display) controller.domElement.style.display = display;
+      if (controller.domElement.style.display !== display) {
+        if (!show && focused && controller.domElement.contains(focused)) hiddenFocus = folder;
+        controller.domElement.style.display = display;
+      }
       if (!show) continue;
       visible.add(folder);
       const label = row.knot && knotworkFaceLabel(field, value('solid'));
@@ -220,7 +227,14 @@ function shaderRefresh(fx, rows) {
     }
     for (const [key, folder] of fx.stageFolders) {
       const display = visible.has(key) ? '' : 'none';
-      if (folder.domElement.style.display !== display) folder.domElement.style.display = display;
+      if (folder.domElement.style.display !== display) {
+        if (display === 'none' && focused && folder.titleElement?.contains(focused)) hiddenFocus = key;
+        folder.domElement.style.display = display;
+      }
+    }
+    if (hiddenFocus !== undefined) {
+      const folder = visible.has(hiddenFocus) ? fx.stageFolders.get(hiddenFocus) : null;
+      (folder?.titleElement ?? fx.gui.titleElement)?.focus({preventScroll: true});
     }
   };
 }

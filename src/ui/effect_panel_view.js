@@ -51,7 +51,9 @@ export function createEffectPanelView({ focusedElement, guiContainer, isMobile }
     /** @param {string} key @param {PanelFolder} folder */
     const titleTarget = (key, folder) => {
       const title = folder.titleElement;
-      if (title) pairs.push([key, { property: key, domElement: title, $button: title }]);
+      if (title && folder.domElement.style.display !== 'none') {
+        pairs.push([key, { property: key, domElement: title, $button: title }]);
+      }
     };
     titleTarget('panel.title', fx.gui);
     for (const [stage, folder] of fx.stageFolders ?? []) titleTarget(`panel.stage.${stage}`, folder);
@@ -113,7 +115,7 @@ export function createEffectPanelView({ focusedElement, guiContainer, isMobile }
     if (captured.property !== null) {
       let restored = false;
       for (const [property, controller] of panelControllers(fx)) {
-        if (property !== captured.property) continue;
+        if (property !== captured.property || controller.domElement.style.display === 'none') continue;
         focusWidget(controller)?.focus?.({ preventScroll: true });
         restored = true;
         break;

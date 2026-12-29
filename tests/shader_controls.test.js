@@ -61,6 +61,43 @@ test('Knotwork follows live presets without losing engine order or writing defau
   assert.ok(h.writes.every(write => !/^(engine|worker):/.test(write)));
 });
 
+test('hiding a focused shader row moves focus to the nearest visible title', () => {
+  const h = build('Knotwork');
+  h.panel.mount();
+  const palette = h.panel.active().stageFolders.get('Palette');
+  choose(h, 'Palette Type', 'mutating');
+  h.state.focused = h.gui().ctrl('Palette Name B').$select;
+  choose(h, 'Palette Type', 'gradient');
+  assert.equal(document.activeElement, palette.titleElement);
+  assert.deepEqual(palette.titleElement.focusOptions, {preventScroll: true});
+  for (const title of [false, true]) {
+    choose(h, 'Palette Type', 'gradient');
+    h.state.focused = title ? h.panel.active().stageFolders.get('Gradient start').titleElement
+      : h.gui().ctrl(fields(h, 'Gradient start')[0]).$input;
+    choose(h, 'Palette Type', 'procedural');
+    assert.deepEqual(h.gui().titleElement.focusOptions, {preventScroll: true});
+  }
+  assert.equal(h.gui().titleElement.focusCalls, 2);
+});
+
+test('a shader rebuild falls back to the panel title when the matching control is hidden', () => {
+  for (const title of [false, true]) {
+    const h = build('Knotwork');
+    h.panel.mount();
+    choose(h, 'Palette Type', title ? 'gradient' : 'mutating');
+    h.state.focused = title ? h.panel.active().stageFolders.get('Gradient start').titleElement
+      : h.gui().ctrl('Palette Name B').$select;
+    const type = h.state.params.find(p => p.name === 'Palette Type');
+    type.requestedValue = type.options.indexOf('procedural');
+    h.state.generation++;
+    h.panel.sync();
+    const row = h.gui().ctrl('Palette Name B');
+    assert.ok(!shown(row));
+    assert.equal(row.$select.focusCalls, 0);
+    assert.equal(document.activeElement, h.gui().titleElement);
+  }
+});
+
 test('palette edits reveal only the settings used by the chosen recipe', () => {
   const h = build('Knotwork');
   const palette = () => fields(h, 'Palette');

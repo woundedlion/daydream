@@ -226,6 +226,7 @@ function buildGui(namespace, panel, hydrated, stored) {
   if (panel) {
     gui.addDisplayFolder = (name) => {
       const folder = { name, display: true, closed: false, domElement: fakeElement('div'),
+        titleElement: fakeElement('button', {connected: true}),
         open(open = true) { this.closed = !open; },
         close() { this.open(false); },
       };

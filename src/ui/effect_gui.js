@@ -544,7 +544,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
 
   const addParamControllers = createParamControllers({
     paramFilter, usesChainSnapshot, logWarn, setEngineParam, setWorkerParam, adoptEnginePause, getShaderCatalog,
-    paramGeneration, getParameterDefinitions,
+    paramGeneration, getParameterDefinitions, focusedElement,
     onSchemaChange(fx, edited) {
       fx.edits.discardPending();
       persistLivePreset(fx);
