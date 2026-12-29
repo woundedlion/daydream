@@ -65,9 +65,9 @@ export function kaleidoscopeMeltParams() {
       'Brightness Top',
       'Opacity at Value 0',
       'Opacity at Value 1',
-      'Hue Shift Amount',
-      'Hue Noise Scale',
-      'Hue Noise Speed',
+      'Modulation Amount',
+      'Pattern Scale',
+      'Pattern Speed',
     ]],
   ]);
 }
@@ -116,9 +116,9 @@ export function kaleidoscopeSmoothParams() {
       'Phase Oscillation Speed',
       'Opacity at Value 0',
       'Opacity at Value 1',
-      'Hue Shift Amount',
-      'Hue Noise Scale',
-      'Hue Noise Speed',
+      'Modulation Amount',
+      'Pattern Scale',
+      'Pattern Speed',
     ]],
   ]);
 }

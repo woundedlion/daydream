@@ -20,10 +20,10 @@ test('a numeric param becomes a slider bounded by the definition', () => {
 test('a narrow numeric range displays its nonzero slider steps', () => {
   const gui = fakePanelGui();
   const speed = {
-    name: 'Hue Noise Speed', value: 0.000016, min: -0.008, max: 0.008,
+    name: 'Pattern Speed', value: 0.000016, min: -0.008, max: 0.008,
     animated: true,
   };
-  const state = { 'Hue Noise Speed': speed.value };
+  const state = { 'Pattern Speed': speed.value };
   const controller = addParamControl(gui, state, speed);
 
   assert.equal(controller.decimalsSet, 5);

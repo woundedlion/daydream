@@ -62,11 +62,7 @@ export function shaderControls(params, catalog) {
       const groups = color ? COLOR_PARAMETER_GROUPS : potential ? POTENTIAL_PARAMETER_GROUPS : KNOTWORK_PARAMETER_GROUPS;
       operator = color ? PALETTE_OPERATOR : potential ? POTENTIAL_OPERATOR : KNOTWORK_OPERATOR;
       const group = groups.find(group => group.fields.includes(field));
-      if (color && !group) {
-        folder = 'Modulation';
-        title = folder;
-        section = groups.length;
-      } else if (group) {
+      if (group) {
         section = groups.indexOf(group);
         folder = group.name;
         title = group.name;

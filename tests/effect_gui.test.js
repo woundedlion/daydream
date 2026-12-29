@@ -171,8 +171,17 @@ test('KaleidoscopeMelt controls use the fixed pipeline modes as folders', () => 
   assert.equal(h.gui().ctrl('Central Meridian').folder, 'Equirectangular');
   assert.equal(h.gui().ctrl('Cell Scale').folder, 'Tessellation');
   assert.equal(h.gui().ctrl('Cell Scale').label, 'Cell Scale');
-  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Modulation');
+  assert.equal(h.gui().ctrl('Pattern Speed').folder, 'Modulation');
   assert.deepEqual(h.warnings, [], 'every parameter reached a stage');
+});
+
+test('an unknown Colorize field stays in its registered stage alongside a modulation layer', () => {
+  const group = {name: 'Colorize', title: 'Colorize', order: 10};
+  const params = ['Modulation Amount', 'Palette Surprise'].map(name => ({name, group, value: 0.5, min: 0, max: 1}));
+  const h = makeHarness({params});
+  h.panel.build();
+  assert.equal(h.gui().ctrl('Palette Surprise').folder, 'Colorize');
+  assert.equal(h.gui().ctrl('Modulation Amount').folder, 'Modulation');
 });
 
 test('ripple center controls are visible only with random centering switched off', () => {
@@ -244,7 +253,7 @@ test('KaleidoscopeSmooth controls use the fixed pipeline modes as folders', () =
   assert.equal(h.gui().ctrl('Mirror Cell Y').folder, 'Mirror + Affine');
   assert.equal(h.gui().ctrl('Mirror Cell Y').label, 'Cell Y');
   assert.equal(h.gui().ctrl('Pattern Mix').folder, 'Grid');
-  assert.equal(h.gui().ctrl('Hue Noise Speed').folder, 'Modulation');
+  assert.equal(h.gui().ctrl('Pattern Speed').folder, 'Modulation');
 });
 
 test('composed-effect controls file each slot parameter into its stage folder', () => {
