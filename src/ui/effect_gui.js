@@ -272,7 +272,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
    * @returns {void}
    */
   function sync(advanced = true) {
-    if (!activeEffect || !activeEffect.controllerByName) return;
+    if (!activeEffect) return;
     const { presetAdvanced, presetSynced } = followPreset(activeEffect);
     if (presetAdvanced) activeEffect.warningsDirty = true;
     let params = activeEffect.warningsDirty && !activeEffect.edits.active
@@ -705,7 +705,7 @@ export function createEffectGui({ engine, segments, config, host, moduleDead = (
      * @returns {void}
      */
     applyAnimationPause() {
-      if (!activeEffect?.pause) return;
+      if (!activeEffect) return;
       activeEffect.animationPauseApplied = true;
       setAnimationsPaused(Boolean(activeEffect.pause.animationState.pause));
     },

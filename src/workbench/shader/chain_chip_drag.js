@@ -3,10 +3,9 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-import {createDragScroll} from './chain_viewport.js';
+import {createDragScroll, DRAG_SLOP_PX} from './chain_viewport.js';
 import {createPointerDrag} from '../../shared/pointer_drag.js';
 
-const DRAG_SLOP_PX = 5;
 const DRAG_SCROLL_EDGE_PX = 24;
 const DRAG_SCROLL_PX_PER_SECOND = 1440;
 

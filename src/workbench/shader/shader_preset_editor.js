@@ -205,10 +205,10 @@ export function createShaderPresetEditor({state, doc, mount, getEngine, getModul
   function diagnostics() {
     const document = store()?.document();
     if (!document) return [];
-    return state.compiler.promotionDiagnostics?.(document, {
+    return state.compiler.promotionDiagnostics(document, {
       catalog: state.operatorCatalog,
       ...promotionPolicies(document.descriptor.chain),
-    }) ?? [];
+    });
   }
 
   const rail = mount ? createPresetRail({doc, mount, store, preset, choose, edit: onEdit,

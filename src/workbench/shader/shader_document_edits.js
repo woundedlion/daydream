@@ -274,7 +274,7 @@ export function createShaderStageEditor({state, linkWriter, parameterLive, getEn
           engine.getDocumentParameterDefinitions?.() ?? [], descriptor,
           (id) => engineControlName(id, definitions),
           (id, control) => {
-            const binding = state.compiler.fixedDerivedBinding?.(descriptor, id, {...presetValues, ...values});
+            const binding = state.compiler.fixedDerivedBinding(descriptor, id, {...presetValues, ...values});
             return Boolean(binding && !liveDerivedControl(id, control, definitions, binding,
               descriptor, state.operatorCatalog));
           });

@@ -115,8 +115,8 @@ class StubGUI {
 
 mock.module('lil-gui', { namedExports: { GUI: StubGUI } });
 
-const { GUI: BaseGUI, makeUrlParamWriter } = await import('../src/ui/gui.js');
-const { getUrlParams } = await import('../src/ui/url_params.js');
+const { GUI: BaseGUI } = await import('../src/ui/gui.js');
+const { getUrlParams, makeUrlParamWriter } = await import('../src/ui/url_params.js');
 
 // GUI root that registers itself for teardown in afterEach.
 class DeepLinkGUI extends BaseGUI {

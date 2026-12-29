@@ -45,7 +45,6 @@ import {createActionFeedback, EXPORT_ICON, presentAction} from './effect_action_
  *   children and removes the row; must run before the GUI is destroyed.
  */
 
-export {FLASH_MS, EXPORT_COPIED, EXPORT_FAILED, EXPORT_REFUSED} from './effect_action_feedback.js';
 const RESET_ICON = '\u21ba';
 const PREVIOUS_ICON = '\u25c0';
 const NEXT_ICON = '\u25b6';

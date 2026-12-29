@@ -16,7 +16,7 @@ import { capPixelRatio } from '../shared/layout.js';
 
 // Re-exported from their dependency-free modules for scene-based pages.
 export { copyWithFeedback, wireCopyBlock } from '../shared/clipboard.js';
-export { formatKB } from '../shared/kb_format.js';
+export { formatKiB } from '../shared/kb_format.js';
 export { showFatalError, bootstrapTool } from '../shared/banner.js';
 
 /**

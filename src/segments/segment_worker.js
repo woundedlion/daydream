@@ -94,8 +94,7 @@ function createSegmentWorkerSession() {
    * every setEffect, since rebuilding the effect resets the clip.
    * @details setClip answers a Module.ClipSetResult enum object (always truthy).
    * FULL_FRAME_KEPT means the effect reports needs_full_frame() ||
-   * persists_pixels(), so this worker renders the whole frame; NO_EFFECT latches
-   * awaitingEffect.
+   * persists_pixels(), so this worker renders the whole frame.
    * @returns {boolean} False when this worker is left without usable render
    * geometry; an INVALID_BOUNDS clip is reported first. NO_EFFECT counts as
    * accepted.
@@ -110,9 +109,6 @@ function createSegmentWorkerSession() {
           + `${segRange.y0}, ${segRange.y1}) rejected`,
       });
       return false;
-    }
-    if (result === wasmModule.ClipSetResult.NO_EFFECT) {
-      awaitingEffect = true;
     }
     return true;
   }

@@ -2,13 +2,8 @@ import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePanelGui } from './helpers/fake_gui.js';
 import { exportName, fakeCopyText } from './helpers/effect_gui_harness.js';
-import {
-  createEffectActions,
-  EXPORT_COPIED,
-  EXPORT_FAILED,
-  EXPORT_REFUSED,
-  FLASH_MS,
-} from '../src/ui/effect_actions.js';
+import { createEffectActions } from '../src/ui/effect_actions.js';
+import { EXPORT_COPIED, EXPORT_FAILED, EXPORT_REFUSED, FLASH_MS } from '../src/ui/effect_action_feedback.js';
 
 afterEach(() => { mock.timers.reset(); });
 

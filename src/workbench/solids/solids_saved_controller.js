@@ -17,6 +17,7 @@ import { meshCounts } from './solid_render.js';
 import { errorText } from '../../shared/banner.js';
 import { showCopyFeedback } from '../../shared/clipboard.js';
 import { downloadBlob } from '../../shared/download_file.js';
+import { titleCase } from '../../shared/labels.js';
 /** Thumbnail dimensions in pixels. */
 const SAVED_THUMB_SIZE = 256;
 
@@ -232,7 +233,7 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
     const opsSummary = page.doc.ops.map(o => {
       if (o.op === 'truncate') return `Tr(${o.params.t})`;
       if (o.op === 'hankin') return `Hk(${o.params.angle.toFixed(2)})`;
-      const name = o.op.charAt(0).toUpperCase() + o.op.slice(1);
+      const name = titleCase(o.op);
       const params = Object.entries(o.params ?? {}).map(([key, value]) => `${key}=${value}`);
       return params.length ? `${name}(${params.join(', ')})` : name;
     }).join(', ');

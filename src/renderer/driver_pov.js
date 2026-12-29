@@ -62,9 +62,3 @@ export function resetPovNow(driver) {
 export function resetPovOnNextFrame(driver) {
   driver.povResetPending = true;
 }
-
-/** @param {import('./driver.js').Daydream} driver @param {boolean} strobe */
-export function setStrobeColumns(driver, strobe) {
-  driver.noBlackColumns = !strobe;
-  driver.invalidate();
-}

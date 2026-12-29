@@ -13,13 +13,6 @@ export default [
   js.configs.recommended,
   {
     files: ['**/*.js', '**/*.mjs'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-    },
-  },
-  {
-    files: ['**/*.js', '**/*.mjs'],
     ignores: ['src/segments/segment_worker.js'],
     languageOptions: { globals: globals.browser },
   },

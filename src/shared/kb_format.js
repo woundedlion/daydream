@@ -13,6 +13,6 @@
  * @param {number} [digits=1] - Fractional digits to round to.
  * @returns {string} The KiB figure (e.g. "12.3").
  */
-export function formatKB(bytes, digits = 1) {
+export function formatKiB(bytes, digits = 1) {
   return (bytes / 1024).toFixed(digits);
 }

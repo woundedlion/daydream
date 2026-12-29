@@ -39,9 +39,9 @@ const CONTAINER_EXTENSIONS = new Map([
   ['video/ogg', 'ogv'], ['video/quicktime', 'mov'],
 ]);
 
-/** @param {MediaRecorder|null} recorder */
+/** @param {MediaRecorder} recorder */
 function containerType(recorder) {
-  return recorder?.mimeType.split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+  return recorder.mimeType.split(';')[0].trim().toLowerCase() || 'application/octet-stream';
 }
 
 /** @param {() => void} callback - Host notification to deliver. */

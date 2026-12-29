@@ -5,14 +5,14 @@
  * Engine lifecycle and mesh builds for the solids workbench.
  */
 import * as THREE from 'three';
-import { showFatalError, formatKB } from '../shared.js';
+import { showFatalError, formatKiB } from '../shared.js';
 import { standDownIfHalted } from '../../shared/engine_halt.js';
 import { buildChainMesh } from './solid_build.js';
 
 /** Supplies browser and engine dependencies. */
 function defaultDependencies() {
   return {console, showFatalError, setTimeout: setTimeout.bind(globalThis), document: globalThis.document,
-    formatKB, standDownIfHalted, THREE, buildChainMesh};
+    formatKiB, standDownIfHalted, THREE, buildChainMesh};
 }
 
 /** Creates the engine lifecycle and mesh build handlers.
@@ -64,7 +64,7 @@ export function createSolidsEngine(page, actions, dependencies = {}) {
     try {
       const m = page.engine.meshOpsWasm.getArenaMetrics();
       /** @param {{lifetime_high_water_mark: number, capacity: number}} x */
-      const fmt = (x) => `${env.formatKB(x.lifetime_high_water_mark, 0)} / ${env.formatKB(x.capacity, 0)} KiB`;
+      const fmt = (x) => `${env.formatKiB(x.lifetime_high_water_mark, 0)} / ${env.formatKiB(x.capacity, 0)} KiB`;
       const statsEl = env.document.getElementById('arenaStats');
       if (statsEl) {
         statsEl.innerText = `Lifetime peaks · Live ${fmt(m.tooling_arena)} · `

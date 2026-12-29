@@ -384,7 +384,7 @@ export function createShaderDocumentController({
     const values = (presetId === null ? null : store?.presetValuesView(presetId))
       ?? compiled.document.preset_bank.presets.find(
         (/** @type {{preset_id: string}} */ preset) => preset.preset_id === presetId)?.values ?? {};
-    const binding = state.compiler.fixedDerivedBinding?.(descriptor, parameterId, values);
+    const binding = state.compiler.fixedDerivedBinding(descriptor, parameterId, values);
     // An edit can declare an omitted field by leaving compiled preview.
     return !binding || (!binding.unregistered && !Object.hasOwn(values, parameterId));
   };
@@ -577,7 +577,7 @@ export function createShaderDocumentController({
   const importChainSnapshot = async (chainText) => {
     try {
       const decoded = JSON.parse(chainText);
-      const snapshot = state.compiler.migrateLegacyShaderSnapshot?.(decoded) ?? decoded;
+      const snapshot = state.compiler.migrateLegacyShaderSnapshot(decoded);
       const imported = documentFromChainSnapshot(snapshot, state.operatorCatalog);
       const previous = getChainSnapshot(getEngine());
       if (!await loadSource(imported))

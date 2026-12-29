@@ -7,7 +7,7 @@
  * states that replace it.
  */
 import { SLOW_FRAME_MS } from "../renderer/frame_constants.js";
-import { formatKB } from "../shared/kb_format.js";
+import { formatKiB } from "../shared/kb_format.js";
 
 import { FAULT_RENDER } from "../segments/worker_protocol.js";
 
@@ -199,9 +199,9 @@ export class SegmentStatsView {
       if (c.compute.className !== computeClass) c.compute.className = computeClass;
 
       const a = state.arenas[s];
-      setText(c.scrA, a ? formatKB(a.scratch_arena_a.high_water_mark) : '-');
-      setText(c.scrB, a ? formatKB(a.scratch_arena_b.high_water_mark) : '-');
-      setText(c.persist, a ? formatKB(a.persistent_arena.usage) : '-');
+      setText(c.scrA, a ? formatKiB(a.scratch_arena_a.high_water_mark) : '-');
+      setText(c.scrB, a ? formatKiB(a.scratch_arena_b.high_water_mark) : '-');
+      setText(c.persist, a ? formatKiB(a.persistent_arena.usage) : '-');
     }
 
     setText(cells.maxTime, `${maxTime.toFixed(1)} ms`);

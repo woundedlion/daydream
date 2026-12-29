@@ -4,8 +4,10 @@
  */
 
 import {createPointerDrag} from '../../shared/pointer_drag.js';
-import {createDragScroll} from './chain_viewport.js';
+import {createDragScroll, DRAG_SLOP_PX} from './chain_viewport.js';
 
+const DRAG_SCROLL_EDGE_PX = 20;
+const ROW_TOLERANCE_PX = 3;
 const DRAG_SCROLL_PX_PER_SECOND = 540;
 
 /**
@@ -35,7 +37,8 @@ export function presetDrag(doc, track, move) {
       const tiles = Array.from(track.children);
       const before = tiles.findIndex((item) => {
         const box = item.getBoundingClientRect();
-        return y < box.top - 3 || (y <= box.bottom + 3 && x < box.left + box.width / 2);
+        return y < box.top - ROW_TOLERANCE_PX
+          || (y <= box.bottom + ROW_TOLERANCE_PX && x < box.left + box.width / 2);
       });
       const gap = before < 0 ? tiles.length : before;
       const target = gap > index ? gap - 1 : gap;
@@ -50,7 +53,8 @@ export function presetDrag(doc, track, move) {
       const box = track.getBoundingClientRect();
       if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false;
       const top = track.scrollTop;
-      track.scrollTop += y < box.top + 20 ? -distance : y > box.bottom - 20 ? distance : 0;
+      track.scrollTop += y < box.top + DRAG_SCROLL_EDGE_PX ? -distance
+        : y > box.bottom - DRAG_SCROLL_EDGE_PX ? distance : 0;
       if (top === track.scrollTop) return false;
       place();
       return true;
@@ -92,7 +96,7 @@ export function presetDrag(doc, track, move) {
       },
       onMove(event) {
         if (!ghost) {
-          if (Math.hypot(event.clientX - x, event.clientY - y) < 5) return;
+          if (Math.hypot(event.clientX - x, event.clientY - y) < DRAG_SLOP_PX) return;
           moved = true;
           ghost = doc.createElement('div');
           ghost.className = 'preset-drag-preview';

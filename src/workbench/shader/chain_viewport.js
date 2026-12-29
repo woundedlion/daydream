@@ -5,6 +5,7 @@
 
 import {createFrameScheduler} from '../../shared/page_lifecycle.js';
 
+export const DRAG_SLOP_PX = 5;
 const MAX_DRAG_FRAME_MS = 50;
 const MIN_SCROLL_STEP = 160;
 const WHEEL_LINE_PX = 16;

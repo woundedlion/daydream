@@ -6,7 +6,7 @@
  * and the stack's high-water|capacity.
  */
 import { SLOW_FRAME_MS } from "../renderer/frame_constants.js";
-import { formatKB } from "../shared/kb_format.js";
+import { formatKiB } from "../shared/kb_format.js";
 
 /** @typedef {import('../../generated/holosphere_wasm.js').ArenaUsage} ArenaUsage */
 /** @typedef {import('../../generated/holosphere_wasm.js').ArenaMetrics} ArenaMetrics */
@@ -59,13 +59,6 @@ export class GlobalStatsView {
       if (el.className !== perfClass) el.className = perfClass;
     }
 
-    if (!metrics) {
-      for (const row of [cells.scratchA, cells.scratchB, cells.persist, cells.stack]) {
-        for (const el of row) if (el && el.textContent !== 'Unavailable') el.textContent = 'Unavailable';
-      }
-      return;
-    }
-
     /**
      * @param {Array<HTMLElement|null>} row
      * @param {string} text
@@ -73,20 +66,28 @@ export class GlobalStatsView {
     const updateRow = (row, text) => {
       for (const el of row) if (el && el.textContent !== text) el.textContent = text;
     };
+
+    if (!metrics) {
+      for (const row of [cells.scratchA, cells.scratchB, cells.persist, cells.stack]) {
+        updateRow(row, 'Unavailable');
+      }
+      return;
+    }
+
     /**
      * @param {Array<HTMLElement|null>} row
      * @param {ArenaUsage} arena
      */
     const updateArena = (row, arena) => {
       updateRow(row,
-        `${formatKB(arena.usage)}|${formatKB(arena.high_water_mark)}|${formatKB(arena.capacity, 0)}`);
+        `${formatKiB(arena.usage)}|${formatKiB(arena.high_water_mark)}|${formatKiB(arena.capacity, 0)}`);
     };
 
     updateArena(cells.scratchA, metrics.scratch_arena_a);
     updateArena(cells.scratchB, metrics.scratch_arena_b);
     updateArena(cells.persist, metrics.persistent_arena);
     updateRow(cells.stack,
-      `${formatKB(metrics.stack.high_water_mark)}|${formatKB(metrics.stack.capacity, 0)}`);
+      `${formatKiB(metrics.stack.high_water_mark)}|${formatKiB(metrics.stack.capacity, 0)}`);
   }
 
   /**

@@ -398,7 +398,7 @@ body {
 #arenaStats {
   max-width: calc(var(--main-width) - 6rem);
   color: var(--slate-400);
-  background-color: rgb(15 23 42 / 0.9);
+  background-color: color-mix(in srgb, var(--slate-900) 90%, transparent);
 }
 
 .saved-actions {

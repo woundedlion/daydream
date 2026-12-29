@@ -11,7 +11,7 @@ import {
   typeaheadIndex,
   scrollArrowState,
 } from "./sidebar_logic.js";
-import { formatKB } from "../shared/kb_format.js";
+import { formatKiB } from "../shared/kb_format.js";
 
 /** Keystroke gap after which typeahead starts a new query. */
 export const TYPEAHEAD_RESET_MS = 500;
@@ -183,7 +183,7 @@ export class EffectSidebar {
       btn.tabIndex = -1; // roving tabindex
       btn.dataset.effect = name;
       btn.setAttribute('aria-label', label + (presetCount === null ? '' : `, ${presetCount} preset${presetCount === 1 ? '' : 's'}`)
-        + (size > 0 ? `, object size ${formatKB(size)} KiB` : ''));
+        + (size > 0 ? `, object size ${formatKiB(size)} KiB` : ''));
 
       const nameSpan = this.doc.createElement('span');
       nameSpan.className = 'effect-name';
@@ -194,7 +194,7 @@ export class EffectSidebar {
       if (size > 0) {
         const sizeSpan = this.doc.createElement('span');
         sizeSpan.className = 'effect-size';
-        sizeSpan.textContent = `${formatKB(size)} KiB`;
+        sizeSpan.textContent = `${formatKiB(size)} KiB`;
         btn.appendChild(sizeSpan);
       }
 

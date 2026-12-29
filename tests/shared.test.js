@@ -92,7 +92,7 @@ function mountScene(opts = {}) {
 test('the re-exports are the functions their source modules export', async () => {
   const sources = {
     '../shared/clipboard.js': ['copyWithFeedback', 'wireCopyBlock'],
-    '../shared/kb_format.js': ['formatKB'],
+    '../shared/kb_format.js': ['formatKiB'],
     '../shared/banner.js': ['showFatalError', 'bootstrapTool'],
   };
   for (const [specifier, names] of Object.entries(sources)) {

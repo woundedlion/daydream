@@ -9,7 +9,6 @@ import { getUrlParams, makeUrlParamWriter } from './url_params.js';
 import { hydrate as hydrateValue, optionValues, hydrationWarnings } from './url_hydration.js';
 import { KeyPath } from './deep_link_keys.js';
 import { isClosed } from './lil_gui_adapter.js';
-export { makeUrlParamWriter } from './url_params.js';
 
 /** @typedef {import('lil-gui').Controller & {acceptUrlValue?: (value: unknown) => import('lil-gui').Controller}} UrlController */
 /** @typedef {import('./url_params.js').UrlWriter} UrlWriter */
@@ -309,13 +308,13 @@ class DeepLinkGUI {
    */
   close() { this.gui.close(); }
   /**
-   * Destroys the wrapped lil-gui instance and its DOM, if supported.
+   * Destroys the wrapped lil-gui instance and its DOM.
    * @returns {void}
    */
   destroy() {
     // urlWriter is shared root→children (addFolder); only the root may cancel it.
-    if (this.parent === null && this.urlWriter && this.urlWriter.cancel) this.urlWriter.cancel();
-    if (this.gui.destroy) this.gui.destroy();
+    if (this.parent === null) this.urlWriter.cancel();
+    this.gui.destroy();
   }
 }
 

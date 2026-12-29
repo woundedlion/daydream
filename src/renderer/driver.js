@@ -12,12 +12,11 @@ import { isViewLive } from "./pixel_view.js";
 import { FPS } from "./frame_constants.js";
 import { LabelPool } from "./label_pool.js";
 import {ensurePovSweep, updatePovSweep, sweepFraction,
-  resetPovNow, resetPovOnNextFrame, setStrobeColumns} from './driver_pov.js';
+  resetPovNow, resetPovOnNextFrame} from './driver_pov.js';
 import { setupContextLossHandling } from "./driver_context.js";
 import { setupKeyboardOrbit, createViewReset, keydown } from "./driver_input.js";
 import { refreshLabels } from "./driver_labels.js";
 import { renderMainView, renderPip, renderDisplayViews } from "./driver_views.js";
-import { updateStats } from "./driver_capture.js";
 import { setupDots } from "./driver_dots.js";
 import { MOBILE_BREAKPOINT_PX, capPixelRatio } from "../shared/layout.js";
 
@@ -580,7 +579,8 @@ export class Daydream {
    * @param {boolean} strobe - true to strobe columns, false to persist/smear.
    */
   setStrobeColumns(strobe) {
-    setStrobeColumns(this, strobe);
+    this.noBlackColumns = !strobe;
+    this.invalidate();
   }
 
   /** Render the main sphere viewport. */
@@ -597,7 +597,7 @@ export class Daydream {
   releaseDotMesh() {
     if (!this.dotMesh) return;
     this.scene.remove(this.dotMesh);
-    this.dotMesh.geometry?.dispose();
+    this.dotMesh.geometry.dispose();
     // instanceColor.array may alias WASM memory.
     if (this.dotMesh.instanceColor) this.dotMesh.instanceColor.array = null;
     this.dotMesh.dispose();
@@ -659,7 +659,7 @@ export class Daydream {
    * @param {number} duration - Frame draw time in milliseconds.
    * @param {{getArenaMetrics?: () => ArenaMetrics|null}} adapter - Render adapter. */
   updateStats(duration, adapter) {
-    return updateStats(this, duration, adapter);
+    this.statsView?.update(duration, adapter?.getArenaMetrics?.() ?? null);
   }
 
   /** Bounds panning, and zoom so the sphere stays inside the far plane at any pan. */
@@ -715,12 +715,12 @@ export class Daydream {
     // Stop the rAF callback first so it never fires into the nulled dotMesh /
     // disposed renderer on a real page discard.
     const renderer = this.renderer;
-    renderer?.setAnimationLoop(null);
+    renderer.setAnimationLoop(null);
     // Three re-arms rAF after an in-progress callback returns.
-    if (renderer) queueMicrotask(() => renderer.setAnimationLoop(null));
+    queueMicrotask(() => renderer.setAnimationLoop(null));
     this.statsView?.clear();
-    this.resizeObserver?.disconnect();
-    this.clock?.dispose();
+    this.resizeObserver.disconnect();
+    this.clock.dispose();
 
     this.canvas.removeEventListener(
       "webglcontextlost", this.onContextLost, false);
@@ -746,18 +746,17 @@ export class Daydream {
     this.dotMaterial = null;
 
     for (const axis of [this.xAxis, this.yAxis, this.zAxis]) {
-      if (!axis) continue;
       this.scene.remove(axis);
-      axis.geometry?.dispose();
+      axis.geometry.dispose();
     }
-    this.axisMaterial?.dispose();
+    this.axisMaterial.dispose();
 
-    this.controls?.dispose();
-    this.labelRenderer?.domElement?.remove();
-    this.renderer?.dispose();
+    this.controls.dispose();
+    this.labelRenderer.domElement.remove();
+    renderer.dispose();
     // dispose() frees the GPU objects but keeps the drawing context, which the
     // browser caps at ~16 per page; only a context loss hands it back.
-    this.renderer?.forceContextLoss();
+    renderer.forceContextLoss();
   }
 }
 
