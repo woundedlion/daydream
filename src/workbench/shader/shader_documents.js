@@ -971,6 +971,13 @@ export function createShaderDocumentController({
     return finalLinkWrite;
   };
 
+  /** @param {unknown} error */
+  const failPreview = (error) => {
+    if (markHalted(error)) presetEditor.transport.clear();
+    else presetEditor.transport.stop();
+    showError(`Preview failed: ${errorDetail(error)}`);
+  };
+
   return {
     init, loadSource, exportShader, saveAs, applyPreset,
     restoreCompiledPreset() {
@@ -982,9 +989,7 @@ export function createShaderDocumentController({
       try {
         return presetEditor.transport.move(delta);
       } catch (error) {
-        if (markHalted(error)) presetEditor.transport.clear();
-        else presetEditor.transport.stop();
-        showError(`Preview failed: ${errorDetail(error)}`);
+        failPreview(error);
         return true;
       }
     },
@@ -992,9 +997,7 @@ export function createShaderDocumentController({
       try {
         presetEditor.transport.tick();
       } catch (error) {
-        if (markHalted(error)) presetEditor.transport.clear();
-        else presetEditor.transport.stop();
-        showError(`Preview failed: ${errorDetail(error)}`);
+        failPreview(error);
       }
     },
     dispose,
