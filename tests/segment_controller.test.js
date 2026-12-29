@@ -539,7 +539,7 @@ test('a refused request ships the value the engine settled on', () => {
     'the definitions are the whole source of the accepted value');
 });
 
-// `setParameter` rejects engine-written telemetry as READONLY.
+// `setParameter` rejects telemetry and inactive controls as READONLY.
 test('snapshotParams() leaves readonly telemetry out of the rebuild state', () => {
   const c = makeController();
   c.getWasmEngine = () => fakeEngine([

@@ -59,7 +59,7 @@ Snapshot schema version 6 requires `chain: [{instance, operator}]`,
 `parameters: [{name, value}]`, `animationsPaused` (boolean), and
 `modulation: [{instance, recipe}]`, with one recipe per `color.modulate.v1`
 instance. Modulation fields travel in `modulation`, not `parameters`.
-The reader also accepts version 5 snapshots. Planar sources store separate Grid,
+The reader rejects other schema versions. Planar sources store separate Grid,
 Twin Wave and projected-noise clocks in the `planar-source-clock-v1` runtime entry.
 The Color carrier container follows the permanent Palette card and presents modulation
 stages with add, remove, enable and header drag controls. Clicking a stage

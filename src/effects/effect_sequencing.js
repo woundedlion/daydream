@@ -47,8 +47,7 @@ export const ApplyResult = Object.freeze({
  * @param {Function} rollback - Restores the previous applied state.
  * @param {(error?: *) => boolean} [moduleDead] - Reads whether a thrown apply trapped
  *   the engine module, in which case no rollback call is safe.
- * @returns {{applied: boolean, failure: any|null, recoveryFailure: any|null,
- *   moduleDead?: boolean}}
+ * @returns {SwitchOutcome}
  */
 export function runSwitchTransaction(apply, rollback, moduleDead = () => false) {
   let failure = null;
