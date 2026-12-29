@@ -261,23 +261,6 @@ const initWorker = (overrides = {}) => dispatch({
 });
 const postedOf = (type) => posted.find((entry) => entry.msg.type === type);
 
-/**
- * Yield turns until `probe` answers with something truthy. For work whose
- * settle point the host schedules rather than the microtask queue, where a
- * fixed number of turns is a guess.
- * @param {() => any} probe - Re-evaluated once per turn.
- * @param {number} [turns] - Turns to yield before giving up.
- * @returns {Promise<any>} The first truthy answer.
- */
-async function until(probe, turns = 1000) {
-  for (let i = 0; i < turns; i++) {
-    const found = probe();
-    if (found) return found;
-    await new Promise((resolve) => { setTimeout(resolve, 0); });
-  }
-  throw new Error('condition never held');
-}
-
 beforeEach(() => {
   installSegmentWorker();
   posted.length = 0;
@@ -395,20 +378,16 @@ test('init without a supplied module leaves the glue its own load path', async (
  * hook must be reported here or the worker never answers and the controller
  * waits out its whole init watchdog.
  */
-test('a failed instantiate of a supplied module reports instead of hanging', async () => {
+test('a failed instantiate of a supplied module reports instead of hanging', {timeout: 1000}, async () => {
   // One unsatisfied function import ("a"."b"), so instantiating against {} fails.
   const needsImport = await WebAssembly.compile(Uint8Array.of(
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
     1, 4, 1, 0x60, 0, 0,
     2, 7, 1, 1, 0x61, 1, 0x62, 0, 0));
   exerciseInstantiation = true;
-  try {
-    await initWorker({ wasmModule: needsImport });
-  } finally {
-    exerciseInstantiation = false;
-  }
+  await initWorker({ wasmModule: needsImport });
   assert.equal(posted.some((entry) => entry.msg.type === 'ready'), false);
-  const failed = await until(() => postedOf('engineRejected'));
+  const failed = postedOf('engineRejected');
   assert.equal(posted.filter((p) => p.msg.type === 'engineRejected').length, 1,
     'one rejection, not one per import the module leaves unsatisfied');
   assert.match(failed.msg.reason, /shared module instantiate failed/);

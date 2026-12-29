@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
 import { decodeShaderStateHash, encodeShaderStateHash, CHAIN_SNAPSHOT_SCHEMA_VERSION }
   from '../src/workbench/shader/shader_deeplink.js';
 import { documentFromChainSnapshot, scratchChainDocument }
@@ -8,8 +7,8 @@ import { documentFromChainSnapshot, scratchChainDocument }
 import { compileShaderDocument } from '../generated/shader/shader_workbench.mjs';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
 import { rawShaderHash } from './helpers/raw_shader_hash.js';
+import { CATALOG } from './helpers/chain_study.js';
 
-const CATALOG = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 const document = scratchChainDocument(CATALOG);
 const current = () => ({schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION,
   chain: document.descriptor.chain.map(({label, operator}) => ({instance: label, operator})),

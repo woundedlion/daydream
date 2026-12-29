@@ -154,6 +154,18 @@ test('a post-boot uncaught error raises the banner, not just a console line', ()
   assert.equal(logged.length, 1);
 });
 
+test('a window error without an error object shows its message in the banner', () => {
+  const { bodyEl } = fakeDocument();
+  const target = fakeElement('window');
+  reportPageFailures('solids tool', target);
+
+  captureConsole(() => {
+    target.dispatch('error', { error: null, message: 'Script error.' });
+  });
+
+  assert.match(messageOf(bodyEl.children[0]), /Script error\./);
+});
+
 test('a post-boot unhandled rejection raises the banner and is not double-reported', () => {
   const { bodyEl } = fakeDocument();
   const target = fakeElement('window');

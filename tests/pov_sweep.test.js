@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { PovSweep, sustainedSurvival } from '../src/renderer/pov_sweep.js';
 
 const frame = (value) => new Uint16Array(8 * 2 * 3).fill(value);
-const row = (pixels, y) => Array.from({ length: 8 }, (_, x) => pixels[(y * 8 + x) * 3]);
 
 test('display version changes with response, boundary visibility and boundary column', () => {
   const sweep = new PovSweep(8, 2, frame(1000));
@@ -118,6 +117,27 @@ test('visual response preserves periodic mean and the gamma frequency gain and p
   }
 });
 
+test('visual response clips each channel at the 16-bit display limit', () => {
+  const dim = new PovSweep(8, 2, frame(10000));
+  const bright = new PovSweep(8, 2, frame(60000));
+  for (let i = 0; i < 10; i++) {
+    dim.beginFrame(frame(10000));
+    bright.beginFrame(frame(60000));
+  }
+  const clipped = [false, false, false];
+  for (const phase of [0, 0.125, 0.5, 0.875]) {
+    const reference = dim.visualPixels(phase);
+    const actual = bright.visualPixels(phase);
+    for (let i = 0; i < actual.length; i++) {
+      const expected = Math.min(65535, 6 * reference[i]);
+      assert.ok(Math.abs(actual[i] - expected) <= 4,
+        `phase ${phase} component ${i}: expected ${expected}, got ${actual[i]}`);
+      if (actual[i] === 65535) clipped[i % 3] = true;
+    }
+  }
+  assert.deepEqual(clipped, [true, true, true]);
+});
+
 test('visual response has causal startup and continuous column and half-turn boundaries', () => {
   const sweep = new PovSweep(8, 2, frame(10000), 0.5);
   assert.deepEqual(sweep.visualPixels(0.5), frame(0));
@@ -194,25 +214,6 @@ test('visual scale and boundary overlays preserve recorded emissions', () => {
   assert.deepEqual(sweep.emissions.map(({ pixels }) => pixels), history);
 });
 
-test('advancing fresh frames moves the boundary without changing recorded emissions', () => {
-  const source = frame(20);
-  for (const [phase, boundary] of [
-    [0.5, 3], [0, 1], [1, 0], [0.25, 2],
-  ]) {
-    const sweep = new PovSweep(8, 2, frame(10));
-    sweep.beginFrame(source);
-    sweep.advance(phase);
-    for (const y of [0, 1]) {
-      const overlay = row(sweep.displayPixels(true, sweep.visualPixels(phase)), y);
-      assert.equal(overlay.filter((value) => value === 65535).length, 2);
-      assert.equal(overlay[boundary], 65535);
-      assert.equal(overlay[boundary + 4], 65535);
-    }
-    assert.deepEqual(sweep.emissions.at(-1).pixels, frame(20));
-    assert.deepEqual(source, frame(20));
-  }
-});
-
 test('the optional boundary marks only the next opposing columns without changing samples', () => {
   const initial = frame(10);
   const source = frame(20);
@@ -222,7 +223,7 @@ test('the optional boundary marks only the next opposing columns without changin
   assert.equal(sweep.displayPixels(false, response), response);
   assert.equal(sweep.boundaryPixels, null);
   let overlay;
-  for (const [phase, boundary] of [[0, 1], [0.5, 3], [1, 0]]) {
+  for (const [phase, boundary] of [[0, 1], [0.25, 2], [0.5, 3], [1, 0]]) {
     sweep.advance(phase);
     const response = sweep.visualPixels(phase);
     const held = response.slice();

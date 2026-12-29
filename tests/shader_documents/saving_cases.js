@@ -3,6 +3,7 @@ import { compileShaderDocument, exportShaderDocumentJson, validateShaderDocument
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
+import { choosePlanar } from "./fixture.js";
 
 test('Export copies the canonical v2 serialization', async () => {
   const harness = await editorWorkbench();
@@ -169,12 +170,6 @@ test('Export still prompts before discarding an edited stage omitted from the cl
   assert.equal(confirmations, 1);
   assert.ok(stripChip(harness, 'warp'));
 });
-
-function choosePlanar(harness, kind) {
-  const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
-  select.value = `planar:${kind}`;
-  select.dispatch('change');
-}
 
 for (const action of ['exportShader', 'saveAs']) {
   test(`${action} clears the dirty marker when source simplification preserves the edits`, async () => {

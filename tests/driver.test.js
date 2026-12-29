@@ -1404,12 +1404,17 @@ test('render shows axes and labels before the inset view', () => {
   assert.ok(log.indexOf('labelRenderer.render') < log.indexOf('renderPip'));
 });
 
-test('stats tolerate absent arena metrics', () => {
+test('stats receive arena metrics from the adapter or null when unavailable', () => {
   const calls = [];
   const ctx = { statsView: { update: (...args) => calls.push(args) } };
   for (const adapter of [null, {}, { getArenaMetrics: () => undefined }])
     Daydream.prototype.updateStats.call(ctx, 12, adapter);
   assert.deepEqual(calls, [[12, null], [12, null], [12, null]]);
+
+  const metrics = { stack: 42 };
+  Daydream.prototype.updateStats.call(ctx, 15, { getArenaMetrics: () => metrics });
+  assert.equal(calls[3][0], 15);
+  assert.equal(calls[3][1], metrics);
 });
 
 test('immediate POV reset seeds matching history and ignores stale pixel views', () => {
@@ -2328,8 +2333,6 @@ test('the view toggle overrides both persisting and strobed effect defaults', ()
   ctx.noBlackColumns = false;
   Daydream.prototype.updateCullUniforms.call(ctx);
   assert.equal(ctx.cullUniforms.uColumnFillArc.value, 0);
-  Daydream.prototype.updateCullUniforms.call(ctx);
-  assert.equal(ctx.cullUniforms.uColumnFillArc.value, 0);
 
   Daydream.prototype.setStrobeColumns.call(ctx, true);
   assert.equal(ctx.noBlackColumns, false);
@@ -2627,6 +2630,8 @@ test('the driver hands its own document to every collaborator that defaults to t
   assert.match(DRIVER_SOURCE, /\bnew CSS2DRenderer\(\{\s*element:\s*this\.doc\.createElement\(['"]div['"]\)/u);
 });
 
+const DRIVER_FIELDS = daydreamFields();
+
 // Keys a context carries that are not driver state: the sinks a test reads its
 // assertions out of.
 const CONTEXT_SINKS = new Set(['sized', 'handlers', 'classes', 'acquired', 'invalidated']);
@@ -2637,9 +2642,8 @@ const CONTEXT_SINKS = new Set(['sized', 'handlers', 'classes', 'acquired', 'inva
  * @returns {Array<string>} Unpinned key names, sorted.
  */
 function unpinnedContextFields(ctx) {
-  const fields = daydreamFields();
   return Object.keys(ctx)
-    .filter((key) => !fields.has(key)
+    .filter((key) => !DRIVER_FIELDS.has(key)
       && !CONTEXT_SINKS.has(key)
       && typeof Daydream.prototype[key] !== 'function')
     .sort();

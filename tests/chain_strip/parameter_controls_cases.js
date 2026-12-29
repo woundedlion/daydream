@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { formatNumericValue } from "../../src/shared/shader_parameter_rules.js";
-import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntries, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor, choose } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, runFrame, makeStrip, storedValues, chipByLabel, bandFor, paletteEntries, labels, paramsOf, rowsOf, rowFor, controlIn, declarationsFor, choose } from "../helpers/chain_strip_harness.js";
 import { withPreset } from "../helpers/chain_study.js";
 import { operatorName } from "./fixture.js";
 
@@ -125,7 +125,7 @@ test('parameter rows follow declared order and numeric domains', async () => {
   assert.equal(freq.type, 'range');
   assert.equal(freq.min, String(declared.domain.minimum));
   assert.equal(freq.max, String(declared.domain.maximum));
-  const value = h.store.document().preset_bank.presets[0].values['sample.pattern-freq'];
+  const value = storedValues(h)['sample.pattern-freq'];
   assert.equal(Number(freq.value), value);
   assert.equal(rowFor(h, 'sample', 'sample.pattern-freq')
     .querySelector('.chain-param-value').value, formatNumericValue(value));
@@ -299,8 +299,7 @@ test('a playing transition preserves a focused numeric draft until commit', asyn
 test('Escape discards a numeric draft without adding an undo entry', async () => {
   const h = await makeStrip({ writeThrough: true });
   const id = 'sample.pattern-freq';
-  const stored = () => h.store.document().preset_bank.presets[0].values[id];
-  const initial = stored();
+  const initial = storedValues(h)[id];
   const readout = rowFor(h, 'sample', id).querySelector('.chain-param-value');
   readout.focus();
   readout.value = '5.5';
@@ -310,7 +309,7 @@ test('Escape discards a numeric draft without adding an undo entry', async () =>
   assert.equal(readout.value, formatNumericValue(initial));
   assert.equal(readout.dataset.draft, undefined);
   readout.dispatch('change');
-  assert.equal(stored(), initial);
+  assert.equal(storedValues(h)[id], initial);
   assert.equal(h.store.canUndo(), false);
 });
 
@@ -706,7 +705,7 @@ test('fragment coordinate repeats use whole bands on the slider and keyboard', a
   assert.equal(slider.step, '1');
   row.querySelector('.chain-param-value').dispatch('keydown', { key: 'ArrowUp' });
   assert.equal(Number(slider.value), 2);
-  assert.equal(h.store.document().preset_bank.presets[0].values['coordinate.repeats'], 2);
+  assert.equal(storedValues(h)['coordinate.repeats'], 2);
 });
 
 test('color mapping repeats snap to whole numbers on periodic fragment coordinates and stay continuous otherwise', async () => {
@@ -723,11 +722,11 @@ test('color mapping repeats snap to whole numbers on periodic fragment coordinat
   assert.equal(readout.min, '1');
   readout.dispatch('keydown', { key: 'ArrowUp' });
   assert.equal(Number(slider.value), 2);
-  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 2);
+  assert.equal(storedValues(h)['color.mapping-frequency'], 2);
 
   readout.value = '0.3';
   readout.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 1);
+  assert.equal(storedValues(h)['color.mapping-frequency'], 1);
 
   const readSelect = controlIn(rowFor(h, 'coordinate', 'coordinate.read'));
   readSelect.value = 'identity';
@@ -738,7 +737,7 @@ test('color mapping repeats snap to whole numbers on periodic fragment coordinat
 
   readout.value = '0.5';
   readout.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values['color.mapping-frequency'], 0.5);
+  assert.equal(storedValues(h)['color.mapping-frequency'], 0.5);
 });
 
 test('Knotwork hides Border while Fragment Coordinate replaces its field value', async () => {
@@ -758,11 +757,11 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
     { label: 'color', operator: 'colorize.generated-palette.v4' },
   ]);
   const h = await makeStrip({source, writeThrough: true});
-  const row = rowFor(h, 'knot', 'knot.motif');
+  const id = 'knot.motif';
+  const row = rowFor(h, 'knot', id);
   const motif = controlIn(row);
   const ports = controlIn(rowFor(h, 'knot', 'knot.ports'));
   const nested = motif.options.find((option) => option.value === 'nested-rosette');
-  const stored = () => h.store.document().preset_bank.presets[0].values['knot.motif'];
 
   assert.equal(row.hidden, false);
   const available = () => motif.options.filter(option => !option.hidden).map(option => option.value);
@@ -770,7 +769,7 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
   assert.ok(available().includes('guilloche'));
   assert.ok(!available().includes('framed-rosette'));
   choose(motif, 'guilloche');
-  assert.equal(stored(), 'guilloche');
+  assert.equal(storedValues(h)[id], 'guilloche');
   choose(ports, 'four');
   assert.equal(row.hidden, false);
   assert.equal(nested.hidden, true);
@@ -782,7 +781,7 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
   choose(motif, 'nested-rosette');
   choose(ports, 'four');
   assert.equal(motif.value, 'framed-rosette');
-  assert.equal(stored(), 'nested-rosette');
+  assert.equal(storedValues(h)[id], 'nested-rosette');
 
   const edits = h.edits.length;
   choose(motif, 'nested-rosette');
@@ -792,7 +791,7 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
   choose(ports, 'two');
   assert.equal(row.hidden, false);
   assert.equal(motif.value, 'parallel');
-  assert.equal(stored(), 'nested-rosette');
+  assert.equal(storedValues(h)[id], 'nested-rosette');
   choose(ports, 'six');
   assert.equal(row.hidden, false);
   assert.equal(motif.value, 'nested-rosette');
@@ -801,7 +800,7 @@ test('Knotwork ports filter only redundant motifs and preserve a stored Nested R
   choose(motif, 'parallel');
   choose(ports, 'six');
   assert.equal(motif.value, 'parallel');
-  assert.equal(stored(), 'parallel');
+  assert.equal(storedValues(h)[id], 'parallel');
 });
 
 test('Knotwork face choices follow the solid and survive hidden overrides', async () => {
@@ -856,7 +855,7 @@ test('Knotwork face choices follow the solid and survive hidden overrides', asyn
   border.value = '0.4';
   border.dispatch('input');
   border.dispatch('change');
-  const stored = h.store.document().preset_bank.presets[0].values;
+  const stored = storedValues(h);
   assert.equal(stored['weave.small-curve'], 'inherit');
   assert.equal(stored['weave.middle-motif'], 'nested-rosette');
   assert.equal(stored['weave.identity'], 'topology');
@@ -886,7 +885,6 @@ test('enum admission metadata updates allowed choices at float32 integer boundar
 // A discrete control's change is a whole gesture.
 test('a chosen option and an entered value each close the coalesced value run', async () => {
   const h = await makeStrip({ writeThrough: true });
-  const stored = (id) => h.store.document().preset_bank.presets[0].values[id];
 
   for (const value of ['octahedral', 'tetrahedral']) {
     const select = controlIn(rowFor(h, 'lens', 'lens.symmetry'));
@@ -895,7 +893,7 @@ test('a chosen option and an entered value each close the coalesced value run', 
   }
   assert.deepEqual(h.commits, [1, 2], 'each choice completes an edit');
   assert.equal(h.store.undo(), true);
-  assert.equal(stored('lens.symmetry'), 'octahedral',
+  assert.equal(storedValues(h)['lens.symmetry'], 'octahedral',
     'one Undo reverts one choice, not every choice since the strip was built');
 
   for (const value of ['5.5', '6']) {
@@ -906,7 +904,7 @@ test('a chosen option and an entered value each close the coalesced value run', 
   }
   assert.deepEqual(h.commits, [1, 2, 3, 4]);
   assert.equal(h.store.undo(), true);
-  assert.equal(stored('sample.pattern-freq'), 5.5,
+  assert.equal(storedValues(h)['sample.pattern-freq'], 5.5,
     'one Undo reverts one entered value');
 });
 

@@ -192,12 +192,22 @@ test('frame at the current generation is stored and settles the frame', async ()
   await done;
 });
 
+test('render messages omit the interval when the driver has no presentation clock', async () => {
+  const c = readyController(2);
+  const done = c.renderParallel();
+  for (const worker of c.workers) {
+    const message = worker.posted.at(-1);
+    assert.equal(message.type, 'render');
+    assert.equal(Object.hasOwn(message, 'interval'), false);
+  }
+  await deliverGeneration(c);
+  await done;
+});
+
 test('frames delivered out of order within a generation land in their own slots', async () => {
   const c = makeController();
   c.create(2);
   const done = c.renderParallel();
-  for (const worker of c.workers)
-    assert.equal(worker.posted.at(-1).interval, undefined);
   assert.equal(c.frameState.pending, 2);
 
   deliverFrame(c, 1, { x0: 2, x1: 4, y0: 0, y1: 2 });

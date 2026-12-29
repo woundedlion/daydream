@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { scratchChainDocument } from '../../src/workbench/shader/chain_document_store.js';
+
+export const CATALOG = JSON.parse(readFileSync(
+  new URL('../../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 
 /**
  * The test-owned study chain: every carrier band, a lens, a plane warp and a

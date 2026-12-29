@@ -76,6 +76,10 @@ test('branching export records simulation parameters independently of the render
     /\.midpoint_mode = Animation::BranchMidpointMode::DRAGON,/);
   assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, stroke: 'scan' }),
     /\.stroke = Animation::BranchStroke::SCAN,/);
+  assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, stroke: 'plot' }),
+    /\.stroke = Animation::BranchStroke::PLOT,/);
+  assert.match(branchingCodeString({ ...BRANCHING_DEFAULTS, seed: 3054198960 }),
+    /\.seed = 3054198960u,/);
 });
 
 class GrowthProbe {
@@ -493,20 +497,16 @@ test('reseed accepts zero and unsigned 32-bit seeds', (t) => {
   assert.equal(sim.reseed(bigSeed), bigSeed);
 });
 
-test('C++ export includes the current seed and stroke', (t) => {
-  const bigSeed = 3054198960;
-  const sim = new BranchingSimulator(wasm, { seed: bigSeed, stroke: 'scan' });
+test('seed and stroke edits regrow the simulation', (t) => {
+  const sim = new BranchingSimulator(wasm, { seed: 1, stroke: 'scan' });
   t.after(() => sim.dispose());
-  const code = branchingCodeString(sim.params);
-  assert.match(code, /^Animation::BranchingParams\{/);
-  assert.match(code, /\.fork_depth = /);
-  assert.match(code, new RegExp(`\\.seed = ${bigSeed}u,`));
-  assert.match(code, new RegExp(`\\.stroke = Animation::BranchStroke::${sim.params.stroke.toUpperCase()},`));
-
+  const generation = sim.generation;
   sim.setParams({ seed: 777 });
   assert.equal(sim.params.seed, 777);
+  assert.equal(sim.generation, generation + 1);
   sim.setParams({ stroke: 'plot' });
-  assert.match(branchingCodeString(sim.params), /\.stroke = Animation::BranchStroke::PLOT,/);
+  assert.equal(sim.params.stroke, 'plot');
+  assert.equal(sim.generation, generation + 2);
 });
 
 test('disposing the simulator releases the pixel view', (t) => {

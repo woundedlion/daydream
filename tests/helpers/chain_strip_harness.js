@@ -1,15 +1,12 @@
 import {afterEach, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {createChainDocumentStore} from '../../src/workbench/shader/chain_document_store.js';
 import {createChainStrip} from '../../src/workbench/shader/chain_strip.js';
 import {compileShaderDocument} from '../../generated/shader/shader_workbench.mjs';
-import {chainStudyDocument} from './chain_study.js';
+import {CATALOG, chainStudyDocument} from './chain_study.js';
 import * as queries from './chain_strip_queries.js';
 import {documentEvents, fakeElement, installAnimationFrames, installDocument, restoreDocumentAfterEach} from './fake_dom.js';
 
-const CATALOG = JSON.parse(readFileSync(
-  new URL('../../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 const BASE = compileShaderDocument(chainStudyDocument(CATALOG), { catalog: CATALOG });
 assert.equal(BASE.status, 'VALID');
 
@@ -84,6 +81,7 @@ const bandFor = (h, carrier) => queries.bandFor(h.container, carrier);
 const paletteOf = (h) => h.container.querySelector('.chain-palette');
 const paletteEntries = (h) => h.container.querySelectorAll('.chain-palette-entry');
 const lastAnnounced = (h) => h.announced.at(-1) ?? '';
+const storedValues = (h) => h.store.document().preset_bank.presets[0].values;
 const labels = (h) => h.store.chain().map((entry) => entry.label);
 
 const paramsOf = (h, label) => queries.paramsOf(h.container, label);
@@ -94,6 +92,6 @@ const declarationsFor = (h, label) => h.store.document().descriptor.parameters
 
 export {
   CATALOG, BASE, runFrame, makeStrip, chips, chipByLabel, bandFor, paletteOf, paletteEntries,
-  lastAnnounced, labels, paramsOf, rowsOf, rowFor, declarationsFor,
+  lastAnnounced, labels, storedValues, paramsOf, rowsOf, rowFor, declarationsFor,
 };
 export {controlIn, choose} from './chain_strip_queries.js';

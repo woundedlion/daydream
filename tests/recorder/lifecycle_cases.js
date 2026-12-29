@@ -126,6 +126,35 @@ test('isSupported answers true where captureStream and MediaRecorder both exist'
   assert.equal(VideoRecorder.isSupported(), true);
 });
 
+test('started hook waits for the Save dialog and the running encoder', async (t) => {
+  t.after(installRecorderEnv());
+  let accept;
+  globalThis.showSaveFilePicker = () => new Promise(resolve => { accept = resolve; });
+  const rec = new VideoRecorder(recordableCanvas());
+  let started = 0;
+  rec.onStarted = () => { assert.equal(rec.mediaRecorder.state, 'recording'); started++; };
+  rec.start('pending');
+  assert.equal(started, 0);
+  accept({createWritable: async () => ({write() {}, close() {}})});
+  await drainSink();
+  assert.equal(started, 1);
+  rec.stop();
+});
+
+test('a recording session captures in manual-frame mode', (t) => {
+  expectEmptySessionWarnings(t);
+  t.after(installRecorderEnv());
+  const rec = new VideoRecorder(recordableCanvas());
+  rec.download = () => {};
+  rec.toggle('e');
+  const stream = rec.stream;
+  assert.equal(stream.captureRate, 0,
+    'the session must capture in manual-frame mode, not off the wall clock');
+  assert.equal(typeof rec.track.requestFrame, 'function');
+  rec.stop();
+  rec.mediaRecorder.onstop();
+});
+
 test('toggle starts then stops, reporting the true state each time', (t) => {
   expectEmptySessionWarnings(t);
   t.after(installRecorderEnv());

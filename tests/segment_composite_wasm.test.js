@@ -268,7 +268,7 @@ test('four segments stitch flat and capped flat worker surfaces', async () => {
         await compositeSegments(effect, 4, FRAMES, W, H, options);
       assert.deepEqual(clips, Array(4).fill(effect === CLIPPED_EFFECT ? 'APPLIED' : 'FULL_FRAME_KEPT'), label);
       if (effect === CLIPPED_EFFECT) assertBandsNarrowed(readbacks, rects, full.pixels, W);
-      assertSameFrame(canvas, full.pixels, label);
+      assertSameFrame(canvas, full.pixels, `${label}: `);
     }
   }
 });

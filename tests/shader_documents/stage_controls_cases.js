@@ -5,7 +5,7 @@ import { fakeElement } from "../helpers/fake_dom.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
 import { BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, MODULATION_OPERATOR, PALETTE_OPERATOR, UNIT_MODULATION_AMOUNT_MAX, numericSliderPosition } from "../../src/shared/shader_parameter_rules.js";
 import { STUDY_CHAIN } from "../helpers/chain_study.js";
-import { byLabel, optionIndex } from "./fixture.js";
+import { byLabel, choosePlanar, optionIndex } from "./fixture.js";
 import { FRAGMENT_COORDINATE_OPERATOR, KNOTWORK_OPERATOR } from "../../generated/shader/shader_workbench.mjs";
 
 test('each stage renders only its own rows and the source function is directly selectable', async () => {
@@ -32,9 +32,7 @@ test('the source kind strip names each preset and follows the active preset', as
   const harness = await editorWorkbench();
   const preset = harness.elements.get('shader-preset-select');
   const [first, second] = preset.options;
-  const source = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
-  source.value = 'planar:spiral';
-  source.dispatch('change');
+  choosePlanar(harness, 'spiral');
 
   const strip = () => stripChip(harness, 'sample').querySelector('.chain-source-kinds');
   const items = () => strip().querySelectorAll('.chain-source-kind');
@@ -53,9 +51,7 @@ test('the source kind strip names each preset and follows the active preset', as
 
 test('Simplify source explains why mixed source kinds disable it', async () => {
   const harness = await editorWorkbench();
-  const source = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
-  source.value = 'planar:spiral';
-  source.dispatch('change');
+  choosePlanar(harness, 'spiral');
   const button = stripChip(harness, 'sample').querySelector('.chain-source-simplify');
   assert.equal(button.disabled, true);
   assert.match(button.title, /same source kind.*preset/i);
@@ -63,9 +59,7 @@ test('Simplify source explains why mixed source kinds disable it', async () => {
 
 async function gridPresets() {
   const harness = await editorWorkbench({source: null, withPresetRail: true});
-  const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
-  select.value = 'planar:grid';
-  select.dispatch('change');
+  choosePlanar(harness, 'grid');
   byLabel(harness.elements.get('shader-preset-rail'), 'button', 'Add preset').dispatch('click');
   return harness;
 }

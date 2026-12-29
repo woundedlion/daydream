@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSavedSolids, SAVED_SOLIDS_KEY } from '../src/workbench/solids/solid_saved_store.js';
+import { loadSavedSolids, SAVED_SOLIDS_KEY, SAVED_SOLIDS_MAX } from '../src/workbench/solids/solid_saved_store.js';
 import { MAX_RECIPE_STEPS, savedChainShapeError } from '../src/workbench/solids/solid_validation.js';
 import { fakeElement, installDocument, stashGlobals } from './helpers/fake_dom.js';
 import {factoryHandlers, mockClone, saved} from './helpers/solids_page.js';
@@ -8,18 +8,35 @@ import {createSolidsOpsController} from '../src/workbench/solids/solids_ops_cont
 import {createSolidsSavedController} from '../src/workbench/solids/solids_saved_controller.js';
 import {createSolidsPage} from '../src/workbench/solids/solids_state.js';
 
-test('saved solids import clears the file input after successful and failed reads', async () => {
+function savedControls(actions) {
   const controls = new Map(['saveBtn', 'exportSavedBtn', 'importSavedBtn', 'clearSavedBtn']
     .map(id => [id, fakeElement('button')]));
-  const input = fakeElement('input');
-  controls.set('importSavedFile', input);
+  controls.set('importSavedFile', fakeElement('input'));
+  saved({document: {getElementById: id => controls.get(id)}, ...actions}).wireSavedSolidControls();
+  return controls;
+}
+
+test('saved-list buttons save, export, open the file picker and clear', () => {
+  const calls = [];
+  const controls = savedControls({
+    saveSolid: () => calls.push('save'),
+    exportSavedSolids: () => calls.push('export'),
+    clearSavedSolids: () => calls.push('clear'),
+  });
+  controls.get('importSavedFile').click = () => calls.push('pick');
+  for (const id of ['saveBtn', 'exportSavedBtn', 'importSavedBtn', 'clearSavedBtn']) {
+    controls.get(id).dispatch('click');
+  }
+  assert.deepEqual(calls, ['save', 'export', 'pick', 'clear']);
+});
+
+test('saved solids import clears the file input after successful and failed reads', async () => {
   const imports = [];
   const messages = [];
-  saved({
-    document: { getElementById: id => controls.get(id) },
+  const input = savedControls({
     importSavedSolids: text => imports.push(text),
     showGateMsg: message => messages.push(message),
-  }).wireSavedSolidControls();
+  }).get('importSavedFile');
 
   async function selectFile(text) {
     input.value = 'solids.json';
@@ -271,19 +288,21 @@ test('persistence failure is reported and clears after a later successful write'
   assert.equal(status.textContent, '');
 });
 
-test('a refused locked write moves the saved store to session storage in place', () => {
+test('a refused locked write keeps session cards through storage events', () => {
   const status = { textContent: '' };
   const savedStore = {storage: { setItem() { throw new Error('quota'); } }, locks: { request() {} }, notice: ''};
-  const context = { savedSolids: [], savedStorage: { rejected: [], notice: '' },
-    savedStorageStatus: status, savedStore };
-  const persist = saved(context).persistSavedSolids;
-  persist();
+  const card = {base: 'cube', ops: [{op: 'dual', params: {}}]};
+  const context = { savedSolids: [card], savedStorage: { rejected: [], notice: '' },
+    savedStorageStatus: status, savedStore, renderSavedList() {} };
+  const controller = saved(context);
+  controller.persistSavedSolids();
   assert.equal(context.savedStore, savedStore);
   assert.equal(savedStore.locks, undefined);
   assert.match(savedStore.notice, /browser storage refused the write/);
   assert.equal(status.textContent.match(/browser storage refused the write/g)?.length, 1);
-  context.savedSolids = [{ base: 'cube', ops: [] }];
-  persist();
+  controller.reloadSavedSolids({key: SAVED_SOLIDS_KEY});
+  assert.deepEqual(context.savedSolids, [card]);
+  controller.persistSavedSolids();
   assert.equal(savedStore.storage.getItem(SAVED_SOLIDS_KEY), JSON.stringify(context.savedSolids));
 });
 
@@ -447,6 +466,44 @@ test('saving flags engine registry name clashes', () => {
   assert.equal(messages.at(-1), list.children[0].title);
 });
 
+test('saving a duplicate recipe flags both saved cards and explains the name clash', () => {
+  const {context, messages, list} = saveSolidRig();
+  context.registrySolidNames.clear();
+  const controller = saved(context);
+  controller.saveSolid();
+  assert.equal(list.children[0].classList.contains('name-clash'), false);
+  controller.saveSolid();
+  assert.equal(list.children.length, 2);
+  assert.match(messages.at(-1), /another saved solid/);
+  for (const card of list.children) {
+    assert.ok(card.classList.contains('name-clash'));
+    assert.match(card.title, /another saved solid/);
+  }
+});
+
+test('saved thumbnails center and fit wide and tall previews without distortion', () => {
+  for (const source of [{width: 400, height: 200}, {width: 200, height: 400}]) {
+    const draws = [];
+    const canvas = {
+      getContext: () => ({drawImage: (...args) => draws.push(args)}),
+      toDataURL: () => '',
+    };
+    saved({
+      renderer: {render() {}, domElement: source},
+      document: {createElement: () => canvas},
+    }).captureSavedThumbnail();
+    assert.equal(draws.length, 1);
+    const [image, x, y, width, height] = draws[0];
+    assert.equal(image, source);
+    assert.equal(canvas.width, canvas.height);
+    assert.equal(width / height, source.width / source.height);
+    assert.ok(x >= 0 && y >= 0 && x + width <= canvas.width && y + height <= canvas.height);
+    assert.ok(width === canvas.width || height === canvas.height);
+    assert.equal(2 * x + width, canvas.width);
+    assert.equal(2 * y + height, canvas.height);
+  }
+});
+
 test('saving persists the recipe when the thumbnail context is unavailable', () => {
   const {context} = saveSolidRig();
   delete context.captureSavedSolidThumbnail;
@@ -538,6 +595,26 @@ for (const accepted of [false, true]) {
     assert.equal(restores, Number(accepted));
   });
 }
+
+test('saving rechecks capacity after another tab fills the list before the lock', async () => {
+  const {context, messages} = saveSolidRig();
+  delete context.persistSavedSolids;
+  delete context.captureSavedSolidThumbnail;
+  const full = JSON.stringify(Array.from({length: SAVED_SOLIDS_MAX}, (_, i) =>
+    ({title: String(i), base: 'cube', ops: [{op: 'dual', params: {}}]})));
+  let raw = '[]';
+  const storage = {getItem: () => raw, setItem: (key, value) => { raw = value; }};
+  context.savedStorage = loadSavedSolids(storage);
+  context.savedStore = {storage, locks: {request: async (key, fn) => {
+    assert.equal(key, SAVED_SOLIDS_KEY);
+    raw = full;
+    return fn();
+  }}};
+  await saved(context).saveSolid();
+  assert.equal(raw, full);
+  assert.equal(context.savedSolids.length, SAVED_SOLIDS_MAX);
+  assert.match(messages.at(-1), /saved list is full/);
+});
 
 test('concurrent saved-list appends survive and a stale deletion requires retry', async () => {
   const values = new Map();

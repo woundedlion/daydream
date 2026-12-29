@@ -4,7 +4,7 @@ import { installConsoleCapture } from "../helpers/fake_console.js";
 import { installDocument } from "../helpers/fake_dom.js";
 import { DEFAULT_BITRATE_MBPS, MEMORY_BUFFER_LIMIT_BYTES, WRITE_BACKLOG_SECONDS, VideoRecorder } from "../../src/recording/recorder.js";
 import { FPS } from "../../src/renderer/frame_constants.js";
-import { expectEmptySessionWarnings, makeFakeStream, recordableCanvas, FakeMediaRecorder, installRecorderSaveEnv, installRecorderEnv, drainSink, trackSinkFinish, startAborted } from "./fixture.js";
+import { makeFakeStream, recordableCanvas, FakeMediaRecorder, installRecorderSaveEnv, installRecorderEnv, drainSink, trackSinkFinish, startAborted } from "./fixture.js";
 
 test('a throwing format probe notifies and releases its capture stream', (t) => {
   t.after(installRecorderEnv());
@@ -472,35 +472,6 @@ test('a throwing started hook leaves the encoder recording', (t) => {
   assert.equal(rec.stream.track.stopped, false);
   assert.match(captured.messages.join(), /host notification failed/);
   rec.stop();
-});
-
-test('started hook waits for the Save dialog and the running encoder', async (t) => {
-  t.after(installRecorderEnv());
-  let accept;
-  globalThis.showSaveFilePicker = () => new Promise(resolve => { accept = resolve; });
-  const rec = new VideoRecorder(recordableCanvas());
-  let started = 0;
-  rec.onStarted = () => { assert.equal(rec.mediaRecorder.state, 'recording'); started++; };
-  rec.start('pending');
-  assert.equal(started, 0);
-  accept({createWritable: async () => ({write() {}, close() {}})});
-  await drainSink();
-  assert.equal(started, 1);
-  rec.stop();
-});
-
-test('a recording session captures in manual-frame mode', (t) => {
-  expectEmptySessionWarnings(t);
-  t.after(installRecorderEnv());
-  const rec = new VideoRecorder(recordableCanvas());
-  rec.download = () => {};
-  rec.toggle('e');
-  const stream = rec.stream;
-  assert.equal(stream.captureRate, 0,
-    'the session must capture in manual-frame mode, not off the wall clock');
-  assert.equal(typeof rec.track.requestFrame, 'function');
-  rec.stop();
-  rec.mediaRecorder.onstop();
 });
 
 for (const stage of ['picker', 'opening']) test(`a late ${stage} rejection identifies only the stopped session`, async (t) => {

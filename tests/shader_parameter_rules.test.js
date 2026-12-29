@@ -1,15 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {
   AFFINE_OPERATOR, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR, TWIST_OPERATOR,
   effectiveNumericDeclaration, formatNumericValue, colorParameterHidden, hasDisplacementProvider,
   deactivatedParameterIds, labelOf, mappingRepeatsWholeNumber, PALETTE_OPERATOR,
   snapWholeMappingRepeats,
 } from '../src/shared/shader_parameter_rules.js';
-
-const CATALOG = JSON.parse(readFileSync(
-  new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
+import {CATALOG} from './helpers/chain_study.js';
 
 test('Displacement is offered only for operators that measure path length', () => {
   for (const id of [AFFINE_OPERATOR, TWIST_OPERATOR, MOBIUS_OPERATOR, POLAR_CHART_OPERATOR])

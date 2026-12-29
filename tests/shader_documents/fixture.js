@@ -1,5 +1,12 @@
 import { gzipSync } from "node:zlib";
-import { CHAIN_STUDY, ENGINE_CATALOG } from "../helpers/shader_document_harness.js";
+import { CHAIN_STUDY, ENGINE_CATALOG, stripChip } from "../helpers/shader_document_harness.js";
+
+/** @param {Object} harness @param {string} kind */
+export function choosePlanar(harness, kind) {
+  const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
+  select.value = `planar:${kind}`;
+  select.dispatch('change');
+}
 
 /** @param {string} operator @param {string} param @param {string} option @returns {number} */
 export const optionIndex = (operator, param, option) => JSON.parse(ENGINE_CATALOG).operators

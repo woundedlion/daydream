@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { CATALOG, BASE, makeStrip, chips, chipByLabel, bandFor, choose } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, makeStrip, storedValues, chips, chipByLabel, bandFor, choose } from "../helpers/chain_strip_harness.js";
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { PROJECT, SAMPLE, operatorName } from "./fixture.js";
@@ -295,10 +295,10 @@ test('a card reset leaves baked parameters unchanged', async () => {
   assert.equal(h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id,
     {'camera.wander': 0.5, 'camera.spin-speed': 0.01}).ok, true);
   h.strip.render();
-  const before = h.store.document().preset_bank.presets[0].values;
+  const before = storedValues(h);
   const initial = h.store.parameterDeclarations().find((parameter) => parameter.id === 'camera.wander').default;
   assert.equal(chipByLabel(h, 'lens').querySelector('.chain-chip-reset').disabled, true);
   chipByLabel(h, 'camera').querySelector('.chain-chip-reset').dispatch('click');
-  assert.deepEqual(h.store.document().preset_bank.presets[0].values,
+  assert.deepEqual(storedValues(h),
     { ...before, 'camera.wander': initial });
 });

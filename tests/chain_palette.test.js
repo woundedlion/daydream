@@ -65,6 +65,7 @@ test('palette dismissal preserves its anchor focus and ignores anchor presses', 
   h.palette.pointerDown({target: h.anchor});
   assert.equal(h.palette.anchor(), h.anchor);
   const element = h.container.querySelector('.chain-palette');
+  assert.equal(element.dispatch('mousedown').defaultPrevented, true);
   element.dispatch('keydown', {key: 'Escape'});
   assert.equal(h.palette.anchor(), null);
   assert.equal(h.doc.activeElement, h.anchor);

@@ -72,7 +72,7 @@ test('effect state snapshot copies writable controls and pause state', () => {
   });
 });
 
-test('a full-config effect snapshots no parameters to replay', () => {
+test('an effect using a chain snapshot saves no parameters for replay', () => {
   const effect = makeEffectControls({ Speed: 0.75, Glow: true }, true);
 
   const snapshot = snapshotEffectControlState(effect, () => true);
@@ -378,12 +378,9 @@ const APPLY_OFFERS = { Lo: ['Alpha', 'Beta'], Hi: ['Alpha', 'Gamma'] };
 function makeApp({
   effect = 'Alpha',
   resolution = 'Hi',
-  offers = APPLY_OFFERS,
   rejectEffects = [],
   rejectPreset = false,
   rejectResolutions = [],
-  effectSizes = { Alpha: 12 },
-  presetCounts = { Alpha: 3 },
   sizesFailure = null,
   presetCountsFailure = null,
   moduleDead = false,
@@ -432,12 +429,12 @@ function makeApp({
     getEffectSizes() {
       log.push('engine.getEffectSizes');
       if (sizesFailure) throw sizesFailure;
-      return effectSizes;
+      return { Alpha: 12 };
     },
     getEffectPresetCounts() {
       log.push('engine.getEffectPresetCounts');
       if (presetCountsFailure) throw presetCountsFailure;
-      return presetCounts;
+      return { Alpha: 3 };
     },
   };
 
@@ -464,7 +461,7 @@ function makeApp({
     },
     invalidateEngineView: () => log.push('host.invalidateView'),
     presets: APPLY_PRESETS,
-    availableEffects: (label) => offers[label],
+    availableEffects: (label) => APPLY_OFFERS[label],
     effectGui: {
       destroy: () => log.push('effectGui.destroy'),
       build: (options) => {

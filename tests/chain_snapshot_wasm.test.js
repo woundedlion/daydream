@@ -10,8 +10,7 @@ import {applyFixedShaderDocument} from '../src/workbench/shader/shader_documents
 import {currentChainSnapshot} from './helpers/chain_snapshot.js';
 import {changePlanarSource} from '../src/workbench/shader/chain_planar_source.js';
 import {CHAIN_SNAPSHOT_SCHEMA_VERSION} from '../src/workbench/shader/shader_deeplink.js';
-
-const catalog = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
+import {CATALOG as catalog} from './helpers/chain_study.js';
 
 const module = await createModule({print: () => {}});
 const engine = new module.HolosphereEngine();

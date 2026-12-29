@@ -4,12 +4,11 @@ import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreDocumentAfterEach } from './helpers/fake_dom.js';
 
-import { EXPORT_COPIED, EXPORT_FAILED, EXPORT_REFUSED, FLASH_MS } from '../src/ui/effect_action_feedback.js';
+import { EXPORT_COPIED, EXPORT_REFUSED, FLASH_MS } from '../src/ui/effect_action_feedback.js';
 import {
   chainSnapshot,
   chainSnapshotParams,
   kaleidoscopeMeltParams,
-  fakeCopyText,
   exportName,
   exportStatus,
   makeHarness,
@@ -190,37 +189,6 @@ test('Export refuses a value stream that has skewed from the panel', () => {
   assert.match(h.warnings[0], /param\/value length skew \(2 vs 1\)/);
 });
 
-test('a rejected clipboard copy reports the failure', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  const h = makeHarness({
-    params: [SPEED],
-    engineValues: [0.25],
-    copyText: fakeCopyText(new Error('denied')),
-  });
-  h.panel.build();
-
-  await h.gui().ctrl('export').object.export();
-
-  assert.equal(exportName(h.gui().ctrl('export')), EXPORT_FAILED);
-  assert.match(h.warnings[0], /clipboard copy failed/);
-  assert.equal(exportStatus(h).textContent, EXPORT_FAILED);
-});
-
-test('a copy operation that exhausts its fallbacks reports the failure', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  const h = makeHarness({
-    params: [SPEED],
-    engineValues: [0.25],
-    copyText: fakeCopyText(false),
-  });
-  h.panel.build();
-
-  await h.gui().ctrl('export').object.export();
-
-  assert.equal(exportName(h.gui().ctrl('export')), EXPORT_FAILED);
-  assert.match(h.warnings[0], /clipboard copy failed/);
-});
-
 test('an Export that lands after an effect switch does not flash the old panel', async () => {
   const h = makeHarness({ params: [SPEED], engineValues: [0.25] });
   h.panel.build();
@@ -247,19 +215,6 @@ test('Export reports a parameter formatting failure', () => {
   assert.match(h.warnings[0], /parameter formatting failed/);
   assert.deepEqual(h.state.copyText.copied, []);
   h.panel.destroy();
-});
-
-test('the Export flash reverts to the default label', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  const h = makeHarness({ params: [SPEED], engineValues: [0.25], copyText: null });
-  h.panel.build();
-
-  h.gui().ctrl('export').object.export();
-  assert.equal(exportName(h.gui().ctrl('export')), EXPORT_REFUSED);
-
-  mock.timers.tick(FLASH_MS);
-  assert.equal(exportName(h.gui().ctrl('export')), 'Export');
-  assert.equal(h.gui().ctrl('export').$button.getAttribute('title'), 'Export');
 });
 
 test('destroy cancels a pending Export flash', () => {

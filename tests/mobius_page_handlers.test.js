@@ -56,13 +56,16 @@ test('axis keys commit one component or recenter both', () => {
     axisKeyValue, maxExtent: 4, paramObj: { re: 1, im: -2 },
     commit: (re, im) => writes.push([re, im]),
   });
-  const press = (axis, key) => onAxisKeyDown(axis)({ key, preventDefault: () => { prevented++; } });
+  const press = (axis, key, shiftKey = false) =>
+    onAxisKeyDown(axis)({ key, shiftKey, preventDefault: () => { prevented++; } });
   press('re', 'ArrowRight');
   press('im', 'ArrowUp');
+  press('re', 'ArrowRight', true);
+  press('im', 'ArrowUp', true);
   press('re', '0');
   press('im', '0');
-  assert.deepEqual(writes, [[1.05, -2], [1, -1.95], [0, 0], [0, 0]]);
-  assert.equal(prevented, 4);
+  assert.deepEqual(writes, [[1.05, -2], [1, -1.95], [1.2, -2], [1, -1.8], [0, 0], [0, 0]]);
+  assert.equal(prevented, writes.length);
 });
 
 test('the axis handles advertise Home, End and 0', () => {

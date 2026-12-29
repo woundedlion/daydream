@@ -173,6 +173,7 @@ test('initScene returns the handles the tool pages destructure', () => {
   assert.equal(s.renderer.pixelRatio, 1, 'the renderer must take the capped ratio');
   assert.equal(s.controls.object, s.camera);
   assert.equal(s.controls.domElement, s.canvas);
+  assert.equal(s.controls.autoRotate, false);
   assert.deepEqual(s.scene.children, [s.sphere]);
   assert.equal(s.renderer.renders, 1, 'the loop must paint one frame on start');
   assert.deepEqual(s.listeners.added, [['resize', s.resize]]);
@@ -271,7 +272,9 @@ test('the frame loop runs onAnimate before the render and onAfterRender after it
 
 test('auto-rotation advances by elapsed time across refresh rates', () => {
   for (const hz of [30, 144]) {
-    const s = mountScene({ autoRotate: true });
+    const s = mountScene({ autoRotate: true, autoRotateSpeed: 3 });
+    assert.equal(s.controls.autoRotate, true);
+    assert.equal(s.controls.autoRotateSpeed, 3);
     for (let i = 0; i <= hz; i++) s.nextFrame(1000 * i / hz);
     const elapsed = s.controls.updateDeltas.reduce((sum, dt) => sum + dt, 0);
     assert.ok(Math.abs(elapsed - 1) < 1e-12, `${hz} Hz advanced ${elapsed} seconds`);

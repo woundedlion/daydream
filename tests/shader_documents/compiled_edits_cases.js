@@ -249,14 +249,13 @@ test('compiled stage rows share one document-definition read and refresh it afte
   const names = engineControlNames(parameterId, descriptor);
   const definitions = engine.getParameterDefinitions();
   engine.getParameterDefinitions = () => definitions.filter(({name}) => !names.includes(name));
-  const {resource_key: resource = 'modulation'} = descriptor.chain.find(({label}) => label === 'modulation');
   let reads = 0;
   let readonly = false;
   let scale = preset_bank.presets[0].values[parameterId];
   engine.getParamGeneration = () => 1;
   engine.getDocumentParameterDefinitions = () => {
     reads += 1;
-    return [{resource, id: 'pattern-scale', value: scale, readonly}];
+    return [{resource: 'modulation', id: 'pattern-scale', value: scale, readonly}];
   };
   engine.setDocumentParameter = (resource, id, value) => {
     scale = value;

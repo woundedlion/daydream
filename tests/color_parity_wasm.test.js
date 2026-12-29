@@ -534,7 +534,16 @@ test('palettes.html recipe sliders compile at both ends of their ranges', () => 
   const ops = new M.PaletteOps();
   try {
     for (const [id, set] of [
+      ['gen_spread', (recipe, v) => {
+        recipe.hue.mode = PaletteV4.hueMode.HARMONY;
+        recipe.hue.harmony = PaletteV4.harmony.ANALOGOUS;
+        recipe.hue.spreadTurns = v / 360;
+      }],
       ['gen_sweep', (recipe, v) => { recipe.hue.mode = PaletteV4.hueMode.SWEEP; recipe.hue.sweepTurns = v; }],
+      ['gen_headroom', (recipe, v) => {
+        recipe.chroma.basis = PaletteV4.chromaBasis.LOCAL_GAMUT;
+        recipe.chroma.headroom = v;
+      }],
       ['gen_torsion', (recipe, v) => { recipe.hueTorsion = v; }],
       ['gen_falloff', (recipe, v) => { recipe.domain = PaletteV4.domain.FALLOFF; recipe.falloffStart = v; }],
     ]) {

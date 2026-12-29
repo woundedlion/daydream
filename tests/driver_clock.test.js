@@ -42,6 +42,22 @@ test('paused clock neither advances nor accrues backlog, and keeps its partial i
   assert.equal(ctx.updateCalls, 1, 'the timer was not updated exactly once');
 });
 
+test('presentation resumes one frame after the last interval before a pause', () => {
+  const ctx = fixture({ delta: FRAME_INTERVAL });
+  assert.equal(advance(ctx), true);
+  step(ctx);
+  const previous = ctx.presentation.interval;
+
+  ctx.paused = true;
+  assert.equal(advance(ctx, 10), false);
+  ctx.paused = false;
+  assert.equal(advance(ctx), true);
+  step(ctx);
+
+  assert.deepEqual(ctx.presentation.interval,
+    { t0: previous.t1, t1: Math.round(2 * FRAME_INTERVAL * 1e6) });
+});
+
 test('sub-interval elapsed accrues but does not advance', () => {
   const ctx = fixture({ delta: FRAME_INTERVAL / 2 });
   assert.equal(advance(ctx), false, 'a sub-interval elapsed advanced a frame');

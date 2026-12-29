@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { sha256Hex } from '../generated/shader/sha256.mjs';
 import { scratchChainDocument } from '../src/workbench/shader/chain_document_store.js';
 import { compileShaderDocument } from '../generated/shader/shader_workbench.mjs';
+import { CATALOG } from './helpers/chain_study.js';
 
 test('SHA-256 agrees with Node across UTF-8 block and padding boundaries', () => {
   for (let length = 0; length <= 130; length++) {
@@ -19,11 +19,7 @@ test('SHA-256 agrees with Node across UTF-8 block and padding boundaries', () =>
 });
 
 test('a compiled shader document digests its descriptor JSON with SHA-256', () => {
-  const catalog = JSON.parse(readFileSync(
-    new URL('../generated/shader/engine_catalog.json', import.meta.url),
-    'utf8',
-  ));
-  const compiled = compileShaderDocument(scratchChainDocument(catalog), { catalog });
+  const compiled = compileShaderDocument(scratchChainDocument(CATALOG), { catalog: CATALOG });
 
   assert.equal(compiled.status, 'VALID');
   assert.equal(sha256Hex(compiled.descriptor_json), compiled.descriptor_digest);

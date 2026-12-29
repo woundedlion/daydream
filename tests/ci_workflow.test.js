@@ -299,6 +299,7 @@ function bundleStep() {
 test('engine bundle polling retries transient queries and artifact calls', requiresBash, (t) => {
   const root = scratchDir(t, 'engine-retries-');
   const body = bundleStep();
+  const attempts = retryAttempts(body, 'retry_api');
   const stubs = `
     sleep() { :; }
     fail_api() { printf '{"message":"temporary API failure"}'; return 1; }
@@ -317,8 +318,12 @@ test('engine bundle polling retries transient queries and artifact calls', requi
       printf '%s' "$n" > "$counter"
       case "$kind" in
         query)
-          if [ "$FIRST_FAIL" = true ]; then fail_api; return 1; fi
-          if [ "$FIRST_FAIL" = transient ] && [ "$n" = 1 ]; then fail_api; return 1; fi
+          if [ "$FAILURE" = initial ]; then fail_api; return 1; fi
+          if [ "$FAILURE" = transient ] && [ "$n" = 1 ]; then fail_api; return 1; fi
+          if [ "$FAILURE" = outage ]; then
+            if [ "$n" = 1 ]; then printf '12\\tin_progress\\t-\\t%s\\n' "$PIN"; return 0; fi
+            if [ "$n" -le "$((ATTEMPTS + 1))" ]; then fail_api; return 1; fi
+          fi
           if [ "$n" = 1 ]; then return 0; fi
           if [ "$n" = 2 ]; then fail_api; return 1; fi
           printf '13\\tcompleted\\tfailure\\t%s\\n12\\tcompleted\\tsuccess\\t%s\\n' "$PIN" "$PIN" ;;
@@ -331,20 +336,25 @@ test('engine bundle polling retries transient queries and artifact calls', requi
       esac
     }
   `;
-  for (const firstFail of [false, true, 'transient']) {
-    const fixture = join(root, String(firstFail));
+  for (const [failure, queries] of [
+    ['second', 3], ['initial', attempts], ['transient', 3], ['outage', attempts + 2],
+  ]) {
+    const fixture = join(root, failure);
     mkdirSync(fixture);
     const result = spawnSync(shell, ['-e', '-s'], {
       input: stubs + body, encoding: 'utf8', timeout: 60_000,
       env: { ...process.env, FIXTURE_ROOT: fixture.replaceAll('\\', '/'),
-        PIN: 'a'.repeat(40), FIRST_FAIL: String(firstFail) },
+        PIN: 'a'.repeat(40), FAILURE: failure, ATTEMPTS: String(attempts) },
     });
-    const exhausted = firstFail === true;
+    const exhausted = failure === 'initial';
     assert.equal(result.status, exhausted ? 1 : 0, result.error?.message || result.stderr + result.stdout);
     assert.doesNotMatch(result.stdout, /"message":/);
     assert.doesNotMatch(result.stderr, /integer expression expected/);
-    assert.equal(readFileSync(join(fixture, 'query'), 'utf8'),
-      exhausted ? String(retryAttempts(body, 'retry_api')) : '3');
+    assert.equal(Number(readFileSync(join(fixture, 'query'), 'utf8')), queries);
+    if (failure === 'outage') {
+      assert.match(result.stdout, /::warning::Engine CI query failed/);
+      assert.doesNotMatch(result.stdout, /::error::/);
+    }
     if (!exhausted) {
       assert.equal(readFileSync(join(fixture, 'artifact'), 'utf8'), '3');
       assert.equal(readFileSync(join(fixture, 'zip'), 'utf8'), '3');

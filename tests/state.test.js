@@ -1059,7 +1059,7 @@ test('URLSync writes nothing when the URL already matches state', (t) => {
   assert.equal(calls.length, 0, 'a faithful URL is left alone');
 });
 
-test('URLSync discards a failed transaction before restoring full-config hydration', (t) => {
+test('URLSync discards a failed transaction before restoring the chain snapshot from the URL', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const {calls} = installRecordingWindow({search: '?effect=Shader&fx.__chainSnapshot=snapshot', pathname: '/sim'});
   const state = new AppState({ effect: 'Shader' });

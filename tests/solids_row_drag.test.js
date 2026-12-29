@@ -64,6 +64,16 @@ test('a row drag retains its grab offset across scrolling and clears on cancella
   assert.equal(drag.onStart({ clientX: 30, clientY: 160 }), false);
 });
 
+test('cancelling a row drag clears the preview on every shifted row', () => {
+  const {list, wire} = rowDragRig({slot: 3});
+  const {drag, row, neighbor} = wire();
+  drag.onStart({clientX: 0, clientY: 0});
+  drag.onMove({clientX: 0, clientY: 60});
+  assertNeighborShiftedUp(neighbor, row);
+  drag.onCancel();
+  for (const item of list.children) assert.equal(item.style.transform, '');
+});
+
 test('dropping a row snaps back then uses the shared reorder action', () => {
   const {events, wire} = rowDragRig({revision: 7});
   const {drag} = wire();

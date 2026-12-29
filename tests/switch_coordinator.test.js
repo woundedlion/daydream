@@ -34,8 +34,7 @@ function makeEffectRecord(name, speed, paused, writes = []) {
  * @param {Error} [options.throwOnEffect] - Thrown by applyEffect() for any effect.
  * @param {() => boolean} [options.moduleDead] - Reads whether that throw trapped
  *   the engine module.
- * @param {Set<string>} [options.fullConfigEffects] - Effects the panel persists
- *   and restores whole through the full-config snapshot API.
+ * @param {Set<string>} [options.chainSnapshotEffects] - Effects restored from a chain snapshot.
  * @param {boolean} [options.refuseChainRestore] - The apply layer refuses the snapshot.
  */
 function makeApp({
@@ -44,7 +43,7 @@ function makeApp({
   offListCorrection = {},
   throwOnEffect = null,
   moduleDead = () => false,
-  fullConfigEffects = new Set(),
+  chainSnapshotEffects = new Set(),
   refuseChainRestore = false,
 } = {}) {
   const appState = new AppState({ effect: 'Alpha', resolution: 'Lo' });
@@ -116,7 +115,7 @@ function makeApp({
     // Reads the effect the engine has loaded, not the one appState was just
     // written to: the snapshot is taken before the apply, so it must describe
     // the outgoing effect.
-    usesChainSnapshot: () => fullConfigEffects.has(app.applied.effect),
+    usesChainSnapshot: () => chainSnapshotEffects.has(app.applied.effect),
     getChainSnapshot: () => ({ chain: app.activeEffect.state.Speed }),
   });
   return app;
@@ -158,10 +157,10 @@ test('a rejected effect switch restores state, URL, and control values', () => {
   assert.deepEqual(app.fatals, []);
 });
 
-test('a rejected switch off a full-config effect restores it without a replay', () => {
+test('a rejected switch restores the chain snapshot without parameter replay', () => {
   const app = makeApp({
     rejectEffects: new Set(['Beta']),
-    fullConfigEffects: new Set(['Alpha']),
+    chainSnapshotEffects: new Set(['Alpha']),
   });
   app.activeEffect.state.Speed = 0.9;
 
@@ -179,7 +178,7 @@ test('a rejected switch off a full-config effect restores it without a replay', 
 });
 
 test('a rejected resolution restores the captured chain snapshot without parameter replay', () => {
-  const app = makeApp({rejectResolutions: new Set(['Hi']), fullConfigEffects: new Set(['Alpha'])});
+  const app = makeApp({rejectResolutions: new Set(['Hi']), chainSnapshotEffects: new Set(['Alpha'])});
   app.activeEffect.state.Speed = 0.9;
   app.appState.set('resolution', 'Hi');
   assert.deepEqual(app.chainRestores, [{snapshot: {chain: 0.9}, effect: 'Alpha'}]);
@@ -455,7 +454,7 @@ test('dispose() is idempotent and does not drop a second coordinator', () => {
 });
 
 test('a refused chain rollback reports a fatal recovery failure and closes its mute window', () => {
-  const app = makeApp({fullConfigEffects: new Set(['Alpha']),
+  const app = makeApp({chainSnapshotEffects: new Set(['Alpha']),
     rejectEffects: new Set(['Beta']), refuseChainRestore: true});
   app.appState.set('effect', 'Beta');
   assert.equal(app.errors.length, 1);

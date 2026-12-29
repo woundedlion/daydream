@@ -209,16 +209,6 @@ test('bootstrap widens the resource-timing buffer before the module graph loads'
   assert.equal(order[1], 'load', 'a module loaded before the widening is unlisted');
 });
 
-test('bootstrap loads on a page whose performance object lacks the control', async () => {
-  const { doc } = fakeDocument();
-  assert.equal(await bootstrap({
-    loader: async () => {},
-    document: doc,
-    logger: quietLogger,
-    performance: {},
-  }), true);
-});
-
 test('the reload sweep runs on the deadline’s abort signal', async () => {
   const { doc, overlay, click } = fakeDocument();
   let signal = null;

@@ -882,8 +882,7 @@ test('segment stats text retains AA contrast over a white canvas', () => {
 });
 
 test('solids stats retain AA contrast over a white canvas', () => {
-  const css = `${read('tools', 'tools.css')} ${read('tools', 'solids.css')}
-    .white-canvas { background: #fff; }`;
+  const css = `${pageCascade('tools/solids.html')} .white-canvas { background: #fff; }`;
   for (const selector of ['#arenaStats', '#meshStats']) {
     assertScopedContrast(css, selector, [selector, '.white-canvas']);
   }
@@ -1135,7 +1134,7 @@ test('the rendered solids remove glyph clears AA against its op-row fill', () =>
   const remove = row.querySelector('.remove-op-btn');
   const textClass = remove.className.split(/\s+/).find(name => /^text-slate-/.test(name));
   assert.ok(textClass, 'the remove glyph has no text color');
-  const cascade = ['tools.css', 'solids.css', 'tailwind.css'].map(name => read('tools', name)).join('\n');
+  const cascade = pageCascade('tools/solids.html');
   assert.ok(contrast(cascade, `.${textClass}`, '.op-item') >= AA_CONTRAST);
   assert.ok(contrast(`${cascade} .dim {color: #64748b}`, '.dim', '.op-item') < AA_CONTRAST,
     'slate-500 text on the op-row fill must measure under the AA floor');

@@ -120,6 +120,16 @@ test('palette edits reveal only the settings used by the chosen recipe', () => {
   assert.ok(!palette().includes('Palette Contrast'));
   choose(h, 'Brightness Envelope', 'none');
   assert.ok(!shown(h.gui().ctrl('Brightness Top')));
+  for (const gap of [0, 0.5, 0]) {
+    h.gui().ctrl('Mapping Gap').setValue(gap);
+    assert.equal(shown(h.gui().ctrl('Mapping Gap Mode')), gap !== 0);
+    assert.equal(shown(h.gui().ctrl('Mapping Gap Profile')), gap !== 0);
+  }
+  choose(h, 'Phase Motion', 'sine');
+  for (const depth of [0, 0.5, 0]) {
+    h.gui().ctrl('Phase Oscillation Depth').setValue(depth);
+    assert.equal(shown(h.gui().ctrl('Phase Oscillation Speed')), depth !== 0);
+  }
   choose(h, 'Phase Motion', 'continuous');
   assert.ok(!shown(h.gui().ctrl('Phase Oscillation Depth')));
   assert.ok(shown(h.gui().ctrl('Phase Oscillation Speed')));

@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import {rawShaderHash} from './helpers/raw_shader_hash.js';
 import {compileShaderDocument, DEFAULT_LIMITS} from '../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
@@ -9,9 +8,9 @@ import {
   CHAIN_SNAPSHOT_SCHEMA_VERSION, createShaderLinkWriter, decodeShaderStateHash,
   encodeShaderStateHash, replaceShaderStateHash,
 } from '../src/workbench/shader/shader_deeplink.js';
+import {CATALOG} from './helpers/chain_study.js';
 
-const SCRATCH = scratchChainDocument(JSON.parse(readFileSync(
-  new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8')));
+const SCRATCH = scratchChainDocument(CATALOG);
 
 test('refusing a shader link invalidates an active encode until the link is released', async () => {
   const hashes = [];

@@ -63,6 +63,7 @@ test('Export copies the text the coordinator builds and flashes success', async 
   assert.equal(a.status().textContent, EXPORT_COPIED);
   mock.timers.tick(FLASH_MS);
   assert.equal(exportName(a.ctrl('export')), 'Export');
+  assert.equal(a.ctrl('export').$button.getAttribute('title'), 'Export');
   assert.equal(a.status().textContent, '');
 });
 
@@ -99,6 +100,7 @@ test('a failed or rejected copy flashes failure', async () => {
   const rejected = actions({ copyText: fakeCopyText(error) });
   await rejected.ctrl('export').object.export();
   assert.equal(exportName(rejected.ctrl('export')), EXPORT_FAILED);
+  assert.equal(rejected.status().textContent, EXPORT_FAILED);
   assert.equal(rejected.warnings.length, 1);
   assert.match(rejected.warnings[0][0], /clipboard copy failed/);
   assert.equal(rejected.warnings[0][1], error);

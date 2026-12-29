@@ -5,8 +5,8 @@ import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} fro
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {DEFAULT_PRESET_DWELL, DEFAULT_TRANSITION_DURATION, DEFAULT_POLAR_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
+import {CATALOG as catalog} from './helpers/chain_study.js';
 
-const catalog = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url)));
 const sourceChain = [
   {label: 'project', operator: 'project.equirectangular.v2'},
   {label: 'paint', operator: 'sample.grid.v4'},

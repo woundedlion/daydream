@@ -593,18 +593,18 @@ test('a refused topology tick repaints the restored chain', async () => {
 });
 
 test('typed operation parameters snap and clamp before scheduling the render', () => {
-  const state = {base: 'cube', ops: [{op: 'truncate', params: {t: 0.3}}]};
+  const state = {base: 'cube', ops: [{op: 'chamfer', params: {t: 0.3}}]};
   let schedules = 0;
   const context = {state, currentMesh: {}, currentMeshIsCurrent: true, opsRevision: 1,
     document: {getElementById: () => ({children: []})},
-    opTopologyKey: () => 'same', scheduleUpdate: () => { schedules += 1; }, showGateMsg() {},
+    scheduleUpdate: () => { schedules += 1; }, showGateMsg() {},
   };
   const update = ops(context).updateOpParam;
   update(0, 't', '1000', 1);
   let notice;
   saved({...context, showGateMsg: message => { notice = message; }}).saveSolid();
   assert.match(notice, /no successful preview/);
-  assert.equal(state.ops[0].params.t, OP_DEFS.truncate.params.t.max);
+  assert.equal(state.ops[0].params.t, OP_DEFS.chamfer.params.t.max);
   assert.equal(schedules, 1);
   update(0, 't', '0.334', 1);
   assert.equal(state.ops[0].params.t, 0.33);
@@ -930,7 +930,7 @@ test('off-band operation sliders retain their rendered range across edits', () =
   const edit = ops({state, opsRevision: 1,
     formatParamValue: String, syncSweepWarning() {},
     document: {getElementById: () => ({children: [item]})},
-    opTopologyKey: () => 'same', scheduleUpdate() {}, showGateMsg() {},
+    scheduleUpdate() {}, showGateMsg() {},
   }).updateOpParam;
   edit(0, 't', '0.7', 1);
   edit(0, 't', '0.8', 1);

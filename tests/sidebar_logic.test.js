@@ -33,6 +33,17 @@ test('sortItems orders by name ascending and descending', () => {
     ['ShapeShifter', 'MobiusGrid', 'Comets']);
 });
 
+test('sortItems uses display labels for name order and size ties', () => {
+  const zulu = { name: 'a-id', label: 'Zulu', size: 1 };
+  const alpha = { name: 'z-id', label: 'Alpha', size: 1 };
+  const tied = [zulu, alpha];
+  assert.deepEqual(sortItems(tied, 'name', 'asc'), [alpha, zulu]);
+  assert.deepEqual(sortItems(tied, 'name', 'desc'), [zulu, alpha]);
+  for (const direction of ['asc', 'desc']) {
+    assert.deepEqual(sortItems(tied, 'size', direction), [alpha, zulu]);
+  }
+});
+
 test('sortItems orders by size numerically', () => {
   assert.deepEqual(sortItems(items(), 'size', 'asc').map(i => i.size),
     [1000, 2000, 3000]);

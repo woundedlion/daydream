@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import { selectMimeType, VideoRecorder } from "../../src/recording/recorder.js";
 import { supports, fakeCanvas, installFakeDocument } from "./fixture.js";
 
-test('mp4 format picks the H.264 candidate when supported', () => {
+test('mp4 format prefers AVC, then profile-qualified AVC, then generic', () => {
   assert.equal(
-    selectMimeType('mp4', supports('video/mp4;codecs=avc1')),
+    selectMimeType('mp4', supports('video/mp4;codecs=avc1', 'video/mp4;codecs=avc1.42E01E')),
     'video/mp4;codecs=avc1');
+  assert.equal(
+    selectMimeType('mp4', supports('video/mp4;codecs=avc1.42E01E', 'video/mp4')),
+    'video/mp4;codecs=avc1.42E01E');
+  assert.equal(
+    selectMimeType('mp4', supports('video/mp4')),
+    'video/mp4');
 });
 
 test('webm format prefers VP9, then VP8, then generic', () => {

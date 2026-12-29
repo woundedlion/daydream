@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {POTENTIAL_PARAMETER_GROUPS} from '../src/shared/shader_parameter_rules.js';
-import {CATALOG, makeStrip, paramsOf, rowFor, controlIn, choose, chipByLabel, runFrame} from './helpers/chain_strip_harness.js';
+import {CATALOG, makeStrip, storedValues, paramsOf, rowFor, controlIn, choose, chipByLabel, runFrame} from './helpers/chain_strip_harness.js';
 
 function potentialDocument(values = {}, labels = ['potential']) {
   const source = scratchChainDocument(CATALOG, [
@@ -112,7 +112,7 @@ test('Potential Lens term edits retain typed input ranges topology gates and und
   const h = await makeStrip({source, writeThrough: true,
     parameterRanges: () => [{name: 'potential.strength', min: -maximum, max: maximum}]});
   chipByLabel(h, 'potential').dispatch('click');
-  const untouched = h.store.document().preset_bank.presets[0].values;
+  const untouched = storedValues(h);
   const row = rowFor(h, 'potential', 'potential.term-2-amplitude');
   const typed = row.querySelector('.chain-param-value');
   typed.focus();
@@ -121,18 +121,18 @@ test('Potential Lens term edits retain typed input ranges topology gates and und
   assert.equal(h.doc.activeElement, typed);
   assert.equal(rowFor(h, 'potential', 'potential.term-2-amplitude'), row);
   assert.deepEqual(h.edits.at(-1), ['potential.term-2-amplitude', 0.6]);
-  const firstEdit = h.store.document().preset_bank.presets[0].values;
+  const firstEdit = storedValues(h);
   assert.deepEqual(firstEdit, {...untouched, 'potential.term-2-amplitude': 0.6});
   const slider = controlIn(row);
   slider.value = '0.8';
   slider.dispatch('input');
   runFrame();
   slider.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values['potential.term-2-amplitude'], 0.8);
+  assert.equal(storedValues(h)['potential.term-2-amplitude'], 0.8);
   assert.equal(h.store.undo(), true);
-  assert.equal(h.store.document().preset_bank.presets[0].values['potential.term-2-amplitude'], 0.6);
+  assert.equal(storedValues(h)['potential.term-2-amplitude'], 0.6);
   assert.equal(h.store.redo(), true);
-  assert.equal(h.store.document().preset_bank.presets[0].values['potential.term-2-amplitude'], 0.8);
+  assert.equal(storedValues(h)['potential.term-2-amplitude'], 0.8);
   maximum = 0.25;
   h.strip.syncParameterRows();
   const strength = rowFor(h, 'potential', 'potential.strength').querySelector('.chain-param-value');
@@ -199,7 +199,7 @@ test('Potential Lens prevents invalid Degree and Order selections without changi
   assert.equal(order.value, 'two');
   assert.deepEqual(h.edits, [['potential.term-1-m', 'two'], ['potential.term-1-l', 'two']]);
   assert.equal(h.commits.length, 2);
-  const values = h.store.document().preset_bank.presets[0].values;
+  const values = storedValues(h);
   assert.equal(values['potential.term-1-l'], 'two');
   assert.equal(values['potential.term-1-m'], 'two');
   assert.equal(values['potential.term-2-l'], source.preset_bank.presets[0].values['potential.term-2-l']);
@@ -264,7 +264,7 @@ test('Potential Lens hides only each non-Mode term mode controls and keeps later
   const amplitude = rowFor(h, 'potential', 'potential.term-2-amplitude').querySelector('.chain-param-value');
   amplitude.value = '0.2';
   amplitude.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values['potential.term-2-amplitude'], 0.2);
+  assert.equal(storedValues(h)['potential.term-2-amplitude'], 0.2);
   selectType(1, 'mode');
   for (const [field, value] of [['l', 'four'], ['m', 'two'], ['phase', '0.7']]) {
     const row = rowFor(h, 'potential', `potential.term-1-${field}`);

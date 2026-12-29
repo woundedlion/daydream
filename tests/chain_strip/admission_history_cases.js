@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
 import { suppliesFragment } from "../../generated/shader/shader_workbench.mjs";
-import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
+import { CATALOG, BASE, runFrame, makeStrip, storedValues, chipByLabel, paletteOf, lastAnnounced, paramsOf, rowsOf, rowFor, controlIn } from "../helpers/chain_strip_harness.js";
 import { withoutDeclaration } from "../helpers/chain_study.js";
 
 test('syncHistory repaints Undo and Redo without rebuilding the strip', async () => {
@@ -40,17 +40,17 @@ test('history buttons retain focus while enabled and fall back to a chip at exha
 
 test('arrow nudges finish independent undo entries', async () => {
   const h = await makeStrip({ writeThrough: true });
-  const stored = () => h.store.document().preset_bank.presets[0].values['sample.pattern-freq'];
-  const initial = stored();
-  const readout = () => rowFor(h, 'sample', 'sample.pattern-freq').querySelector('.chain-param-value');
+  const id = 'sample.pattern-freq';
+  const initial = storedValues(h)[id];
+  const readout = () => rowFor(h, 'sample', id).querySelector('.chain-param-value');
   readout().dispatch('keydown', { key: 'ArrowUp' });
-  const once = stored();
+  const once = storedValues(h)[id];
   readout().dispatch('keydown', { key: 'ArrowUp' });
-  assert.notEqual(stored(), once);
+  assert.notEqual(storedValues(h)[id], once);
   assert.equal(h.store.undo(), true);
-  assert.equal(stored(), once);
+  assert.equal(storedValues(h)[id], once);
   assert.equal(h.store.undo(), true);
-  assert.equal(stored(), initial);
+  assert.equal(storedValues(h)[id], initial);
   assert.deepEqual(h.commits, [1, 2]);
 });
 
@@ -62,29 +62,29 @@ for (const [name, control, key, release] of [
 ]) {
   test(`a key held on the ${name} until ${release} is one undo entry`, async () => {
     const h = await makeStrip({ writeThrough: true });
-    const stored = () => h.store.document().preset_bank.presets[0].values['sample.pattern-freq'];
-    const target = () => control(rowFor(h, 'sample', 'sample.pattern-freq'));
+    const id = 'sample.pattern-freq';
+    const target = () => control(rowFor(h, 'sample', id));
     const press = (repeat) => {
       target().dispatch('keydown', { key, repeat });
     };
     const hold = () => {
       press(false);
-      const first = stored();
+      const first = storedValues(h)[id];
       for (let i = 0; i < 3; i++) press(true);
-      assert.notEqual(stored(), first, 'the repeats did not edit');
+      assert.notEqual(storedValues(h)[id], first, 'the repeats did not edit');
       target().dispatch(release);
     };
-    const initial = stored();
+    const initial = storedValues(h)[id];
     hold();
-    const held = stored();
-    h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id, {'sample.pattern-freq': held + 0.5});
+    const held = storedValues(h)[id];
+    h.store.setPresetValues(BASE.document.preset_bank.presets[0].preset_id, {[id]: held + 0.5});
     assert.equal(h.store.undo(), true);
-    assert.equal(stored(), held, 'the hold outlived its release');
+    assert.equal(storedValues(h)[id], held, 'the hold outlived its release');
     hold();
     assert.equal(h.store.undo(), true);
-    assert.equal(stored(), held);
+    assert.equal(storedValues(h)[id], held);
     assert.equal(h.store.undo(), true);
-    assert.equal(stored(), initial);
+    assert.equal(storedValues(h)[id], initial);
   });
 }
 
@@ -121,8 +121,7 @@ test('omitted catalog fields display defaults and become undoable document edits
   assert.equal(h.store.canUndo(), false);
   readout.value = String(declaration.domain.maximum);
   readout.dispatch('change');
-  assert.equal(h.store.document().preset_bank.presets[0].values[declaration.id],
-    declaration.domain.maximum);
+  assert.equal(storedValues(h)[declaration.id], declaration.domain.maximum);
   h.strip.syncHistory();
   h.container.querySelector('.chain-undo').dispatch('click');
   assert.deepEqual(h.store.document(), before);
@@ -294,7 +293,7 @@ test('separate slider drags form separate undo entries', async () => {
   }
   assert.deepEqual(h.commits, [1, 2]);
   assert.equal(h.store.undo(), true);
-  assert.equal(h.store.document().preset_bank.presets[0].values['sample.pattern-freq'], 5.5);
+  assert.equal(storedValues(h)['sample.pattern-freq'], 5.5);
 });
 
 test('a refused typed edit preserves a pressed Pin through its click', async () => {
@@ -342,7 +341,7 @@ test('a refused slider edit closes its undo gesture before replacing the control
   accepted = true;
   drag(7).dispatch('change');
   assert.equal(h.store.undo(), true);
-  assert.equal(h.store.document().preset_bank.presets[0].values['sample.pattern-freq'], 5.5);
+  assert.equal(storedValues(h)['sample.pattern-freq'], 5.5);
 });
 
 test('a refused socket replacement restores the selected operator', async () => {
@@ -421,7 +420,7 @@ test('loaded twist and glitch stages expose omitted controls and persist slider 
     slider.dispatch('input');
     runFrame();
     assert.deepEqual(h.edits.at(-1), [id, value]);
-    assert.equal(h.store.document().preset_bank.presets[0].values[id], value);
+    assert.equal(storedValues(h)[id], value);
     assert.ok(h.store.document().descriptor.parameters.some((parameter) => parameter.id === id));
   }
   assert.equal(h.edits.length, 4);
@@ -482,7 +481,7 @@ test('the Palette selector supports every family with family-specific controls',
     assert.equal(visible('palette-chroma'), true);
     assert.equal(visible('palette-mapping'), true);
     assert.equal(visible('value-opacity-low'), true);
-    assert.equal(h.store.document().preset_bank.presets[0].values['colorize.palette-type'], family);
+    assert.equal(storedValues(h)['colorize.palette-type'], family);
   }
   const colorize = h.store.document().descriptor.chain.find(({label}) => label === 'colorize');
   const operator = CATALOG.operators.find(({id}) => id === colorize.operator);

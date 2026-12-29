@@ -20,6 +20,7 @@ import {
   deliverReady,
   deliverBooted,
   readyController,
+  publishGeneration,
   flush,
   deliverFrame,
   fakeEngine,
@@ -185,6 +186,20 @@ test('a throwing render dispatch faults instead of wedging the pipeline', async 
   assert.match(c.faultInfo.message, /render dispatch to seg 1 failed: DataCloneError/);
   assert.equal(c.frameState.renderInFlight, false, 'the in-flight latch is released');
   assert.equal(c.frameState.pending, 0, 'the barrier cannot deadlock on the un-posted workers');
+});
+
+test('a throw while publishing a paused frame faults the render and clears the in-flight flag', async () => {
+  const c = readyController(2);
+  c.active = true;
+  c.driver.paused = true;
+  c.compositor.refreshPixelView = () => { throw new Error('pixel view unavailable'); };
+
+  await publishGeneration(c);
+
+  assert.equal(c.faulted, true);
+  assert.equal(c.faultInfo.segId, FAULT_RENDER);
+  assert.match(c.faultInfo.message, /render failed: .*pixel view unavailable/);
+  assert.equal(c.frameState.renderInFlight, false);
 });
 
 test('a throwing broadcast faults instead of escaping to the GUI caller', () => {

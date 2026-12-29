@@ -15,11 +15,9 @@ import {
 } from '../src/workbench/shader/chain_document_store.js';
 import { CHAIN_SNAPSHOT_SCHEMA_VERSION } from '../src/workbench/shader/shader_deeplink.js';
 import {
-  STUDY_CHAIN, chainStudyDocument, withPreset, withoutDeclaration,
+  CATALOG, STUDY_CHAIN, chainStudyDocument, withPreset, withoutDeclaration,
 } from './helpers/chain_study.js';
 
-const CATALOG = JSON.parse(readFileSync(
-  new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 const BASE = compiler.compileShaderDocument(withPreset(chainStudyDocument(CATALOG), 'study-alt'),
   { catalog: CATALOG });
 assert.equal(BASE.status, 'VALID');
@@ -893,20 +891,8 @@ test('insertion legality costs the operator at its gap, not at the chain end', a
   assert.equal((await legalityAt(twist, PROJECT, bytesAt(twist, PROJECT))).legal, true);
 });
 
-test('chainArenaBytes matches a mixed-alignment golden and validator diagnostic wiring', () => {
-  // The validator reports the shared cursor's cost.
-  const probe = structuredClone(CATALOG);
-  probe.budgets.arena_bytes = 0;
-  const operators = new Map(CATALOG.operators.map(
-    (operator) => [operator.id, operator]));
-  const validatorBytes = (chain) => {
-    const diagnostic = compiler.validateShaderDocument(
-      scratchChainDocument(probe, chain), { catalog: probe })
-      .find((entry) => entry.message.includes('arena bytes'));
-    assert.ok(diagnostic, 'the validator reports an arena figure');
-    return Number(/needs (\d+) arena bytes/.exec(diagnostic.message)[1]);
-  };
-  const aligned = structuredClone(probe);
+test('chainArenaBytes aligns mixed blocks and counts operator overhead', () => {
+  const aligned = structuredClone(CATALOG);
   aligned.budgets.per_op_overhead_bytes = 1;
   aligned.budgets.per_param_name_bytes = 0;
   for (const operator of aligned.operators) operator.blocks = {};
@@ -922,49 +908,35 @@ test('chainArenaBytes matches a mixed-alignment golden and validator diagnostic 
   // Block ends: 5, 19, 27; overhead -> 28; projection -> 34; overheads -> 37.
   assert.equal(compiler.chainArenaBytes(DEFAULT_SCRATCH_CHAIN.map(
     (entry) => alignedOperators.get(entry.operator)), aligned.budgets), 37);
-  const chains = [
-    DEFAULT_SCRATCH_CHAIN,
-    BASE.document.descriptor.chain,
-    [
-      { label: 'camera', operator: 'sphere.rotate.v2' },
-      { label: 'glitch', operator: 'sphere.lens.glitch.v2' },
-      { label: 'project', operator: 'project.stereographic.v2' },
-      { label: 'sample', operator: 'sample.tessellation.v3' },
-      { label: 'colorize', operator: 'colorize.generated-palette.v4' },
-    ],
-  ];
-  const endomorphisms = [
-    'sphere.lens.glitch.v2', 'sphere.lens.twist.v2',
-    'sphere.lens.kaleidoscope.v2', 'sphere.displace.curl.v2',
-  ];
-  for (const operator of endomorphisms) {
-    for (const count of [1, 2, 3, 7, 13]) {
-      chains.push([
-        ...Array.from({ length: count },
-          (unused, index) => ({ label: `endo${index}`, operator })),
-        { label: 'project', operator: 'project.stereographic.v2' },
-        { label: 'sample', operator: 'sample.grid.v4' },
-        { label: 'colorize', operator: 'colorize.generated-palette.v4' },
-      ]);
-    }
-  }
-  for (const chain of chains) {
+});
+
+test('the validator reports chainArenaBytes when a chain exceeds its arena budget', () => {
+  const probe = structuredClone(CATALOG);
+  probe.budgets.arena_bytes = 0;
+  const operators = new Map(probe.operators.map((operator) => [operator.id, operator]));
+  for (const chain of [DEFAULT_SCRATCH_CHAIN, BASE.document.descriptor.chain]) {
     const ops = chain.map((entry) => operators.get(entry.operator));
-    assert.equal(compiler.chainArenaBytes(ops, probe.budgets), validatorBytes(chain),
-      chain.map((entry) => entry.operator).join(' -> '));
+    const bytes = compiler.chainArenaBytes(ops, probe.budgets);
+    const diagnostic = compiler.validateShaderDocument(
+      scratchChainDocument(probe, chain), { catalog: probe })
+      .find((entry) => entry.message.includes('arena bytes'));
+    assert.ok(diagnostic);
+    assert.ok(diagnostic.message.includes(`needs ${bytes} arena bytes`), diagnostic.message);
   }
 });
 
-test('a removal preserves neighbouring edges when their presets become identical', async () => {
-  const store = await makeStore({
-    mutate: (document) => presetsDifferBy(document, { 'warp2.rotation': 1.5 }),
-  });
-  const edges = store.document().preset_bank.edges;
-  assert.equal(store.replaceSpan(WARP, 1, []).ok, true);
-  const bank = store.document().preset_bank;
-  assert.deepEqual(bank.presets[0].values, bank.presets[1].values);
-  assert.deepEqual(bank.edges, edges);
-  assertGreen(store);
+test('removing a stage preserves authored preset edges', async () => {
+  const warpOnly = { 'warp2.rotation': 1.5 };
+  for (const values of [warpOnly, {}, { ...warpOnly, 'sample.speed': 0.2 }]) {
+    const store = await makeStore({ mutate: (document) => presetsDifferBy(document, values) });
+    const edges = store.document().preset_bank.edges;
+    assert.equal(store.replaceSpan(WARP, 1, []).ok, true);
+    const bank = store.document().preset_bank;
+    if (values === warpOnly)
+      assert.deepEqual(bank.presets[0].values, bank.presets[1].values);
+    assert.deepEqual(bank.edges, edges);
+    assertGreen(store);
+  }
 });
 
 test('automatic labels reserve later explicit labels in the sequence', async () => {
@@ -975,24 +947,6 @@ test('automatic labels reserve later explicit labels in the sequence', async () 
   ]), { ok: true });
   assert.deepEqual(store.chain().slice(WARP, WARP + 2).map((entry) => entry.label),
     ['warp1', 'warp']);
-  assertGreen(store);
-});
-
-test('a removal preserves authored edges between identical presets', async () => {
-  const store = await makeStore({ mutate: (document) => presetsDifferBy(document, {}) });
-  const edges = store.document().preset_bank.edges;
-  assert.equal(store.replaceSpan(WARP, 1, []).ok, true);
-  assert.deepEqual(store.document().preset_bank.edges, edges);
-  assertGreen(store);
-});
-
-test('edges between presets that still differ survive a removal', async () => {
-  const store = await makeStore({
-    mutate: (document) => presetsDifferBy(document,
-      { 'warp2.rotation': 1.5, 'sample.speed': 0.2 }),
-  });
-  assert.equal(store.replaceSpan(WARP, 1, []).ok, true);
-  assert.equal(store.document().preset_bank.edges.length, 2);
   assertGreen(store);
 });
 
@@ -1271,7 +1225,7 @@ test('a chain snapshot imports its chain and maps enum indices to option ids', (
   assert.equal(values['rotate.wander'], 0.25);
 });
 
-test('a chain snapshot imports current Twist angles unchanged', () => {
+test('a chain snapshot imports Twist angles unchanged', () => {
   const twist = CATALOG.operators.find((operator) => operator.id === 'sphere.lens.twist.v2');
   const snapshot = {schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, modulation: [],
     chain: [{instance: 'lens', operator: twist.id}, ...SNAPSHOT_CHAIN],
@@ -1286,22 +1240,13 @@ test('a chain snapshot imports current Twist angles unchanged', () => {
   assert.deepEqual(snapshot, before);
 });
 
-test('a chain snapshot refuses retired Twist rate parameters', () => {
-  const snapshot = {schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, modulation: [],
-    chain: [{instance: 'lens', operator: 'sphere.lens.twist.v2'}, ...SNAPSHOT_CHAIN],
-    parameters: [{name: 'lens.twist-rate', value: -4}],
-  };
-  assert.throws(() => documentFromChainSnapshot(snapshot, CATALOG),
-    /unknown chain snapshot parameter: lens\.twist-rate/);
-});
-
 test('a chain snapshot import refuses unknown parameters and unsupported shapes', () => {
   assert.throws(() => documentFromChainSnapshot({ schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION,
     chain: SNAPSHOT_CHAIN, modulation: [], parameters: [{ name: 'missing.parameter', value: 0 }] }, CATALOG),
   /unknown chain snapshot parameter: missing\.parameter/);
   for (const snapshot of [null, { schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION + 1, chain: SNAPSHOT_CHAIN, modulation: [], parameters: [] },
     { schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, chain: null, parameters: [], modulation: [] },
-    { schemaVersion: 4, chain: SNAPSHOT_CHAIN, parameters: [], modulation: [] },
+    { schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION - 1, chain: SNAPSHOT_CHAIN, parameters: [], modulation: [] },
     { schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, chain: SNAPSHOT_CHAIN, parameters: [] },
     { schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, chain: SNAPSHOT_CHAIN, modulation: [], parameters: null }])
     assert.throws(() => documentFromChainSnapshot(snapshot, CATALOG), /unsupported chain snapshot/);

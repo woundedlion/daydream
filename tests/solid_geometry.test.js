@@ -158,6 +158,24 @@ test('geodesicTriangleVertices emits n^2 triangles', () => {
   }
 });
 
+test('geodesicTriangleVertices preserves winding and the solid angle of the octant', () => {
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  for (const n of [1, 2, 3, 7]) {
+    const vertices = points(geodesicTriangleVertices(...OCTANT, n));
+    let total = 0;
+    for (let i = 0; i < vertices.length; i += 3) {
+      const [a, b, c] = vertices.slice(i, i + 3);
+      const triple = a.x * (b.y * c.z - b.z * c.y)
+        + a.y * (b.z * c.x - b.x * c.z)
+        + a.z * (b.x * c.y - b.y * c.x);
+      const angle = 2 * Math.atan2(triple, 1 + dot(a, b) + dot(b, c) + dot(c, a));
+      assert.ok(angle > 0, `n=${n}, triangle ${i / 3} has solid angle ${angle}`);
+      total += angle;
+    }
+    assert.ok(Math.abs(total - Math.PI / 2) < 1e-12, `n=${n}, total solid angle ${total}`);
+  }
+});
+
 /** Verifies every emitted vertex is projected onto the unit sphere, which is what curves the face. */
 test('geodesicTriangleVertices projects every vertex onto the unit sphere', () => {
   for (const p of points(geodesicTriangleVertices(...OCTANT, 4))) {
