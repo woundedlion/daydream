@@ -53,6 +53,31 @@ function realEngineDeps(module, engine, win, { onWrite = () => {}, warnings }) {
   };
 }
 
+function openPanel(module, effect, {url = 'https://example.test/?effect=' + effect,
+  warnings = [], onWrite, engine: overrides} = {}) {
+  const engine = new module.HolosphereEngine();
+  assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED, '96x20');
+  const win = urlWindow(url);
+  const sync = new URLSync(new AppState({effect}), ['effect'], {}, win);
+  const deps = realEngineDeps(module, engine, win, {warnings, onWrite});
+  Object.assign(deps.engine, overrides);
+  const panel = createEffectGui(deps);
+  const build = () => {
+    assert.equal(engine.setEffect(effect), module.EffectSetResult.INSTALLED, effect);
+    panel.build();
+  };
+  const load = () => {
+    build();
+    panel.applyAnimationPause();
+  };
+  const dispose = () => {
+    panel.destroy();
+    sync.dispose();
+    engine.delete();
+  };
+  return {engine, win, sync, panel, deps, build, load, dispose};
+}
+
 const GENERATOR_SCENARIOS = [
   {name: 'raw', raw: true, accepted: false, identity: false},
   {name: 'companions', raw: true, accepted: true, identity: false},
@@ -64,9 +89,6 @@ const GENERATOR_SCENARIOS = [
 for (const scenario of GENERATOR_SCENARIOS) {
   test(`Mobius generator URL hydration settles before canonicalization (${scenario.name})`, async () => {
     const module = await loadEngineModule();
-    const engine = new module.HolosphereEngine();
-    assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED, '96x20');
-    assert.equal(engine.setEffect('MobiusGrid'), module.EffectSetResult.INSTALLED, 'MobiusGrid');
     const target = {'Spin X': 1.25, 'Spin Y': -0.5, 'Spin Z': 0,
       'Push X': 2, 'Push Y': -0.25, 'Push Z': 0.75};
     if (scenario.identity) for (const name of Object.keys(target)) target[name] = 0;
@@ -75,15 +97,13 @@ for (const scenario of GENERATOR_SCENARIOS) {
       if (scenario.raw) url.searchParams.set(`fx.${name}`, value);
       if (scenario.accepted) url.searchParams.set(`fx.__accepted.${name}`, value);
     }
-    const win = urlWindow(url);
-    const sync = new URLSync(new AppState({effect: 'MobiusGrid'}), ['effect'], {}, win);
     const writes = [];
     const warnings = [];
-    const panel = createEffectGui(realEngineDeps(module, engine, win, {
-      onWrite: (write) => writes.push(write), warnings,
-    }));
+    const {engine, win, sync, panel, build, dispose} = openPanel(module, 'MobiusGrid', {
+      url, onWrite: (write) => writes.push(write), warnings,
+    });
     try {
-      panel.build();
+      build();
       panel.mount();
       sync.flush();
       assert.deepEqual(warnings, []);
@@ -104,29 +124,22 @@ for (const scenario of GENERATOR_SCENARIOS) {
         assert.equal(stored(`fx.__accepted.${name}`), value);
       }
     } finally {
-      panel.destroy();
-      sync.dispose();
-      engine.delete();
+      dispose();
     }
   });
 }
 
 test('a paused deep link reflects the engine selector after a refused enum write', async () => {
   const module = await loadEngineModule();
-  const engine = new module.HolosphereEngine();
   const name = 'displace.term-1-l';
   const url = new URL('https://example.test/?effect=GridWarp&fx.pause=true');
   url.searchParams.set(`fx.${name}`, '0');
   const writes = [];
-  const win = urlWindow(url);
-  const sync = new URLSync(new AppState({ effect: 'GridWarp' }), ['effect'], {}, win);
-  const panel = createEffectGui(realEngineDeps(module, engine, win, {
-    onWrite: (write) => writes.push(write), warnings: [],
-  }));
+  const {engine, panel, build, dispose} = openPanel(module, 'GridWarp', {
+    url, onWrite: (write) => writes.push(write),
+  });
   try {
-    assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED);
-    assert.equal(engine.setEffect('GridWarp'), module.EffectSetResult.INSTALLED);
-    panel.build();
+    build();
     assert.deepEqual(writes.filter((write) => write.name === name), [{name, value: 0, accepted: false}]);
     panel.applyAnimationPause();
     assert.equal(engine.getAnimationsPaused(), true);
@@ -136,9 +149,7 @@ test('a paused deep link reflects the engine selector after a refused enum write
     assert.notEqual(expected, 0);
     assert.equal(panel.active().controllerByName.get(name).getValue(), expected);
   } finally {
-    panel.destroy();
-    sync.dispose();
-    engine.delete();
+    dispose();
   }
 });
 
@@ -172,19 +183,10 @@ test('a paused segmented preset updates sliders and Export before the worker rep
 
 test('HyperLattice pattern defaults replace edited values across URL reload', async () => {
   const module = await loadEngineModule();
-  const engine = new module.HolosphereEngine();
-  const win = urlWindow('https://example.test/?effect=HyperLattice');
-  const sync = new URLSync(new AppState({ effect: 'HyperLattice' }), ['effect'], {}, win);
-  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings: [] }));
+  const {engine, win, sync, panel, load, dispose} = openPanel(module, 'HyperLattice');
   const accepted = () => Object.fromEntries(engine.getParameterDefinitions()
     .filter(p => !p.readonly).map(p => [p.name, p.acceptedValue]));
-  const load = () => {
-    assert.equal(engine.setEffect('HyperLattice'), module.EffectSetResult.INSTALLED);
-    panel.build();
-    panel.applyAnimationPause();
-  };
   try {
-    engine.setResolution(96, 20);
     load();
     const controls = panel.active().controllerByName;
     controls.get('Cell Size').setValue(1.7);
@@ -202,26 +204,15 @@ test('HyperLattice pattern defaults replace edited values across URL reload', as
     load();
     assert.deepEqual(accepted(), expected);
   } finally {
-    panel.destroy();
-    sync.dispose();
-    engine.delete();
+    dispose();
   }
 });
 
 test('an IslamicStars link restores the selected solid and preset navigation', async () => {
   const module = await loadEngineModule();
-  const engine = new module.HolosphereEngine();
-  const win = urlWindow('https://example.test/?effect=IslamicStars');
-  const sync = new URLSync(new AppState({ effect: 'IslamicStars' }), ['effect'], {}, win);
   const warnings = [];
-  const panel = createEffectGui(realEngineDeps(module, engine, win, { warnings }));
-  const load = () => {
-    assert.equal(engine.setEffect('IslamicStars'), module.EffectSetResult.INSTALLED);
-    panel.build();
-    panel.applyAnimationPause();
-  };
+  const {engine, sync, panel, load, dispose} = openPanel(module, 'IslamicStars', {warnings});
   try {
-    engine.setResolution(96, 20);
     load();
     const initial = engine.getPresetIndex();
     assert.equal(panel.movePreset(1), true);
@@ -237,9 +228,7 @@ test('an IslamicStars link restores the selected solid and preset navigation', a
     assert.equal(engine.getPresetIndex(), initial);
     assert.deepEqual(warnings, []);
   } finally {
-    panel.destroy();
-    sync.dispose();
-    engine.delete();
+    dispose();
   }
 });
 
@@ -247,25 +236,17 @@ test('preset values survive URL reload after flushed or pending parameter edits'
   const module = await loadEngineModule();
   const warnings = [];
   for (const mode of ['pending', 'flushed', 'drag', 'refused']) {
-    const win = urlWindow('https://example.test/?effect=AlienBrain');
-    const sync = new URLSync(new AppState({ effect: 'AlienBrain' }), ['effect'], {}, win);
-    const engine = new module.HolosphereEngine();
-    assert.notEqual(engine.setResolution(96, 20), module.ResolutionSetResult.UNSUPPORTED, '96x20');
-    assert.equal(engine.setEffect('AlienBrain'), module.EffectSetResult.INSTALLED, 'AlienBrain');
-    const deps = realEngineDeps(module, engine, win, { warnings });
-    if (mode === 'refused') deps.engine.selectPreset = () => false;
-    const panel = createEffectGui(deps);
+    const {engine, sync, panel, deps, load, dispose} = openPanel(module, 'AlienBrain', {
+      warnings, engine: mode === 'refused' ? {selectPreset: () => false} : {},
+    });
     const speed = () => engine.getParameterDefinitions()
       .find((parameter) => parameter.name === 'Speed').acceptedValue;
     const reload = () => {
       panel.destroy();
-      assert.equal(engine.setEffect('AlienBrain'), module.EffectSetResult.INSTALLED, 'AlienBrain');
-      panel.build();
-      panel.applyAnimationPause();
+      load();
     };
     try {
-      panel.build();
-      panel.applyAnimationPause();
+      load();
       const slider = panel.active().controllerByName.get('Speed');
       if (mode === 'drag' || mode === 'refused')
         slider.domElement.dispatch('pointerdown', { isPrimary: true, button: 0, pointerId: 1 });
@@ -291,9 +272,7 @@ test('preset values survive URL reload after flushed or pending parameter edits'
       assert.equal(engine.getPresetIndex(), selected);
       assert.equal(speed(), editedSpeed);
     } finally {
-      panel.destroy();
-      sync.dispose();
-      engine.delete();
+      dispose();
     }
     assert.deepEqual(warnings, []);
   }

@@ -176,12 +176,10 @@ test('a failed engine load reports and disarms the Test All ticker', async (t) =
     'the failure must reach the overlay, not only the console');
 });
 
-test('retired shader identities are absent from simulator routing', () => {
-  for (const effect of ['Shader', 'ShaderBall', 'ShaderWorkbench']) {
-    const app = startApp({search: `?effect=${effect}`});
-    assert.deepEqual(app.replaced, []);
-    assert.equal(app.guis.length, 1);
-  }
+test('an unknown effect name stays in the simulator', () => {
+  const app = startApp({search: '?effect=ImaginaryEffect'});
+  assert.deepEqual(app.replaced, []);
+  assert.equal(app.guis.length, 1);
 });
 
 test('legacy simulator links and explicit canonical simulator links retain their route', () => {

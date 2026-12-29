@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PRESET_EASINGS, polarControl} from '../../generated/shader/shader_workbench.mjs';
 import {createGlobalKeydownHandler} from '../../src/app/app_controls.js';
+import {FPS} from '../../src/renderer/frame_constants.js';
 import {scratchChainDocument} from '../../src/workbench/shader/chain_document_store.js';
 import {CHAIN_STUDY, ENGINE_CATALOG, PROMOTED, SCRATCH, STUDY_PATTERN_CATALOG, displayedParameter, editorWorkbench, handlerOf, interceptDepartureParameters, linkState,
   paramControl, paramRow, promotedDocument, singlePatternCatalog, stageEditor, stripBand, undo} from '../helpers/shader_document_harness.js';
@@ -38,7 +39,7 @@ test('Escape restores the dwell and its width before dropping focus', async () =
   assert.equal(globalThis.document.activeElement, globalThis.document.body);
   numericInput(field, Number(field.value));
   const state = await linkState(harness);
-  assert.equal(state.document.preset_bank.choreography.dwell[tile.dataset.preset], Number(value) * 16);
+  assert.equal(state.document.preset_bank.choreography.dwell[tile.dataset.preset], Number(value) * FPS);
 });
 
 test('Escape cancels a segue edit and both Escape and Enter drop focus', async () => {
@@ -180,7 +181,7 @@ test('the preset rail copies the active preset and edits it independently', asyn
   const copy = document.preset_bank.presets.find((preset) => preset.preset_id === second);
   assert.equal(original.values['sample.pattern-freq'], 3);
   assert.deepEqual(copy.values, original.values);
-  assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 640, [second]: 640});
+  assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 40 * FPS, [second]: 40 * FPS});
   assert.deepEqual(rail.querySelectorAll('.shader-preset-edge').map((edge) =>
     [edge.dataset.from, edge.dataset.to]), [[first, second], [second, first]]);
   assert.equal(selected(rail).children[0].textContent, '2');
@@ -190,7 +191,7 @@ test('the preset rail copies the active preset and edits it independently', asyn
   numericInput(time(selected(rail), 'dwell'), 720);
   ({document} = await linkState(harness));
   assert.deepEqual(document.preset_bank.presets.map(({values}) => values['sample.pattern-freq']), [3, 7]);
-  assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 640, [second]: 720});
+  assert.deepEqual(document.preset_bank.choreography.dwell, {[first]: 40 * FPS, [second]: 720});
 
   const outgoing = () => rail.querySelectorAll('.shader-preset-edge').find((edge) => edge.dataset.from === second);
   numericInput(time(outgoing(), 'duration'), 45);
@@ -461,7 +462,7 @@ test('inactive cards edit dwell and duration in place across unit switches and u
   numericInput(field('duration'), 3.0625);
   assert.equal(selected(rail).dataset.preset, active);
   click(rail, 'Show timings in frames');
-  assert.equal(field('dwell').value, '320');
+  assert.equal(field('dwell').value, String(20 * FPS));
   assert.equal(field('dwell').getAttribute('aria-label'), 'Hold for Preset 1 in frames');
   assert.equal(field('duration').value, '49');
   numericInput(field('duration'), 3.5);
@@ -469,7 +470,7 @@ test('inactive cards edit dwell and duration in place across unit switches and u
   numericInput(field('duration'), 48);
   const {document, preset} = await linkState(harness);
   assert.equal(preset, active);
-  assert.equal(document.preset_bank.choreography.dwell[from], 320);
+  assert.equal(document.preset_bank.choreography.dwell[from], 20 * FPS);
   assert.equal(document.preset_bank.edges.find((edge) => edge.from === from).duration, 48);
   click(rail, 'Show timings in seconds');
   assert.equal(field('duration').value, '3');
@@ -822,7 +823,7 @@ test('a refused preset refresh retains the selected preset after a timing edit',
   assert.match(harness.elements.get('shader-document-status').textContent, /READONLY/);
   const {document, preset} = await linkState(harness);
   assert.equal(preset, select.value);
-  assert.equal(document.preset_bank.choreography.dwell[preset], 23 * 16);
+  assert.equal(document.preset_bank.choreography.dwell[preset], 23 * FPS);
 });
 
 test('a refused preset refresh keeps the dropdown and link on a surviving preset', async () => {
@@ -1139,5 +1140,5 @@ test('a blur-triggered dwell commit during rail teardown does not re-entrantly d
   assert.equal(harness.controller.movePreset(1), true);
   assert.equal(detachedDuringBlur, false);
   const {document: edited} = await linkState(harness);
-  assert.equal(edited.preset_bank.choreography.dwell[presetId], 640);
+  assert.equal(edited.preset_bank.choreography.dwell[presetId], 40 * FPS);
 });

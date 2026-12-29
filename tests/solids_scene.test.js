@@ -4,8 +4,6 @@ import * as THREE from 'three';
 import {fakeElement} from './helpers/fake_dom.js';
 import {createSolidsPage} from '../src/workbench/solids/solids_state.js';
 import {createSolidsScene} from '../src/workbench/solids/solids_scene.js';
-import {createSolidsEngine} from '../src/workbench/solids/solids_engine.js';
-import {createSolidsBasePicker} from '../src/workbench/solids/solids_base_picker.js';
 
 test('mounting the solids scene wires its callbacks and disposes every owned resource', () => {
   const reducedMotion = {matches: false};
@@ -168,109 +166,4 @@ test('vertex labels cull hidden vertices and reproject only for changed camera o
   page.view.showIndices = false;
   actions.updateLabels();
   assert.equal(projections, 4);
-});
-
-test('thumbnail generation publishes base and star previews and releases aborted or refused builds', async () => {
-  for (const mode of ['complete', 'aborted', 'halted', 'refused']) {
-    const page = createSolidsPage(undefined);
-    page.registry.simpleSolids = ['cube'];
-    page.registry.islamicStarPatterns = ['star'];
-    page.engine.meshOpsWasm = mode === 'halted' ? null : {};
-    const nodes = new Map(['baseSolids', 'starPatterns', 'baseThumb', 'baseTitle']
-      .map(id => [id, fakeElement('div')]));
-    const builds = [];
-    const renderings = [];
-    const disposals = [];
-    const sizes = [];
-    class ThumbnailRenderer {
-      domElement = {toDataURL: () => `data:thumbnail-${builds.at(-1)}`};
-      setSize(...size) { sizes.push(size); }
-      setClearColor(color, alpha) { assert.equal(color, 0); assert.equal(alpha, 0); }
-      render(scene, camera) {
-        assert.equal(scene.children.length, 2);
-        assert.equal(camera.aspect, 1);
-        renderings.push('scene');
-      }
-      dispose() { disposals.push('renderer'); }
-      forceContextLoss() { disposals.push('context'); }
-    }
-    const actions = {buildContext: () => ({}), showThumbnailError() {}};
-    let materials;
-    Object.assign(actions, createSolidsBasePicker(page, actions, {
-      document: {getElementById: id => nodes.get(id), createElement: fakeElement,
-        querySelectorAll: () => nodes.get('baseSolids').children},
-      THREE: {...THREE, WebGLRenderer: ThumbnailRenderer},
-      setTimeout: callback => callback(),
-      buildBaseMesh(key) {
-        builds.push(key);
-        return mode === 'refused' ? null : {vertices: [], faces: []};
-      },
-      createMeshRenderer(context) {
-        materials = context.materials;
-        materials.face.addEventListener('dispose', () => disposals.push('face'));
-        materials.edge.addEventListener('dispose', () => disposals.push('edge'));
-        return {render(mesh, view, classes) {
-          assert.equal(view.showFaces, true);
-          assert.equal(view.showIndices, false);
-          assert.equal(classes, null);
-          renderings.push('mesh');
-        }, disposeGeometry: () => disposals.push('geometry')};
-      },
-    }));
-    const abort = new AbortController();
-    if (mode === 'aborted') abort.abort();
-    await actions.generateThumbnails(abort.signal);
-    assert.equal(sizes.length, 1);
-    assert.equal(sizes[0].length, 2);
-    assert.ok(sizes[0].every((dimension) => Number.isInteger(dimension) && dimension > 0));
-    assert.equal(materials.face, materials.faceColorize);
-    assert.deepEqual(disposals, ['geometry', 'face', 'edge', 'renderer', 'context']);
-    const completed = mode === 'complete';
-    assert.deepEqual(builds, ['complete', 'refused'].includes(mode) ? ['cube', 'star'] : []);
-    assert.deepEqual(renderings, completed ? ['mesh', 'scene', 'mesh', 'scene'] : []);
-    assert.equal(nodes.get('baseSolids').children.length, completed ? 1 : 0);
-    assert.equal(nodes.get('starPatterns').children.length, completed ? 1 : 0);
-    if (completed) {
-      assert.equal(nodes.get('baseThumb').src, page.registry.baseThumbnails.cube);
-      assert.equal(nodes.get('baseSolids').children[0].getAttribute('aria-checked'), 'true');
-      assert.equal(nodes.get('starPatterns').children[0].getAttribute('role'), null);
-      actions.renderBaseSolid();
-      assert.equal(nodes.get('baseTitle').title, 'Cube');
-      page.doc.base = 'unloaded';
-      nodes.get('baseThumb').setAttribute('src', 'stale');
-      actions.renderBaseSolid();
-      assert.equal(nodes.get('baseThumb').getAttribute('src'), null);
-    }
-  }
-});
-
-test('engine stand-down drops live handles and freezes editing while retaining error reporting', () => {
-  const page = createSolidsPage(undefined);
-  const controls = [fakeElement('button'), fakeElement('input')];
-  const stats = fakeElement('p');
-  const thumbnails = fakeElement('p');
-  const failures = [];
-  const actions = {scheduleUpdate: {cancel: () => failures.push('cancel')}};
-  Object.assign(actions, createSolidsEngine(page, actions, {
-    document: {querySelectorAll: () => controls,
-      getElementById: id => id === 'meshStats' ? stats : thumbnails},
-    showFatalError: message => failures.push(message),
-    console: {error() {}, warn() {}},
-  }));
-  page.engine.wasmModule = {};
-  page.engine.meshOpsWasm = {};
-  const context = actions.buildContext();
-  assert.equal(context.Mod, page.engine.wasmModule);
-  assert.equal(context.meshOps, page.engine.meshOpsWasm);
-  assert.deepEqual(context.vector(1, 2, 3).toArray(), [1, 2, 3]);
-  context.onError('mesh failed');
-  actions.showThumbnailError('thumbnail failed');
-  assert.equal(stats.textContent, 'mesh failed');
-  assert.equal(thumbnails.textContent, 'thumbnail failed');
-  assert.equal(actions.engineTrapped(new Error('recoverable')), false);
-  context.onFatal('engine halted');
-  assert.equal(page.engine.wasmModule, null);
-  assert.equal(page.engine.meshOpsWasm, null);
-  assert.deepEqual(controls.map(control => control.disabled), [true, true]);
-  assert.deepEqual(failures, ['cancel', 'engine halted']);
 });

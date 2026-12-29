@@ -110,7 +110,7 @@ for (const order of ['before', 'after']) {
   });
 }
 
-test('isSupported answers false where the DOM globals are absent', (t) => {
+test('isSupported answers false without canvas capture or MediaRecorder', (t) => {
   t.after(stashGlobals('HTMLCanvasElement', 'MediaRecorder'));
   delete globalThis.HTMLCanvasElement;
   delete globalThis.MediaRecorder;
@@ -119,6 +119,9 @@ test('isSupported answers false where the DOM globals are absent', (t) => {
   globalThis.HTMLCanvasElement = class { captureStream() {} };
   assert.equal(VideoRecorder.isSupported(), false,
     'a host with no MediaRecorder global must be answered, not thrown at');
+  globalThis.HTMLCanvasElement = class {};
+  globalThis.MediaRecorder = class {};
+  assert.equal(VideoRecorder.isSupported(), false, 'canvas captureStream is required');
 });
 
 test('isSupported answers true where captureStream and MediaRecorder both exist', (t) => {

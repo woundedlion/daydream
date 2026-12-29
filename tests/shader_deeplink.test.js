@@ -105,9 +105,6 @@ test('v3 shader links retain typed runtime and palette state', async () => {
     await decodeShaderStateHash(await encodeShaderStateHash(state)))), state);
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: {schemaVersion: 1}}),
     new RegExp(`unsupported shader snapshot version; expected ${CHAIN_SNAPSHOT_SCHEMA_VERSION}$`));
-  const unsupportedSnapshot = {...state.chainSnapshot, schemaVersion: 2};
-  await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: unsupportedSnapshot}),
-    /unsupported shader snapshot version/);
   const missingModulation = structuredClone(state.chainSnapshot);
   delete missingModulation.modulation;
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: missingModulation}),

@@ -36,27 +36,6 @@ test('the buffered save path downloads one blob through an anchor click', (t) =>
   assert.deepEqual(save.revoked, [save.created[0].url], 'then it is revoked');
 });
 
-test('a cancelled save picker records and downloads nothing', async (t) => {
-  t.after(installRecorderEnv());
-  const abort = new Error('user cancelled');
-  abort.name = 'AbortError';
-  globalThis.showSaveFilePicker = async () => { throw abort; };
-  const captured = installConsoleCapture('error');
-  t.after(captured.restore);
-  const rec = new VideoRecorder(recordableCanvas());
-  const downloads = [];
-  rec.download = (recorder, chunks, name) => downloads.push({ chunks, name });
-
-  rec.start('cancelled');
-  const recorder = rec.mediaRecorder;
-  await drainSink();
-
-  assert.equal(recorder.state, 'inactive', 'the encoder never starts');
-  assert.equal(rec.isRecording, false);
-  assert.equal(downloads.length, 0, 'no download after the picker was cancelled');
-});
-
-/** Cancelling the picker discards the starting session and notifies the host. */
 test('a cancelled save picker tells the host the session ended', async (t) => {
   t.after(installRecorderEnv());
   const abort = new Error('user cancelled');
@@ -65,14 +44,18 @@ test('a cancelled save picker tells the host the session ended', async (t) => {
   const captured = installConsoleCapture('error');
   t.after(captured.restore);
   const rec = new VideoRecorder(recordableCanvas());
-  rec.download = () => {};
+  const downloads = [];
+  rec.download = (...args) => downloads.push(args);
   const notified = [];
   rec.onError = (err) => notified.push(err);
   const hostNotified = trackHostError(rec);
 
   rec.start('cancelled');
+  const recorder = rec.mediaRecorder;
   await hostNotified();
 
+  assert.equal(recorder.state, 'inactive', 'the encoder never starts');
+  assert.equal(downloads.length, 0, 'no download after the picker was cancelled');
   assert.equal(notified.length, 1, 'the host is told the session ended');
   assert.notEqual(notified[0], abort, 'the raw AbortError never reaches the host');
   assert.match(notified[0].message, /Save dialog was cancelled/,

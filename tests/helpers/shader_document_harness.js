@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 
 import { scratchChainDocument } from '../../src/workbench/shader/chain_document_store.js';
 import { chainStudyDocument, withPreset } from './chain_study.js';
+import { ENGINE_CATALOG } from './engine_catalog.js';
 import * as queries from './chain_strip_queries.js';
 
 import {decodeShaderStateHash} from '../../src/workbench/shader/shader_deeplink.js';
@@ -40,9 +41,6 @@ afterEach(async () => {
 const INDEX = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 
 const WORKBENCH = readFileSync(new URL('../../tools/shader.html', import.meta.url), 'utf8');
-
-const ENGINE_CATALOG = readFileSync(
-  new URL('../../generated/shader/engine_catalog.json', import.meta.url), 'utf8');
 
 // The document the workbench opens on, built from the same catalog the
 // page fetches, so the fakes register exactly what the scratch chain would.

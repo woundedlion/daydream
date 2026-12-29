@@ -145,7 +145,7 @@ test('setEffects rebuilds cleanly without leaking the old roster', () => {
   assert.equal(firstA.parentNode, null);
 });
 
-test('applySortOrder reorders the existing button nodes in place', () => {
+test('sortBy moves the existing button nodes and restores focus', () => {
   const { sidebar, selected } = makeSidebar();
   sidebar.setEffects(['Charlie', 'alpha', 'Bravo'], {});
   const order = () => sidebar.listEl.children.map((b) => b.dataset.effect);

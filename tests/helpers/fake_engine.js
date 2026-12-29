@@ -5,7 +5,7 @@ import { canonicalEffectId } from "../../src/effects/effect_identity.js";
 import {
   BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, UNIT_MODULATION_AMOUNT_MAX, UNIT_MODULATION_AMOUNT_MIN,
 } from '../../src/shared/shader_parameter_rules.js';
-import { readFileSync } from 'node:fs';
+import { ENGINE_CATALOG } from './engine_catalog.js';
 
 // Engine fakes consume the installed, generated binding contract.
 import { CLASS_METHODS } from '../../generated/engine_contract.mjs';
@@ -36,10 +36,6 @@ export const ResolutionSetResult = enumeration('ResolutionSetResult');
 export const EffectSetResult = enumeration('EffectSetResult');
 export const ChainStatus = enumeration('ChainStatus');
 export const ChainSnapshotRestoreResult = enumeration('ChainSnapshotRestoreResult');
-
-const CHAIN_CATALOG_TEXT = readFileSync(
-  new URL('../../generated/shader/engine_catalog.json', import.meta.url), 'utf8',
-);
 
 /** Builds an enabled modulation recipe with zero amount. @returns {Object} Fresh, mutable recipe. */
 export function modulationRecipe() {
@@ -162,7 +158,7 @@ export class FakeChainEngine {
     return true;
   }
 
-  constructor(catalog = JSON.parse(CHAIN_CATALOG_TEXT)) {
+  constructor(catalog = JSON.parse(ENGINE_CATALOG)) {
     this.catalog = catalog;
     this.bindings = {
       setShaderChain: (entries) => this.#setShaderChain(entries),

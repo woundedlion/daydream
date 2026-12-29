@@ -100,12 +100,17 @@ test('Zoom In stays focusable at the limit and reactivates on reset', () => {
   for (const tab of ['procedural', 'generative']) {
     const f = setup();
     f.setTab(tab);
-    f.zoomInButton.dispatch('click');
+    const disabled = () => f.zoomInButton.getAttribute('aria-disabled');
+    const updates = () => tab === 'procedural' ? f.calls.redraw : f.calls.recipe;
     f.controller.syncZoomButtons();
-    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), null);
-    f.zoomInButton.dispatch('click');
-    f.controller.syncZoomButtons();
-    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), 'true', tab);
+    assert.equal(disabled(), null, tab);
+    for (let i = 0; i < 20 && disabled() === null; i++) {
+      const before = updates();
+      f.zoomInButton.dispatch('click');
+      f.controller.syncZoomButtons();
+      assert.ok(updates() > before, tab);
+    }
+    assert.equal(disabled(), 'true', tab);
     assert.ok(!f.zoomInButton.disabled);
     const calls = {...f.calls};
     f.zoomInButton.dispatch('click');
@@ -113,7 +118,7 @@ test('Zoom In stays focusable at the limit and reactivates on reset', () => {
     assert.deepEqual(f.calls, calls);
     f.resetZoomButton.dispatch('click');
     f.controller.syncZoomButtons();
-    assert.equal(f.zoomInButton.getAttribute('aria-disabled'), null);
+    assert.equal(disabled(), null, tab);
     f.controller.dispose();
   }
 });
