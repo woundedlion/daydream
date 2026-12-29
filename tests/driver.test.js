@@ -2063,17 +2063,22 @@ test('precomputeMatrices puts each instance on the pixel its index names', () =>
   }
 });
 
-test('precomputeMatrices faces every dot outward', () => {
+test('precomputeMatrices faces dots outward and aligns column fill with latitude', () => {
   const ctx = matricesCtx(8, 5);
   Daydream.prototype.precomputeMatrices.call(ctx);
 
-  for (let i = 0; i < 8 * 5; i++) {
+  for (let i = 0; i < ctx.W * ctx.H; i++) {
     const e = matrixAt(ctx, i).elements;
-    // The injected shader hides a dot by its outward normal and extends it along
-    // local +x, so local +z must be the surface normal.
+    const p = dotAt(ctx, i).normalize();
     const forward = new THREE.Vector3(e[8], e[9], e[10]).normalize();
-    assert.ok(forward.dot(dotAt(ctx, i).normalize()) > 1 - 1e-6,
+    assert.ok(forward.dot(p) > 1 - 1e-6,
       `instance ${i} faces into the sphere`);
+    const y = Math.floor(i / ctx.W);
+    if (y === 0 || y === ctx.H - 1) continue;
+    const tangent = new THREE.Vector3(-p.z, 0, p.x).normalize();
+    const localX = new THREE.Vector3(e[0], e[1], e[2]).normalize();
+    assert.ok(Math.abs(tangent.dot(localX)) > 1 - 1e-6,
+      `instance ${i} extends off its latitude`);
   }
 });
 

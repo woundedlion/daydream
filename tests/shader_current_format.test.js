@@ -26,7 +26,7 @@ test('current documents and snapshots round-trip without conversion', async () =
   assert.deepEqual(JSON.parse(JSON.stringify(await decodeShaderStateHash(await encodeShaderStateHash(value)))), value);
 });
 
-for (const schemaVersion of [4, 5]) {
+for (const schemaVersion of [CHAIN_SNAPSHOT_SCHEMA_VERSION - 1, CHAIN_SNAPSHOT_SCHEMA_VERSION + 1]) {
   test(`snapshot version ${schemaVersion} is refused by links and document import`, async () => {
     const snapshot = {...current(), schemaVersion};
     const before = structuredClone(snapshot);

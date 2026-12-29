@@ -6,7 +6,7 @@ import { rawShaderHash } from "../helpers/raw_shader_hash.js";
 import { applyChainDocument } from "../../src/workbench/shader/chain_apply.js";
 import { callWorkbenchBinding } from "../../src/engine/workbench_bindings.js";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
-import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
+import { CHAIN_SNAPSHOT_SCHEMA_VERSION, decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { FakeChainEngine, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
 
@@ -252,7 +252,7 @@ for (const operator of RETIRED_OPERATORS) {
   });
 }
 
-for (const schemaVersion of [1, 3, 4, 10, 11]) {
+for (const schemaVersion of [CHAIN_SNAPSHOT_SCHEMA_VERSION - 1, CHAIN_SNAPSHOT_SCHEMA_VERSION + 1]) {
   test(`stored snapshot version ${schemaVersion} is refused before engine restore`, async () => {
     const loaded = await editorWorkbench();
     const snapshot = callWorkbenchBinding(loaded.engine, 'getSnapshot', [], null);

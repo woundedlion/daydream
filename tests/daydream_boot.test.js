@@ -615,6 +615,20 @@ test('a constructor that traps marks boot failure with the module remedy', async
   assert.ok(app.consoleMessages.some((message) => /Failed to initialize/.test(message)));
 });
 
+test('a trapped live frame disposes the app and shows the module remedy', async () => {
+  const module = fakeWasmModule();
+  const app = await bootedApp({ loadModule: async () => module });
+  module.HolosphereEngine.prototype.drawFrame = () => {
+    module.HS_MODULE_DEAD = true;
+    throw new WebAssembly.RuntimeError('unreachable');
+  };
+  captureConsole(() => app.driver.renderer.frame());
+  assert.equal(app.teardown.disposed(), true);
+  assert.equal(module.deletes(), 0);
+  const banner = globalThis.document.body.children.find((child) => child.id === 'fatal-error-overlay');
+  assert.ok(banner.querySelector('.fatal-error-message').textContent.endsWith(MODULE_TRAP_NOTICE));
+});
+
 test('a trapped resolution query stops the startup instead of booting on', async () => {
   let built = 0;
   const module = {

@@ -616,7 +616,7 @@ test('saving rechecks capacity after another tab fills the list before the lock'
   assert.match(messages.at(-1), /saved list is full/);
 });
 
-test('concurrent saved-list appends survive and a stale deletion requires retry', async () => {
+test('concurrent saved-list appends survive and stale Delete and Clear require a retry', async () => {
   const values = new Map();
   const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
   let tail = Promise.resolve();
@@ -624,6 +624,7 @@ test('concurrent saved-list appends survive and a stale deletion requires retry'
   function tab() {
     const messages = [];
     const context = {savedStore: {storage, locks, notice: ''}, savedStorage: loadSavedSolids(storage),
+      window: {confirm: () => true},
       savedSolids: [], renderSavedList() {}, document: {getElementById: () => null},
       showGateMsg: message => messages.push(message)};
     return {controller: saved(context), messages};
@@ -636,6 +637,14 @@ test('concurrent saved-list appends survive and a stale deletion requires retry'
   await a.controller.deleteSolid(0);
   assert.deepEqual(stored(), ['A', 'B']);
   assert.match(a.messages.at(-1), /retry the deletion/);
+
+  await b.controller.importSavedSolids(entry('C'));
+  a.messages.length = 0;
+  await a.controller.clearSavedSolids();
+  assert.deepEqual(stored(), ['A', 'B', 'C']);
+  assert.match(a.messages.at(-1), /retry the deletion/);
+  await a.controller.clearSavedSolids();
+  assert.deepEqual(stored(), []);
 });
 
 test('queued deletion checks the session list after a refused write', async () => {
