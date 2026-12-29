@@ -12,6 +12,8 @@ import { onPageTeardown, watchMediaMatch } from '../../shared/page_lifecycle.js'
 import { createPointerDrag } from '../../shared/pointer_drag.js';
 import { VIEW_TOGGLES } from './solids_state.js';
 
+const TAP_SLOP_PX = 5;
+
 /** Supplies browser and scene dependencies. */
 function defaultDependencies() {
   return {initScene, watchMediaMatch, onPageTeardown, document: globalThis.document,
@@ -147,10 +149,10 @@ export function createSolidsScene(page, actions, dependencies = {}) {
         y = event.clientY;
         moved = false;
       },
-      onMove: (event) => { moved ||= Math.hypot(event.clientX - x, event.clientY - y) >= 5; },
+      onMove: (event) => { moved ||= Math.hypot(event.clientX - x, event.clientY - y) >= TAP_SLOP_PX; },
       onHover: () => { moved = true; },
       onEnd: (event) => {
-        if (!moved && event && Math.hypot(event.clientX - x, event.clientY - y) < 5)
+        if (!moved && event && Math.hypot(event.clientX - x, event.clientY - y) < TAP_SLOP_PX)
           actions.setAutoRotate(!page.view.autoRotate);
       },
       onCancel: () => {},
