@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { decodeShaderStateHash, encodeShaderStateHash, CHAIN_SNAPSHOT_SCHEMA_VERSION }
   from '../src/workbench/shader/shader_deeplink.js';
@@ -8,6 +7,7 @@ import { documentFromChainSnapshot, scratchChainDocument }
   from '../src/workbench/shader/chain_document_store.js';
 import { compileShaderDocument } from '../generated/shader/shader_workbench.mjs';
 import { RETIRED_OPERATORS } from './helpers/retired_operators.js';
+import { rawShaderHash } from './helpers/raw_shader_hash.js';
 
 const CATALOG = JSON.parse(readFileSync(new URL('../generated/shader/engine_catalog.json', import.meta.url), 'utf8'));
 const document = scratchChainDocument(CATALOG);
@@ -16,8 +16,8 @@ const current = () => ({schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION,
   parameters: [], modulation: [], animationsPaused: true});
 const state = (chainSnapshot) => ({document, preset: document.preset_bank.presets[0].preset_id,
   bypassed: [], paused: true, chainSnapshot});
-const rawHash = (value) => '#shader=v3.' + gzipSync(JSON.stringify({d: value.document,
-  p: value.preset, b: value.bypassed, a: value.paused, s: value.chainSnapshot})).toString('base64url');
+const rawHash = (value) => rawShaderHash(JSON.stringify({d: value.document,
+  p: value.preset, b: value.bypassed, a: value.paused, s: value.chainSnapshot}));
 
 test('current documents and snapshots round-trip without conversion', async () => {
   const value = state(current());

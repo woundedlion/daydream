@@ -489,18 +489,18 @@ test('chain snapshot seeds respect signed 32-bit bounds', () => {
   }
 });
 
-test('palette snapshots default omitted subframes to zero and store float32 progress', () => {
+test('palette snapshots require subframes and store float32 progress', () => {
   const {fake, saved} = chainFixture();
-  for (const progress of [undefined, 0.1]) {
-    for (const cycle of saved.paletteBank.cycles) {
-      if (progress === undefined) delete cycle.subFrame;
-      else cycle.subFrame = progress;
-    }
-    for (const target of [engine, fake]) {
-      assert.equal(chainCall(target, 'restoreSnapshot', saved).value, ChainSnapshotRestoreResult.APPLIED.value);
-      for (const cycle of chainCall(target, 'getSnapshot').paletteBank.cycles)
-        assert.equal(cycle.subFrame, Math.fround(progress ?? 0));
-    }
+  delete saved.paletteBank.cycles[1].subFrame;
+  for (const target of [engine, fake])
+    assert.equal(chainCall(target, 'restoreSnapshot', saved).value, ChainSnapshotRestoreResult.INVALID_VALUE.value);
+
+  const progress = 0.1;
+  for (const cycle of saved.paletteBank.cycles) cycle.subFrame = progress;
+  for (const target of [engine, fake]) {
+    assert.equal(chainCall(target, 'restoreSnapshot', saved).value, ChainSnapshotRestoreResult.APPLIED.value);
+    for (const cycle of chainCall(target, 'getSnapshot').paletteBank.cycles)
+      assert.equal(cycle.subFrame, Math.fround(progress));
   }
 });
 

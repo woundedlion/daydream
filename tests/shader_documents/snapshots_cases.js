@@ -2,7 +2,7 @@ import { ownedEditors, ENGINE_CATALOG, SCRATCH, MODULE, onChange, CHAIN_STUDY, e
 import { compileShaderDocument } from "../../generated/shader/shader_workbench.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gzipSync } from "node:zlib";
+import { rawShaderHash } from "../helpers/raw_shader_hash.js";
 import { applyChainDocument } from "../../src/workbench/shader/chain_apply.js";
 import { callWorkbenchBinding } from "../../src/engine/workbench_bindings.js";
 import { scratchChainDocument } from "../../src/workbench/shader/chain_document_store.js";
@@ -82,8 +82,9 @@ for (const route of ['link', 'query']) {
       {primary: 0.375, secondary: -0.625, angle: 0});
     snapshot.animationsPaused = true;
     const before = structuredClone(snapshot);
-    const payload = gzipSync(JSON.stringify({d: document, p: 'catalog-defaults', b: [], a: true, s: snapshot})).toString('base64url');
-    const hash = route === 'link' ? `#shader=v3.${payload}` : '';
+    const hash = route === 'link'
+      ? rawShaderHash(JSON.stringify({d: document, p: 'catalog-defaults', b: [], a: true, s: snapshot}))
+      : '';
     const search = route === 'query' ? snapshotSearch(snapshot)
       : '?effect=ShaderChain';
     const harness = await editorWorkbench({source: null, hash, search, pausedFromEngine: true});

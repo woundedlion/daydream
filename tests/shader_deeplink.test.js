@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {rawShaderHash} from './helpers/raw_shader_hash.js';
 import {compileShaderDocument, DEFAULT_LIMITS} from '../generated/shader/shader_workbench.mjs';
 import {scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {
@@ -99,13 +99,13 @@ test('v3 shader links retain typed runtime and palette state', async () => {
       runtime: [{instance: 'source', kind: 'source-clock-v1',
         state: {primary: 1.25, secondary: 0.5, angle: 2}}],
       paletteBank: {chroma: 0.75, hues: [0, 159, 318],
-        cycles: [{frame: 713, nextSequence: 7, fadeActive: true, displayDirty: false}]},
+        cycles: [{frame: 713, subFrame: 0.25, nextSequence: 7, fadeActive: true, displayDirty: false}]},
     },
   };
   assert.deepEqual(JSON.parse(JSON.stringify(
     await decodeShaderStateHash(await encodeShaderStateHash(state)))), state);
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: {schemaVersion: 1}}),
-    /unsupported shader snapshot version; expected 6/);
+    new RegExp(`unsupported shader snapshot version; expected ${CHAIN_SNAPSHOT_SCHEMA_VERSION}$`));
   const unsupportedSnapshot = {...state.chainSnapshot, schemaVersion: 2};
   await assert.rejects(encodeShaderStateHash({...state, chainSnapshot: unsupportedSnapshot}),
     /unsupported shader snapshot version/);
@@ -133,8 +133,7 @@ test('shader links bound the expanded UTF-8 state including its wrapper', async 
       assert.deepEqual(JSON.parse(JSON.stringify(await decodeShaderStateHash(hash))), state);
     } else {
       await assert.rejects(encodeShaderStateHash(state), /shader link state is too large/);
-      const payload = gzipSync(JSON.stringify(compact)).toString('base64url');
-      await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
+      await assert.rejects(decodeShaderStateHash(rawShaderHash(JSON.stringify(compact))),
         /shader link state is too large/);
     }
   }
@@ -143,14 +142,14 @@ test('shader links bound the expanded UTF-8 state including its wrapper', async 
 test('shader links reject an oversized compressed payload', async () => {
   const compact = {d: {metadata: randomBytes(67500).toString('base64')}, p: 'night', b: [], a: false};
   const json = JSON.stringify(compact);
-  const payload = gzipSync(json).toString('base64url');
+  const hash = rawShaderHash(json);
   assert.ok(Buffer.byteLength(json) < 524288);
-  assert.ok(payload.length > 65536);
+  assert.ok(hash.split('.')[1].length > 65536);
 
   await assert.rejects(encodeShaderStateHash({
     document: compact.d, preset: compact.p, bypassed: compact.b, paused: compact.a,
   }), /shader link is too large/);
-  await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`), /invalid shader link payload/);
+  await assert.rejects(decodeShaderStateHash(hash), /invalid shader link payload/);
 });
 
 test('a deep-linked document is held to the reader string limit', async () => {
@@ -193,8 +192,7 @@ test('shader links reject malformed compact state before it reaches the store', 
     { ...state, b: [1] }, { ...state, b: ['a', 'a'] },
     { ...state, b: ['a', 'b', 'c'] }, { ...state, a: 'yes' },
   ]) {
-    const payload = gzipSync(JSON.stringify(invalid)).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
+    await assert.rejects(decodeShaderStateHash(rawShaderHash(JSON.stringify(invalid))),
       { message: 'invalid shader link state' });
   }
 });
@@ -204,8 +202,7 @@ test('shader links reject duplicate document keys before information is lost', a
     '{"d":{"document_id":"first","document_id":"second"},"p":"p","b":[],"a":false}',
     '{"d":{"e\\u0301":1,"\\u00e9":2},"p":"p","b":[],"a":false}',
   ]) {
-    const payload = gzipSync(source).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`),
+    await assert.rejects(decodeShaderStateHash(rawShaderHash(source)),
       (error) => error.cause?.code === 'DUPLICATE_KEY');
   }
 });
@@ -224,8 +221,7 @@ test('shader links refuse null snapshot entries before initializing a candidate'
   ]) {
     const compact = {d: {descriptor: {chain: []}}, p: 'night', b: [], a: true,
       s: {schemaVersion: CHAIN_SNAPSHOT_SCHEMA_VERSION, chain, parameters, modulation}};
-    const payload = gzipSync(JSON.stringify(compact)).toString('base64url');
-    await assert.rejects(decodeShaderStateHash(`#shader=v3.${payload}`), /invalid shader link snapshot/);
+    await assert.rejects(decodeShaderStateHash(rawShaderHash(JSON.stringify(compact))), /invalid shader link snapshot/);
     await assert.rejects(encodeShaderStateHash({document: compact.d, preset: compact.p,
       bypassed: compact.b, paused: compact.a, chainSnapshot: compact.s}), /invalid shader link snapshot/);
   }

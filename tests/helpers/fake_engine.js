@@ -73,7 +73,7 @@ const signed32 = (value) => Number.isInteger(value) && value >= -0x80000000 && v
 
 const finiteFloat = (value) => Number.isFinite(value) && Number.isFinite(Math.fround(value));
 const doublePhase = (value) => Number.isFinite(value) && value >= 0 && value < 1;
-const subFrame = (cycle) => Math.fround(cycle.subFrame ?? 0);
+const subFrame = (cycle) => Math.fround(cycle.subFrame);
 const phase = (value) => finiteFloat(value) && Math.fround(value) >= 0 && Math.fround(value) < 1;
 const angle = (value) => finiteFloat(value) && Math.abs(Math.fround(value)) < Math.fround(2 * Math.PI);
 const sourceClock = (state) => angle(state?.primary) && angle(state.secondary) && angle(state.angle);
@@ -402,7 +402,7 @@ export class FakeChainEngine {
           return ChainSnapshotRestoreResult.INVALID_LENGTH;
         if (palette !== undefined && (palette.hues.some((hue) => !unsigned(hue))
             || palette.cycles.some((cycle) => !cycle || !unsigned(cycle.frame)
-              || (cycle.subFrame !== undefined && !finiteFloat(cycle.subFrame))
+              || !finiteFloat(cycle.subFrame)
               || !unsigned(cycle.nextSequence)
               || typeof cycle.fadeActive !== 'boolean' || typeof cycle.displayDirty !== 'boolean')))
           return ChainSnapshotRestoreResult.INVALID_VALUE;
@@ -413,7 +413,7 @@ export class FakeChainEngine {
               || cycle.nextSequence > PALETTE_MAX_SNAPSHOT_SEQUENCE
               || cycle.frame >= (cycle.fadeActive ? PALETTE_FADE_FRAMES : 1)
               || cycle.frame !== palette.cycles[0].frame
-              || !phase(cycle.subFrame ?? 0)
+              || !phase(cycle.subFrame)
               || subFrame(cycle) !== subFrame(palette.cycles[0])
               || cycle.nextSequence !== palette.cycles[0].nextSequence
               || cycle.fadeActive !== palette.cycles[0].fadeActive
