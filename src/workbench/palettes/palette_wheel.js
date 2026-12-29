@@ -9,7 +9,7 @@
  */
 
 import { linearToSrgbByte } from '../../shared/color.js';
-import { wrapTurns } from './palette_controls.js';
+import { clampUnit, wrapTurns } from './palette_controls.js';
 
 /**
  * Fills a three-element array in place.
@@ -68,7 +68,7 @@ export function linearRgbInGamut(rgb) {
  * @returns {number} The largest sampled chroma, minus the margin.
  */
 export function maxSrgbGamutChroma(lightness) {
-  lightness = Math.max(0, Math.min(1, lightness));
+  lightness = clampUnit(lightness);
   if (lightness === 0 || lightness === 1) return 0;
   const hueSamples = 360;
   const searchIterations = 12;

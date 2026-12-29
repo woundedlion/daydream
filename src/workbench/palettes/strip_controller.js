@@ -9,7 +9,7 @@ import {copyToClipboard as copyToClipboardDefault} from '../../shared/clipboard.
 import {createStripCopyFeedback} from './strip_copy_feedback.js';
 import {createPointerDrag, innerRect} from '../../shared/pointer_drag.js';
 import {
-  controlKeyCount, MIN_WINDOW_SPAN, paletteStripView, recipeStripInterval, stripDragIntent, zoomRecipeWindow,
+  clampUnit, controlKeyCount, MIN_WINDOW_SPAN, paletteStripView, recipeStripInterval, stripDragIntent, zoomRecipeWindow,
 } from './palette_controls.js';
 
 const ZOOM_START = 0.4;
@@ -81,7 +81,7 @@ export function createStripController({canvas: colorStripCanvas, viewport, model
   function getNormalizedX(event) {
     const rect = innerRect(colorStripCanvas);
     const x = event.clientX - rect.left;
-    return rect.width > 0 ? Math.max(0, Math.min(1, x / rect.width)) : 0;
+    return rect.width > 0 ? clampUnit(x / rect.width) : 0;
   }
 
   /**

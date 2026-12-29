@@ -10,7 +10,7 @@
 
 import { srgbToLinearFloat, linearToSrgbFloat, linearRgbToHex } from '../../shared/color.js';
 import { fillColumns, formatFloatCpp } from '../../shared/cpp_format.js';
-import { paletteEnumName } from './palette_controls.js';
+import { clampUnit, paletteEnumName } from './palette_controls.js';
 
 /** @typedef {import('./palette_controls.js').PaletteRecipe} PaletteRecipe */
 
@@ -120,7 +120,7 @@ export class ProceduralPalette {
   get(t) {
     const channels = this.getChannelValues(t);
     for (let i = 0; i < channels.length; i++) {
-      channels[i] = srgbToLinearFloat(Math.max(0, Math.min(1, channels[i])));
+      channels[i] = srgbToLinearFloat(clampUnit(channels[i]));
     }
     return channels;
   }
