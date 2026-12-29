@@ -189,6 +189,14 @@ export async function probeHueWheel(tab) {
 
   await tab.click('#tab-btn-generative');
   await tab.waitForSelector(WHEEL, { visible: true });
+  await tab.focus('#gen_torsion');
+  await tab.keyboard.press('ArrowRight');
+  const torsion = await tab.$eval('#gen_torsion', (node) => ({
+    value: node.value, accessible: node.getAttribute('aria-valuetext'),
+    label: document.getElementById('gen_torsion_value').textContent,
+  }));
+  check(torsion.value === '0.25' && torsion.accessible === torsion.value && torsion.label === torsion.value,
+    'the first torsion step appears in both readouts without rounding');
   await tab.$eval('#gen_hue_mode', (node) => {
     node.value = 'CUSTOM';
     node.dispatchEvent(new Event('change', { bubbles: true }));
@@ -310,7 +318,7 @@ async function probeTabArrows(tab) {
 
 if (isMain(import.meta.url)) await runProbe({
   name: 'palettes-probe',
-  minimumChecks: 28,
+  minimumChecks: 29,
   page: PAGE,
   timeoutMs: TIMEOUT_MS,
   success: 'the strip zooms and the hue keys drag under a real pointer.',
