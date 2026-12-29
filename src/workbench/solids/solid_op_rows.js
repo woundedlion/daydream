@@ -186,11 +186,7 @@ export function buildOpRow(op, index, { opDef, count, on, doc = document }) {
   label.className = 'font-bold';
   label.textContent = `${index + 1}. ${String(op.op).toUpperCase()}`;
 
-  const sweep = doc.createElement('button');
-  sweep.type = 'button';
-  sweep.className = 'op-unsweepable text-amber-400';
-  sweep.addEventListener('click', () => on.explain(sweep.getAttribute('aria-label') ?? ''));
-  headerLeft.append(handle, upButton, downButton, label, sweep);
+  headerLeft.append(handle, upButton, downButton, label);
 
   const removeButton = buildButton(doc, 'remove-op-btn text-slate-400 hover:text-white',
     '×', `Remove ${op.op} at position ${index + 1}`);
@@ -213,6 +209,12 @@ export function buildOpRow(op, index, { opDef, count, on, doc = document }) {
     }
     el.appendChild(controls);
   }
+
+  const sweep = doc.createElement('button');
+  sweep.type = 'button';
+  sweep.className = 'op-unsweepable text-amber-400';
+  sweep.addEventListener('click', () => on.explain(sweep.getAttribute('aria-label') ?? ''));
+  el.appendChild(sweep);
 
   on.wireDrag(handle, el);
   upButton.addEventListener('click', () => on.move(index, index - 1));

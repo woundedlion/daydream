@@ -11,6 +11,7 @@ import { relativeImports, reachableModules } from './helpers/module_graph.js';
 import { servedPages } from './helpers/site_pages.js';
 import { fakeElement, stashGlobals } from './helpers/fake_dom.js';
 import { buildOpRow } from '../src/workbench/solids/solid_op_rows.js';
+import { OP_DEFS } from '../src/workbench/solids/solid_op_params.js';
 import { MOBILE_BREAKPOINT_PX } from '../src/shared/layout.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1114,6 +1115,21 @@ test('tool canvases draw the keyboard ring inset', () => {
   assert.match(css[canvas][1], /outline-offset: -2px/);
 });
 
+
+test('the Expand warning has its own button target below the controls', () => {
+  const row = buildOpRow({op: 'expand', params: {t: 0.5}}, 0, {
+    opDef: OP_DEFS.expand, count: 1,
+    on: {wireDrag() {}, move() {}, remove() {}, setParam() {}},
+    doc: {createElement: tag => fakeElement(tag), createElementNS: (ns, tag) => fakeElement(tag)}});
+  const warning = row.querySelector('.op-unsweepable');
+  assert.equal(warning.hidden, false);
+  assert.equal(row.children.at(-1), warning);
+  const sizing = rules(read('tools', 'solids.css'))
+    .filter(([names]) => names.split(/,\s*/).includes('.op-unsweepable'))
+    .map(([, body]) => body).join('\n');
+  assert.match(sizing, /min-width: 1\.5rem/);
+  assert.match(sizing, /min-height: 1\.5rem/);
+});
 
 test('the rendered solids remove glyph clears AA against its op-row fill', () => {
   const row = buildOpRow({op: 'dual', params: {}}, 0, {opDef: {params: {}}, count: 1,
