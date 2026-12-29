@@ -94,9 +94,8 @@ export const COPY_FEEDBACK = {
 };
 
 /**
- * Wire a tool page's export block: clicking the copy button — or the block
- * itself, where the page offers that — copies the block's text and flashes the
- * shared COPY_FEEDBACK prompt.
+ * Copies the export and flashes feedback on button or block clicks.
+ * Selecting text inside the block suppresses its click-to-copy action.
  *
  * @param {Object} opts
  * @param {HTMLElement|null} opts.source - Element whose textContent is copied; null wires nothing.
@@ -111,10 +110,15 @@ export function wireCopyBlock({ source, button, prompt, block }) {
     copyWithFeedback(source.textContent ?? '',
       { element: prompt, revertText: '', ...COPY_FEEDBACK });
   };
+  const handleBlockClick = () => {
+    const selection = globalThis.document?.getSelection?.();
+    if (selection && !selection.isCollapsed && block?.contains(selection.anchorNode)) return;
+    handleCopy();
+  };
   button?.addEventListener('click', handleCopy);
-  block?.addEventListener('click', handleCopy);
+  block?.addEventListener('click', handleBlockClick);
   return () => {
     button?.removeEventListener('click', handleCopy);
-    block?.removeEventListener('click', handleCopy);
+    block?.removeEventListener('click', handleBlockClick);
   };
 }

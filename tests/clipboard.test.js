@@ -358,6 +358,31 @@ test('copyToClipboard falls back after an async clipboard rejection', async () =
   assert.equal(command, 'copy');
 });
 
+test('wireCopyBlock preserves a selection inside the snippet without disabling the copy button', () => {
+  const writes = [];
+  navigator.clipboard.writeText = async text => { writes.push(text); };
+  const block = fakeElement('pre');
+  const source = fakeElement('code');
+  const button = fakeElement('button');
+  source.textContent = 'generated output';
+  block.appendChild(source);
+  const selection = { isCollapsed: false, anchorNode: source };
+  installDocument({ getSelection: () => selection });
+  const detach = wireCopyBlock({ source, block, button });
+  source.dispatch('click');
+  assert.deepEqual(writes, []);
+  button.dispatch('click');
+  assert.deepEqual(writes, ['generated output']);
+  selection.anchorNode = fakeElement('p');
+  source.dispatch('click');
+  assert.equal(writes.length, 2);
+  selection.anchorNode = source;
+  selection.isCollapsed = true;
+  source.dispatch('click');
+  assert.equal(writes.length, 3);
+  detach();
+});
+
 /** Verifies both wireCopyBlock triggers copy the source and flash the prompt. */
 test('wireCopyBlock wires the button and block triggers', async () => {
   const writes = [];
