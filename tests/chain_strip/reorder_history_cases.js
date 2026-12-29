@@ -144,11 +144,23 @@ test('keyboard bypass retains chip focus for repeated toggles and arrow navigati
   assert.equal(h.doc.activeElement === chipByLabel(h, 'project'), true);
 });
 
-for (const name of ['pin', 'remove']) test(`keyboard undo and redo keep focus on the ${name} button`, async () => {
-  const h = await makeStrip();
+for (const [name, label, selector, index = 0] of [
+  ['pin', 'lens', '.chain-chip-pin'],
+  ['remove', 'lens', '.chain-chip-remove'],
+  ['Term 3', 'lens', '.chain-param-group-toggle', 2],
+  ['Simplify source', 'sample', '.chain-source-simplify'],
+]) test(`keyboard undo and redo keep focus on the ${name} button`, async () => {
+  const source = scratchChainDocument(CATALOG, [
+    {label: 'lens', operator: 'sphere.displace.potential.v1'},
+    {label: 'project', operator: 'project.stereographic.v2'},
+    {label: 'sample', operator: 'sample.planar.v1'},
+    {label: 'color', operator: 'colorize.generated-palette.v4'},
+  ]);
+  const h = await makeStrip({source});
   bandFor(h, 'plane').querySelector('.chain-band-add').dispatch('click');
   paletteEntries(h)[0].dispatch('click');
-  const button = () => chipByLabel(h, 'lens').querySelector(`.chain-chip-${name}`);
+  chipByLabel(h, label).querySelector('.chain-chip-pin').dispatch('click');
+  const button = () => chipByLabel(h, label).querySelectorAll(selector)[index];
   button().focus();
   for (const key of ['z', 'y']) {
     const previous = button();

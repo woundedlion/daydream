@@ -20,10 +20,12 @@ import {createChipElements, chipLabel} from './chain_chip_element.js';
 import {createStripHistory} from './chain_strip_history.js';
 
 const ROW_CONTROLS = ['.chain-param-value', '.chain-param-control'];
+const GROUP_TOGGLE = '.chain-param-group-toggle';
 const CHIP_CONTROLS = [
   '.chain-chip-replace', '.chain-chip-bypass', '.chain-chip-reset',
   '.chain-chip-pin', '.chain-chip-remove',
   '.chain-planar-kind', '.chain-planar-fill', '.chain-planar-basis',
+  '.chain-source-simplify', GROUP_TOGGLE,
 ];
 
 /** @typedef {import('../../shared/shader_parameter_rules.js').OperatorCatalog} OperatorCatalog */
@@ -322,7 +324,10 @@ export function createChainStrip({
             .find((item) => item.dataset.parameter === parameterId)
           : target;
         const control = /** @type {HTMLInputElement|HTMLSelectElement|HTMLButtonElement|null|undefined} */ (
-          scope?.querySelector(activeControl));
+          activeControl === GROUP_TOGGLE
+            ? [...target.querySelectorAll(GROUP_TOGGLE)].find((toggle) =>
+              toggle.getAttribute('aria-controls') === active?.getAttribute('aria-controls'))
+            : scope?.querySelector(activeControl));
         if (control && !control.disabled && !control.closest('[hidden]')) {
           control.focus({preventScroll: true});
           return;

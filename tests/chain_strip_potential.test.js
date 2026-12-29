@@ -67,7 +67,7 @@ test('Potential Lens opens loaded active terms and keeps unused terms collapsed'
   assert.deepEqual(h.store.document(), source);
 });
 
-test('Potential Lens keeps explicit section choices across rerenders', async () => {
+test('Potential Lens keeps section choices and toggle focus across rerenders', async () => {
   const h = await makeStrip({source: potentialDocument()});
   chipByLabel(h, 'potential').dispatch('click');
   const term2 = potentialToggle(h, 2);
@@ -79,6 +79,7 @@ test('Potential Lens keeps explicit section choices across rerenders', async () 
   assert.deepEqual(h.applied, []);
   assert.deepEqual(h.edits, []);
   h.strip.render();
+  assert.ok(h.doc.activeElement === potentialToggle(h, 2));
   assert.equal(potentialFields(h, 1).hidden, true);
   assert.equal(potentialFields(h, 2).hidden, false);
   const preset = h.store.document().preset_bank.presets[0].preset_id;
