@@ -3,8 +3,6 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-
-
 /**
  * @param {number} value - Value to clamp.
  * @returns {number} `value` clamped to [0, 1].

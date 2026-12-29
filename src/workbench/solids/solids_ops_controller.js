@@ -111,7 +111,6 @@ export function createSolidsOpsController(page, actions, dependencies = {}) {
       return;
     }
 
-
     if (env.opTopologyKey(page.doc.ops[index]) !== env.opTopologyKey(candidateOp)) {
       const edit = Symbol();
       page.doc.parameterEdits.set(editKey, edit);

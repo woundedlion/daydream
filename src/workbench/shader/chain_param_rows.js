@@ -559,7 +559,6 @@ export function createChainParamRows({
     return region;
   };
 
-
   /** @param {Record<string, *>} updates */
   function syncParameterValues(updates) {
     for (const [id, value] of Object.entries(updates)) {

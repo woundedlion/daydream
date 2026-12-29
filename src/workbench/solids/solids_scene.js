@@ -49,7 +49,6 @@ export function createSolidsScene(page, actions, dependencies = {}) {
   const edgeMaterial = new env.THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
   const normalMaterial = new env.THREE.LineBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.8 });
 
-
   const labelCam = { px: NaN, py: NaN, pz: NaN, qx: NaN, qy: NaN, qz: NaN, qw: NaN };
 
   const labelSize = new env.THREE.Vector2();

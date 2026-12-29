@@ -139,7 +139,6 @@ const snapFrequencies = (activeId, rawNewValue, direction = 0) => {
   scheduleUpdate();
 };
 
-
 const updateCodeSnippet = () => {
   const codeOutput = document.getElementById('lissajous_code_output');
   if (!codeOutput) return;
@@ -154,7 +153,6 @@ const updateCodeSnippet = () => {
   warning.classList.toggle('mt-2', text !== null);
   if (warning.textContent !== shown) warning.textContent = shown;
 };
-
 
 const sliderHandles = /** @type {Record<SliderId, ReturnType<typeof createSlider>>} */ ({});
 
@@ -225,7 +223,6 @@ const init = () => {
     rationalLockCheckbox.addEventListener('change', onRationalLockChange);
     onPageTeardown(() => rationalLockCheckbox.removeEventListener('change', onRationalLockChange));
   }
-
 
   onPageTeardown(wireCopyBlock({
     source: document.getElementById('lissajous_code_output'),

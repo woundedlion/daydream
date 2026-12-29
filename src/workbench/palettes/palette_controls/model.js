@@ -3,7 +3,6 @@
  * Licensed under the Polyform Noncommercial License 1.0.0
  */
 
-
 /**
  * A read-only view of a value, all the way down: objects become read-only
  * properties and arrays become ReadonlyArray.

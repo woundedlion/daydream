@@ -6,7 +6,6 @@
 import { clampUnit } from './math.js';
 import { PaletteV4 } from './model.js';
 
-
 const PALETTE_TABS = new Set(['procedural', 'generative']);
 
 /**

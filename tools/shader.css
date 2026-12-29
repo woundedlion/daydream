@@ -22,6 +22,9 @@
   --nav-font: var(--ui-font);
   --gap: clamp(5px, 1dvh, 9px);
   accent-color: var(--accent);
+}
+
+body {
   font-family: var(--ui-font);
 }
 
@@ -43,12 +46,13 @@
   display: none;
 }
 
-#layout-container :is(button:not(:disabled), select, summary):hover:not(:focus-visible) {
+#layout-container :is(button:not(:disabled), select:not(:disabled), summary):hover:not(:focus-visible) {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
 
-#layout-container button:disabled {
+#layout-container button:disabled,
+#layout-container :is(.shader-header, .chain-chip-header, .chain-planar-variant) select:disabled {
   cursor: default;
   opacity: .48;
 }
