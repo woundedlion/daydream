@@ -1123,7 +1123,7 @@ export class SegmentController {
     const blitted = this.composite(this.#results);
     this.#pendingFrame = blitted < 0;
     this.#frameComposited = blitted === this.count;
-    this.updateStats();
+    if (!this.faulted) this.updateStats();
   }
 
   /** Present a completed generation while paused without requesting another. */
@@ -1167,11 +1167,8 @@ export class SegmentController {
       this.#frameComposited = false;
     }
 
-    // composite() can latch a fault; paint the overlay and skip dispatch.
-    if (this.faulted) {
-      this.updateStats();
-      return;
-    }
+    // composite() can latch a fault.
+    if (this.faulted) return;
 
     if (!this.#renderInFlight) {
       this.#renderInFlight = true;

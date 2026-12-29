@@ -717,8 +717,7 @@ test('a faulted pool keeps tick() from dispatching another doomed render', () =>
   assert.ok(c.workers.every((w) => w.postsAfterTermination.length === 0));
 });
 
-test('a fault latched by composite() mid-tick() does not re-dispatch a doomed render', async () => {
-  // A fault during compositing prevents another render dispatch.
+test('a mid-tick composite fault paints once and stops render dispatch', async (t) => {
   setDisplayGrid(4, 2);
 
   const c = readyController(2);
@@ -731,8 +730,10 @@ test('a fault latched by composite() mid-tick() does not re-dispatch a doomed re
   assert.equal(c.faulted, false, 'not yet faulted at tick() entry');
 
   const before = c.workers.map((w) => w.posted.length);
+  const repaint = t.mock.method(c, 'updateStats');
   c.tick();
 
+  assert.equal(repaint.mock.callCount(), 1);
   assert.equal(c.faulted, true, 'composite() latched the fault during tick()');
   assert.equal(c.frameState.renderInFlight, false, 'no render dispatched to the just-faulted pool');
   c.workers.forEach((w, i) =>
@@ -761,7 +762,7 @@ test('tick() holds the assembled generation when the display buffer is missing',
   assert.equal(driver.pixels[idx(2, 0, 4)], 222);
 });
 
-test('a fault latched by the overrun re-blit paints the overlay on the same tick', async () => {
+test('an overrun re-blit fault paints the overlay once on the same tick', async (t) => {
   setDisplayGrid(4, 2);
 
   const { restore } = installFakeTimers(); // the render watchdog never fires
@@ -777,7 +778,9 @@ test('a fault latched by the overrun re-blit paints the overlay on the same tick
     const workers = [...c.workers];
     const posted = workers.map((w) => w.posted.length);
 
-    c.tick(); // overrun branch: composite() latches the fault mid-tick
+    const repaint = t.mock.method(c, 'updateStats');
+    c.tick();
+    assert.equal(repaint.mock.callCount(), 1);
     assert.equal(c.faulted, true, 'the re-blit pre-pass latched the fault');
     assert.equal(stats.firstElementChild?.getAttribute('role'), 'alert',
       'the overlay painted on the faulting tick, not the next one');
