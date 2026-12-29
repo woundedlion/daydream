@@ -14,11 +14,12 @@ const DRAG_SCROLL_PX_PER_SECOND = 1440;
  * @param {Document} deps.doc
  * @param {HTMLElement} deps.container
  * @param {import('./chain_row_controls.js').ElementFactory} deps.el
+ * @param {() => void} deps.beforeDrag - Runs once when the pointer crosses the drag threshold.
  * @param {(index: number) => void} deps.focusChip
  * @param {(index: number, gap: number) => boolean} deps.moveChip
  * @param {{remove: () => void}[]} deps.drags
  */
-export function createChipDrag({doc, container, el, focusChip, moveChip, drags}) {
+export function createChipDrag({doc, container, el, beforeDrag, focusChip, moveChip, drags}) {
   /**
    * @param {HTMLElement} chip - The movable chip.
    * @param {HTMLElement} header - Its drag surface.
@@ -107,6 +108,7 @@ export function createChipDrag({doc, container, el, focusChip, moveChip, drags})
           if (Math.hypot(event.clientX - originX, event.clientY - originY) < DRAG_SLOP_PX) return;
           dragging = true;
           suppressClick = true;
+          beforeDrag();
           focusChip(index);
           if (!dragging) return;
           chip.classList.add('chain-chip--dragging');

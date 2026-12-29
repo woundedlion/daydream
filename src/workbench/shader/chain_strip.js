@@ -74,7 +74,7 @@ const CHIP_CONTROLS = [
  *   what is rendering. False disables the toggles and states why.
  * @param {(parameterId: string) => boolean} [options.parameterLive] - Whether a parameter reaches the active build.
  * @param {() => ParameterRange[]} [options.parameterRanges] - Current scalar and enum-index limits from the preview engine.
- * @param {() => void} [options.beforeEditParameter] - Runs before a control edit or opening an operator palette.
+ * @param {() => void} [options.beforeEditParameter] - Runs before a control edit, a chip drag or opening an operator palette.
  * @returns {ChainStrip} The strip.
  */
 export function createChainStrip({
@@ -161,6 +161,7 @@ export function createChainStrip({
 
   const wireChipDrag = createChipDrag({
     doc, container, el, focusChip: (index) => focusChip(index), moveChip, drags,
+    beforeDrag: beforeEditParameter,
   });
 
   const paletteController = createChainPalette({

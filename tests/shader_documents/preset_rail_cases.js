@@ -1064,6 +1064,29 @@ test('opening a band palette stops the transition and keeps the menu open', asyn
   assert.ok(harness.elements.get('chain-strip').querySelector('.chain-palette-entry'));
 });
 
+test('dragging a chip stops the transition and commits the drop after the edge ends', async () => {
+  const {harness, rail, from} = await beforeAdoption();
+  const band = stripBand(harness, 'sphere');
+  const viewport = harness.elements.get('chain-strip').querySelector('.chain-strip-viewport');
+  Object.assign(viewport, {offsetHeight: 200, offsetWidth: 200});
+  Object.assign(band, {offsetHeight: 100, offsetWidth: 200});
+  band.querySelectorAll('.chain-chip').forEach((chip, index) =>
+    Object.assign(chip, {offsetTop: 50 * index, offsetHeight: 50}));
+  const header = band.querySelector('.chain-chip-header');
+  const pointer = {pointerId: 7, isPrimary: true, button: 0, clientX: 20, clientY: 10};
+  header.dispatch('pointerdown', pointer);
+  header.dispatch('pointermove', {...pointer, clientY: 11});
+  assert.equal(byLabel(rail, 'button', 'Stop').disabled, false);
+  const drop = {...pointer, clientY: 90};
+  header.dispatch('pointermove', drop);
+  harness.controller.stepPreview();
+  assert.equal(byLabel(rail, 'button', 'Stop').disabled, true);
+  assert.equal(selected(rail).dataset.preset, from);
+  header.dispatch('pointerup', drop);
+  const {document} = await linkState(harness);
+  assert.deepEqual(document.descriptor.chain.slice(0, 2).map(({label}) => label), ['lens', 'camera']);
+});
+
 for (const finish of ['change', 'Escape', 'blur']) {
   test(`a transition keeps a dwell draft until ${finish}`, async () => {
     const {document, from, to} = transitionStudy();
