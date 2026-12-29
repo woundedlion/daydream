@@ -24,7 +24,6 @@ test('the add-operation grid offers each known solid operation exactly once', ()
   assert.deepEqual(unique, KNOWN_OPS);
 });
 
-/** Verifies computeInternalAngle yields ~90deg (radians) for a unit-square face. */
 test('computeInternalAngle returns ~90deg for a square face', () => {
   const mesh = {
     vertices: [
@@ -39,7 +38,6 @@ test('computeInternalAngle returns ~90deg for a square face', () => {
   assert.ok(Math.abs(deg - 90) < 1e-6, `expected ~90, got ${deg}`);
 });
 
-/** Verifies computeInternalAngle yields ~60deg (radians) for an equilateral-triangle face. */
 test('computeInternalAngle returns ~60deg for an equilateral triangle', () => {
   const mesh = {
     vertices: [
@@ -76,7 +74,6 @@ test('snapToStep snaps to the nearest step from min and clamps', () => {
   assert.equal(snapToStep(7.4, { min: 1, max: 20, step: 5 }), 6);
 });
 
-/** Verifies a value already on the grid is returned unchanged. */
 test('snapToStep leaves an on-grid value alone', () => {
   const def = OP_DEFS.hankin.params.angle;
   for (const angle of [1, 17, 54, 90]) assert.equal(snapToStep(angle, def), angle);

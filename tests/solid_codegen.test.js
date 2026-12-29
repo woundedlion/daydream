@@ -51,7 +51,6 @@ test('formatSolidName produces readable titles from registry names', () => {
     'Dodecahedron Hk35 Ambo Hk62 Ambo Relax Hk42');
 });
 
-/** Verifies pctSuffix rounds a fraction to hundredths and emits a zero-padded two-or-three-digit string, snapping float error. */
 test('pctSuffix quantizes to hundredths and pads to two digits', () => {
   assert.equal(pctSuffix(0.05), '05');
   assert.equal(pctSuffix(0.5), '50');
@@ -76,7 +75,6 @@ test('generateFuncAndRecipe builds func name and SolidBuilder chain', () => {
   assert.equal(recipe, 'SolidBuilder(icosahedron(a, b), a, b).truncate(0.5f).dual().build()');
 });
 
-/** Verifies generateFuncAndRecipe special-cases hankin (degree angle scaled by D2R) and relax (integer iter count). */
 test('generateFuncAndRecipe handles hankin (angle * D2R) and relax (iter)', () => {
   const item = {
     base: 'cube',

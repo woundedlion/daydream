@@ -93,7 +93,7 @@ function crossCheck(S, N, w) {
 }
 
 /** Pins the golden's identity before anything reads it. */
-test('the committed golden is the pov_segment_map.h export', () => {
+test('the installed golden is the pov_segment_map.h export', () => {
   assert.equal(golden.source, 'hardware/pov_segment_map.h',
     `pov_segment_map.json is not the segment-map export — ${REGENERATE}`);
   assert.ok(Array.isArray(golden.configs) && golden.configs.length > 0,

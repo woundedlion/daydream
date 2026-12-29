@@ -91,7 +91,6 @@ test('fanTriangulateFace forceCentroid takes the centroid fan on a convex face',
   assert.deepEqual(corners[0], [1, 1, 0]);
 });
 
-/** Verifies uniqueEdges returns each undirected edge once, in first-seen order. */
 test('uniqueEdges deduplicates shared edges across faces', () => {
   // Two triangles sharing edge 1-2: 5 distinct undirected edges.
   const edges = uniqueEdges([[0, 1, 2], [2, 1, 3]], 4);
@@ -111,7 +110,6 @@ test('uniqueEdges collapses the two half-edges of a 2-gon', () => {
   assert.deepEqual(uniqueEdges([[0, 1]], 2), [[0, 1]]);
 });
 
-/** Verifies the geodesic level rounds the arc up to whole segments when the budget is slack. */
 test('geodesicSegments rounds the arc up to whole target segments', () => {
   const seg = GEODESIC_SEGMENT_ARC;
   assert.equal(geodesicSegments(3.2 * seg, 4), 4);
@@ -131,7 +129,6 @@ test('geodesicSegments caps dense meshes on the triangle budget', () => {
   assert.equal(geodesicSegments(Math.PI / 2, GEODESIC_TRIANGLE_BUDGET), 1, 'a full budget leaves no headroom');
 });
 
-/** Verifies the level stays within [1, GEODESIC_MAX_SEGMENTS] for degenerate and huge arcs. */
 test('geodesicSegments clamps to its level range', () => {
   assert.equal(geodesicSegments(0, 1), 1);
   assert.equal(geodesicSegments(Math.PI, 1), GEODESIC_MAX_SEGMENTS);
@@ -147,7 +144,6 @@ function points(flat) {
   return out;
 }
 
-/** Verifies n = 1 emits one triangle with its corners projected onto the unit sphere. */
 test('geodesicTriangleVertices at n=1 projects the single triangle onto the unit sphere', () => {
   const corners = [{ x: 2, y: 0, z: 0 }, { x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 4 }];
   const flat = geodesicTriangleVertices(...corners, 1);

@@ -74,6 +74,7 @@ export function createEffectPersistence(engine, ui) {
    * @param {{name: string, accepted: number|boolean}} [options.edited] - The one parameter an
    *   edit moved, carrying the value the write settled on.
    * @param {boolean} [options.existingOnly=false] - Rewrite only restored companion keys.
+   *   This option has no effect on chain snapshots.
    * @returns {void}
    */
   function persistEffectState(gui, { edited = undefined, existingOnly = false } = {}) {

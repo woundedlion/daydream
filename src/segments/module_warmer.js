@@ -118,7 +118,7 @@ export class ModuleWarmer {
         }
       });
     } catch (error) {
-      // The dedupe window stays shut: nothing was warmed.
+      // A synchronous failure leaves the next call free to retry.
       console.warn('[Segmented] module warm could not be started; each worker '
         + 'will fetch and compile its own', error);
       return Promise.resolve();

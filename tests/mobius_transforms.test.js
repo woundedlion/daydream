@@ -109,7 +109,7 @@ const glsl = {
   projectDiv: transpileGlslCNum(glslProjectionFunctions, 'project_div', ['num', 'den']),
 };
 
-/** The GLSL source defines exactly the complex ops the shader calls. */
+/** The GLSL source defines cmult and cadd and omits cdiv. */
 test('glslComplexFunctions defines cmult and cadd', () => {
   assert.match(glslComplexFunctions, /CNum cmult\(/);
   assert.match(glslComplexFunctions, /CNum cadd\(/);

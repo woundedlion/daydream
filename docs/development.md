@@ -95,7 +95,7 @@ Choose the transition type on the card. **Snap** switches immediately.
 For timed transitions, set the easing and duration on the same card.
 **Lerp** interpolates parameters, **Fade** dims to black and **Collapse**
 compresses the image toward the screen equator. Fade and Collapse switch
-presets halfway through the duration and reverse the effect on the incoming
+presets when eased progress reaches 50% and reverse the effect on the incoming
 preset. **Crumble** and **Melt** drain the outgoing image toward the south
 pole, with **Noise** for Crumble and **Viscosity** for Melt. **Circle** reveals
 the incoming preset through a growing circle while both presets render.

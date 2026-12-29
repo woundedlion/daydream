@@ -57,19 +57,16 @@ test('dropTargetIndex resolves both no-op slots to the source index', () => {
   }
 });
 
-/** Verifies dragging down shifts only the ops the dragged one passes, each up one slot. */
 test('reorderPreviewShift lifts the ops a downward drag passes', () => {
   // Dragging op 0 to slot 3: ops 1 and 2 move up, op 3 stays.
   assert.deepEqual([0, 1, 2, 3].map(i => reorderPreviewShift(0, 3, i)), [0, -1, -1, 0]);
 });
 
-/** Verifies dragging up shifts only the ops the dragged one passes, each down one slot. */
 test('reorderPreviewShift pushes down the ops an upward drag passes', () => {
   // Dragging op 3 to slot 1: ops 1 and 2 move down, op 0 stays.
   assert.deepEqual([0, 1, 2, 3].map(i => reorderPreviewShift(3, 1, i)), [0, 1, 1, 0]);
 });
 
-/** Verifies the dragged item itself is never shifted, and a no-op drop moves nothing. */
 test('reorderPreviewShift leaves the dragged item and no-op drops alone', () => {
   assert.equal(reorderPreviewShift(2, 5, 2), 0);
   assert.equal(reorderPreviewShift(2, 0, 2), 0);

@@ -103,7 +103,6 @@ test('createCommitQueue serializes commits in enqueue order', async () => {
 });
 
 
-/** Verifies a rejected commit is reported and leaves the queue usable. */
 test('createCommitQueue survives a rejected commit', async () => {
   const errors = [];
   const queueCommit = createCommitQueue((e) => errors.push(e));
@@ -140,7 +139,6 @@ test('solids validator resolves the module factory after async initialization', 
 });
 
 
-/** Verifies a chain that replays cleanly is accepted and leaves no live meshes. */
 test('createChainValidator accepts a chain that replays cleanly', async () => {
   const { Mod, state } = fakeModule();
   const validator = createChainValidator(async () => Mod);
@@ -262,7 +260,6 @@ test('createChainValidator respawns after a WebAssembly trap', async () => {
 });
 
 
-/** Verifies an ordinary op failure leaves the instance in service. */
 test('createChainValidator keeps the instance after an op failure that is not a halt', async () => {
   let spawns = 0;
   const { Mod } = fakeModule({ onOp: (op) => {
@@ -275,7 +272,6 @@ test('createChainValidator keeps the instance after an op failure that is not a 
 });
 
 
-/** Verifies a healthy instance is reused across chains rather than respawned. */
 test('createChainValidator reuses a healthy instance', async () => {
   let spawns = 0;
   const { Mod } = fakeModule();
@@ -354,7 +350,6 @@ test('createOpGate clears every candidate that replays', async () => {
 });
 
 
-/** Verifies a candidate whose classify pass comes back null is blocked. */
 test('createOpGate blocks a candidate the bridge rejects', async () => {
   const { Mod } = fakeModule({ rejects: new Set(['classifyFaces']) });
   const gate = createOpGate(createChainValidator(async () => Mod));

@@ -175,6 +175,7 @@ const GRADIENT_STOPS = 96;
  * @param {{a:number[], b:number[], c:number[], d:number[]}} entry - A named_procedural_palettes() entry.
  * @param {number} [stopCount] - How many colors the gradient carries.
  * @returns {string} A `linear-gradient(...)` value for the swatch background.
+ * @throws {RangeError} When stopCount is not finite.
  */
 export function paletteGradientCss(entry, stopCount = GRADIENT_STOPS) {
   if (!Number.isFinite(stopCount)) throw new RangeError('Gradient stop count must be finite');
@@ -277,6 +278,7 @@ export function paletteAdjustmentSummary(status) {
  * @param {PaletteRecipe} recipe - A V4 palette recipe.
  * @returns {PaletteCompileResult} The detached compile result; `status.code` is PaletteCompileCode.OK on success.
  * @throws {Error} When no PaletteOps bridge has been installed.
+ * @throws {Error} When the bridge returns a LUT with a detached buffer.
  */
 export function compilePaletteRecipe(recipe) {
   if (!paletteOps) {
