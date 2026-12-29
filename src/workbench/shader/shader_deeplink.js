@@ -8,6 +8,7 @@ import { replaceUrl } from '../../shared/url.js';
 const PREFIX = '#shader=v3.';
 const MAX_PAYLOAD_CHARS = 65536;
 const MAX_STATE_BYTES = 524288;
+const STATE_TOO_LARGE = 'shader link state is too large';
 
 export const SHADER_LINK_DEBOUNCE_MS = 200;
 export const SHADER_LINK_MAX_WAIT_MS = 1000;
@@ -155,7 +156,7 @@ async function readBytes(stream, limit) {
     length += value.length;
     if (length > limit) {
       await reader.cancel();
-      throw new Error('shader link state is too large');
+      throw new Error(STATE_TOO_LARGE);
     }
     chunks.push(value);
   }
@@ -193,7 +194,7 @@ export async function encodeShaderStateHash(state) {
     ...(value.chainSnapshot === undefined ? {} : {s: value.chainSnapshot}),
   };
   const bytes = new TextEncoder().encode(JSON.stringify(compact));
-  if (bytes.length > MAX_STATE_BYTES) throw new Error('shader link state is too large');
+  if (bytes.length > MAX_STATE_BYTES) throw new Error(STATE_TOO_LARGE);
   const compressed = await transform(bytes, 'compress');
   const payload = base64Url(compressed);
   if (payload.length > MAX_PAYLOAD_CHARS) throw new Error('shader link is too large');
@@ -224,8 +225,7 @@ export async function decodeShaderStateHash(hash) {
       stringLength: MAX_STATE_BYTES,
     }));
   } catch (error) {
-    if (error instanceof Error && error.message === 'shader link state is too large')
-      throw error;
+    if (error instanceof Error && error.message === STATE_TOO_LARGE) throw error;
     throw new Error('invalid shader link payload', { cause: error });
   }
   return normalizedState({

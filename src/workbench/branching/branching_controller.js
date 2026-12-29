@@ -26,6 +26,7 @@ import {
 /** @typedef {import('./branching_params.js').BranchSliderKey} BranchSliderKey */
 
 export const BRANCHING_STORAGE_KEY = 'daydream:branching:v1';
+const MAX_SAVED_STATE_CHARS = 16384;
 
 /** @type {Record<BranchSliderKey, string>} */
 const SLIDER_TOOLTIPS = {
@@ -116,7 +117,7 @@ export function loadSavedBranchingState(storage) {
   if (!storage) return null;
   try {
     const raw = storage.getItem(BRANCHING_STORAGE_KEY);
-    if (typeof raw !== 'string' || raw.length === 0 || raw.length > 16384) return null;
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_SAVED_STATE_CHARS) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const rawParams = parsed.params && typeof parsed.params === 'object' && !Array.isArray(parsed.params)
@@ -144,7 +145,7 @@ export function saveBranchingState(storage, params, activePresetId) {
   if (!storage) return;
   try {
     const serialized = JSON.stringify({ params, activePresetId });
-    if (serialized.length <= 16384) {
+    if (serialized.length <= MAX_SAVED_STATE_CHARS) {
       storage.setItem(BRANCHING_STORAGE_KEY, serialized);
     }
   } catch {

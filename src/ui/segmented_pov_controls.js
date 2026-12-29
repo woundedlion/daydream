@@ -74,12 +74,11 @@ export function createSegmentedPovControls({
   // Requested size; segments.count follows the live pool and lags this across
   // the warmModules() await.
   let segCount = segState.segments;
-  // Unset until after the Enabled toggle, whose deep-linked handler may call syncSegmentCount.
   /** @type {{updateDisplay: () => void, setValue: (value: number) => void, onChange: Function, max?: (value: number) => *, name: (label: string) => *}} */
   let segCountCtrl;
   const syncSegmentCount = () => {
     const live = segments.count;
-    if (!segCountCtrl || !Number.isFinite(live) || live === segCount) return;
+    if (!Number.isFinite(live) || live === segCount) return;
     segCount = live;
     segCountCtrl.setValue(live);
   };
