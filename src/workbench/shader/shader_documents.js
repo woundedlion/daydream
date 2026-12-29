@@ -447,8 +447,11 @@ export function createShaderDocumentController({
     ? state.chainUi.store.exportDocument()
     : structuredClone((/** @type {ActiveDocument} */ (state.active)).compiled.document);
 
+  let railHoldsPause = false;
+  let compiledPauseBeforeRailHold = false;
   const {linkWriter, flushDeepLink} = createShaderDocumentLinks({state,
-    currentDocument, getEngine, getAnimationsPaused, win, showError, onOriginalLinkReleased,
+    currentDocument, getEngine, win, showError, onOriginalLinkReleased,
+    getAnimationsPaused: () => railHoldsPause ? compiledPauseBeforeRailHold : getAnimationsPaused(),
     includeSnapshot: () => previewMatchesPreset && !presetEditor.transport.inProgress()});
 
   const {writeStageEdit} = createShaderStageEditor({state, linkWriter,
@@ -482,11 +485,11 @@ export function createShaderDocumentController({
     if (dropped && applied) showParityDropStatus();
   };
 
-  let compiledPauseBeforeRailHold = false;
   const presetEditor = createShaderPresetEditor({
     state, doc, mount: railMount, getEngine, getModule, definitions: liveDefinitions,
     setCompiledTransitionPaused(paused) {
       if (paused) compiledPauseBeforeRailHold = getAnimationsPaused() === true;
+      railHoldsPause = paused;
       setAnimationsPaused(paused || compiledPauseBeforeRailHold);
       showAnimationState();
     },

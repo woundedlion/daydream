@@ -311,6 +311,23 @@ test('the rail offers Play when held and Pause during playback', async () => {
   assert.equal(control.dataset.playing, 'false');
 });
 
+test('shader links save the user pause setting during a compiled rail hold', async () => {
+  const harness = await editorWorkbench({patternCatalog: STUDY_PATTERN_CATALOG, withPresetRail: true});
+  harness.elements.get('shader-parity-toggle').dispatch('click');
+  const rail = harness.elements.get('shader-preset-rail');
+  const enginePause = harness.elements.get('shader-animation-toggle');
+  for (const paused of [false, true]) {
+    if (harness.animationsPaused() !== paused) enginePause.dispatch('click');
+    click(rail, 'Play');
+    click(rail, 'Pause');
+    assert.equal(harness.animationsPaused(), true);
+    assert.equal((await linkState(harness)).paused, paused);
+    enginePause.dispatch('click');
+    assert.equal((await linkState(harness)).paused, false);
+    click(rail, 'Stop');
+  }
+});
+
 test('a paused compiled dwell holds the engine and restores the latest user pause setting', async () => {
   const harness = await editorWorkbench({patternCatalog: STUDY_PATTERN_CATALOG, withPresetRail: true});
   const parity = harness.elements.get('shader-parity-toggle');
