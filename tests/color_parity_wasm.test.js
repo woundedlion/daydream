@@ -13,7 +13,7 @@ import * as C from '../src/shared/color.js';
 import { PaletteRecipeModel } from '../src/workbench/palettes/palette_recipe_model.js';
 import * as P from '../src/workbench/palettes/palette_math.js';
 import {
-  defaultPaletteRecipe, hueKeyState, paletteEnumName,  PaletteV4, zoomRecipeWindow,
+  defaultPaletteRecipe, hueKeyState, paletteEnumName, PaletteV4, zoomRecipeWindow,
 } from '../src/workbench/palettes/palette_controls.js';
 import * as L from '../src/workbench/lissajous/lissajous_math.js';
 import * as MB from '../src/workbench/mobius/mobius_transforms.js';
@@ -505,7 +505,6 @@ test('each Palette V4 enum member bakes its defining property in the shipped eng
   }
 });
 
-
 test('every effect-owned GenerativePalette recipe the engine exports compiles and is unique', () => {
   const ops = new M.PaletteOps();
   try {
@@ -891,9 +890,8 @@ test('mobius preset parity (mobius_transform)', () => {
 });
 
 /**
- * Pins the Mobius map to analytically derived images. Identity fixes every
- * point; f(z) = 1/z is a 180°
- * rotation about x under this stereographic convention.
+ * Identity fixes every point. Under this stereographic convention,
+ * f(z) = 1/z rotates the sphere 180° about the x-axis.
  */
 test('mobius golden images (absolute pin)', () => {
   for (const [x, y, z] of MOBIUS_POINTS) {

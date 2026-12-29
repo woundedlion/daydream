@@ -8,7 +8,8 @@
 /**
  * Bind the Pole LOD control to an engine that does not exist yet.
  *
- * apply() before the engine exists only stores the value; replay() pushes it.
+ * Before the engine exists, `apply()` stores the value and calls `onChange()`.
+ * `replay()` pushes the stored value to the engine.
  *
  * @param {Object} deps - Injected app collaborators.
  * @param {() => ?{setPoleLod: (v: number) => void}} deps.getEngine - Reads the

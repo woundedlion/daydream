@@ -171,8 +171,7 @@ export function fakeWasmModule({
       getParamValues() { return new Float32Array(0); }
       getParamGeneration() { return 1; }
       getEffectSizes() {
-        // HS_CHECK raises the flag ahead of its trap, so it is already set when
-        // the RuntimeError reaches the caller.
+        // The dead flag is set before the throw.
         if (trappingSizeQuery) {
           module.HS_MODULE_DEAD = true;
           throw new WebAssembly.RuntimeError('unreachable');

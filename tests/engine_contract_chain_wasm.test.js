@@ -872,7 +872,6 @@ test('retired chain operators are absent and refuse without changing the live pr
   }
 });
 
-
 const DIFFERENTIAL_CHAIN = [
   ...DEFAULT_CHAIN.slice(0, 3),
   {instance: 'coverage', operator: 'field.coverage.probability.v1'},

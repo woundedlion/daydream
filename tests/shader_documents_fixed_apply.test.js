@@ -49,9 +49,7 @@ test('compiled modulation fields use exact resources and retain readonly values'
   assert.match(apply(), /no engine parameter matches/);
 });
 
-// The document's presets and the effect's reference presets are separate banks:
-// an authored preset the effect never had still has to land on some reference
-// state, or the values are written over whatever the last preview left behind.
+// Document presets and engine reference presets are separate banks.
 test('a preset the effect does not carry falls back to its first reference', () => {
   const engine = fixedEngine(() => true);
 

@@ -45,7 +45,6 @@ test('stored companion writes match DeepLinkGUI pending and flushed URLs', () =>
   }
 });
 
-
 test('fake driver matches the real driver method and data surface', () => {
   const fields = daydreamFields();
   for (const [name, value] of Object.entries(fakeDriver())) {

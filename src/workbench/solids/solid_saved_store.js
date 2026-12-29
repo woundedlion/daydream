@@ -174,7 +174,7 @@ export function persistSavedSolids(storage, savedSolids, savedStorage, onWriteFa
   }
 }
 
-/** Flags a saved card carries, each absent from a card saved before it existed. */
+/** Optional boolean view flags of a saved card. */
 const SAVED_FLAGS = ['geodesics', 'faces', 'colorize', 'vertices', 'normals', 'indices'];
 
 /**

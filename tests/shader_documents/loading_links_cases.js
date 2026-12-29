@@ -83,8 +83,6 @@ test('returning to the scratch source reopens the default chain', async () => {
     /Scratch Chain · Preset 1/);
 });
 
-// The workbench opens on a valid, rendering document with the whole
-// authoring surface live — the scratch chain is edited exactly like a load.
 test('the scratch document opens as a live, editable chain', async () => {
   const harness = await editorWorkbench({ source: null });
 

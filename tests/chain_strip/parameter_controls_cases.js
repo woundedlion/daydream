@@ -6,8 +6,6 @@ import { CATALOG, BASE, runFrame, makeStrip, chipByLabel, bandFor, paletteEntrie
 import { withPreset } from "../helpers/chain_study.js";
 import { operatorName } from "./fixture.js";
 
-// ── Inline stage parameters ─────────────────────────────────────────────────
-
 test('spherical cells expose Seed for scattered placement at either preview endpoint', async () => {
   const h = await makeStrip();
   const select = chipByLabel(h, 'sample').querySelector('.chain-chip-replace');

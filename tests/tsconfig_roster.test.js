@@ -10,8 +10,8 @@ import { scratchDir, writeFileAt } from './helpers/fixture_repo.js';
 
 const ROOT = new URL('../', import.meta.url);
 
-// Engine-installed Emscripten glue and shader compiler are checked upstream.
-// Compiled glue imports resolve through their emitted .d.ts siblings.
+// The typecheck roster resolves imports of these engine-installed generated
+// modules through their adjacent declaration files.
 const NOT_CHECKED = new Set([
   'generated/holosphere_wasm.js', 'generated/segment_geometry.js', 'generated/shader/shader_workbench.mjs',
   'generated/shader/composed_effect_roster.mjs',

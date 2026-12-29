@@ -63,10 +63,8 @@ test('captureFrame is inert between stop and the async onstop', (t) => {
 });
 
 /**
- * start() never blits: the source is a WebGL canvas whose drawing buffer is
- * cleared once composited, so a blit outside the render task would write
- * transparent black. Only captureFrame(), called from the render task, fills the
- * offscreen — on the timed-fallback path too.
+ * A WebGL drawing buffer is cleared once composited, so a blit outside the
+ * render task copies transparent black.
  */
 test('start does not blit; the timed fallback fills the offscreen on captureFrame', (t) => {
   t.after(installRecorderEnv());

@@ -492,8 +492,6 @@ for (const [a, b] of [[1.5, 3], [3, 1.5], [2, 2], [32, 0.1], [0.7, 1.4]]) {
   });
 }
 
-// A chip control's edit is a document edit, and the engine write is its
-// side effect, so Export reads the document and nothing else.
 test('a chip control writes the active preset and survives export without an engine read', async () => {
   const harness = await editorWorkbench();
   const mark = harness.engine.writes.length;

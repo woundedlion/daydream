@@ -178,7 +178,6 @@ test('the fake chain engine advances generations after repeated application', ()
   }
 });
 
-
 test('field snapshot fakes preserve their drift clocks', () => {
   for (const operator of ['sphere.displace.potential.v1',
     'sphere.displace.rossby-haurwitz.v1', 'sphere.displace.symmetric.v2']) {

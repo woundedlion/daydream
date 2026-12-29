@@ -113,8 +113,6 @@ test('the shader-document engine fakes mock nothing outside the engine surface',
   }
 });
 
-// A stale exemption would silently cover an id that has since become
-// registrable, so it only holds while a promoted document still carries it.
 test('every baked-constant exemption is still carried by a promoted document', () => {
   const carried = new Set();
   for (const filename of Object.values(PROMOTED)) {
@@ -455,8 +453,6 @@ test('an effect the preview engine rejects leaves the export and save controls d
   assert.equal(await harness.controller.saveAs(), false);
 });
 
-// Invalid semantics leave the current preview untouched, so a compiler that
-// throws on the input must not take the loaded document down either.
 test('a compile that throws is reported and leaves the loaded document previewing', async () => {
   const harness = workbench();
   await harness.controller.init();
@@ -492,8 +488,6 @@ test('Export serializes the authored document without reading preview values', a
     /Copied the shader document to the clipboard/);
 });
 
-// An effect the controller selects but the roster omits survives the load and
-// is dropped on the next reload or resolution change.
 test('the workbench roster admits every effect the controller selects', async () => {
   const harness = workbench({
     patternCatalog: PATTERN_CATALOG.replaceAll('KaleidoscopeFlowers', 'kaleidoscope-flowers'),

@@ -208,7 +208,7 @@ const TRACK_LIST = new RegExp(
 
 // The value each of these properties accepts, the empty string (which clears a
 // declaration) included. A property with no entry takes any value STYLE_REJECTED
-// below does not catch.
+// does not catch.
 const STYLE_VALUES = {
   display: /^(?:|none|block|inline|inline-block|flex|inline-flex|grid|inline-grid|contents)$/,
   gridAutoFlow: /^(?:|row|column|dense|row dense|column dense)$/,

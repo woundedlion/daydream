@@ -1038,7 +1038,6 @@ test('a malformed span or sequence is refused without side effects', async () =>
   assertGreen(store);
 });
 
-// The workbench opens on this document, so it must be valid by construction.
 test('the scratch document compiles clean against the catalog', async () => {
   const compiled = compiler.compileShaderDocument(scratchChainDocument(CATALOG),
     { catalog: CATALOG });

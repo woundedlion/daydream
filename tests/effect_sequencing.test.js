@@ -223,10 +223,6 @@ test('a rollback failure is surfaced separately from the switch failure', () => 
   assert.equal(result.recoveryFailure, recoveryFailure);
 });
 
-// planResolutionApply is the DOM/engine-free core of applyResolution()'s
-// re-apply decision: keep the requested effect when the resolution offers it,
-// else fall back to the list head.
-
 test('an offered effect is kept', () => {
   assert.deepEqual(
     planResolutionApply(['A', 'B', 'C'], 'B'),
@@ -280,9 +276,6 @@ test('a wholly unmatched engine list reports its rows and leaves every preset of
   assert.deepEqual(offeredResolutions(PRESETS, [[64, 32]]),
     { labels: Object.keys(PRESETS), unlabeled: ['64x32'] });
 });
-
-// resolutionCorrection decides whether syncResolutionOptions() must move the
-// hydrated resolution onto the offered list.
 
 test('an offered resolution needs no correction', () => {
   for (const label of Object.keys(PRESETS)) {
@@ -370,10 +363,6 @@ test('a rejected switch whose rollback failed still raises the banner', () => {
   assert.equal(report.logs[0].error, recoveryFailure);
   assert.match(report.fatal, /^Effect change failed/);
 });
-
-// createApplyPipeline is the apply path itself: the effect rebuild every switch
-// runs, and the resolution change that resizes the engine, the pool, and the
-// scene before re-applying the effect.
 
 const APPLY_PRESETS = {
   Lo: { w: 96, h: 20, dotSize: 2 },
@@ -647,8 +636,6 @@ test('a failed size query still lists the effects the resolution offers', () => 
   assert.match(app.warnings[0], /getEffectSizes failed/);
 });
 
-// HS_CHECK raises the flag ahead of a __builtin_trap() that unwinds nothing, so
-// every later call runs on a permanently shortened shadow stack.
 test('a size query that trapped the module aborts the apply instead of warning', () => {
   const trap = new Error('unreachable');
   const app = makeApp({ sizesFailure: trap, moduleDead: true });
@@ -692,10 +679,7 @@ test('an off-list effect is corrected and applied exactly once', () => {
   assertOrdered(app.log, 'driver.resetPovOnNextFrame', 'driver.stepOnce');
 });
 
-/**
- * The correction is written muted, so a refused effect is reported through this
- * call's REJECTED return and the caller's resolution rollback recovers.
- */
+/** The correction is written muted. */
 test('a correction the engine refuses does not re-enter the subscription', () => {
   const app = makeApp({
     resolution: 'Lo', effect: 'Gamma', subscribeEffect: true, rejectEffects: ['Alpha'],
