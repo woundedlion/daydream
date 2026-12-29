@@ -5,7 +5,7 @@ import {compileShaderDocument, promotionDiagnostics, validateShaderDocument} fro
 import {createChainDocumentStore, scratchChainDocument} from '../src/workbench/shader/chain_document_store.js';
 import {DEFAULT_PRESET_DWELL, DEFAULT_TRANSITION_DURATION, DEFAULT_POLAR_TRANSITION_DURATION} from '../src/workbench/shader/chain_preset_bank.js';
 import {createPresetTransport} from '../src/workbench/shader/chain_preset_transport.js';
-import {CATALOG as catalog} from './helpers/chain_study.js';
+import {CATALOG as catalog, withoutDeclaration} from './helpers/chain_study.js';
 
 const sourceChain = [
   {label: 'project', operator: 'project.equirectangular.v2'},
@@ -136,6 +136,20 @@ test('active preset writes coalesce and a rejected batch leaves the bank intact'
   assert.deepEqual(bank(store).presets.map(({values}) => values['paint.pattern-freq']), [3, 5]);
   assert.equal(store.setPresetValues(second, {'paint.pattern-freq': 0}).ok, false);
   assert.deepEqual(bank(store).presets.map(({values}) => values['paint.pattern-freq']), [3, 5]);
+  assert.equal(store.undo(), true);
+  assert.deepEqual(store.document(), before);
+});
+
+test('changing an undeclared planar source keeps the default on other presets and undoes atomically', async () => {
+  const chain = sourceChain.map((entry) => entry.label === 'paint' ? {...entry, operator: 'sample.planar.v1'} : entry);
+  const store = await open(withoutDeclaration(scratchChainDocument(catalog, chain), 'paint.source'));
+  const second = store.appendPreset(first).presetId;
+  const third = store.appendPreset(second).presetId;
+  const before = store.document();
+  assert.equal(store.setSourceKind('paint', second, 'spiral').ok, true);
+  assert.equal(store.presetValuesView(first)['paint.source'], 'grid');
+  assert.equal(store.presetValuesView(second)['paint.source'], 'spiral');
+  assert.equal(store.presetValuesView(third)['paint.source'], 'grid');
   assert.equal(store.undo(), true);
   assert.deepEqual(store.document(), before);
 });

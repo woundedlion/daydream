@@ -173,13 +173,14 @@ export function changePlanarSource(candidate, label, presetId, kind, operators) 
   }
   const prefix = label + '.';
   const family = sourceFamily(kind);
-  if (previous === null || sourceFamily(previous) !== family) {
-    const fields = planar.params.filter((field) => field.id.startsWith(family + '-'));
-    for (const field of fields) {
-      const id = prefix + field.id;
-      if (!candidate.descriptor.parameters.some((/** @type {ParameterDeclaration} */ parameter) => parameter.id === id)) {
-        addParameter(candidate, declarationFromCatalogField(label, field, PLANAR_SOURCE));
-      }
+  const fields = previous === null || sourceFamily(previous) !== family
+    ? planar.params.filter((field) => field.id.startsWith(family + '-'))
+    : [];
+  fields.push(selector);
+  for (const field of fields) {
+    const id = prefix + field.id;
+    if (!candidate.descriptor.parameters.some((/** @type {ParameterDeclaration} */ parameter) => parameter.id === id)) {
+      addParameter(candidate, declarationFromCatalogField(label, field, PLANAR_SOURCE));
     }
   }
   preset.values[prefix + 'source'] = kind;
