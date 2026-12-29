@@ -606,6 +606,25 @@ test('declined hash navigation restores the kept edits in the session link', asy
   assert.equal(h.win.location.hash, keptHash);
 });
 
+test('hash navigation rechecks edits made after the initial discard approval', async () => {
+  const h = await editorWorkbench({ source: null });
+  const edit = stageEditor(h, 'sample');
+  edit('sample.pattern-freq', 3.5);
+  await h.controller.flushDeepLink();
+  let confirmations = 0;
+  h.win.confirm = () => {
+    if (++confirmations !== 1) return false;
+    queueMicrotask(() => edit('sample.pattern-freq', 6));
+    return true;
+  };
+  h.win.location.hash = await encodeShaderStateHash({ document: SCRATCH,
+    preset: SCRATCH.preset_bank.presets[0].preset_id, bypassed: [], paused: false });
+  await handlerOf(h.win, 'hashchange')();
+  const kept = await linkState(h);
+  assert.equal(confirmations, 2);
+  assert.equal(kept.document.preset_bank.presets[0].values['sample.pattern-freq'], 6);
+});
+
 test('a refused navigation keeps its original hash even with a pending editor write', async () => {
   const h = await editorWorkbench();
   stageEditor(h, 'sample')('sample.pattern-freq', 3.5);
