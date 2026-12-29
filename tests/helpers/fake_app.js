@@ -327,12 +327,30 @@ export function noticeText(app) {
 }
 
 /**
+ * @param {Object} app - A startApp() result.
+ * @param {string} folder - Folder namespace.
+ * @param {string} property - The bound property name.
+ * @returns {Object} The controller double.
+ */
+export function folderControl({ guis }, folder, property) {
+  return guis[0].folders.find((f) => f.namespace === folder).ctrl(property);
+}
+
+/**
+ * A controller in the Recording folder of a booted app.
+ * @param {Object} app - A startApp() result.
+ * @param {string} property - The bound property name.
+ * @returns {Object} The controller double.
+ */
+export function recordingControl(app, property) {
+  return folderControl(app, 'Recording', property);
+}
+
+/**
  * The segment-count slider of a started app.
  * @param {Object} app - A startApp() result.
  * @returns {Object} The 'segments' controller in the Segmented POV folder.
  */
-export function segmentCountControl({ guis }) {
-  return guis[0].folders
-    .find((folder) => folder.namespace === 'Segmented POV').controllers
-    .find((controller) => controller.property === 'segments');
+export function segmentCountControl(app) {
+  return folderControl(app, 'Segmented POV', 'segments');
 }

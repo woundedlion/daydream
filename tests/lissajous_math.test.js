@@ -163,7 +163,6 @@ test('snapToRationalRatio: zero passive frequency yields finite values, not NaN/
   assert.equal(m, 1);
   assert.equal(n, 1);
   assert.equal(closingPeriod, 0);
-  assert.ok(Number.isFinite(closingPeriod), 'closing period is finite');
 });
 
 /**

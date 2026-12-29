@@ -69,6 +69,10 @@ function move(slider, raw) {
   slider.dispatch('input');
 }
 
+function near(actual, expected, message, tolerance = 1e-12) {
+  assert.ok(Math.abs(actual - expected) < tolerance, `${message}: ${actual} vs ${expected}`);
+}
+
 test('the sliders open on a copy of the defaults', () => {
   const { sliders, input } = mount();
   assert.deepEqual({ ...sliders.values() }, DEFAULTS);
@@ -129,8 +133,6 @@ test('an unseeded slider input moves the whole locked group', () => {
 
 test('a locked group stops when a sibling reaches its bound', () => {
   const { sliders, input } = mount({ D: true });
-  const near = (actual, expected, message) =>
-    assert.ok(Math.abs(actual - expected) < 1e-12, `${message}: ${actual} vs ${expected}`);
   const keepsOffsets = () => {
     near(values.D_G - values.D_R, DEFAULTS.D_G - DEFAULTS.D_R, 'red keeps its offset');
     near(values.D_B - values.D_G, DEFAULTS.D_B - DEFAULTS.D_G, 'blue keeps its offset');
@@ -176,8 +178,6 @@ test('a slider whose group lock is missing moves alone', () => {
 test('seed events start a locked drag, release events end it, and dispose removes both', () => {
   const { sliders, input, doc } = mount({ A: true, C: true });
   const values = sliders.values();
-  const near = (actual, expected, message) =>
-    assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`);
   /**
    * Drags a locked group's green slider one hundred raw steps from an
    * off-grid red coefficient, so a drag seeded from the thumbs and one started
@@ -215,11 +215,11 @@ test('seed events start a locked drag, release events end it, and dispose remove
   for (const seed of SEEDS) {
     const result = drag('A', seed);
     assert.ok(Math.abs(result.seeded - result.unseeded) > 1e-6, 'the two starts differ');
-    near(result.red, result.seeded, `${seed} seeds the drag from the thumbs`);
+    near(result.red, result.seeded, `${seed} seeds the drag from the thumbs`, 1e-9);
   }
   for (const release of RELEASES) {
     const result = drag('A', 'pointerdown', release);
-    near(result.red, result.unseeded, `${release} releases the drag`);
+    near(result.red, result.unseeded, `${release} releases the drag`, 1e-9);
   }
 
   drag('A', 'pointerdown');
@@ -232,8 +232,8 @@ test('seed events start a locked drag, release events end it, and dispose remove
   assert.equal(doc.listenerCount('pointercancel'), 0);
   for (const seed of SEEDS) {
     const result = drag('C', seed);
-    near(result.red, result.unseeded, `${seed} no longer seeds a drag`);
-    near(result.blue, result.blueMoved, 'the slider still edits its group');
+    near(result.red, result.unseeded, `${seed} no longer seeds a drag`, 1e-9);
+    near(result.blue, result.blueMoved, 'the slider still edits its group', 1e-9);
   }
 });
 

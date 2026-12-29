@@ -246,7 +246,7 @@ test('a bypassed reader follows source edits in the document alone', async () =>
   assert.equal(values['coordinate.read'], 'depth');
 });
 
-test('a source reset restores a supplied read in one undo', async () => {
+async function editedKnotwork() {
   const document = promotedDocument('knotwork.shader.json');
   const harness = await editorWorkbench({ source: JSON.stringify(document) });
   stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
@@ -255,6 +255,11 @@ test('a source reset restores a supplied read in one undo', async () => {
   const before = await activePresetValues(harness);
   assert.equal(before['coordinate.read'], 'depth');
   assert.equal(before['colorize.mapping-frequency'], 2.5);
+  return { harness, before };
+}
+
+test('a source reset restores a supplied read in one undo', async () => {
+  const { harness, before } = await editedKnotwork();
   stripChip(harness, 'sample').querySelector('.chain-chip-reset').dispatch('click');
   const after = await activePresetValues(harness);
   assert.equal(after['sample.output'], 'ribbons');
@@ -265,14 +270,7 @@ test('a source reset restores a supplied read in one undo', async () => {
 });
 
 test('replacing a region source reconciles the fragment read in one undo', async () => {
-  const document = promotedDocument('knotwork.shader.json');
-  const harness = await editorWorkbench({ source: JSON.stringify(document) });
-  stageEditor(harness, 'coordinate')('coordinate.read', 'progress');
-  stageEditor(harness, 'sample')('sample.output', 'cell-glow');
-  stageEditor(harness, 'colorize')('colorize.mapping-frequency', 2.5);
-  const before = await activePresetValues(harness);
-  assert.equal(before['coordinate.read'], 'depth');
-  assert.equal(before['colorize.mapping-frequency'], 2.5);
+  const { harness, before } = await editedKnotwork();
   const select = stripChip(harness, 'sample').querySelector('.chain-chip-replace');
   select.value = 'sample.spherical-cells.v1';
   select.dispatch('change');

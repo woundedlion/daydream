@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { CHAIN_STUDY, ENGINE_CATALOG } from "../helpers/shader_document_harness.js";
 
 /** @param {string} operator @param {string} param @param {string} option @returns {number} */
@@ -32,3 +33,32 @@ export const transitionStudy = ({easing = 'LINEAR', roundTrip = false} = {}) => 
   preset(to).values['camera.wander'] = 0.5;
   return {document, from, to};
 };
+
+/**
+ * @param {import('node:test').MockTracker} mock - Owner of the CompressionStream mock.
+ * @returns {{started: Promise<void>, finished: Promise<void>, release: Function, restore: Function}}
+ *   First flush signals and shared release gate.
+ */
+export function holdCompression(mock) {
+  const gate = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const finished = Promise.withResolvers();
+  const compression = mock.method(globalThis, 'CompressionStream', function () {
+    const chunks = [];
+    return new TransformStream({
+      transform(chunk) { chunks.push(chunk); },
+      async flush(controller) {
+        started.resolve();
+        await gate.promise;
+        controller.enqueue(gzipSync(Buffer.concat(chunks)));
+        finished.resolve();
+      },
+    });
+  });
+  return {
+    started: started.promise,
+    finished: finished.promise,
+    release: gate.resolve,
+    restore: () => compression.mock.restore(),
+  };
+}

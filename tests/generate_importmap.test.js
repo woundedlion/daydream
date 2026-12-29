@@ -225,10 +225,8 @@ test('--root requires a path', () => {
 });
 
 test('--vendor-root requires a path', () => {
-  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--root', root, '--vendor-root'], {env}),
-    /--vendor-root requires a path/);
-  assert.match(expectFailure(process.execPath, [SCRIPT_SRC, '--root', root, '--vendor-root', '--local'], {env}),
-    /--vendor-root requires a path/);
+  assert.match(runExpectingFailure('--vendor-root'), /--vendor-root requires a path/);
+  assert.match(runExpectingFailure('--vendor-root', '--local'), /--vendor-root requires a path/);
 });
 
 test('transitive Three imports cannot escape the package', () => {

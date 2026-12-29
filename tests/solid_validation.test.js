@@ -142,7 +142,8 @@ test('solids validator resolves the module factory after async initialization', 
 test('createChainValidator accepts a chain that replays cleanly', async () => {
   const { Mod, state } = fakeModule();
   const validator = createChainValidator(async () => Mod);
-  assert.equal((await validator.checkChain('cube', ['dual', { op: 'truncate', params: { t: 0.3 } }])).ok, true);
+  const verdict = await validator.checkChain('cube', ['dual', { op: 'truncate', params: { t: 0.3 } }]);
+  assert.deepEqual(verdict, { ok: true, message: '' });
   assert.equal(state.live, 0);
   assert.equal(state.cleared, 1);
 });
@@ -225,23 +226,6 @@ test('createChainValidator refuses a chain whose argument the engine clamped', a
     'the flag must be read straight after the op, before any other bridge call clears it');
   assert.equal(state.live, 0);
   assert.equal(state.cleared, 1);
-});
-
-
-/** Verifies an unsaturated argument leaves the chain accepted. */
-test('createChainValidator accepts a chain the engine did not clamp', async () => {
-  const { Mod } = fakeModule();
-  Mod.MeshOps.getLastAdjusted = () => false;
-  assert.equal((await createChainValidator(async () => Mod)
-    .checkChain('cube', [{ op: 'hankin', params: { angle: 54 } }])).ok, true);
-});
-
-
-/** Verifies an accepted chain carries no message to show. */
-test('createChainValidator reports no reason for a chain it accepts', async () => {
-  const { Mod } = fakeModule();
-  const verdict = await createChainValidator(async () => Mod).checkChain('cube', ['dual']);
-  assert.deepEqual(verdict, { ok: true, message: '' });
 });
 
 

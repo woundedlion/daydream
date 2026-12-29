@@ -456,18 +456,20 @@ test('changing primary noise regrows both panes', (t) => {
 test('Animate Noise clears the saved preset and disables speed and drift', (t) => {
   const { byId, sim, mockStorage, expectSync, slider, select } = branchingFixture(t);
   const noiseDriftInput = slider('noiseDrift');
-  expectSync(() => select(byId.presetSelect, 'storm'));
-  assert.equal(sim.params.palette, 'plasma');
+  expectSync(() => select(byId.presetSelect, 'lichtenberg'));
+  assert.equal(sim.params.palette, 'ember');
 
-  const stormBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'storm');
-  assert.equal(stormBtn.getAttribute('aria-pressed'), 'true');
+  const presetBtn = byId.presetGrid.children.find((button) => button.dataset.preset === 'lichtenberg');
+  assert.equal(presetBtn.getAttribute('aria-pressed'), 'true');
 
+  assert.equal(byId.toggleAnimateNoise.getAttribute('aria-checked'), 'true');
   expectSync(() => byId.toggleAnimateNoise.dispatch('click'));
+  assert.equal(byId.toggleAnimateNoise.getAttribute('aria-checked'), 'false');
   assert.equal(sim.params.animateNoise, false);
   assert.equal(slider('noiseSpeed').disabled, true);
   assert.equal(noiseDriftInput.disabled, true);
   assert.equal(byId.presetSelect.value, '');
-  assert.equal(stormBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(presetBtn.getAttribute('aria-pressed'), 'false');
   assert.equal(loadSavedBranchingState(mockStorage).activePresetId, '');
 });
 
@@ -778,6 +780,8 @@ test('paused appearance edits step both panes once without regrowing', (t) => {
   assert.equal(draw.mock.callCount(), 0);
 
   select(byId.paletteSelect, 'glacier');
+  assert.equal(sim.params.palette, 'glacier');
+  assert.equal(compareSim.params.palette, 'glacier');
   assert.equal(draw.mock.callCount(), 1);
   assert.equal(compareDraw.mock.callCount(), 1);
   select(byId.colorModeSelect, 'depth');
@@ -798,6 +802,7 @@ test('paused appearance edits step both panes once without regrowing', (t) => {
 test('keyboard shortcuts respect focus and key repeat', (t) => {
   const { byId, controller, doc, winHost, sim, slider } = branchingFixture(t);
   byId.playPauseBtn.dispatch('click');
+  assert.equal(byId.playPauseBtn.textContent, 'Resume');
   const beforePeriod = sim.getStats().simTimeSec;
   winHost.dispatch('keydown', { key: '.', target: doc.body, repeat: true });
   assert.ok(sim.getStats().simTimeSec > beforePeriod);
@@ -821,6 +826,7 @@ test('keyboard shortcuts respect focus and key repeat', (t) => {
     assert.equal(sim.getStats().simTimeSec, afterRight);
   }
   winHost.dispatch('keydown', { key: ' ', target: range });
+  assert.equal(byId.playPauseBtn.textContent, 'Pause');
   assert.equal(controller.isPaused(), false);
 });
 

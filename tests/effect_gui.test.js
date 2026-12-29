@@ -132,6 +132,7 @@ test('a schema rebuild keeps the stage folders the user collapsed', () => {
   });
   h.panel.build();
   h.panel.mount();
+  const names = h.gui().folders.map((f) => f.name);
   const folder = (name) => h.gui().folders.find((f) => f.name === name);
   folder('Curl').close();
   folder('Generated Analogous').close();
@@ -140,8 +141,7 @@ test('a schema rebuild keeps the stage folders the user collapsed', () => {
   h.panel.sync();
 
   assert.equal(h.guis.length, 2, 'the panel was rebuilt');
-  assert.deepEqual(h.gui().folders.map((f) => f.name), ['Camera', 'Curl', 'Spin + Wander', 'Equirectangular',
-    'Tessellation', 'Generated Analogous', 'Color mapping', 'Brightness & opacity', 'Modulation']);
+  assert.deepEqual(h.gui().folders.map((f) => f.name), names);
   assert.equal(folder('Curl').closed, true);
   assert.equal(folder('Generated Analogous').closed, true);
   assert.equal(folder('Tessellation').closed, false, 'the rest stay open');

@@ -13,6 +13,7 @@ import {
   exportName,
   exportStatus,
   makeHarness,
+  warningHarness,
   SPEED,
   GLOW,
   TELEMETRY,
@@ -592,18 +593,7 @@ test('a definition with no accepted value falls back to its requested target', (
 });
 
 test('a drag whose release never lands ends when the window loses focus', () => {
-  const warning = 'Speed is faster than the segment stream can follow.';
-  const speed = { ...SPEED };
-  const h = makeHarness({
-    params: [speed],
-    engineValues: [0.1],
-    onEngineParam(name, value, state) {
-      state.params = [value > 0.5 ? { ...speed, warning } : { ...speed }];
-    },
-  });
-  h.panel.build();
-  h.panel.mount();
-  const controller = h.gui().ctrl('Speed');
+  const { h, controller, warning } = warningHarness();
 
   controller.domElement.dispatch('pointerdown', pointerDown());
   controller.setValue(0.9);

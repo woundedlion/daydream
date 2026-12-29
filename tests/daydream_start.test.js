@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { assertIdsInMarkup } from './helpers/site_pages.js';
 import { installConsoleCapture } from './helpers/fake_console.js';
 import { fakeElement, restoreDocumentAfterEach } from './helpers/fake_dom.js';
-import { fakeWasmModule, trackedStartApp } from './helpers/fake_app.js';
+import { fakeWasmModule, recordingControl, trackedStartApp } from './helpers/fake_app.js';
 
 restoreDocumentAfterEach();
 const startApp = trackedStartApp();
@@ -128,10 +128,7 @@ test('the workbench page builds no segmented POV controls', () => {
 });
 
 test('the record button is disabled before the engine loads', () => {
-  const { guis } = startApp();
-  const record = guis[0].folders
-    .find((f) => f.namespace === 'Recording').controllers
-    .find((c) => c.property === 'record');
+  const record = recordingControl(startApp(), 'record');
 
   assert.equal(record.enabled, false,
     'recording needs the recorder the module-ready path builds');

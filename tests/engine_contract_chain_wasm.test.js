@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import createHolosphereModule from '../generated/holosphere_wasm.js';
-import { declarationFromCatalogField, suppliesFragment } from '../generated/shader/shader_workbench.mjs';
+import { KNOTWORK_OPERATOR, declarationFromCatalogField, suppliesFragment } from '../generated/shader/shader_workbench.mjs';
 
 import { callWorkbenchBinding } from '../src/engine/workbench_bindings.js';
 import { applyChainDocument } from '../src/workbench/shader/chain_apply.js';
 import {resolutionPresets} from '../src/effects/effect_roster.js';
 import {
-  BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, deactivatedParameterIds, modulationValueLimits,
+  BAKED_AXIAL_FREQUENCY_MAX, BAKED_MODULATION_SCALE_MAX, deactivatedParameterIds,
+  knotworkFaceLabel, knotworkMotif, modulationValueLimits,
 } from '../src/shared/shader_parameter_rules.js';
 
 import {chainSnapshot} from './helpers/effect_gui_harness.js';
@@ -640,6 +641,62 @@ test('effect-panel snapshot fixtures restore on the real engine and conformant f
     for (const value of [0, 0.5, 1]) {
       assert.equal(chainCall(target, 'restoreSnapshot', chainSnapshot(value)).value,
         ChainSnapshotRestoreResult.APPLIED.value);
+    }
+  }
+});
+
+function knotworkOptions(field) {
+  const catalog = JSON.parse(M.ShaderChainBindings.getShaderChainCatalog());
+  const knotwork = catalog.operators.find(({id}) => id === KNOTWORK_OPERATOR);
+  const {values} = knotwork.params.find(({id}) => id === field);
+  assert.ok(values.length, field);
+  return values;
+}
+
+test('Knotwork override labels match the smaller face sizes of each catalog solid', () => {
+  for (const solid of knotworkOptions('solid')) {
+    const name = solid.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+    const mesh = M.MeshOps.fromSolidName(name);
+    assert.ok(mesh, solid);
+    try {
+      const sizes = [...new Set(mesh.getFaces().counts)].sort((a, b) => a - b);
+      assert.ok(sizes.length > 0, solid);
+      sizes.pop();
+      for (const field of ['motif', 'curve']) {
+        const labels = ['small', 'middle'].map(size => knotworkFaceLabel(`${size}-${field}`, solid));
+        const expected = sizes.map(size => `${size}-sided ${field}`);
+        while (expected.length < labels.length) expected.push(null);
+        assert.deepEqual(labels, expected, solid);
+      }
+    } finally {
+      mesh.delete();
+      M.MeshOps.clearToolingMemory();
+    }
+  }
+});
+
+test('Knotwork motif substitutions preserve the rendered frame at two and four ports', () => {
+  const motifs = knotworkOptions('motif');
+  const ports = knotworkOptions('ports');
+  const render = (motif, count) => {
+    assert.equal(engine.setEffect('ShaderChain'), M.EffectSetResult.INSTALLED);
+    assert.equal(chainCall(engine, 'setShaderChain', [
+      {instance: 'sample', operator: KNOTWORK_OPERATOR}, DEFAULT_CHAIN[3],
+    ]).code, 'APPLIED');
+    assert.equal(chainCall(engine, 'setShaderChainParameters', [
+      {name: 'sample.ports', value: ports.indexOf(count)},
+      {name: 'sample.motif', value: motifs.indexOf(motif)},
+    ]), M.ParamSetResult.APPLIED);
+    engine.drawFrame();
+    const pixels = engine.getPixels().slice();
+    assert.ok(pixels.some(v => v !== 0), `${motif} at ${count} ports`);
+    return pixels;
+  };
+  for (const count of ['two', 'four']) {
+    for (const motif of motifs) {
+      const effective = knotworkMotif(motif, count);
+      assert.deepEqual(render(motif, count), render(effective, count),
+        `${motif} and ${effective} at ${count} ports`);
     }
   }
 });

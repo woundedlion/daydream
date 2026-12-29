@@ -8,7 +8,8 @@ import {createSolidsEngine} from '../src/workbench/solids/solids_engine.js';
 import {createSolidsBasePicker} from '../src/workbench/solids/solids_base_picker.js';
 
 test('mounting the solids scene wires its callbacks and disposes every owned resource', () => {
-  const page = createSolidsPage(undefined);
+  const reducedMotion = {matches: false};
+  const page = createSolidsPage(reducedMotion);
   const canvas = fakeElement('canvas');
   const labels = fakeElement('div');
   const disposals = [];
@@ -43,7 +44,7 @@ test('mounting the solids scene wires its callbacks and disposes every owned res
       return mounted;
     },
     watchMediaMatch(media, changed) {
-      assert.equal(media, page.view.reducedMotion);
+      assert.equal(media, reducedMotion);
       reducedMotionChanged = changed;
       return () => disposals.push('media');
     },

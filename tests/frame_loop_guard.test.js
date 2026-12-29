@@ -10,7 +10,8 @@ import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
 /**
  * Guard under test over a frame body the test drives, plus the sinks it writes to.
  * @param {() => void} frame - The per-frame body.
- * @param {Object} [deps] - Death-latch collaborators, defaulted off.
+ * @param {Object} [deps] - Optional guard callbacks.
+ * @param {(message: string) => void} [deps.clearReport] - Clears the recovered frame's report.
  * @param {(error?: *) => boolean} [deps.moduleDead] - Checks the module or caught error for a trap.
  * @param {() => void} [deps.onModuleDead] - Releases the app on a dead module.
  * @returns {Object} The guarded callback, the reported messages, and the console lines.
@@ -212,13 +213,10 @@ test('a release that throws still leaves the loop stopped', () => {
 test('a clean recovery clears its own report after the rearm window', () => {
   let fail = true;
   const cleared = [];
-  const reported = [];
-  const guarded = createFrameLoopGuard({
-    frame: () => { if (fail) throw new Error('transient'); },
-    report: (message) => reported.push(message),
-    clearReport: (message) => cleared.push(message),
-    logError: () => {},
-  });
+  const { guarded, reported } = makeFrameGuard(
+    () => { if (fail) throw new Error('transient'); },
+    { clearReport: (message) => cleared.push(message) },
+  );
   guarded();
   fail = false;
   for (let i = 0; i < FRAME_GUARD_REARM_FRAMES - 1; i++) guarded();

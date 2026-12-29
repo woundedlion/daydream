@@ -5,6 +5,7 @@ import { fakeElement, restoreDocumentAfterEach } from './helpers/fake_dom.js';
 import {
   chainSnapshot,
   makeHarness,
+  warningHarness,
   SPEED,
   GLOW,
   TELEMETRY,
@@ -524,18 +525,7 @@ test('an edit that changes no warning costs one definitions read and no rebuild'
 });
 
 test('a warning raised mid-drag lands on the pointer release', () => {
-  const speed = { ...SPEED };
-  const warning = 'Speed is faster than the segment stream can follow.';
-  const h = makeHarness({
-    params: [speed],
-    engineValues: [0.1],
-    onEngineParam(name, value, state) {
-      state.params = [value > 0.5 ? { ...speed, warning } : { ...speed }];
-    },
-  });
-  h.panel.build();
-  h.panel.mount();
-  const controller = h.gui().ctrl('Speed');
+  const { h, controller, warning } = warningHarness();
 
   controller.domElement.dispatch('pointerdown', pointerDown());
   controller.setValue(0.9);
@@ -570,18 +560,7 @@ test('a warning raised while typing waits for the input to blur', () => {
 });
 
 test('a warning raised mid-key-repeat lands on the key release', () => {
-  const speed = { ...SPEED };
-  const warning = 'Speed is faster than the segment stream can follow.';
-  const h = makeHarness({
-    params: [speed],
-    engineValues: [0.1],
-    onEngineParam(name, value, state) {
-      state.params = [value > 0.5 ? { ...speed, warning } : { ...speed }];
-    },
-  });
-  h.panel.build();
-  h.panel.mount();
-  const controller = h.gui().ctrl('Speed');
+  const { h, controller, warning } = warningHarness();
 
   controller.$input.dispatch('keydown', { key: 'ArrowUp' });
   controller.setValue(0.9);

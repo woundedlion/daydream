@@ -2,12 +2,11 @@ import { paramRow, SCRATCH, ownedEditors, stageEditor, workbench, handlerOf, onC
 import { STUDY_CHAIN, withPreset } from "../helpers/chain_study.js";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { gzipSync } from "node:zlib";
 import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbench/shader/shader_deeplink.js";
 import { formatNumericValue } from "../../src/shared/shader_parameter_rules.js";
 import { SHADER_LINK_DEBOUNCE_MS, SHADER_LINK_MAX_WAIT_MS } from "../../src/workbench/shader/shader_documents.js";
 import { ParamSetResult } from "../helpers/fake_engine.js";
-import { byLabel, transitionStudy } from "./fixture.js";
+import { byLabel, holdCompression, transitionStudy } from "./fixture.js";
 
 for (const action of ['catalog', 'scratch', 'clear']) {
   test(`${action} rechecks edits accepted while compressing the previous link`, async (t) => {
@@ -18,19 +17,7 @@ for (const action of ['catalog', 'scratch', 'clear']) {
       await onChange(select)();
     }
     const previous = select.value;
-    const gate = Promise.withResolvers();
-    const started = Promise.withResolvers();
-    t.mock.method(globalThis, 'CompressionStream', function () {
-      const chunks = [];
-      return new TransformStream({
-        transform(chunk) { chunks.push(chunk); },
-        async flush(controller) {
-          started.resolve();
-          await gate.promise;
-          controller.enqueue(gzipSync(Buffer.concat(chunks)));
-        },
-      });
-    });
+    const { started, release } = holdCompression(t.mock);
     let prompts = 0;
     harness.win.confirm = () => ++prompts === 1;
     const slider = sampleFrequencySlider(harness);
@@ -44,9 +31,9 @@ for (const action of ['catalog', 'scratch', 'clear']) {
     const pending = action === 'clear'
       ? handlerOf(harness.elements.get('shader-document-clear'), 'click')()
       : onChange(select)();
-    await started.promise;
+    await started;
     edit('9');
-    gate.resolve();
+    release();
     await pending;
     assert.equal(prompts, 2);
     assert.equal(select.value, previous);
@@ -422,21 +409,7 @@ test('continuous shader edits debounce link writes and keep the latest state', a
 
 test('continuous shader edits cannot postpone a link write indefinitely', async () => {
   const harness = await editorWorkbench({ source: null });
-  let releaseEncode;
-  const encodingGate = new Promise((resolve) => { releaseEncode = resolve; });
-  let finishEncode;
-  const encoded = new Promise((resolve) => { finishEncode = resolve; });
-  const compression = mock.method(globalThis, 'CompressionStream', function () {
-    const chunks = [];
-    return new TransformStream({
-      transform(chunk) { chunks.push(chunk); },
-      async flush(controller) {
-        await encodingGate;
-        controller.enqueue(gzipSync(Buffer.concat(chunks)));
-        finishEncode();
-      },
-    });
-  });
+  const { finished, release, restore } = holdCompression(mock);
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     harness.urls.length = 0;
@@ -461,8 +434,8 @@ test('continuous shader edits cannot postpone a link write indefinitely', async 
     slider.value = '9';
     slider.dispatch('input');
     harness.animationFrames.flush();
-    releaseEncode();
-    await encoded;
+    release();
+    await finished;
     await new Promise((resolve) => setImmediate(resolve));
 
     assert.equal(harness.urls.length, 1);
@@ -476,8 +449,8 @@ test('continuous shader edits cannot postpone a link write indefinitely', async 
     assert.equal((await decodeShaderStateHash(harness.win.location.hash))
       .document.preset_bank.presets[0].values['sample.pattern-freq'], 9);
   } finally {
-    releaseEncode();
-    compression.mock.restore();
+    release();
+    restore();
     mock.timers.reset();
   }
 });

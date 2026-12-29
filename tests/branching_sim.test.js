@@ -35,7 +35,7 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
     fadeDuration: -5,
     noiseStrength: Number.NaN,
     seed: -42.6,
-    palette: 'plasma',
+    palette: 'ember',
   });
 
   assert.equal(clean.growthMode, BRANCHING_DEFAULTS.growthMode);
@@ -55,7 +55,7 @@ test('sanitizeBranchingParams clamps unified ranges, 32-bit seeds, forkDepth, an
   assert.equal(clean.childCount, 3);
   assert.equal(clean.noiseStrength, BRANCHING_DEFAULTS.noiseStrength);
   assert.equal(clean.seed, 43);
-  assert.equal(clean.palette, 'plasma');
+  assert.equal(clean.palette, 'ember');
 
   const zeroSeed = sanitizeBranchingParams(BRANCHING_DEFAULTS, { seed: 0 });
   const maxSeed = sanitizeBranchingParams(BRANCHING_DEFAULTS, { seed: MAX_SEED + 500 });

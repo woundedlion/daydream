@@ -25,21 +25,6 @@ test('animated snippets throttle formatting and flush the final stopped value', 
   assert.equal(output.textContent, '3');
 });
 
-test('axis arrows apply the real component snap, clamp and shift step', () => {
-  for (const key of ['ArrowRight', 'ArrowUp']) {
-    assert.equal(axisKeyValue(key, 0, false, 4), 0.05);
-    assert.equal(axisKeyValue(key, 0, true, 4), 0.2);
-    assert.equal(axisKeyValue(key, 0.96, false, 4), 1);
-    assert.equal(axisKeyValue(key, 3.99, true, 4), 4);
-  }
-  for (const key of ['ArrowLeft', 'ArrowDown']) {
-    assert.equal(axisKeyValue(key, 0, false, 4), -0.05);
-    assert.equal(axisKeyValue(key, 0, true, 4), -0.2);
-    assert.equal(axisKeyValue(key, 0.04, false, 4), 0);
-    assert.equal(axisKeyValue(key, -3.99, true, 4), -4);
-  }
-});
-
 test('identity reset copies fresh coefficients into the pad-owned objects', () => {
   const identity = handler('identityCoefficients', {});
   const config = identity();
@@ -50,16 +35,6 @@ test('identity reset copies fresh coefficients into the pad-owned objects', () =
   handler('applyConfig', {config, uiUpdaters: {}, refreshTransform() {}})(reset);
   assert.equal(config.A.re, 1);
   Object.values(config).forEach((value, i) => assert.equal(value, refs[i]));
-});
-
-test('Home and End map to the component bounds', () => {
-  assert.equal(axisKeyValue('Home', 0.5, false, 4), -4);
-  assert.equal(axisKeyValue('End', 0.25, false, 4), 4);
-});
-
-test('0 recenters the coefficient and other keys pass through', () => {
-  assert.equal(axisKeyValue('0', 0.5, false, 4), 'recenter');
-  assert.equal(axisKeyValue('a', 0.25, false, 4), null);
 });
 
 test('axis handles leave modified keys to the browser', () => {

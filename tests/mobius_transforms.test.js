@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { constructorToObject, glslConstants } from './helpers/source_transpile.js';
 
 import {
-  cmult, cadd, snapCoefficientComponent, mobiusDeterminant, isDegenerate,
+  cmult, cadd, snapCoefficientComponent, axisKeyValue, mobiusDeterminant, isDegenerate,
   elliptic, hyperbolic, loxodromic, parabolic, inversion, tumble, cayley,
   glslComplexFunctions, glslProjectionFunctions, mobiusCodeString,
   stereo, projectDiv, STEREO_INF, STEREO_POLE_EPS, STEREO_AZIMUTH_EPS,
@@ -57,6 +57,33 @@ test('snapCoefficientComponent leaves values outside threshold untouched', () =>
 test('snapCoefficientComponent respects an explicit threshold', () => {
   assert.equal(snapCoefficientComponent(1.09, 0.1), 1);
   assert.equal(snapCoefficientComponent(1.09, 0.05), 1.09);
+});
+
+// --- axisKeyValue ---------------------------------------------------------
+
+test('axis arrows apply the real component snap, clamp and shift step', () => {
+  for (const key of ['ArrowRight', 'ArrowUp']) {
+    assert.equal(axisKeyValue(key, 0, false, 4), 0.05);
+    assert.equal(axisKeyValue(key, 0, true, 4), 0.2);
+    assert.equal(axisKeyValue(key, 0.96, false, 4), 1);
+    assert.equal(axisKeyValue(key, 3.99, true, 4), 4);
+  }
+  for (const key of ['ArrowLeft', 'ArrowDown']) {
+    assert.equal(axisKeyValue(key, 0, false, 4), -0.05);
+    assert.equal(axisKeyValue(key, 0, true, 4), -0.2);
+    assert.equal(axisKeyValue(key, 0.04, false, 4), 0);
+    assert.equal(axisKeyValue(key, -3.99, true, 4), -4);
+  }
+});
+
+test('Home and End map to the component bounds', () => {
+  assert.equal(axisKeyValue('Home', 0.5, false, 4), -4);
+  assert.equal(axisKeyValue('End', 0.25, false, 4), 4);
+});
+
+test('0 recenters the coefficient and other keys pass through', () => {
+  assert.equal(axisKeyValue('0', 0.5, false, 4), 'recenter');
+  assert.equal(axisKeyValue('a', 0.25, false, 4), null);
 });
 
 // --- complex arithmetic ---------------------------------------------------
@@ -250,8 +277,6 @@ test('projectDiv keeps the direction when the squared magnitude is out of range'
  * the zero as an exact pole would send it to the sentinel along the numerator.
  */
 test('projectDiv lifts a divisor whose square underflows', () => {
-  assertComplex(projectDiv({ re: 3e-160, im: -1e-160 }, { re: 1e-160, im: 0 }), 3, -1,
-    'projectDiv subnormal squared divisor');
   const diagonal = projectDiv({ re: 1e-200, im: 1e-200 }, { re: 1e-260, im: 0 });
   assertComplex(diagonal, STEREO_INF / Math.SQRT2, STEREO_INF / Math.SQRT2,
     'projectDiv underflowing diagonal');
@@ -264,6 +289,16 @@ test('projectDiv lifts a divisor whose square underflows', () => {
 
   const saturated = projectDiv({ re: 1e-160, im: 0 }, den);
   assertComplex(saturated, STEREO_INF, 0, 'a lifted quotient still saturates');
+});
+
+test('projectDiv rescales subnormal nonzero divisor magnitudes', () => {
+  for (const scale of [1e-160, 3e-162]) {
+    assert.ok(scale * scale > 0 && scale * scale < 2 ** -1022);
+    assertComplex(projectDiv({ re: 3 * scale, im: -scale }, { re: scale, im: 0 }),
+      3, -1, 'subnormal real divisor');
+    assertComplex(projectDiv({ re: scale, im: 3 * scale }, { re: 0, im: scale }),
+      3, -1, 'subnormal imaginary divisor');
+  }
 });
 
 /** The GLSL stereo/project_div bodies agree with the JS twins the shader mirrors. */
@@ -452,9 +487,10 @@ test('cayley saturates to the Cayley map (1,-i,1,i) for large t', () => {
 
 // --- mobiusCodeString -----------------------------------------------------
 
+const z = (re, im) => ({ re, im });
+
 /** The identity coefficients emit the engine's default MobiusParams. */
 test('mobiusCodeString emits the identity as a C++ MobiusParams initializer', () => {
-  const z = (re, im) => ({ re, im });
   assert.equal(
     mobiusCodeString(z(1, 0), z(0, 0), z(0, 0), z(1, 0)),
     'math::MobiusParams{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}');
@@ -462,7 +498,6 @@ test('mobiusCodeString emits the identity as a C++ MobiusParams initializer', ()
 
 /** Coefficients are emitted as real/imaginary pairs in a,b,c,d order. */
 test('mobiusCodeString orders the eight floats as re/im per coefficient', () => {
-  const z = (re, im) => ({ re, im });
   assert.equal(
     mobiusCodeString(z(1, 2), z(3, 4), z(5, 6), z(7, 8)),
     'math::MobiusParams{1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f}');
@@ -470,11 +505,12 @@ test('mobiusCodeString orders the eight floats as re/im per coefficient', () => 
 
 /** Fractional coefficients round-trip through the float formatter. */
 test('mobiusCodeString formats fractional coefficients', () => {
-  const z = (re, im) => ({ re, im });
   assert.equal(
     mobiusCodeString(z(1, 0), z(0, -0.5), z(0.5, 0), z(0.5, 0.5)),
     'math::MobiusParams{1.0f, 0.0f, 0.0f, -0.5f, 0.5f, 0.0f, 0.5f, 0.5f}');
 });
+
+// --- Determinant and degeneracy -------------------------------------------
 
 /**
  * The unimodular presets keep AD - BC at 1 for every t. cayley blends toward a
@@ -490,16 +526,6 @@ test('preset generators hold their determinant across a range of t', () => {
     const d = mobiusDeterminant(cayley(t));
     assert.ok(Math.hypot(d.re, d.im) > 0.5,
       `cayley@${t} determinant (${d.re}, ${d.im}) is degenerate`);
-  }
-});
-
-test('projectDiv rescales subnormal nonzero divisor magnitudes', () => {
-  for (const scale of [1e-160, 3e-162]) {
-    assert.ok(scale * scale > 0 && scale * scale < 2 ** -1022);
-    assertComplex(projectDiv({ re: 3 * scale, im: -scale }, { re: scale, im: 0 }),
-      3, -1, 'subnormal real divisor');
-    assertComplex(projectDiv({ re: scale, im: 3 * scale }, { re: 0, im: scale }),
-      3, -1, 'subnormal imaginary divisor');
   }
 });
 

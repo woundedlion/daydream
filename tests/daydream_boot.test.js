@@ -23,7 +23,9 @@ import { captureConsole, installConsoleCapture } from './helpers/fake_console.js
 import { FPS } from '../src/renderer/frame_constants.js';
 import { MODULE_TRAP_NOTICE } from '../src/shared/engine_halt.js';
 
-import { fakeWasmModule, noticeText, trackedStartApp, segmentCountControl } from './helpers/fake_app.js';
+import {
+  fakeWasmModule, folderControl, noticeText, recordingControl, trackedStartApp, segmentCountControl,
+} from './helpers/fake_app.js';
 
 restoreDocumentAfterEach();
 const startApp = trackedStartApp();
@@ -271,16 +273,6 @@ test('the workbench shows the loader until it paints the preset with the restore
 });
 
 /**
- * A controller in the Recording folder of a booted app.
- * @param {Object} app - A startApp() result.
- * @param {string} property - The bound property name.
- * @returns {Object} The controller double.
- */
-function recordingControl(app, property) {
-  return app.guis[0].folders.find((folder) => folder.namespace === 'Recording').ctrl(property);
-}
-
-/**
  * Starts an app and settles its module load, with the console captured across
  * the whole boot: the refused initial apply reports through it, and the frame
  * guard binds its default error sink while the app is being built.
@@ -444,9 +436,7 @@ test('the segmented controls have their own notice owner', async (t) => {
   t.mock.method(SegmentController.prototype, 'create', () => {
     throw new Error('a worker would not start');
   });
-  const enabled = app.guis[0].folders
-    .find((folder) => folder.namespace === 'Segmented POV').controllers
-    .find((controller) => controller.property === 'segmented');
+  const enabled = folderControl(app, 'Segmented POV', 'segmented');
   enabled.object[enabled.property] = true;
   const capture = installConsoleCapture('error', 'warn');
   try {

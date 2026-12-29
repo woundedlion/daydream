@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import {createSolidsSavedController} from '../../src/workbench/solids/solids_saved_controller.js';
 import {createSolidsPage} from '../../src/workbench/solids/solids_state.js';
 
 function fakePage(context) {
@@ -25,4 +27,17 @@ export function factoryHandlers(factory, context) {
     [key, typeof value === 'function' ? (...args) => context[key](...args) : value]));
   methods = factory(page, actions, dependencies);
   return methods;
+}
+
+export function saved(context) {
+  context.savedStore ??= {notice: '', locks: undefined};
+  return factoryHandlers(createSolidsSavedController, context);
+}
+
+export function mockClone(t) {
+  const nativeClone = globalThis.structuredClone;
+  return t.mock.method(globalThis, 'structuredClone', function(value) {
+    assert.equal(this, globalThis);
+    return nativeClone.call(globalThis, value);
+  });
 }

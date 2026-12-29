@@ -10,6 +10,11 @@ import { decodeShaderStateHash, encodeShaderStateHash } from "../../src/workbenc
 import { FakeChainEngine, ChainSnapshotRestoreResult } from "../helpers/fake_engine.js";
 import { RETIRED_OPERATORS } from "../helpers/retired_operators.js";
 
+function snapshotSearch(snapshot, { effect = false } = {}) {
+  const prefix = effect ? '?effect=ShaderChain&' : '?';
+  return `${prefix}fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`;
+}
+
 test('a chain snapshot restores its program and accepted parameters into the editor', async () => {
   const engine = new FakeChainEngine();
   engine.setEffect('shader-chain');
@@ -19,7 +24,7 @@ test('a chain snapshot restores its program and accepted parameters into the edi
   const snapshot = bindings.getSnapshot();
   bindings.delete();
   const harness = await editorWorkbench({source: null, pausedFromEngine: true,
-    search: `?effect=ShaderChain&fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`});
+    search: snapshotSearch(snapshot, { effect: true })});
   assert.equal(harness.elements.get('shader-animation-toggle').getAttribute('aria-pressed'), 'true');
   assert.equal(harness.animationWrites.at(-1), true);
   const restored = harness.engine.getShaderChainBindings();
@@ -38,7 +43,7 @@ test('discarding an imported query snapshot requires confirmation until export',
   engine.setParameter('sample.pattern-freq', 2.25);
   const snapshot = callWorkbenchBinding(engine, 'getSnapshot', []);
   const harness = await editorWorkbench({source: null,
-    search: `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`});
+    search: snapshotSearch(snapshot)});
   const source = harness.elements.get('shader-document-select');
   const prompts = [];
   harness.win.confirm = (message) => { prompts.push(message); return false; };
@@ -79,7 +84,7 @@ for (const route of ['link', 'query']) {
     const before = structuredClone(snapshot);
     const payload = gzipSync(JSON.stringify({d: document, p: 'catalog-defaults', b: [], a: true, s: snapshot})).toString('base64url');
     const hash = route === 'link' ? `#shader=v3.${payload}` : '';
-    const search = route === 'query' ? `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`
+    const search = route === 'query' ? snapshotSearch(snapshot)
       : '?effect=ShaderChain';
     const harness = await editorWorkbench({source: null, hash, search, pausedFromEngine: true});
     assert.equal(harness.controller.preservesOriginalLink(), false,
@@ -100,7 +105,7 @@ test('a refused chain snapshot rolls the engine back and keeps the link', async 
   const snapshot = { ...engine.getShaderChainBindings().getSnapshot(), runtime: [] };
   const restores = [];
   const harness = await editorWorkbench({ source: null,
-    search: `?effect=ShaderChain&fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`,
+    search: snapshotSearch(snapshot, { effect: true }),
     prepare: (target) => {
       target.setEffect('shader-chain');
       target.setParameter('sample.pattern-freq', 2.25);
@@ -125,7 +130,7 @@ test('a chain snapshot naming an unknown parameter is refused before adoption', 
   const snapshot = engine.getShaderChainBindings().getSnapshot();
   snapshot.parameters = [...snapshot.parameters, { name: 'missing.parameter', value: 0 }];
   const harness = await editorWorkbench({ source: null,
-    search: `?effect=ShaderChain&fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}` });
+    search: snapshotSearch(snapshot, { effect: true }) });
   assert.equal(harness.controller.preservesOriginalLink(), true);
   assert.match(harness.elements.get('shader-document-status').textContent,
     /unknown chain snapshot parameter: missing\.parameter/);
@@ -252,7 +257,7 @@ for (const schemaVersion of [1, 3, 4, 10, 11]) {
     const snapshot = callWorkbenchBinding(loaded.engine, 'getSnapshot', [], null);
     const current = structuredClone(snapshot);
     snapshot.schemaVersion = schemaVersion;
-    const search = `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`;
+    const search = snapshotSearch(snapshot);
     let restores = 0;
     const refused = await editorWorkbench({source: null, search, prepare(target) {
       interceptRestoreSnapshot(target, (value, restore) => {
@@ -265,7 +270,7 @@ for (const schemaVersion of [1, 3, 4, 10, 11]) {
     assert.equal(refused.controller.preservesOriginalLink(), true);
     assert.equal(refused.win.location.search, search);
     const accepted = await editorWorkbench({source: null,
-      search: `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(current))}`});
+      search: snapshotSearch(current)});
     assert.match(accepted.elements.get('shader-document-status').textContent, /Restored the chain snapshot/);
   });
 }
@@ -277,7 +282,7 @@ test('a failed link write stays reported after a chain snapshot import', async (
     throw new Error('compression refused');
   });
   const imported = await editorWorkbench({source: null,
-    search: `?fx.__chainSnapshot=${encodeURIComponent(JSON.stringify(snapshot))}`});
+    search: snapshotSearch(snapshot)});
   const status = imported.elements.get('shader-document-status');
   assert.equal(imported.elements.get('shader-document-select').value, '__loaded-document__');
   assert.equal(status.dataset.status, 'error');

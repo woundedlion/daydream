@@ -334,6 +334,21 @@ export const SPEED = { name: 'Speed', value: 0.1, min: 0, max: 1, animated: true
 export const GLOW = { name: 'Glow', value: false, animated: true };
 export const TELEMETRY = { name: 'Frames', value: 0, min: 0, max: 99, readonly: true, preset: false };
 
+export function warningHarness() {
+  const speed = { ...SPEED };
+  const warning = 'Speed is faster than the segment stream can follow.';
+  const h = makeHarness({
+    params: [speed],
+    engineValues: [0.1],
+    onEngineParam(name, value, state) {
+      state.params = [value > 0.5 ? { ...speed, warning } : { ...speed }];
+    },
+  });
+  h.panel.build();
+  h.panel.mount();
+  return { h, controller: h.gui().ctrl('Speed'), warning };
+}
+
 /** A pointerdown the drag latch accepts. @returns {Object} The event fields. */
 export const pointerDown = (pointerId = 3) => ({ pointerId, isPrimary: true, button: 0 });
 /** The release of one pointer. @returns {Object} The event fields. */
