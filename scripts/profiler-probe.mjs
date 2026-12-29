@@ -71,17 +71,37 @@ export async function probeProfiler(tab) {
   check(live.start > 1 && Math.max(...live.times) === hottest,
     'Hottest live window selects the highest live counter peak');
 
+  const colors = { '--mint': '#118811', '--lilac': '#773377', '--gold': '#ddaa11' };
+  await tab.evaluate((colors) => {
+    for (const [key, value] of Object.entries(colors)) document.documentElement.style.setProperty(key, value);
+  }, colors);
   const [chooser] = await Promise.all([tab.waitForFileChooser(), tab.click('#open')]);
   await chooser.accept([sweep]);
   await tab.waitForFunction(() => document.querySelector('#query').value === '');
   check((await names()).length === effects.length && await text('#title') === current.worst,
     'Open sweep restores the full table and selects the worst effect');
+  const strokes = await tab.$eval('#chart', (canvas) => {
+    const ctx = canvas.getContext('2d');
+    const stroke = ctx.stroke;
+    const seen = [];
+    ctx.stroke = () => {
+      seen.push(ctx.strokeStyle);
+      stroke.call(ctx);
+    };
+    document.getElementById('pos').dispatchEvent(new Event('input'));
+    ctx.stroke = stroke;
+    return seen;
+  });
+  const expected = [colors['--gold'], colors['--mint']];
+  if (effects.find((effect) => effect.effect === current.worst).prior) expected.push(colors['--lilac']);
+  check(expected.every((color) => strokes.includes(color)),
+    'The reloaded chart takes its traces and limit from the legend colors');
   return failures;
 }
 
 if (isMain(import.meta.url)) await runProbe({
   name: 'profiler-probe',
-  minimumChecks: 12,
+  minimumChecks: 13,
   page: 'tools/profiler.html',
   timeoutMs: 30_000,
   success: 'Profiler controls agree with the bundled sweep.',

@@ -111,6 +111,10 @@ function render({current, previous, effects}) {
   const build = run => short(run.build_source || run.capture_source);
   const budget = current.limit_exclusive_us;
   const canvas = $("chart"), pos = $("pos");
+  const chartStyle = getComputedStyle(canvas);
+  const limitColor = chartStyle.getPropertyValue("--gold").trim();
+  const currentColor = chartStyle.getPropertyValue("--mint").trim();
+  const previousColor = chartStyle.getPropertyValue("--lilac").trim();
   let selected = effects.find(r => r.effect === location.hash.slice(1)) ||
     effects.find(r => r.effect === current.worst) || effects[0];
   /** @type {Boundary[]} */
@@ -261,7 +265,7 @@ function render({current, previous, effects}) {
     ctx.fillStyle = "#afc6ce";
     for (let tick = 0; tick <= 4; tick++) {
       const v = tick * budget / 4;
-      line(38, y(v), w - 12, y(v), v === budget ? "#ffbd6d" : "#314854");
+      line(38, y(v), w - 12, y(v), v === budget ? limitColor : "#314854");
       ctx.fillText(String(v / 1000), 5, y(v) + 4);
     }
     ctx.fillText("ms", 5, 10);
@@ -275,7 +279,7 @@ function render({current, previous, effects}) {
     ctx.setLineDash([]);
     for (const series of r.prior ? [r.prior, r] : [r]) {
       ctx.beginPath();
-      ctx.strokeStyle = series === r ? "#74ead0" : "#c7a9ff";
+      ctx.strokeStyle = series === r ? currentColor : previousColor;
       ctx.globalAlpha = series === r ? 0.9 : 0.65;
       ctx.lineWidth = 0.9;
       for (let j = 0; j < Math.min(r.frames, series.frames); ++j) ctx.lineTo(x(j + 2), y(series.trace[j]));
