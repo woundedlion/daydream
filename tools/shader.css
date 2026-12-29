@@ -1483,7 +1483,8 @@ select.chain-param-control {
     background: transparent;
   }
 
-  .shader-preset-rail .preset-icon {
+  .shader-preset-rail .preset-icon,
+  input[type="checkbox"].chain-param-control {
     min-width: 1.5rem;
     min-height: 1.5rem;
   }
@@ -1491,6 +1492,8 @@ select.chain-param-control {
   .chain-scroll-button,
   .chain-band-add,
   .chain-palette-entry,
+  .preset-freeze,
+  .shader-preset-rail summary,
   .preset-units button,
   .shader-preset-edge > select,
   .preset-time input[type="number"] {
