@@ -108,6 +108,10 @@
   align-items: stretch;
 }
 
+#cameraHelp {
+  flex: 0 0 200px;
+}
+
 .complex-plane-control {
   position: relative;
   width: 100%;

@@ -29,12 +29,6 @@
   <div id="presetSidebar" class="tool-panel" role="complementary" aria-label="Presets">
     <h2 class="text-lg font-bold text-white mb-4 border-b border-slate-700 pb-2">Presets</h2>
     <div id="presetList"></div>
-    <div class="mt-4 p-3 bg-slate-800 rounded border border-slate-700">
-      <p class="text-xs text-indigo-300 italic">
-        Drag any bottom control to stop animation.
-      </p>
-      <p class="text-xs text-gray-300 mt-4 text-center">Drag to orbit the camera. With the preview focused, use arrow keys to pan, Shift+arrow keys to orbit, and plus or minus to zoom.</p>
-    </div>
   </div>
 
   <div id="controls" role="region" aria-label="Transformation controls">
@@ -55,7 +49,7 @@
       </button>
     </div>
 
-    <div id="parameters" class="w-full max-w-7xl mx-auto">
+    <div id="parameters" tabindex="0" role="group" aria-label="Parameters and camera help" class="w-full max-w-7xl mx-auto">
       <div id="A_param_group" class="param-group">
         <h3 class="text-xs uppercase tracking-wider font-semibold text-indigo-300">Param A</h3>
         <div id="A_control_container" class="w-full"></div>
@@ -88,6 +82,12 @@
         </p>
         <pre class="bg-slate-900 p-2 rounded-lg border border-slate-700 overflow-x-auto cursor-pointer"
           id="code_pre_block"><code id="mobius_code_output" class="font-mono text-xs text-slate-300 whitespace-pre-wrap"></code></pre>
+      </div>
+      <div id="cameraHelp" class="p-3 bg-slate-800 rounded border border-slate-700">
+        <p class="text-xs text-indigo-300 italic">
+          Drag any bottom control to stop animation.
+        </p>
+        <p class="text-xs text-gray-300 mt-4 text-center">Drag to orbit the camera. With the preview focused, use arrow keys to pan, Shift+arrow keys to orbit, and plus or minus to zoom.</p>
       </div>
     </div>
   </div>
