@@ -397,8 +397,10 @@ test('modulated steering at zero warp disables noise sliders that nothing modula
   select(byId.colorModeSelect, 'age');
   set('octaves', '2');
   assert.deepEqual(enabled(), NOISE_SLIDERS, 'warp steers by the noise');
+  assert.equal(byId.steeringModeSelect.disabled, false);
   set('noiseStrength', '0');
   assert.deepEqual(enabled(), [], 'smooth chains');
+  assert.equal(byId.steeringModeSelect.disabled, true, 'smooth chains');
   assert.deepEqual(enabledWith('maxDepth', '2'), NOISE_SLIDERS, 'tip splits');
 
   set('subdivisions', '2');
@@ -413,6 +415,18 @@ test('modulated steering at zero warp disables noise sliders that nothing modula
   set('forkDepth', '1');
   assert.equal(byId.steeringModeSelect.disabled, false, 'midpoint forks');
   assert.deepEqual(enabled(), NOISE_SLIDERS, 'midpoint forks');
+});
+
+test('smooth chains without tip splits need noise in either pane for field coupling', (t) => {
+  const { byId, select, set } = branchingFixture(t);
+  set('subdivisions', '0');
+  set('maxDepth', '1');
+  select(byId.noiseTypeSelect, 'none');
+  assert.equal(byId.steeringModeSelect.disabled, true);
+  select(byId.compareNoiseSelect, 'simplex');
+  assert.equal(byId.steeringModeSelect.disabled, false);
+  select(byId.compareNoiseSelect, 'none');
+  assert.equal(byId.steeringModeSelect.disabled, true);
 });
 
 test('zero midpoint displacement disables roughness and inertia', (t) => {

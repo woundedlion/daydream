@@ -505,7 +505,10 @@ export function createBranchingController(sim, deps) {
     setSliderDisabled('maxDepth', noSideForks || (fixedNonRelay && p.colorMode !== 'depth'));
 
     const steeringSelect = /** @type {HTMLSelectElement|null} */ (doc.getElementById('steeringModeSelect'));
-    if (steeringSelect) steeringSelect.disabled = inertField || (hasMidpoint && modulationUnread);
+    if (steeringSelect) {
+      steeringSelect.disabled = inertField
+        || (modulationUnread && (hasMidpoint || !anyNoise || p.noiseStrength === 0));
+    }
   };
 
   const modeNoteEl = doc.getElementById('modeNote');
