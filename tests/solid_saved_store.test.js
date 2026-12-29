@@ -48,6 +48,30 @@ test('storage without locks copies saved and rejected solids into an isolated se
   assert.equal(storage.getItem(SAVED_SOLIDS_KEY), saved);
 });
 
+test('stored cards with a star-pattern base go to the rejected backup', () => {
+  const ops = [{op: 'dual', params: {}}];
+  const star = {base: 'dodecahedron_hk62_ambo_hk62', ops};
+  const seed = {base: 'rhombicDodecahedron', ops};
+  const values = new Map([[SAVED_SOLIDS_KEY, JSON.stringify([star, seed])]]);
+  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const loaded = loadSavedSolids(storage);
+  assert.deepEqual(loaded.entries, [seed]);
+  assert.deepEqual(loaded.rejected, [star]);
+  assert.match(loaded.notice, /unsupported base solid/);
+  persistSavedSolids(storage, loaded.entries, loaded);
+  assert.deepEqual(JSON.parse(values.get(REJECTED_SOLIDS_KEY)), [star]);
+});
+
+test('imports skip unsupported bases and keep cards with a seed and authored ops', () => {
+  const ops = [{op: 'dual', params: {}}];
+  const entries = [];
+  const result = mergeSavedSolids(JSON.stringify([
+    {base: 'dodecahedron_hk62_ambo_hk62', ops}, {base: 'unknown', ops}, {base: 'cube', ops},
+  ]), entries);
+  assert.match(result.message, /2 invalid entries.*unsupported base solid/);
+  assert.deepEqual(entries.map(card => card.base), ['cube']);
+});
+
 test('a rejected entry stays pending until a backup lands', () => {
   const values = new Map([[SAVED_SOLIDS_KEY, '{broken']]);
   const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};

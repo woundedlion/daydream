@@ -1038,7 +1038,7 @@ test('every OP_DEFS bound sits inside the engine domain the WASM bridge enforces
     'into an engine assert. Narrow the range in src/workbench/solids/solid_op_params.js');
 });
 
-test('the seed lists name registered Simple solids and do not overlap', () => {
+test('the seed lists cover exactly the registered Simple solids and do not overlap', () => {
   assert.ok(SIMPLE_SEEDS.length > 0 && CATALAN_BASES.size > 0, 'both seed lists are populated');
   const registry = M.MeshOps.getRegistry();
   const simple = new Set();
@@ -1050,6 +1050,8 @@ test('the seed lists name registered Simple solids and do not overlap', () => {
   assert.deepEqual(unregistered.slice(0, 5), [],
     `solid_op_params.js lists ${unregistered.length} names the engine registers no ` +
     'Simple solid for; update src/workbench/solids/solid_op_params.js to match solids.h');
+  const missing = [...simple].filter((name) => !SIMPLE_SEEDS.includes(name) && !CATALAN_BASES.has(name));
+  assert.deepEqual(missing, [], 'every Simple solid must be a valid saved base');
   const inBoth = SIMPLE_SEEDS.filter((name) => CATALAN_BASES.has(name));
   assert.deepEqual(inBoth.slice(0, 5), [],
     `${inBoth.length} names are in both seed lists; the namespace qualifier ` +
@@ -1406,7 +1408,7 @@ test('whole-generated registry chains skip bridge budgets but retain endpoint bu
   }), /endpoint has .* faces/);
 });
 
-test('registry validation expands composite and flattened base recipes', async (t) => {
+test('registry validation expands composite operations', async (t) => {
   const validator = createChainValidator(() => createHolosphereModule({ print: sink, printErr: sink }));
   const module = await validator.acquire();
   assert.ok(module);
@@ -1430,11 +1432,6 @@ test('registry validation expands composite and flattened base recipes', async (
     await assert.doesNotReject(validateRegistryFaces(validator, { name: 'Composite', base: 'cube', ops: [op] }));
     assert.deepEqual(calls, primitives);
   }
-  calls.length = 0;
-  await assert.doesNotReject(validateRegistryFaces(validator, { name: 'Flattened', base: 'authored', ops: ['dual'] }, {
-    seed: 'cube', ops: [{ op: 'hankin', param: 45 * Math.PI / 180, twist: 0 }],
-  }));
-  assert.deepEqual(calls, ['hankin', 'dual']);
 });
 
 test('generated effect IDs and display names install the same preset and parameter signature', () => {

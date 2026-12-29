@@ -146,8 +146,9 @@ The effect list supports buffered, case-insensitive name-prefix navigation.
 Repeated initials cycle matches; a pause of more than 500 ms starts a new query.
 Typing moves focus without loading an effect; Enter or an unbuffered Space selects it.
 Solid registry exports pair an authored `Recipe` with its `generate_recipe`
-instantiation. A saved star-pattern base can be flattened through Copy registry
-C++; the callable-seed recipe export refuses such bases.
+instantiation. Selecting a star pattern loads its seed and operations. Saved
+cards and imports require a Platonic, Archimedean or Catalan base. Catalan
+bases support Copy recipe C++ only.
 Saved-solid card DOM is built by `solid_saved_cards.js` with injected document
 and action handlers; the page owns registry collision detection and list order.
 

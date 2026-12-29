@@ -349,34 +349,16 @@ export function createSolidsSavedController(page, actions, dependencies = {}) {
       actions.showCopyFailure(btn, `export failed: unknown base solid ${item.base}`);
       return;
     }
-    const baseIsStar = page.registry.islamicStarPatterns.includes(item.base);
 
     let code;
     let validationError = /** @type {unknown} */ (null);
     try {
       if (lang === 'recipe_cpp') {
-        if (baseIsStar) {
-          actions.showCopyFailure(btn, 'export failed: a star-pattern base requires the Copy registry C++ export');
-          return;
-        }
         const seedNs = env.CATALAN_BASES.has(item.base) ? "Catalan" : "Archimedean";
         code = env.generateRecipeCpp(item, seedNs);
       } else if (lang === 'registry') {
-        let baseRecipe = null;
-        if (baseIsStar) {
-          if (!page.engine.meshOpsWasm) {
-            actions.showCopyFailure(btn, 'export failed: the engine has stood down; reload to export a registry');
-            return;
-          }
-          baseRecipe = page.engine.meshOpsWasm.getRecipe(item.base);
-          if (!baseRecipe) {
-            actions.showCopyFailure(btn, `export failed: no authored chain for "${item.base}" — `
-              + 'its registry recipe cannot be generated');
-            return;
-          }
-        }
-        const registryCode = env.generateRegistryCpp(item, baseRecipe);
-        code = env.validateRegistryFaces(/** @type {import('./solid_validation.js').ChainValidator} */ (page.engine.validator), item, baseRecipe)
+        const registryCode = env.generateRegistryCpp(item);
+        code = env.validateRegistryFaces(/** @type {import('./solid_validation.js').ChainValidator} */ (page.engine.validator), item)
           .then(() => registryCode, (error) => { validationError = error; throw error; });
       } else {
         env.console.warn("Unsupported export type.");

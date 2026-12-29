@@ -10,8 +10,8 @@ import { D2R_F32 } from '../../shared/cpp_format.js';
 import { engineHalted } from '../../shared/engine_halt.js';
 import { MORPH_SWEEP, NUMERIC_ENUMS } from '../../../generated/engine_contract.mjs';
 import {
-  KNOWN_OPS, OP_DEFS, PARAMETERIZED_OPS, chainOpName, offStepGrid,
-  opParams, opTopologyKey, seedOpParams,
+  CATALAN_BASES, KNOWN_OPS, OP_DEFS, PARAMETERIZED_OPS, SIMPLE_SEEDS,
+  chainOpName, offStepGrid, opParams, opTopologyKey, seedOpParams,
 } from './solid_op_params.js';
 
 /** @typedef {import('./solid_op_params.js').ChainOp} ChainOp */
@@ -102,8 +102,13 @@ export function outOfRangeParam(opName, params) {
  * @returns {?string} Refusal reason, or null for an exportable shape.
  */
 export function savedSolidExportError(base, ops) {
-  return savedChainShapeError(base, ops)
-    ?? (ops.length === 0 ? 'its op chain is empty; a saved solid needs at least one op' : null);
+  const error = savedChainShapeError(base, ops);
+  if (error) return error;
+  if (ops.length === 0) return 'its op chain is empty; a saved solid needs at least one op';
+  if (!SIMPLE_SEEDS.includes(base) && !CATALAN_BASES.has(base)) {
+    return `it names an unsupported base solid "${base}"`;
+  }
+  return null;
 }
 
 /**

@@ -1,5 +1,4 @@
 import {fixture} from './helpers/fixture.js';
-import { D2R_F32 } from '../src/shared/cpp_format.js';
 import { KNOWN_OPS, PARAMETERIZED_OPS, SIMPLE_SEEDS, seedOpParams } from '../src/workbench/solids/solid_op_params.js';
 import { MAX_RECIPE_STEPS } from '../src/workbench/solids/solid_validation.js';
 import { test } from 'node:test';
@@ -73,11 +72,6 @@ test('opStepCpp rejects a parameterized op with no params object', () => {
   }
 });
 
-/** A MeshOps.getRecipe() step, in the engine-native units it reports. */
-function chainStep(op, param = 0, twist = 0) {
-  return { op, param, twist };
-}
-
 test('generateRegistryCpp emits an authored Recipe for a hankin-free chain too', () => {
   const item = { base: 'cube', ops: [{ op: 'truncate', params: { t: 0.33 } }] };
   assert.equal(generateRegistryCpp(item),
@@ -93,17 +87,12 @@ test('generateRegistryCpp packs a short Recipe body onto one continuation line',
   }
 });
 
-/** Saved items, each with its base recipe when it is a derived seed. */
-const REGISTRY_CHAINS = [
-  [{ base: 'cube', ops: ['ambo'] }],
-  [{ base: 'icosahedron', ops: [{ op: 'hankin', params: { angle: 62 } }] }],
-  [{ base: 'icosahedron_kis', ops: ['dual'] },
-    { seed: 'icosahedron', ops: [chainStep('kis')] }],
-];
-
 test('registry pastes use the derived count and complex category', () => {
-  for (const [item, baseRecipe] of REGISTRY_CHAINS) {
-    const code = generateRegistryCpp(item, baseRecipe);
+  for (const item of [
+    { base: 'cube', ops: ['ambo'] },
+    { base: 'icosahedron', ops: [{ op: 'hankin', params: { angle: 62 } }] },
+  ]) {
+    const code = generateRegistryCpp(item);
     assert.match(code, /Category::COMPLEX/);
     assert.doesNotMatch(code, /ISLAMIC_COUNT|Category::SIMPLE/);
   }
@@ -124,10 +113,6 @@ test('generateRegistryCpp refuses a Catalan seed, which no Recipe can index', ()
   assert.throws(
     () => generateRegistryCpp({ base: 'rhombicDodecahedron', ops: ['ambo'] }),
     /is a Catalan solid/);
-  assert.throws(
-    () => generateRegistryCpp({ base: 'pentagonalHexecontahedron_kis', ops: ['dual'] },
-      { seed: 'disdyakisTriacontahedron', ops: [chainStep('kis')] }),
-    /is a Catalan solid/);
 });
 
 test('generateRegistryCpp seeds every recipe by its BaseMesh name', () => {
@@ -141,10 +126,6 @@ test('generateRegistryCpp seeds every recipe by its BaseMesh name', () => {
 test('generateRegistryCpp refuses a seed that indexes no simple_registry entry', () => {
   assert.throws(
     () => generateRegistryCpp({ base: 'dodecahedron_hk62_ambo', ops: ['dual'] }),
-    /names no Platonic or Archimedean solid/);
-  assert.throws(
-    () => generateRegistryCpp({ base: 'icosahedron_kis', ops: ['dual'] },
-      { seed: 'icosahedron_kis', ops: [chainStep('kis')] }),
     /names no Platonic or Archimedean solid/);
 });
 
@@ -244,116 +225,9 @@ test('a step table head that fills the column limit breaks before its brace', ()
     /inline constexpr OpStep DODECAHEDRON_TRUNCATE33_TRUNCATE33_TRUNCATE33_STEPS\[\] =\n {4}\{\n {8}\{Op::TRUNCATE, 0\.33f\},\n {8}\{Op::TRUNCATE, 0\.33f\},\n {8}\{Op::TRUNCATE, 0\.33f\},\n\};\n/);
 });
 
-test('generateRegistryCpp flattens a star-pattern base onto its own seed', () => {
-  const item = { base: 'icosahedron_kis_gyro', ops: [{ op: 'hankin', params: { angle: 54 } }] };
-  const baseRecipe = { seed: 'icosahedron', ops: [chainStep('kis'), chainStep('gyro')] };
-  assert.equal(generateRegistryCpp(item, baseRecipe),
-    fixture('registry-star-base.cpp'));
-});
-
-test('generateRegistryCpp never names a star pattern as the Recipe seed', () => {
-  const item = { base: 'dodecahedron_hk62_ambo_hk62', ops: ['dual'] };
-  const baseRecipe = {
-    seed: 'dodecahedron',
-    ops: [
-      chainStep('hankin', Math.fround(62 * D2R_F32)),
-      chainStep('ambo'),
-      chainStep('hankin', Math.fround(62 * D2R_F32)),
-    ],
-  };
-  const code = generateRegistryCpp(item, baseRecipe);
-  assert.match(code, /\n {4}make_recipe\(BaseMesh::DODECAHEDRON, /);
-  assert.doesNotMatch(code, /BaseMesh::DODECAHEDRON_HK62/);
-  // The base's own chain leads the step table, then the tool's ops.
-  assert.match(code, /\{Op::HANKIN, 62\.0f \* IslamicStarPatterns::D2R\},\n {4}\{Op::AMBO\},\n {4}\{Op::HANKIN, 62\.0f \* IslamicStarPatterns::D2R\},\n {4}\{Op::DUAL\},\n\};/);
-});
-
-test('generateRegistryCpp emits a base chain hankin angle no whole degree reproduces', () => {
-  const item = { base: 'icosahedron_hkraw', ops: ['dual'] };
-  const baseRecipe = { seed: 'icosahedron', ops: [chainStep('hankin', 0.5)] };
-  const code = generateRegistryCpp(item, baseRecipe);
-  assert.match(code, /\{Op::HANKIN, 0\.5f\},/,
-    'the radian value stands in for a deg * D2R product that would not read back the same');
-  assert.doesNotMatch(code, /\{Op::HANKIN, [0-9.]+f \* IslamicStarPatterns::D2R\}/);
-});
-
-test('generateRegistryCpp rejects non-positive base chain hankin angles', () => {
-  const item = { base: 'icosahedron_hkbad', ops: ['dual'] };
-  for (const angle of [0, -0, -0.5]) {
-    const baseRecipe = { seed: 'icosahedron', ops: [chainStep('hankin', angle)] };
-    assert.throws(() => generateRegistryCpp(item, baseRecipe),
-      /generateRegistryCpp: base chain hankin angle must be positive/);
-  }
-});
-
-test('generateRegistryCpp names the base chain hankin angle it cannot emit', () => {
-  const item = { base: 'icosahedron_hkbad', ops: ['dual'] };
-  const baseRecipe = { seed: 'icosahedron', ops: [chainStep('hankin', NaN)] };
-  assert.throws(() => generateRegistryCpp(item, baseRecipe),
-    /generateRegistryCpp: base chain hankin angle must be positive, got NaN/);
-});
-
-test('generateRegistryCpp emits base chain params that read back as the same float32', () => {
-  const truncateT = Math.fround(5 * D2R_F32);
-  const item = { base: 'icosidodecahedron_truncate5d_ambo_dual', ops: [{ op: 'hankin', params: { angle: 40 } }] };
-  const baseRecipe = {
-    seed: 'icosidodecahedron',
-    ops: [chainStep('truncate', truncateT), chainStep('ambo'), chainStep('dual')],
-  };
-  const code = generateRegistryCpp(item, baseRecipe);
-  const literal = code.match(/\{Op::TRUNCATE, ([0-9.]+)f\}/);
-  assert.ok(literal, 'the base truncate step must emit a float literal');
-  assert.equal(Math.fround(parseFloat(literal[1])), truncateT);
-});
-
-test('generateRegistryCpp carries a base chain snub twist', () => {
-  const item = { base: 'icosahedron_snub', ops: [{ op: 'hankin', params: { angle: 62 } }] };
-  const baseRecipe = { seed: 'icosahedron', ops: [chainStep('snub', 0.5, 0.25)] };
-  assert.match(generateRegistryCpp(item, baseRecipe),
-    /\{Op::SNUB, 0\.5f, 0\.25f\}/);
-  baseRecipe.ops[0].twist = -0;
-  assert.match(generateRegistryCpp(item, baseRecipe),
-    /\{Op::SNUB, 0\.5f, -0\.0f\}/);
-});
-
-test('generateRegistryCpp refuses a base chain whose relax is bake-backed', () => {
-  const item = { base: 'dodecahedron_ambo_bevel33_relax_hk66', ops: ['dual'] };
-  const baseRecipe = {
-    seed: 'dodecahedron',
-    ops: [
-      chainStep('ambo'),
-      chainStep('bevel', 0.33),
-      // A baked relax reports param 0: the RelaxBakes symbol does not cross.
-      chainStep('relax'),
-      chainStep('hankin', Math.fround(66 * D2R_F32)),
-    ],
-  };
-  assert.throws(() => generateRegistryCpp(item, baseRecipe),
-    /bake-backed relax step/);
-});
-
 test('generateRegistryCpp uses the singular for one live relax iteration', () => {
   const item = { base: 'icosahedron', ops: [{ op: 'relax', params: { iter: 1 } }] };
   assert.match(generateRegistryCpp(item), /\/\/ Live relax: 1 iteration runs on the device;/);
-});
-
-test('generateRegistryCpp emits a live base chain relax count', () => {
-  const item = { base: 'icosahedron_relax', ops: [{ op: 'hankin', params: { angle: 62 } }] };
-  const baseRecipe = { seed: 'icosahedron', ops: [chainStep('relax', 100)] };
-  assert.match(generateRegistryCpp(item, baseRecipe),
-    /^\/\/ Live relax: 100 iterations run on the device;\n\/\/ add a RelaxBakes entry before shipping\./);
-  assert.match(generateRegistryCpp(item, baseRecipe),
-    /\{Op::RELAX, 100\.0f\}/);
-});
-
-test('generateRegistryCpp rejects a malformed base chain', () => {
-  const item = { base: 'icosahedron_kis_gyro', ops: ['dual'] };
-  assert.throws(() => generateRegistryCpp(item,
-    { seed: 'ico sahedron', ops: [] }), /is not a valid C\+\+ identifier/);
-  assert.throws(() => generateRegistryCpp(item,
-    { seed: 'icosahedron', ops: 'kis' }), /ops must be an array/);
-  assert.throws(() => generateRegistryCpp(item,
-    { seed: 'icosahedron', ops: [chainStep('notAnOp')] }), /unknown op "notAnOp"/);
 });
 
 test('generateRegistryCpp rejects an invalid base', () => {
@@ -382,18 +256,6 @@ test('generateRegistryCpp reports the primitive budget for oversized chains', ()
   assert.throws(() => generateRegistryCpp(
     { base: 'cube', ops: longOps(MAX_RECIPE_STEPS + 1) }),
   new RegExp(`lowers to ${MAX_RECIPE_STEPS + 1} primitive steps; IslamicStars supports at most ${MAX_BUILD_STEPS}`));
-});
-
-test('generateRegistryCpp counts a flattened base chain against the ceiling', () => {
-  const item = { base: 'icosahedron_kis', ops: longOps(5) };
-  const baseOps = Array(MAX_BUILD_STEPS - 5).fill(chainStep('kis'));
-  const atCeiling = { seed: 'icosahedron', ops: baseOps };
-  const code = generateRegistryCpp(item, atCeiling);
-  assert.equal(code.split('{Op::').length - 1, MAX_BUILD_STEPS);
-
-  const overCeiling = { seed: 'icosahedron', ops: [...baseOps, chainStep('kis')] };
-  assert.throws(() => generateRegistryCpp(item, overCeiling),
-    new RegExp(`lowers to ${MAX_BUILD_STEPS + 1} primitive steps; IslamicStars supports at most ${MAX_BUILD_STEPS}`));
 });
 
 test('registry limits count composite operations after lowering', () => {
@@ -432,28 +294,6 @@ test('long registry arguments move below a wrapped function call', () => {
   const ops = Array.from({ length: 3 }, () => ({ op: 'truncate', params: { t: 0.33 } }));
   assert.equal(generateRegistryCpp({ base: 'truncatedCuboctahedron', ops }),
     fixture('registry-wrapped-call.cpp'));
-});
-
-
-test('registry validation replays star-base hankin angles in engine radians', async () => {
-  const angles = [];
-  const seeds = [];
-  const mesh = {
-    getFaces: () => ({counts: [3, 3, 3, 3]}),
-    hankin: angle => { angles.push(angle); return mesh; },
-    delete() {},
-  };
-  const mod = { MeshOps: {
-    fromSolidName: seed => { seeds.push(seed); return mesh; },
-    clearToolingMemory() {},
-  } };
-  const validator = {withValidator: async task => task(mod), noteDeath() {}};
-  const radians = Math.fround(62 * D2R_F32);
-  await validateRegistryFaces(validator, {base: 'star', ops: []}, {
-    seed: 'icosahedron', ops: [{op: 'hankin', param: radians, twist: 0}],
-  });
-  assert.deepEqual(seeds, ['icosahedron']);
-  assert.deepEqual(angles, [radians]);
 });
 
 test('registry validation refuses unavailable engines and rejected seeds', async () => {

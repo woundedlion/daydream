@@ -46,18 +46,17 @@ test('generated solid recipes pass clang-format', {skip: engineSkip}, (t) => {
     ]}, 'Archimedean'),
   ];
   const registryCases = [
-    [{base: 'cube', ops: ['kis']}],
-    [{base: 'truncatedIcosahedron', ops: ['ambo',
+    {base: 'cube', ops: ['kis']},
+    {base: 'truncatedIcosahedron', ops: ['ambo',
       {op: 'relax', params: {iter: 100}}, {op: 'truncate', params: {t: 0.01}},
-      {op: 'hankin', params: {angle: 59}}]}],
-    [{base: 'icosahedron_kis_gyro', ops: [{op: 'hankin', params: {angle: 54}}]},
-      {seed: 'icosahedron', ops: [{op: 'kis', param: 0, twist: 0}, {op: 'gyro', param: 0, twist: 0}]}],
-    [{base: 'truncatedTetrahedron', ops: ['kis', 'gyro']}],
-    [{base: 'truncatedCuboctahedron', ops: Array.from({length: 3}, () =>
-      ({op: 'truncate', params: {t: 0.33}}))}],
+      {op: 'hankin', params: {angle: 59}}]},
+    {base: 'icosahedron', ops: ['kis', 'gyro', {op: 'hankin', params: {angle: 54}}]},
+    {base: 'truncatedTetrahedron', ops: ['kis', 'gyro']},
+    {base: 'truncatedCuboctahedron', ops: Array.from({length: 3}, () =>
+      ({op: 'truncate', params: {t: 0.33}}))},
   ];
-  for (const [item, baseRecipe] of registryCases) {
-    const [definitions, entry] = generateRegistryCpp(item, baseRecipe)
+  for (const item of registryCases) {
+    const [definitions, entry] = generateRegistryCpp(item)
       .split('// Append this Entry to islamic_registry.\n');
     sources.push(`${definitions}inline constexpr Entry islamic_registry[] = {\n${entry}\n};`);
   }

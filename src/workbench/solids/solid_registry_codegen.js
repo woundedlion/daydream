@@ -13,12 +13,11 @@ import {
   applyOp, meshOpFailure, releaseMesh, replayMeshOps, requireParams, unsweepableReason,
 } from './solid_validation.js';
 import {
-  chainOpName, CATALAN_BASES, OP_DEFS, KNOWN_OPS,
-  SIMPLE_SEEDS, exactHankinDegrees, opParams, opsFromRecipe, opTopologyKey,
+  CATALAN_BASES, KNOWN_OPS, OP_DEFS, SIMPLE_SEEDS, chainOpName, opParams, opTopologyKey,
 } from './solid_op_params.js';
 import { generateFuncAndRecipe, snakeIdentifier } from './solid_codegen.js';
 import { engineHalted } from '../../shared/engine_halt.js';
-import { COLUMN_LIMIT, CPP_IDENTIFIER, fillColumns, formatFloatCpp } from '../../shared/cpp_format.js';
+import { COLUMN_LIMIT, fillColumns, formatFloatCpp } from '../../shared/cpp_format.js';
 
 const MAKE_RECIPE_ARGUMENT_COLUMN = 'make_recipe('.length;
 
@@ -46,34 +45,21 @@ function lowerOp(op) {
 }
 
 /**
- * @param {import('./solid_codegen.js').SolidSpec} item - Saved solid and authored operations.
- * @param {{seed: string, ops: Array<{op: string, param: number, twist: number}>}|null} baseRecipe - Authored star-pattern base.
- */
-function registryChain(item, baseRecipe) {
-  return {
-    seed: baseRecipe?.seed ?? item.base,
-    ops: [...opsFromRecipe(baseRecipe?.ops ?? []), ...item.ops],
-  };
-}
-
-/**
- * Replays flattened primitives on the sacrificial validator and checks endpoint and bridge budgets.
+ * Replays lowered primitives on the sacrificial validator and checks endpoint and bridge budgets.
  * @param {import('./solid_validation.js').ChainValidator} validator - Sacrificial engine provider.
  * @param {import('./solid_codegen.js').SolidSpec} item - Saved solid and authored operations.
- * @param {?{seed:string, ops:Array<{op:string,param:number,twist:number}>}} baseRecipe - Flattened star-pattern base.
  * @returns {Promise<void>} Resolves when every primitive endpoint and bridge fits.
  * @throws {Error} Rejects if the validator is unavailable, a mesh operation is
  *   refused, or an endpoint or bridge exceeds the face budget.
  */
-export async function validateRegistryFaces(validator, item, baseRecipe = null) {
+export async function validateRegistryFaces(validator, item) {
   await validator.withValidator((mod) => {
     if (!mod) throw new Error('Registry validation engine unavailable');
-    const { seed, ops } = registryChain(item, baseRecipe);
     /** @type {{mesh: import('./solid_validation.js').MeshWrapper|null}} */
     const replay = { mesh: null };
     let halted = false;
     try {
-      replay.mesh = mod.MeshOps.fromSolidName(seed);
+      replay.mesh = mod.MeshOps.fromSolidName(item.base);
       const check = () => {
         if (!replay.mesh) throw new Error(meshOpFailure(mod, 'Registry mesh').message);
         const result = replay.mesh.getFaces();
@@ -83,7 +69,7 @@ export async function validateRegistryFaces(validator, item, baseRecipe = null) 
           throw new Error(`Registry endpoint has ${faces} faces; maximum is ${MAX_BUILD_FACES}`);
       };
       check();
-      const primitives = ops.flatMap(lowerOp);
+      const primitives = item.ops.flatMap(lowerOp);
       const swept = primitives.every((primitive) => !unsweepableReason(primitive));
       let previousName = '';
       let currentName = '';
@@ -178,34 +164,6 @@ export function opStepCpp(o) {
     return `{Op::${opName.toUpperCase()}, ${formatFloatCpp(params.t)}}`;
   }
   return `{Op::${opName.toUpperCase()}}`;
-}
-
-/**
- * One solids.h OpStep initializer for a step of a base solid's authored chain,
- * in the engine-native units MeshOps.getRecipe() reports: radians for hankin,
- * raw t, relax iteration count.
- * @param {{op: string, param: number, twist: number}} step - The authored step.
- * @returns {string} The OpStep initializer.
- * @throws {Error} When the op is unknown, a hankin angle is not positive, the step is a
- *   bake-backed relax, or a param has no exact float literal.
- */
-function recipeStepCpp(step) {
-  if (step.op === 'hankin') {
-    if (!(step.param > 0)) {
-      throw new Error(`generateRegistryCpp: base chain hankin angle must be positive, got ${step.param}`);
-    }
-    const deg = exactHankinDegrees(step.param);
-    const angle = deg !== null
-      ? `${formatFloatCpp(deg)} * IslamicStarPatterns::D2R`
-      : formatFloatCpp(step.param);
-    return `{Op::HANKIN, ${angle}}`;
-  }
-  if (step.op === 'relax' && !(step.param > 0)) {
-    throw new Error('generateRegistryCpp: the base solid\'s chain has a '
-      + 'bake-backed relax step, whose RelaxBakes symbol does not cross the '
-      + 'WASM boundary — author this Recipe by hand');
-  }
-  return opStepCpp(opsFromRecipe([step])[0]);
 }
 
 const INDENT = 4;
@@ -303,58 +261,42 @@ export function registryDisplayName(item, funcName) {
 /**
  * Emits the solids.h registry paste for a saved solid: a Category::COMPLEX
  * islamic_registry entry naming its recipe generator, OpStep table and authored Recipe.
- * A star base is flattened onto its own seed with its authored chain prepended.
  * @param {import('./solid_codegen.js').SolidSpec} item - The solid spec (see generateFuncAndRecipe).
- * @param {?{seed: string, ops: Array<{op: string, param: number, twist: number}>}} [baseRecipe] - The base's authored chain from MeshOps.getRecipe(); null when the base is itself a simple_registry seed.
  * @returns {string} The C++ paste.
- * @throws {Error} When the spec or base chain is invalid, the seed is not a simple_registry solid, a base chain step cannot be re-emitted, the flattened chain exceeds MAX_BUILD_STEPS, or the mesh exceeds MAX_BUILD_FACES.
+ * @throws {Error} When the spec is invalid, the seed is absent from simple_registry,
+ *   or the lowered chain or mesh exceeds the effect's build limits.
  */
-export function generateRegistryCpp(item, baseRecipe = null) {
+export function generateRegistryCpp(item) {
   const { funcName } = generateFuncAndRecipe(item);
   const displayName = registryDisplayName(item, funcName);
   if ((item.fCount ?? 0) > MAX_BUILD_FACES) {
     throw new Error(`generateRegistryCpp: mesh has ${item.fCount} faces; IslamicStars supports at most ${MAX_BUILD_FACES}`);
   }
 
-  if (baseRecipe != null) {
-    if (typeof baseRecipe.seed !== 'string' || !CPP_IDENTIFIER.test(baseRecipe.seed)) {
-      throw new Error(`generateRegistryCpp: base chain seed "${baseRecipe.seed}" is not a valid C++ identifier`);
-    }
-    if (!Array.isArray(baseRecipe.ops)) {
-      throw new Error('generateRegistryCpp: base chain ops must be an array');
-    }
-  }
-
-  const baseSteps = baseRecipe != null ? baseRecipe.ops.map(recipeStepCpp) : [];
-  const { seed: seedName, ops } = registryChain(item, baseRecipe);
-  // Recipe::seed indexes simple_registry, so only a simple_registry entry can be a seed.
+  const seedName = item.base;
   if (CATALAN_BASES.has(seedName)) {
     throw new Error(`generateRegistryCpp: seed "${seedName}" is a Catalan solid, `
       + 'which Recipe::seed cannot index — no registry takes this solid; '
       + 'rebuild the chain from a Platonic or Archimedean seed');
   }
   if (!SIMPLE_SEEDS.includes(seedName)) {
-    throw new Error(`generateRegistryCpp: seed "${seedName}" names no Platonic or `
-      + 'Archimedean solid, and Recipe::seed indexes only those — a star-pattern '
-      + 'base must be flattened onto the seed its own chain starts from');
+    throw new Error(`generateRegistryCpp: seed "${seedName}" names no Platonic or Archimedean solid`);
   }
 
   const stepsName = `${upperSnake(funcName)}_STEPS`;
   const recipeName = `${upperSnake(funcName)}_RECIPE`;
-  const stepList = baseSteps.concat(item.ops.map(opStepCpp));
-  const primitives = ops.flatMap(lowerOp);
+  const stepList = item.ops.map(opStepCpp);
+  const primitives = item.ops.flatMap(lowerOp);
   if (primitives.length > MAX_BUILD_STEPS) {
-    throw new Error(`generateRegistryCpp: the flattened chain lowers to ${primitives.length} `
+    throw new Error(`generateRegistryCpp: the chain lowers to ${primitives.length} `
       + `primitive steps; IslamicStars supports at most ${MAX_BUILD_STEPS}`);
   }
   const reason = primitives.map(unsweepableReason).find(Boolean);
   const morphNotice = reason ? '// islamic_registry entries must be morph-feasible.\n'
     + fillColumns(reason.split(' '), '// ').join('\n') + '\n' : '';
   const table = definitionHeadCpp('OpStep', `${stepsName}[]`);
-  const liveRelaxIterations = (baseRecipe?.ops ?? [])
-    .reduce((count, step) => count + (step.op === 'relax' ? step.param : 0), 0)
-    + item.ops.reduce((count, step) => count
-      + (typeof step !== 'string' && step.op === 'relax' ? opParams(step).iter : 0), 0);
+  const liveRelaxIterations = item.ops.reduce((count, step) => count
+    + (typeof step !== 'string' && step.op === 'relax' ? opParams(step).iter : 0), 0);
   const relaxNotice = liveRelaxIterations > 0
     ? `// Live relax: ${liveRelaxIterations} ${liveRelaxIterations === 1 ? 'iteration runs' : 'iterations run'} on the device;\n`
       + '// add a RelaxBakes entry before shipping.\n' : '';

@@ -153,7 +153,7 @@ test('registry copy hands pending validation to the clipboard during the click',
   const copyCode = saved({
     savedSolids: [{ base: 'cube', ops: [] }],
     savedChainShapeError: () => null,
-    registrySolidNames: new Set(['cube']), islamicStarPatterns: [], CATALAN_BASES: new Set(),
+    registrySolidNames: new Set(['cube']),
     generateRegistryCpp: () => 'registry code', validator: {},
     validateRegistryFaces: () => validation,
     copyWithFeedback: async text => { pending = text; copied.push(await text); return true; },
@@ -175,7 +175,7 @@ test('registry validation failures retain export diagnostics without copying', a
   const copyCode = saved({
     savedSolids: [{ base: 'cube', ops: [] }],
     savedChainShapeError: () => null,
-    registrySolidNames: new Set(['cube']), islamicStarPatterns: [], CATALAN_BASES: new Set(),
+    registrySolidNames: new Set(['cube']),
     generateRegistryCpp: () => 'unchecked code', validator: {},
     validateRegistryFaces: async () => { throw error; },
     copyWithFeedback: async text => { await text; assert.fail('unchecked copy'); },
@@ -186,50 +186,6 @@ test('registry validation failures retain export diagnostics without copying', a
   assert.deepEqual(failures, ['export failed: faces exceed registry limits']);
 });
 
-test('copying a star recipe contains bridge errors and reports engine halts', async () => {
-  const error = new Error('recipe unavailable');
-  const failures = [];
-  const traps = [];
-  let halted = false;
-  const copyCode = saved({
-    savedSolids: [{ base: 'star' }],
-    savedChainShapeError: () => null,
-    registrySolidNames: new Set(['star']),
-    islamicStarPatterns: ['star'],
-    meshOpsWasm: { getRecipe() { throw error; } },
-    engineTrapped: (caught) => { traps.push(caught); return halted; },
-    showCopyFailure: (button, message) => failures.push(message),
-  }).copyCode;
-  await copyCode(0, 'registry', {});
-  assert.deepEqual(failures, ['export failed: recipe unavailable']);
-  assert.deepEqual(traps, [error]);
-  halted = true;
-  await copyCode(0, 'registry', {});
-  assert.equal(failures.length, 1);
-  assert.equal(traps.length, 2);
-});
-
-test('recipe copy refuses a star-pattern base before generating or copying code', async () => {
-  const failures = [];
-  const copied = [];
-  let generated = 0;
-  const button = {};
-  const copyCode = saved({
-    savedSolids: [{base: 'dodecahedron_hk62_ambo_hk62', ops: [{op: 'dual', params: {}}]}],
-    registrySolidNames: new Set(['dodecahedron_hk62_ambo_hk62']),
-    islamicStarPatterns: ['dodecahedron_hk62_ambo_hk62'], CATALAN_BASES: new Set(),
-    generateRecipeCpp() { generated++; return 'invalid generator'; },
-    copyWithFeedback: (code) => { copied.push(code); return true; },
-    showCopyFailure: (target, message) => failures.push([target, message]),
-  }).copyCode;
-  await copyCode(0, 'recipe_cpp', button);
-  assert.equal(generated, 0);
-  assert.deepEqual(copied, []);
-  assert.equal(failures.length, 1);
-  assert.equal(failures[0][0], button);
-  assert.match(failures[0][1], /star-pattern base.*Copy registry C\+\+ export/);
-});
-
 for (const [base, seedCall] of [
   ['rhombicTriacontahedron', 'Catalan::rhombic_triacontahedron(a, b)'],
   ['cuboctahedron', 'Archimedean::cuboctahedron(a, b)'],
@@ -238,7 +194,7 @@ for (const [base, seedCall] of [
     const copied = [];
     await saved({
       savedSolids: [{base, ops: [{op: 'dual', params: {}}]}],
-      registrySolidNames: new Set([base]), islamicStarPatterns: [],
+      registrySolidNames: new Set([base]),
       copyWithFeedback: async (code) => { copied.push(code); return true; },
       showCopyFailure: (button, message) => assert.fail(message),
       showGateMsg() {},
